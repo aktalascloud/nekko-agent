@@ -86,10 +86,10 @@ index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f1432162
 \ No newline at end of file
 +          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 diff --git a/.gitignore b/.gitignore
-index 21e6c780f47c10b16f6b916cff636d6ee6141065..84091a8c0b7c6e048e76bebccc241f8590b5c2eb 100644
+index 21e6c780f47c10b16f6b916cff636d6ee6141065..fb464968d8fc03840a726b329830ceb5922f106b 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -71,3 +71,11 @@ apps/website/brand/nekko-agent-banner-1280x640.png
+@@ -71,3 +71,12 @@ apps/website/brand/nekko-agent-banner-1280x640.png
  # Designs and reports are private: they live in nekko-labs/nekko-brain (AGENTS.md).
  /nekko-designs/
  /reports/
@@ -101,6 +101,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..84091a8c0b7c6e048e76bebccc241f85
 +
 +/runtime/
 +/profile/
++/outputs/
 diff --git a/AGENTS.md b/AGENTS.md
 index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ff8b4a1f35fd251b197634c25fcb02a34abd35d7 100644
 --- a/AGENTS.md
@@ -994,15 +995,15 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..4cbafab94714eb3807051027a50ef0453a237c95
+index 0000000000000000000000000000000000000000..83dae794961da3e0e7d85b53c6f6c5732682093a
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,63 @@
 +# Локальная сборка Polaris
 +
 +База — feravolt/nekko-agent 84fe9d46c, переносимый пакет 0.12.1022.
 +Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
-+Rust 1.96.0 MSVC, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
++Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 +Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
 +Пути меняются параметрами Tools, Vk, SevenZip и Polaris. Сборка не ставит драйверы.
 +
@@ -1017,13 +1018,18 @@ index 0000000000000000000000000000000000000000..4cbafab94714eb3807051027a50ef045
 +3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-+   `b0a660b33c3623358b8e3fa8bc3757ff38f7e33b`. Включите сабмодуль ggml
++   `b0a660b33c3623358b8e3fa8bc3757ff38f7e33b`. Примените через git apply патч
++   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
 +   Патч из сборки Atomic Chat Polaris ограничивает специальные настройки очереди
 +   картами GCN Wave64 с идентификаторами 67df и 6fdf.
 +4. Из корня выполните по очереди `pwsh -File scripts/polaris/daemon.ps1`,
 +   `pwsh -File scripts/polaris/diffusion.ps1`, `pwsh -File scripts/polaris/whisper.ps1`.
++   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
++   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
++   Этот каталог нужен для статической линковки ONNX Runtime. В проверенной локальной сборке
++   объект Rust после полной LTO был повторно слинкован с этими библиотеками.
 +   Сервер Rust собирается в Release с полной LTO, Whisper работает на CPU AVX2.
 +5. Подготовьте каталог bin с llama-server.exe и DLL из [Polaris b13596](https://github.com/aktalascloud/llama.cpp-polaris-rx580-vulkan-avx2).
 +   Штатный путь — соседний проект Polaris-llama-atomic/runtime/bin.
@@ -1048,6 +1054,7 @@ index 0000000000000000000000000000000000000000..4cbafab94714eb3807051027a50ef045
 +python -X utf8 -B scripts/test-atomic.py $model --context 131072
 +python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
 +python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --neohorse
++cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 +python -B patches/export.py --check
 +```
 +
@@ -1077,10 +1084,10 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +Get-ChildItem runtime/resources/bin -Name
 diff --git a/scripts/polaris/bench.py b/scripts/polaris/bench.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d9d5dcd684e6059af077ac9c3e82ef5c92ac21e3
+index 0000000000000000000000000000000000000000..4ad87772b023a10af331c3750bbb24ab2af9ad22
 --- /dev/null
 +++ b/scripts/polaris/bench.py
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,76 @@
 +"""Run isolated, serial Vulkan comparisons. Never contact external providers."""
 +import json, os, socket, subprocess, tempfile, time, urllib.request
 +from pathlib import Path
@@ -1147,19 +1154,23 @@ index 0000000000000000000000000000000000000000..d9d5dcd684e6059af077ac9c3e82ef5c
 +                print(*lines[-10:], sep="\n")
 +
 +if __name__ == "__main__":
++    failed = False
 +    for key, kv, mtp, ctx in [("LLAMA_STOCK","q8_0",False,8192), ("LLAMA_POLARIS","turbo3",False,8192),
-+                              ("LLAMA_POLARIS","turbo3",True,8192), ("LLAMA_POLARIS","turbo3",False,131072), ("LLAMA_POLARIS","turbo3",True,65536)]:
++                              ("LLAMA_POLARIS","turbo3",True,8192), ("LLAMA_POLARIS","turbo3",False,131072), ("LLAMA_POLARIS","turbo3",True,65536),
++                              ("LLAMA_POLARIS","turbo3",True,131072)]:
 +        try:
 +            bench(os.environ[key],kv,mtp,ctx)
 +        except Exception as e:
 +            print(repr(e), flush=True)
++            failed = True
++    raise SystemExit(int(failed))
 diff --git a/scripts/polaris/daemon.ps1 b/scripts/polaris/daemon.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..9eb7d6129588de461407dfd4c1fa23339844de85
+index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589eee5a9166c
 --- /dev/null
 +++ b/scripts/polaris/daemon.ps1
-@@ -0,0 +1,29 @@
-+param([string]$Tools='C:/AI/KoboldCpp/build/toolchain')
+@@ -0,0 +1,34 @@
++param([string]$Tools='C:/AI/KoboldCpp/build/toolchain',[string]$CrtLib=$env:NEKKO_CRT_LIB)
 +$ErrorActionPreference='Stop'
 +$PSNativeCommandUseErrorActionPreference=$true
 +Set-Location "$PSScriptRoot/../.."
@@ -1176,6 +1187,11 @@ index 0000000000000000000000000000000000000000..9eb7d6129588de461407dfd4c1fa2333
 +            [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
 +        }
 +    }
++}
++# ORT uses MSVC 14.44 STL symbols missing from the legacy Haswell toolchain.
++if($CrtLib){
++    if(!(Test-Path "$CrtLib/msvcprt.lib")){throw 'Set CrtLib to the MSVC 14.44 x64 library folder'}
++    $env:LIB="$CrtLib;$env:LIB"
 +}
 +$env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
 +$env:CARGO_PROFILE_RELEASE_LTO='fat'
@@ -1272,9 +1288,29 @@ index 0000000000000000000000000000000000000000..28db82f645192c215a74d646381a91e8
 + 
 +         std::vector<vk::DeviceQueueCreateInfo> device_queue_create_infos;
 +         vk::DeviceCreateInfo device_create_info{};
+diff --git a/scripts/polaris/server.patch b/scripts/polaris/server.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc84c89a36
+--- /dev/null
++++ b/scripts/polaris/server.patch
+@@ -0,0 +1,14 @@
++diff --git a/examples/server/CMakeLists.txt b/examples/server/CMakeLists.txt
++index b27a540..5b7a493 100644
++--- a/examples/server/CMakeLists.txt
+++++ b/examples/server/CMakeLists.txt
++@@ -124,7 +124,8 @@ sd_add_download(${TARGET})
++ 
++ # due to httplib; it contains a pragma for MSVC, but other things need explicit flags
++ if(WIN32 AND NOT MSVC)
++-    target_link_libraries(${TARGET} PRIVATE ws2_32)
+++    target_compile_definitions(${TARGET} PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+++    target_link_libraries(${TARGET} PRIVATE ws2_32 bcrypt crypt32)
++ endif()
++ 
++ target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c022043614ed99a3be21a8c18ce04c003f0250e1
+index 0000000000000000000000000000000000000000..ccba3341ae560020ac9d01f30206f9d77fe2f362
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,36 @@
@@ -1302,7 +1338,7 @@ index 0000000000000000000000000000000000000000..c022043614ed99a3be21a8c18ce04c00
 +    }
 +    New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
-+    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll" $sd
++    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
 +    'b13596 Vulkan' | Set-Content "$atomic/version.txt"
 +    '6446e84 Polaris Vulkan' | Set-Content "$sd/version.txt"
@@ -2106,10 +2142,10 @@ index 0000000000000000000000000000000000000000..d49488c4d4f15ff96259b85f486f96d7
 +    main()
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887a42c4ae3
+index 0000000000000000000000000000000000000000..c23126ea304b952516f0b0a6492a29589acbd8f0
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,127 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -2178,8 +2214,29 @@ index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887
 +            _, path = studio.music(p, Path(tmp))
 +            self.assertEqual('music1.wav', path.name)
 +            self.assertEqual(2, run.call_count)
-+            self.assertIn('language=ru', run.call_args.args[0])
++            args = run.call_args.args[0]
++            self.assertEqual('vulkan', args[args.index('--backend') + 1])
++            self.assertIn('ace_step.mem_saver=true', args)
++            self.assertIn('language=ru', args)
 +            self.assertIn('use_cot_caption=false', run.call_args.args[0])
++
++    def test_ace_retries_only_device_memory_failures(self):
++        p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
++                mock.patch.object(studio, 'run') as run, mock.patch.object(studio, 'emit'):
++            studio.ACE.touch()
++            log = Path(tmp)/'engine.log'
++            log.write_text('vk::Device::allocateMemory: ErrorOutOfDeviceMemory')
++            run.side_effect = [RuntimeError(), None]
++            studio.music(p, Path(tmp))
++            first, retry = (call.args[0] for call in run.call_args_list)
++            self.assertEqual(first[:-1], retry[:-1])
++            self.assertEqual((first[-1], retry[-1]), ('vulkan', 'cpu'))
++            log.write_text('invalid file')
++            run.side_effect = RuntimeError()
++            with self.assertRaises(RuntimeError):
++                studio.music(p, Path(tmp))
++            self.assertEqual(run.call_count, 3)
 +
 +    def test_clip_drift_guard(self):
 +        latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')

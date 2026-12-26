@@ -38,10 +38,10 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..77ac94ae3acd57d3b3134ed45821dfea
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..565158da7e0bc0d5d359f64550a8fb9bf5dab247 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..c23b7c4f184efa207e2d9bd2e0b5dca9f6c38878 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,77 +1,63 @@
+@@ -1,77 +1,83 @@
 -# Nekko Agent
 -
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
@@ -135,13 +135,14 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..565158da7e0bc0d5d359f64550a8fb9b
 +
 +| Сервер Vulkan | KV | Окно | MTP | Генерация, ток/с |
 +|---|---|---:|---|---:|
-+| llama.cpp b13494 | Q8_0 | 8 192 | выкл. | 16,70 |
-+| Polaris b13596 | Turbo3 | 8 192 | выкл. | **24,76** |
-+| Polaris b13596 | Turbo3 | 8 192 | Cyrillic Q4 | 21,20 |
-+| Polaris b13596 | Turbo3 | 65 536 | Cyrillic Q4 | 21,42 |
-+| Polaris b13596 | Turbo3 | 131 072 | выкл. | 24,89 |
++| llama.cpp b13494 | Q8_0 | 8 192 | выкл. | 16,72 |
++| Polaris b13596 | Turbo3 | 8 192 | выкл. | **24,91** |
++| Polaris b13596 | Turbo3 | 8 192 | Cyrillic Q4 | 21,58 |
++| Polaris b13596 | Turbo3 | 65 536 | Cyrillic Q4 | 21,40 |
++| Polaris b13596 | Turbo3 | 131 072 | выкл. | 24,90 |
++| Polaris b13596 | Turbo3 | 131 072 | Cyrillic Q4 | 21,22 |
 +
-+В режиме 8К разница между двумя сборками без MTP составила 48%. В сравнении менялись
++В режиме 8К разница между двумя сборками без MTP составила 49%. В сравнении менялись
 +и версия сервера, и формат KV. По нему нельзя выделить вклад одного патча.
 +[Сценарий](scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
 +по 72 токена на ответ, temperature 0, seed 777, один слот, 12 потоков, batch 512/128,
@@ -152,7 +153,8 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..565158da7e0bc0d5d359f64550a8fb9b
 +
 +- По умолчанию включён Turbo3. С MTP принято 81 из 87 предложений в повторном тесте 8К,
 +  но генерация шла медленнее. Переключатель доступен в настройках движка.
-+- С MTP окно ограничено 64К. При 128К Vulkan не смог выделить ещё 512 МиБ под KV.
++- В приложении с MTP окно ограничено 64К. Отдельный сервер с MTP и окном 128К
++  запустился после закрытия Kobold. При занятой видеопамяти не удалось выделить ещё 512 МиБ под KV.
 +  С Q8_0 лимит составляет 8К. Для зрения проектор работает на CPU.
 +- В Atomic Chat на этом ПК используется та же сборка llama.cpp Polaris.
 +  Исходный профиль Nekko запускает Strata HIP для gfx1031 и адаптер Loop T2 для Swift Qwen4.
@@ -167,7 +169,25 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..565158da7e0bc0d5d359f64550a8fb9b
 +| Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
 +| Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
 +| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
-+| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan, SA3 для эффектов |
++| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan с резервом на CPU, SA3 для эффектов |
++
++### Проверка медиа
++
++Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
++
++- ACE-Step Turbo Q8_0 создал инструментальный MP3 длительностью 4 с. С загрузкой весов
++  на Vulkan понадобилось 58,7 с, на CPU — 58,2 с. По одному запуску нельзя выбрать победителя.
++  При занятой видеопамяти планировщику не хватило 136 799 808 байт. После закрытия Kobold
++  было доступно 7,19 ГиБ и генерация на GPU завершилась. При ошибке выделения памяти
++  приложение повторяет запрос на CPU с тем же seed.
++- MOSS Qizhen, Vulkan Wave64, текстовый энкодер на CPU. Тест sd-cli создал изображение
++  256 × 256 за 8 шагов. Выполнение графа заняло 39,22 с, из них 21,15 с на сэмплирование.
++- Wan 2.2 превратил это изображение в ролик H.264 длительностью 1 с.
++  С обработкой и интерполяцией RIFE до 1280 × 720, 24 кадр/с потребовалось 212,5 с.
++- В отдельном профиле nekkod загрузил Laya FP16 и E5 INT8 на CPU, выбрал NeoHorse
++  и вернул ответ через API чата. NeoHorse правильно назвала цвет чайника на тестовом изображении.
++  Запрос музыки через чат вернул 4 с MP3 за 45,5 с. Проверены обычный и потоковый ответы llama-server.
++  Ручная проверка всех экранов, длинных треков и синхронизации губ не проводилась.
 +
 +Поддержка в коде не гарантирует, что любой размер кадра или длительность поместится в 8 ГБ.
 +Для весов действуют лицензии их авторов. В частности, проверяйте ограничения Wav2Lip
@@ -1431,10 +1451,10 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e25beb35c3d7b084872f24ef7481203b2e76b1dc
+index 0000000000000000000000000000000000000000..6c931f8cf9a6d3e49dc67e8bc6c27c279ae04d7c
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,559 @@
+@@ -0,0 +1,577 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -1650,14 +1670,32 @@ index 0000000000000000000000000000000000000000..e25beb35c3d7b084872f24ef7481203b
 +    else:
 +        style += ', instrumental, no vocals'
 +    best, score = None, -1
++    backend = 'vulkan'
 +    for attempt in range(2):
 +        emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
 +        dest = work / f'music{attempt}.wav'
-+        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
-+             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
-+             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
-+             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
-+             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
++        args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
++                '--model', ACE, '--session-option', 'ace_step.mem_saver=true',
++                '--threads', 12, '--task-route', 'text2music',
++                '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
++                '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
++                '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
++        try:
++            run([*args, '--backend', backend], work, 'ACE-Step')
++        except RuntimeError:
++            # A busy desktop can leave too little room for the planner. Retry
++            # the same request once, after the failed Vulkan process exits.
++            log = work / 'engine.log'
++            if backend != 'vulkan' or not log.is_file():
++                raise
++            with log.open('rb') as stream:
++                stream.seek(max(0, log.stat().st_size - 8192))
++                tail = stream.read().lower()
++            if not any(token in tail for token in (b'outofdevicememory', b'failed to allocate', b'out of memory')):
++                raise
++            backend = 'cpu'
++            emit(stage='ACE-Step · мало видеопамяти, повторяю на ЦП')
++            run([*args, '--backend', backend], work, 'ACE-Step')
 +        if not ru:
 +            return 'ACE-Step Turbo Q8', dest
 +        try:
