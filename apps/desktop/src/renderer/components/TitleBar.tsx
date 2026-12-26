@@ -2,6 +2,7 @@ import { hasAppChrome, isMacChrome } from '../chrome.js';
 import { UpdateControl } from './UpdateBanner.js';
 import { DeveloperServerControls } from './DeveloperServerControls.js';
 import { DevStatePill } from './developer/DevStatePill.js';
+import { productName } from '../personal.js';
 import { BrandMark } from './BrandMark.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import { ResourceHud } from './ResourceMonitor.js';
