@@ -16,13 +16,13 @@ export function kiloSampling(model: string, vision = false) {
 export const KILO = 'kilo-free'
 export const KILO_URL = 'https://ai-gateway.kilo.ai/api/v1'
 const tasks = [
-  ['analyst', 'Analyze the problem, its constraints and assumptions. Give a precise solution.'],
-  ['solver', 'Propose an independent practical solution, with a concrete example if helpful.'],
-  ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
-  ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
-  ['architect', 'Compare implementation options and explain the practical trade-offs.'],
-  ['editor', 'Check clarity and completeness. Supply a concise, self-contained answer.'],
-  ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
+  ['analyst', 'Разберите задачу и ограничения, предложите точное решение.'],
+  ['solver', 'Предложите независимое практическое решение.'],
+  ['reviewer', 'Проверьте предпосылки, результат и крайние случаи.'],
+  ['researcher', 'Укажите, каких данных не хватает и как проверить выводы.'],
+  ['architect', 'Сравните варианты и объясните выбор с учётом ограничений.'],
+  ['editor', 'Проверьте ясность и полноту ответа.'],
+  ['tester', 'Найдите контрпример и предложите проверку.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the
 // renderer type stable even if one whole JSON column currently contains null.
@@ -40,3 +40,6 @@ export const kiloAgents = roster.map((model: KiloModel, i) => ({
   role: tasks[i][0],
   instruction: tasks[i][1],
 }))
+
+const ranks = new Map(kiloAgents.map((model, i) => [model.id, i]))
+export const kiloRank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER

@@ -4,7 +4,7 @@ See [Polaris build instructions](../scripts/polaris/README.md) for the Windows V
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [6bd1ba4d1](https://github.com/nekko-labs/nekko-agent/commit/6bd1ba4d1492a570c3449001def8ad3f6b358e0b) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [1fbec694f](https://github.com/nekko-labs/nekko-agent/commit/1fbec694f6f0d8068ba499598ee5410dba719f7c) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | llama.cpp | [9835ebd03](https://github.com/ggml-org/llama.cpp/commit/9835ebd03ce75497e8c6ab04397d1ef4a5c47ebe) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2 |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [bebb0a450](https://github.com/leejet/stable-diffusion.cpp/commit/bebb0a4509292fc20014e7a8d1a980a65f442a07) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
