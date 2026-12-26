@@ -375,7 +375,9 @@ pub(crate) async fn list_saved(
     fresh: bool,
 ) -> Result<Vec<nekko_agent::ModelInfo>, String> {
     use nekko_agent::Provider;
-    let config = resolve(ctx, saved).await?;
+    // The picker must authenticate just like chat. Only the exact loopback
+    // endpoint served by this daemon receives its in-memory credential.
+    let config = crate::admission::host_provider_config(ctx, &resolve(ctx, saved).await?);
     let cacheable = matches!(config.get("kind").and_then(Value::as_str), Some("anthropic" | "chatgpt"));
     let key = catalog_key(&config);
     if cacheable
