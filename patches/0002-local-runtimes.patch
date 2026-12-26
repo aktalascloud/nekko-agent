@@ -11186,10 +11186,21 @@ index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba
 +    }
 +}
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 591eeb8cbe53a2af656cdc589560982972cd88c6..f45e3fe88108c215a253dbf193b513998a2859bc 100644
+index 591eeb8cbe53a2af656cdc589560982972cd88c6..25652902827edc3b6de9e06b90ff62af404b5320 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
-@@ -494,6 +494,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
+@@ -375,7 +375,9 @@ pub(crate) async fn list_saved(
+     fresh: bool,
+ ) -> Result<Vec<nekko_agent::ModelInfo>, String> {
+     use nekko_agent::Provider;
+-    let config = resolve(ctx, saved).await?;
++    // The picker must authenticate just like chat. Only the exact loopback
++    // endpoint served by this daemon receives its in-memory credential.
++    let config = crate::admission::host_provider_config(ctx, &resolve(ctx, saved).await?);
+     let cacheable = matches!(config.get("kind").and_then(Value::as_str), Some("anthropic" | "chatgpt"));
+     let key = catalog_key(&config);
+     if cacheable
+@@ -494,6 +496,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
  /// with on this provider when the server reports one, else the id guess.
  /// Never blocks a turn for long, and never fails it.
  pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
@@ -11199,7 +11210,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f45e3fe88108c215a253dbf193b51399
      let guess = crate::context::guess_context_window(Some(model_id));
      let Some((windows, _)) = listing(ctx, provider).await else { return guess };
      windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
-@@ -565,6 +568,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
+@@ -565,6 +570,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
  /// `knownContextWindow` (context-window.ts): the window a turn last found for
  /// `model_id` on this provider, without asking anyone; else the id's guess.
  pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {

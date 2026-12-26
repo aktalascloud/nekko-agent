@@ -2166,10 +2166,10 @@ index 0000000000000000000000000000000000000000..48be9d54c4e5bec1839ecd4fe3af4d07
 +(output / "version.txt").write_text("bebb0a450-gfx1031.8\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b1a4c67d93b0b32a74435b3c582941b24c24f08
+index 0000000000000000000000000000000000000000..823db1bbdd3854a00b78158511a3192421e030be
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,206 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -2300,6 +2300,11 @@ index 0000000000000000000000000000000000000000..4b1a4c67d93b0b32a74435b3c582941b
 +        else:
 +            raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
 +        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
++        picker = api('models:listStatus', 'nekko-engine')
++        assert not picker.get('error'), picker.get('error')
++        assert selected in [m['id'] for m in picker['models']]
++        assert selected in [m['id'] for m in api('models:list', 'nekko-engine')]
++        print('chat picker OK', selected, flush=True)
 +        assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
 +        assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'
 +        assert any('laya-multilingual' in m['dir'] for m in api('decisions:models'))
