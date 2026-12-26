@@ -8,6 +8,10 @@ MiniCPM5 15B A2.5B FIT IQ3_XXS и [llama.cpp Polaris b13721](patches/llama.cpp).
 Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 Веса и личный профиль в Git не входят.
 
+## Версия 0.12.1027
+
+Исправлено зависание меню моделей. При открытии Неко запрашивает каталог каждого доступного провайдера один раз. Повторное открытие обновляет список.
+
 ## Версия 0.12.1026
 
 Ускорена обработка запросов MiniCPM5 на RX 580 2048SP. Для обычного режима с Turbo4
@@ -91,7 +95,7 @@ Loop T2 и DSpark по умолчанию отключены. Сохранены
 
 ## Установка и запуск
 
-[Скачать Nekko Polaris 0.12.1026 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1026/Nekko-Polaris-0.12.1026-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1026/SHA256SUMS.txt)
+[Скачать Nekko Polaris 0.12.1027 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1027/Nekko-Polaris-0.12.1027-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1027/SHA256SUMS.txt)
 
 Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
 запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».
