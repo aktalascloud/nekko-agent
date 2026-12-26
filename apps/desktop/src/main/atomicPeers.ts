@@ -3,7 +3,7 @@ import { IpcChannels } from '@nekko-agent/shared';
 import { ipcMain } from 'electron';
 import type { EngineProcess } from './engine-process.js';
 import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
-import { KILO, KILO_URL, kiloAgents } from '../atomic/kilo.js';
+import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
@@ -36,9 +36,9 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     model = peer.id;
   } else {
     const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
-    const horse = models.find(m => /[\\/]NeoHorse-1-9B-GSQ-RCO-IQ4_XS\.gguf$/i.test(m.path));
-    if (!horse) throw new Error('Подключите папку text в библиотеке моделей.');
-    model = horse.id;
+    const mini = models.find(m => /[\\/]MiniCPM5-15B-A2\.5B-abliterated-FIT-IQ3_XXS\.gguf$/i.test(m.path));
+    if (!mini) throw new Error('Подключите папку text в библиотеке моделей.');
+    model = mini.id;
     const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
     if (!server.running) await service.call('engine:start');
     const port = server.settings?.port ?? 11500;
@@ -52,8 +52,8 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   const res = await fetch(url + '/chat/completions', {
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024, temperature:0.2,
-      ...(!cloud ? { chat_template_kwargs:{enable_thinking:false} } : {}) }),
+      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
+      ...(cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
   });
   if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
   let pending = '', result = '';

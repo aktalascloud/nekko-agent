@@ -44,6 +44,20 @@ class StudioTests(unittest.TestCase):
             self.assertIn('residual_diff_threshold = 0.04', script)
             self.assertIn('dit_to_vae_latents', script)
 
+    def test_wan_style_is_optional(self):
+        p = plan(dict(kind='film', text='clouds', plan=dict(seconds=1)))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ROOT', Path(tmp)), mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'run'):
+            root = Path(tmp)
+            for file in ('video/wan22-ti2v-5b-turbo-test.gguf', 'text/umt5-xxl-encoder-test.gguf', 'vae/wan22-vae-test.safetensors'):
+                (root / file).parent.mkdir()
+                (root / file).touch()
+            studio.wan(p, root, None)
+            self.assertIn('predictor(base_model, positive)', (root / 'wan.dgl').read_text(encoding='utf8'))
+            (root / 'loras').mkdir()
+            (root / 'loras/DR34ML4Y_TI2V_5B-x.safetensors').touch()
+            studio.wan(p, root, None)
+            self.assertIn('apply_loras(base_model', (root / 'wan.dgl').read_text(encoding='utf8'))
+
     def test_long_media(self):
         for words, seconds in [('пятиминутная песня', 300), ('a 5-minute song', 300), ('пять минут', 300), ('345 секунд', 300), ('1:03', 63),
                                ('4 минуты 7 секунд', 247), ('1.5 min', 90), ('полторы минуты', 90)]:

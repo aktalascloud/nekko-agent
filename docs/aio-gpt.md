@@ -12,7 +12,7 @@
 Используйте исходные имена файлов из [списка SHA-256](aio-gpt.sha256).
 В `text/MiniCPM5-Polaris` можно добавить [DSpark adapt-130560](https://huggingface.co/oneiron-dev/MiniCPM5-15B-A2.5B-DSpark-GGUF)
 с полным словарём и [адаптер T2 12–18](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters).
-DSpark работает отдельно от MTP NeoHorse. У этого текстового GGUF нет проектора для зрения.
+У этого текстового GGUF нет проектора для зрения.
 
 [Параметры OpenBMB](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) для обычного чата —
 temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
@@ -51,13 +51,6 @@ python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turb
 Варианты entry, quarter и eighth дали по 8/12, router, half и zero — по 7/12.
 Для повторной проверки на основных вопросах выбран quarter.
 
-## NeoHorse
-
-Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` можно выбрать для чата и анализа изображений.
-В `text/NeoHorse-Polaris` лежат опциональные `Qwen3.5-9B.mmproj-Q8_0.gguf` для зрения на CPU
-и `NeoHorse-Cyrillic-Q4.gguf` для MTP. По умолчанию MTP выключен.
-Параметры и результаты замеров приведены в [README](../README.md).
-
 ## E5 · Laya
 
 Оба помощника работают на ЦП. При включённом автозапуске локального сервера Неко подготавливает их в фоне. Большие модели загружаются по запросу.
@@ -90,7 +83,7 @@ python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turb
 
 - `video` · [Wan 2.2 TI2V 5B Turbo GGUF](https://huggingface.co/hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF/tree/main). В комплекте используется местная смешанная квантизация GSQ-RCO.
 - `text` · [UMT5 XXL GGUF](https://huggingface.co/city96/umt5-xxl-encoder-gguf/tree/main). Смешанная квантизация из перечня отличается.
-- `loras` · [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
+- `loras` · необязательная [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
 - `vae` · [Wan 2.2 VAE](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors) для входного изображения.
 - `vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17` · [LightVAE Pro](https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc). Нужен локальный потоковый экспорт с файлами `start.onnx`, `step.onnx` и общей `weights.bin`. Исходная контрольная точка сама по себе не запускается.
 - `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.

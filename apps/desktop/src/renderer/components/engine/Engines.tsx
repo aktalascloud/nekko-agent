@@ -81,14 +81,7 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>MiniCPM5 / NeoHorse · Vulkan Polaris</legend>
-    <label>Спекулятивная генерация
-      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'none'}
-        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-        <option value="mtp">NeoHorse MTP · Cyrillic Q4 · 2 · до 64К</option>
-        <option value="none">Выкл.</option>
-      </select>
-    </label>
+    <legend>MiniCPM5 · Vulkan Polaris</legend>
     <label>MiniCPM5 · режим после перезагрузки модели
       <select className="quiet-field ml-2" value={settings.miniMode ?? 'none'}
         onChange={e => void save({ miniMode:e.target.value as EngineSettings['miniMode'] })}>
@@ -105,13 +98,7 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
         <option value="turbo4">TurboQuant 4</option><option value="turbo3">TurboQuant 3</option>
       </select>
     </label>
-    <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
-    <label>NeoHorse · кэш KV
-      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
-        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
-        <option value="q8_0">Q8_0 · до 8К</option><option value="turbo3">TurboQuant · Turbo3</option>
-      </select>
-    </label>
+    <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Эта сборка MiniCPM5 обрабатывает только текст.</p>
 
     <p>llama.cpp и stable-diffusion.cpp обновляются вместе с Неко из aktalascloud/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>

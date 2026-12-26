@@ -22,7 +22,6 @@ def media_turns(api, photos, output):
     for name, prompt, attachments in [
         ('background', 'Объедини фото. Человек с первого, фон со второго.', frames),
         ('edit', 'Измени цвет шарфа на ярко-красный. Сохрани фон, позу и пальто.', frames[:1]),
-        ('combine', 'Объедини эти фото. Человек с первого фото держит вазу с подсолнухами со второго. Реалистичный портрет в саду.', frames),
         ('animate', 'Оживи последнее фото на 1 секунду без звука. Вертикальное видео, лёгкий ветер шевелит цветы.', []),
         ('generate', 'Создай фото кошки на подоконнике в утреннем свете.', []),
     ]:
@@ -53,8 +52,6 @@ def media_turns(api, photos, output):
             assert reply.get('images'), reply.get('content', '')[:250]
             stats = reply['generated']['moss']
             print(name, stats, flush=True)
-            if name == 'combine':
-                assert stats['combined'] == 2 and 'NeoHorse Vision' in reply['content']
             if name == 'background':
                 assert stats['combined'] == 2 and stats['matte']
             if name == 'generate':
@@ -117,8 +114,9 @@ def exercise(exe, profile, mode, photos=None, output=None):
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert settings['defaultProviderId'] == 'nekko-engine'
-        assert any(name in selected for name in ([mode] if mode else ['MiniCPM5', 'NeoHorse']))
+        assert selected.startswith("local/MiniCPM5-")
         ids = [m['id'] for m in api('engine:models')]
+        assert not any("neohorse" in name.lower() for name in ids)
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
             status = api('decide:status')
@@ -193,7 +191,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
     chat = parser.add_mutually_exclusive_group()
-    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
     chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')

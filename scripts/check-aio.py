@@ -26,6 +26,9 @@ def main():
     args = parser.parse_args()
     ok = total = 0
     for name, path, expected in files(args.root.resolve()):
+        if name.startswith("loras/DR34ML4Y_TI2V_5B") and not path.exists():
+            print("Wan без дополнительной LoRA ·", name)
+            continue
         total += 1
         if not path.is_file():
             print('Нет файла ·', name)

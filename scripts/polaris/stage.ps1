@@ -24,8 +24,8 @@ if($Prepare){
     Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
     if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
     Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-    'b13719 Vulkan' | Set-Content "$atomic/version.txt"
-    '34f31be Polaris Vulkan' | Set-Content "$sd/version.txt"
+    'b13721 Vulkan' | Set-Content "$atomic/version.txt"
+    'bebb0a4 Polaris Vulkan' | Set-Content "$sd/version.txt"
     (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
     node scripts/polaris/desktop.cjs
 } else {
@@ -33,4 +33,4 @@ if($Prepare){
     Copy-Item .scratch/sd/bin/sd-cli.exe,.scratch/sd/bin/sd-server.exe $sd -Force
 }
 Copy-Item apps/desktop/atomic/launch.py $atomic -Force
-Copy-Item apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
+Copy-Item apps/desktop/diffusion/online_media.py,apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force

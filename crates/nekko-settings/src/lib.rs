@@ -767,6 +767,26 @@ impl SettingsStore {
             }
             settings.insert("aioDecisionV1".into(), json!(true));
         }
+        // Migrate the original bundled folder without changing custom folders or cloud defaults.
+        let mini = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS";
+        let dir = root.join("text");
+        if dir.join(format!("{mini}.gguf")).is_file()
+            && let Some(engine) = settings.get_mut("engine").and_then(Value::as_object_mut)
+            && let Some(rows) = engine.get_mut("modelFolders").and_then(Value::as_array_mut)
+            && !rows.iter().any(|r| r["id"] == "local")
+            && let Some(row) = rows.iter_mut().find(|r| r["id"] == "neohorse"
+                && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
+        {
+            row["id"] = json!("local");
+            engine.remove("atomicDraft");
+            engine.remove("atomicKv");
+            if let Some(id) = settings.get("defaultModelId").and_then(Value::as_str)
+                .and_then(|id| id.strip_prefix("neohorse/"))
+            {
+                let name = if id.starts_with("NeoHorse-") { mini } else { id };
+                settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
+            }
+        }
         if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
             return settings;
         }
@@ -779,13 +799,10 @@ impl SettingsStore {
             list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
                 "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
         }
-        let dir = root.join("text");
-        let horse = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS";
-        let mini = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS";
-        let preferred = if dir.join(format!("{mini}.gguf")).is_file() { mini } else { horse };
+        let preferred = mini;
         if dir.join(format!("{preferred}.gguf")).is_file() {
             let engine = settings.entry("engine").or_insert(json!({}));
-            let mut prefix = String::from("neohorse");
+            let mut prefix = String::from("local");
             if let Some(engine) = engine.as_object_mut() {
                 engine.insert("autoStart".into(), json!(true));
                 engine.insert("jitLoad".into(), json!(true));
@@ -794,7 +811,7 @@ impl SettingsStore {
                     if let Some(row) =
                         rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
                     {
-                        prefix = row["id"].as_str().unwrap_or("neohorse").to_owned();
+                        prefix = row["id"].as_str().unwrap_or("local").to_owned();
                     } else {
                         while rows.iter().any(|r| r["id"] == prefix) {
                             prefix.push('1');

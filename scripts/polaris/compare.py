@@ -57,6 +57,8 @@ def run(a):
     env.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
     if a.loop:
         env["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(a.loop.resolve())
+    if a.polaris_moe:
+        env["GGML_VK_POLARIS_MOE"] = "1"
     if a.wide:
         env["GGML_VK_WIDE_IQ3"] = "1"
     if a.dspark:
@@ -99,6 +101,16 @@ def run(a):
             if a.paired:
                 return paired(a, ask)
             ask("Привет", 8)
+            if a.prefill:
+                import hashlib
+                for run_id in range(3):
+                    lines = [f"order {run_id}-{i:03d}, qty {i % 9 + 1}, code SKU{(i * 67 + 13) % 997:03d}" for i in range(a.orders)]
+                    prompt = "\n".join(lines) + f"\nВерни только код SKU для заказа {run_id}-017."
+                    answer, t = ask(prompt, 16)
+                    print("prefill", run_id, t["prompt_n"], round(t["prompt_per_second"], 2),
+                          round(t["prompt_ms"]), hashlib.sha256(answer.encode()).hexdigest()[:10],
+                          "correct", "SKU155" in answer, flush=True)
+                return
             tokens = ms = pp = pt = passed = accepted = drafted = 0
             for prompt in SPEED:
                 text,t = ask(prompt,72)
@@ -140,6 +152,9 @@ if __name__ == "__main__":
     parser.add_argument("--dspark",type=Path)
     parser.add_argument("--steps",type=int,default=4)
     parser.add_argument("--reason", action="store_true", help="allow 512 tokens for exact-answer checks with thinking")
+    parser.add_argument("--polaris-moe", action="store_true", help="enable narrow sparse MoE tiles on RX 580")
+    parser.add_argument("--orders", type=int, choices=(32, 128, 512), default=32)
+    parser.add_argument("--prefill", action="store_true", help="time uncached multi-batch order lookups")
     parser.add_argument("--wide",action="store_true")
     opts,opts_extra=parser.parse_known_args()
     opts.extra=opts_extra
