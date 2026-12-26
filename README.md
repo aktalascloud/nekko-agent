@@ -4,11 +4,35 @@ Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 
 Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
 [Nekko Agent](https://github.com/nekko-labs/nekko-agent). Для локальной работы используются
-NeoHorse 9B IQ4_XS и [llama.cpp Polaris](https://github.com/aktalascloud/llama.cpp-polaris-rx580-vulkan-avx2).
+MiniCPM5 15B A2.5B FIT IQ3_XXS и [llama.cpp Polaris b13719](patches/llama.cpp).
 Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 Веса и личный профиль в Git не входят.
 
-## Скорость на RX 580
+## Скорость на RX 580 2048SP
+
+Окно 131 072 токена, один слот. На коротких русских запросах MiniCPM5 выводила
+токены на 55% быстрее NeoHorse. Время загрузки и обработки запроса в скорость вывода не входит.
+
+| Модель на b13719 | KV | Вывод, ток/с | Точных ответов без рассуждения |
+|---|---|---:|---:|
+| MiniCPM5, основной режим | Turbo4 | **36,24** | 3/8 |
+| MiniCPM5 | Turbo3 | 36,01 | 3/8 |
+| MiniCPM5 + T2 | Turbo3 | 27,61 | 1/8 |
+| MiniCPM5 + DSpark | Turbo3 | 13,64 | 3/8 |
+| MiniCPM5 + T2 + DSpark | Turbo3 | 12,07 | 1/8 |
+| NeoHorse IQ4_XS | Turbo3 | 23,43 | 3/8 |
+
+[Проверка](scripts/polaris/compare.py) прогревает модель и измеряет вывод на трёх запросах
+до 72 токенов с temperature 0 и seed 777. В отдельной проверке с `--reason` MiniCPM5
+дала 7/8 точных ответов. NeoHorse не выдала финальных ответов в пределах 512 токенов
+на задачу. Это проверка формата и простых задач с ограниченным бюджетом.
+Она не доказывает общего превосходства по качеству. Заполнение всего окна не проверялось.
+
+В настройках движка можно включить T2, DSpark или оба сразу. После смены режима
+перезагрузите модель. DSpark принял 61/583 токена, вместе с T2 — 56/610.
+Эти режимы оставлены для экспериментов. Для изображений выберите NeoHorse с проектором Q8 на CPU.
+
+## Предыдущие измерения NeoHorse
 
 Тест от 26.12.2026 на одном ПК. Чем больше токенов в секунду, тем быстрее вывод ответа.
 
@@ -28,7 +52,7 @@ NeoHorse 9B IQ4_XS и [llama.cpp Polaris](https://github.com/aktalascloud/llama.
 Flash Attention. Скорость рассчитана по 213 интервалам декодирования без загрузки и обработки
 промпта. Длинный документ на 128К не прогонялся. Качество ответов этим тестом не оценивалось.
 
-## Выбор движка
+## Параметры NeoHorse в предыдущей сборке
 
 - По умолчанию включён Turbo3. С MTP принято 81 из 87 предложений в повторном тесте 8К,
   но генерация шла медленнее. Переключатель доступен в настройках движка.
@@ -43,8 +67,9 @@ Flash Attention. Скорость рассчитана по 213 интервал
 
 | Задача | Компоненты |
 |---|---|
-| Чат, код, анализ снимков | NeoHorse, опциональный mmproj Q8 на CPU |
-| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
+| Чат и код | MiniCPM5 15B A2.5B, Turbo4 128К |
+| Анализ снимков | NeoHorse, опциональный mmproj Q8 на CPU |
+| Локальные роли и разбор ответов RSI | Выбранная модель чата, E5 и Laya на CPU для вспомогательных задач |
 | Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
 | Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
 | Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
@@ -74,7 +99,7 @@ Flash Attention. Скорость рассчитана по 213 интервал
 
 ## Установка и запуск
 
-[Скачать Nekko Polaris 0.12.1024 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/Nekko-Polaris-0.12.1024-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/SHA256SUMS.txt)
+[Скачать Nekko Polaris 0.12.1025 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1025/Nekko-Polaris-0.12.1025-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1025/SHA256SUMS.txt)
 
 Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
 запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».

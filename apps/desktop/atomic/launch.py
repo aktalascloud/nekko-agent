@@ -1,26 +1,57 @@
 """Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 import argparse
 import ctypes
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
 HORSE = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf"
+MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
+
+
+T2 = "minicpm5_loop_12_18_t2_spsa_v1.loopbin"
+DSPARK = "MiniCPM5-15B-A2.5B-DSpark-adapt-130560.gguf"
+
+
+def loop_path(model, draft):
+    if model.name.lower() == MINI.lower() and draft in ("t2", "t2-dspark"):
+        path = model.parent / "MiniCPM5-Polaris" / T2
+        if path.stat().st_size != 430656 or hashlib.sha256(path.read_bytes()).hexdigest() != "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f":
+            raise ValueError("Unexpected MiniCPM5 T2 adapter")
+        return path
 
 
 def command(model, name, port, context, draft, kv):
     horse = model.name.lower() == HORSE.lower()
     aux = model.parent / "NeoHorse-Polaris"
-    if not horse:
+    mini = model.name.lower() == MINI.lower()
+    if mini and draft == "mtp":
+        draft = "none"
+    if mini:
+        kv = "turbo4" if kv == "turbo4" and draft == "none" else "turbo3"
+    elif not horse:
         kv, draft = "q8_0", "none"
-    limit = 131072 if kv == "turbo3" else 8192
+    limit = 131072 if kv in ("turbo3", "turbo4") else 8192
     if draft == "mtp":
         limit = min(limit, 65536)
     args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
             "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
             "-t", "12", "-b", "512", "-ub", "128", "--device", "Vulkan0", "-kvu",
             "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
+    if mini:
+        # OpenBMB's general non-thinking preset. Thinking requests override it.
+        args += ["--fit", "off", "--reasoning", "auto", "--temp", "0.7",
+                 "--top-p", "0.80", "--top-k", "20", "--min-p", "0",
+                 "--presence-penalty", "1.5", "--repeat-penalty", "1.0"]
+        if draft in ("dspark", "t2-dspark"):
+            head = model.parent / "MiniCPM5-Polaris" / DSPARK
+            if not head.is_file():
+                raise FileNotFoundError(head)
+            args += ["--model-draft", head, "--spec-type", "draft-dspark",
+                     "-ctkd", "turbo3", "-ctvd", "turbo3",
+                     "--spec-draft-n-max", "4", "--spec-draft-p-min", "0"]
     if horse:
         args += ["--fit", "off"]
         projector = aux / "Qwen3.5-9B.mmproj-Q8_0.gguf"
@@ -52,12 +83,16 @@ def main():
     parser.add_argument("--name", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--context", type=int, default=8192)
-    parser.add_argument("--draft", choices=["mtp", "none"], default="none")
-    parser.add_argument("--kv", choices=["q8_0", "turbo3"], default="turbo3")
+    parser.add_argument("--draft", choices=["mtp", "none", "dspark", "t2", "t2-dspark"], default="none")
+    parser.add_argument("--kv", choices=["q8_0", "turbo3", "turbo4"], default="turbo3")
     opts = parser.parse_args()
     if not opts.model.is_absolute() or not opts.model.is_file() or opts.model.suffix.lower() != ".gguf":
         parser.error("Expected absolute local GGUF path")
     contain_children()
+    os.environ.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
+    loop = loop_path(opts.model, opts.draft)
+    if loop:
+        os.environ["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(loop)
     os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
                       GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
                       GGML_VK_MAX_NODES_PER_SUBMIT="512")

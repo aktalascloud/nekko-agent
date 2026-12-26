@@ -24,12 +24,16 @@ def emit(name, expected):
     elif path.read_bytes() != expected:
         raise SystemExit(f"Regenerate {name} from committed changes")
 
-def replay(repo, base, patches, excludes=()):
+def replay(repo, base, patches, excludes=(), expected_tree=None):
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
         git(repo, "read-tree", base, env=env)
         for p in patches:
             git(repo, "apply", "--cached", "--whitespace=nowarn", str(p), env=env)
+        if expected_tree:
+            if git(repo, "write-tree", env=env).decode().strip() != expected_tree:
+                raise SystemExit(f"Unexpected replay tree for {repo}")
+            return
         git(repo, "diff", "--exit-code", "--cached", "HEAD", "--", ".", *excludes, env=env)
 
 def group(p):
@@ -63,6 +67,7 @@ sd = ROOT / "vendor/stable-diffusion.cpp"
 diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists():
-    replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion)
+    replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
+           expected_tree="bf72bcc78b9ba65a75af4276b254a82766854fc3")
     print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")

@@ -199,6 +199,8 @@ export interface ImageGenerationResult {
  */
 export interface EngineSettings {
   /** Swift-Qwen4 on the packaged Atomic HIP backend. Applied on the next load. */
+  miniKv?: 'turbo3' | 'turbo4';
+  miniMode?: 'none' | 'dspark' | 't2' | 't2-dspark';
   atomicDraft?: 'mtp' | 'none';
   atomicKv?: 'q8_0' | 'turbo3';
   port: number;

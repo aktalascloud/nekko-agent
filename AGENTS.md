@@ -1,7 +1,7 @@
 # Nekko Polaris для Windows x64
 
 - Рабочий форк — aktalascloud/nekko-agent. Публиковать только в origin, upstream остаётся feravolt/nekko-agent.
-- Цель — Radeon RX 580 8 ГБ (Vulkan), Xeon E5-2696 v3 (Haswell AVX2), NeoHorse IQ4_XS и ACE-Step 1.5 Turbo Q8_0. Профиль, веса, бинарные файлы и ключи в Git не включать.
+- Цель — Radeon RX 580 8 ГБ (Vulkan), Xeon E5-2696 v3 (Haswell AVX2), MiniCPM5 FIT IQ3_XXS, NeoHorse IQ4_XS и ACE-Step 1.5 Turbo Q8_0. Профиль, веса, бинарные файлы и ключи в Git не включать.
 - Сборка, версии и проверки описаны в [scripts/polaris/README.md](scripts/polaris/README.md). Сценарий build-gfx1031 относится к исторической сборке FeraVolt.
 - Проверять исходные ревизии всех трёх проектов и воспроизводимость серий через `python -B patches/export.py --check`. Для обновления Kilo выполнить `python -B scripts/refresh-kilo.py`, проверить доступность текстовых моделей, ранжировать по AA Intelligence Index, при нехватке оценок указать HLE.
 - Сохранять чистую структуру проекта. Ограничения аппаратных проверок отражать в README.

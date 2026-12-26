@@ -781,7 +781,9 @@ impl SettingsStore {
         }
         let dir = root.join("text");
         let horse = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS";
-        if dir.join(format!("{horse}.gguf")).is_file() {
+        let mini = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS";
+        let preferred = if dir.join(format!("{mini}.gguf")).is_file() { mini } else { horse };
+        if dir.join(format!("{preferred}.gguf")).is_file() {
             let engine = settings.entry("engine").or_insert(json!({}));
             let mut prefix = String::from("neohorse");
             if let Some(engine) = engine.as_object_mut() {
@@ -811,7 +813,7 @@ impl SettingsStore {
             }
             if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {
                 settings.insert("defaultProviderId".into(), json!("nekko-engine"));
-                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{horse}")));
+                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{preferred}")));
                 // Otherwise Fusion overrides the selected model at chat creation,
                 // even when the default provider points to the local runtime.
                 if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {

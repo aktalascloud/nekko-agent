@@ -6,9 +6,21 @@
 
 Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
 
+## MiniCPM5
+
+В `text` поместите [FIT-IQ3_XXS.gguf](https://huggingface.co/SC117/MiniCPM5-15B-A2.5B-abliterated-FIT-GGUF).
+Используйте исходные имена файлов из [списка SHA-256](aio-gpt.sha256).
+В `text/MiniCPM5-Polaris` можно добавить [DSpark adapt-130560](https://huggingface.co/oneiron-dev/MiniCPM5-15B-A2.5B-DSpark-GGUF)
+с полным словарём и [адаптер T2 12–18](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters).
+DSpark работает отдельно от MTP NeoHorse. У этого текстового GGUF нет проектора для зрения.
+
+[Параметры OpenBMB](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) для обычного чата —
+temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
+1,0, 0,95, 0 и 0 соответственно. В обоих режимах min_p 0, repeat penalty 1.
+
 ## NeoHorse
 
-Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` нужен для чата и планирования медиа.
+Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` можно выбрать для чата и анализа изображений.
 В `text/NeoHorse-Polaris` лежат опциональные `Qwen3.5-9B.mmproj-Q8_0.gguf` для зрения на CPU
 и `NeoHorse-Cyrillic-Q4.gguf` для MTP. По умолчанию MTP выключен.
 Параметры и результаты замеров приведены в [README](../README.md).

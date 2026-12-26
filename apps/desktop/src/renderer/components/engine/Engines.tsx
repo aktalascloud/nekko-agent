@@ -81,15 +81,32 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>NeoHorse · Vulkan Polaris</legend>
+    <legend>MiniCPM5 / NeoHorse · Vulkan Polaris</legend>
     <label>Спекулятивная генерация
       <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'none'}
         onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-        <option value="mtp">MTP · Cyrillic Q4 · 2 · до 64К</option>
+        <option value="mtp">NeoHorse MTP · Cyrillic Q4 · 2 · до 64К</option>
         <option value="none">Выкл.</option>
       </select>
     </label>
-    <label>Кэш KV
+    <label>MiniCPM5 · режим после перезагрузки модели
+      <select className="quiet-field ml-2" value={settings.miniMode ?? 'none'}
+        onChange={e => void save({ miniMode:e.target.value as EngineSettings['miniMode'] })}>
+        <option value="none">Обычный</option>
+        <option value="dspark">DSpark · 130560</option>
+        <option value="t2">T2 · слои 12–17</option>
+        <option value="t2-dspark">T2 + DSpark</option>
+      </select>
+    </label>
+    <label>MiniCPM5 · кэш KV · 128К
+      <select className="quiet-field ml-2" value={settings.miniMode && settings.miniMode !== 'none' ? 'turbo3' : settings.miniKv ?? 'turbo4'}
+        disabled={!!settings.miniMode && settings.miniMode !== 'none'}
+        onChange={e => void save({ miniKv:e.target.value as EngineSettings['miniKv'] })}>
+        <option value="turbo4">TurboQuant 4</option><option value="turbo3">TurboQuant 3</option>
+      </select>
+    </label>
+    <p>Для T2 и DSpark нужен Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
+    <label>NeoHorse · кэш KV
       <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
         onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
         <option value="q8_0">Q8_0 · до 8К</option><option value="turbo3">TurboQuant · Turbo3</option>

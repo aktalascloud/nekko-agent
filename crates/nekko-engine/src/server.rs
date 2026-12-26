@@ -213,7 +213,7 @@ fn kept_resident(c: &Child) -> bool {
 }
 
 fn is_horse(id: &str) -> bool {
-    id.starts_with("neohorse/") || id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS")
+    id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") || id.starts_with("neohorse/") || id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS")
 }
 
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
@@ -1339,7 +1339,10 @@ impl ModelServer {
 
         // A llama.cpp load always names its context.
         let context =
-            if image || mlx || basalt {
+            if atomic && id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+                let cap = 131072.0;
+                Some(num(params["contextTokens"].as_f64().filter(|n| *n > 0.0).unwrap_or(cap).clamp(512.0, cap)))
+            } else if image || mlx || basalt {
                 params.get("contextTokens").cloned()
             } else {
                 Some(

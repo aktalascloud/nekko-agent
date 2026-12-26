@@ -1,6 +1,6 @@
 # Локальная сборка Polaris
 
-База — feravolt/nekko-agent 84fe9d46c, переносимый пакет 0.12.1022.
+База — feravolt/nekko-agent 8ff65f3cb, переносимый пакет 0.12.1022.
 Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
@@ -17,7 +17,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
 3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
    `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
    `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-   `b0a660b33c3623358b8e3fa8bc3757ff38f7e33b`. Примените через git apply патч
+   `bf72bcc78b9ba65a75af4276b254a82766854fc3`. Примените через git apply патч
    `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Включите сабмодуль ggml
    (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
    выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -27,11 +27,25 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    `pwsh -File scripts/polaris/diffusion.ps1`, `pwsh -File scripts/polaris/whisper.ps1`.
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
-   Этот каталог нужен для статической линковки ONNX Runtime. В проверенной локальной сборке
-   объект Rust после полной LTO был повторно слинкован с этими библиотеками.
-   Сервер Rust собирается в Release с полной LTO, Whisper работает на CPU AVX2.
-5. Подготовьте каталог bin с llama-server.exe и DLL из [Polaris b13596](https://github.com/aktalascloud/llama.cpp-polaris-rx580-vulkan-avx2).
-   Штатный путь — соседний проект Polaris-llama-atomic/runtime/bin.
+   Этот каталог нужен для статической линковки ONNX Runtime.
+5. Соберите b13719 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
+   Примените `git apply` с абсолютным путём к `patches/llama.cpp/01-llama-polaris.patch`.
+   Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
+   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
+   Для w64devkit GCC 16.2, Vulkan SDK и Ninja из каталога исходников движка
+
+   ```powershell
+   $flags = '-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
+   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
+     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
+     -DLLAMA_BUILD_NUMBER=13719 -DLLAMA_BUILD_COMMIT=525dba565-polaris `
+     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
+     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
+   ninja -C build -j 8 llama-server
+   ```
+
+   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
    Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
    затем `pwsh -File scripts/polaris/stage.ps1`. Первый вызов заменяет исходные GPU-библиотеки,
    перепаковывает app.asar с новым интерфейсом и переключает канал GitHub. Второй ставит
@@ -49,6 +63,8 @@ node --test apps/desktop/scripts/russian-copy.node-test.mjs
 $bin = 'runtime/resources/bin'
 & "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-moss.py
 & "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-studio.py
+$mini = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
+python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --reason
 $model = 'C:/AI/MODELS/text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf'
 python -X utf8 -B scripts/test-atomic.py $model --context 131072
 python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
@@ -77,6 +93,4 @@ pwsh -File scripts/polaris/feed.ps1
 
 Загрузите EXE, ZIP, latest.yml и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
 Для проверки обновлений нужен опубликованный стабильный релиз с меткой Latest.
-Сборка 0.12.1024 использует семь моделей в интерфейсе и рое. Самостоятельный nekkod
-из этого пакета собран с прежним списком из пяти моделей. После изменения списка
-пересобирайте и оболочку, и nekkod для синхронизации прямого API.
+При обновлении списка Kilo пересобирайте оболочку и nekkod вместе.

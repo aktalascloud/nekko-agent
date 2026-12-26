@@ -22,10 +22,10 @@ if($Prepare){
     }
     New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
     Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
-    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd
+    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
     Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-    'b13596 Vulkan' | Set-Content "$atomic/version.txt"
-    '6446e84 Polaris Vulkan' | Set-Content "$sd/version.txt"
+    'b13719 Vulkan' | Set-Content "$atomic/version.txt"
+    '34f31be Polaris Vulkan' | Set-Content "$sd/version.txt"
     (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
     node scripts/polaris/desktop.cjs
 } else {

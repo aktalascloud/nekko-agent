@@ -61,15 +61,29 @@ pub fn atomic_args(
     let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
     let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
     let horse = file.to_ascii_lowercase().ends_with("neohorse-1-9b-gsq-rco-iq4_xs.gguf");
-    let draft = if horse && params["speculative"] != false && settings["atomicDraft"] == "mtp" {
+    let mini = file.to_ascii_lowercase().ends_with("minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs.gguf");
+    let draft = if mini {
+        match settings["miniMode"].as_str() {
+            Some("t2-dspark") if params["speculative"] != false => "t2-dspark",
+            Some("t2" | "t2-dspark") => "t2",
+            Some("dspark") if params["speculative"] != false => "dspark",
+            _ => "none",
+        }
+    } else if horse && params["speculative"] != false && settings["atomicDraft"] == "mtp" {
         "mtp"
     } else {
         "none"
     };
-    let kv = if horse && settings["atomicKv"] != "q8_0" { "turbo3" } else { "q8_0" };
+    let kv = if mini && draft == "none" && settings["miniKv"] != "turbo3" {
+        "turbo4"
+    } else if mini || (horse && settings["atomicKv"] != "q8_0") {
+        "turbo3"
+    } else {
+        "q8_0"
+    };
     let limit = match (kv, draft) {
         ("turbo3", "mtp") => 65536.0,
-        ("turbo3", _) => 131072.0,
+        ("turbo3" | "turbo4", _) => 131072.0,
         _ => 8192.0,
     };
     let context = params["contextTokens"]
