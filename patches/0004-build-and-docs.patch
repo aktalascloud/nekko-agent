@@ -120,10 +120,10 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..42df038c2dab73a71b6e12a82a6646eb
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e72ad6a7b4731ad57d9c0bc0dbac8f8f8eaaf49
+index 0000000000000000000000000000000000000000..4443b5e4d43abda6e070ce2f676ef61d5a700764
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,111 @@
 +# Модели Nekko Polaris для RX 580
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
@@ -143,6 +143,39 @@ index 0000000000000000000000000000000000000000..9e72ad6a7b4731ad57d9c0bc0dbac8f8
 +[Параметры OpenBMB](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) для обычного чата —
 +temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
 +1,0, 0,95, 0 и 0 соответственно. В обоих режимах min_p 0, repeat penalty 1.
++
++### T2 для FIT IQ3_XXS
++
++Для сборки из текущих исходников с [оригинальным SPSA v1](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
++выполните в корне проекта
++
++```powershell
++$aux = 'C:/AI/MODELS/text/MiniCPM5-Polaris'
++python -B scripts/polaris/t2_iq3.py $aux quarter
++```
++
++Сценарий проверяет SHA-256 исходного адаптера и создаёт рядом
++`minicpm5_t2_iq3_quarter.loopbin`. Оба прохода слоёв 12–17 сохраняются.
++Входные коэффициенты ws.gs и ws.gm и поправка router.bias_delta умножены на 0,25.
++Веса модели, нормы, матрицы и LoopCD не меняются. Чтобы вернуться к исходному адаптеру,
++переместите новый файл из этой папки и перезагрузите модель. T2 + DSpark
++использует только оригинал и Turbo3.
++
++Для воспроизведения из корня при свободной видеопамяти
++
++```powershell
++$exe = 'runtime/resources/bin/atomic/bin/llama-server.exe'
++$model = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
++python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4
++python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_loop_12_18_t2_spsa_v1.loopbin"
++python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_t2_iq3_quarter.loopbin"
++```
++
++Для контроля замените `--kv turbo4` на `--kv turbo3`, `--kv turbo3 --context 4096`
++или `--kv f16 --context 4096`. Отдельная калибровка `--paired calibration --kv turbo3`
++использует 12 других вопросов и seed 9001. Без цикла получено 8/12, с исходным T2 — 7/12.
++Варианты entry, quarter и eighth дали по 8/12, router, half и zero — по 7/12.
++Для повторной проверки на основных вопросах выбран quarter.
 +
 +## NeoHorse
 +
@@ -1271,10 +1304,10 @@ index 0000000000000000000000000000000000000000..4ad87772b023a10af331c3750bbb24ab
 +    raise SystemExit(int(failed))
 diff --git a/scripts/polaris/compare.py b/scripts/polaris/compare.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196affc88c58e5
+index 0000000000000000000000000000000000000000..9ccd19abdf72938ed9e25deb18f33b619cf33a14
 --- /dev/null
 +++ b/scripts/polaris/compare.py
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,146 @@
 +"""Loopback only. Compare decode speed, prompt processing and exact answers."""
 +import argparse, json, os, socket, subprocess, tempfile, time, urllib.request
 +from pathlib import Path
@@ -1291,6 +1324,38 @@ index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196aff
 +    ("Верни слово «вулкан» в обратном порядке без кавычек.", "наклув"),
 +    ("Укажите выход Python: print(sum(x*x for x in range(5) if x%2))", "10"),
 +)
++
++CALIBRATION = [
++    (q + " Только ответ, без пояснений и точки.", answer)
++    for q, answer in (
++        ("Сколько будет 36 + 18?", "54"),
++        ("Вычисли 70 - 23.", "47"),
++        ("Чему равно 6 * 8?", "48"),
++        ("Python: чему равно len(set([1,1,2,3]))?", "3"),
++        ("Выведи результат Python: print(19 % 5)", "4"),
++        ("Дано: кот, лев, лиса. Напиши второе слово.", "лев"),
++        ("Сколько минут между 10:50 и 11:10?", "20"),
++        ("Если все груши зелёные, а плод зелёный, обязательно ли это груша? Да или нет.", "нет"),
++        ("Назови столицу Италии.", "Рим"),
++        ("Что больше, 0.8 или 0.12?", "0.8"),
++        ("Напиши последнее число: 7, 17, 27.", "27"),
++        ("Выбери код с признаком да: X9 нет, B1 да, A5 нет.", "B1"),
++    )
++]
++
++
++def paired(a, ask):
++    calibration = a.paired == "calibration"
++    questions = CALIBRATION if calibration else [
++        ("Сколько будет 17 + 25? Напиши только число.", "42"),
++        *((q + " Напиши только ответ без пояснений и точки.", answer) for q, answer in CHECKS),
++    ]
++    limit = 512 if a.reason else 12 if calibration else 32
++    for seed in ((9001,) if calibration else (42, 777, 123)):
++        answers = [ask(q, limit, seed)[0] for q, _ in questions]
++        score = sum(x.casefold() == y.casefold() for x, (_, y) in zip(answers, questions))
++        print(seed, score, len(questions), answers, flush=True)
++
 +
 +def run(a):
 +    with socket.socket() as s:
@@ -1309,7 +1374,7 @@ index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196aff
 +                    "--spec-draft-n-max", str(a.steps), "--spec-draft-p-min", "0"]
 +    args = [a.exe, "--no-webui", "--jinja", "-m", a.model, "-a", "test", "--host", "127.0.0.1",
 +            "--port", port, "-ngl", "99", "-t", "12", "-b", "512", "-ub", str(a.ub),
-+            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", "131072",
++            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", str(a.context),
 +            "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
 +    print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
 +    with tempfile.TemporaryFile() as log:
@@ -1328,15 +1393,21 @@ index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196aff
 +            with urllib.request.urlopen(base+"/props", timeout=10) as res:
 +                ctx = json.load(res)["default_generation_settings"]["n_ctx"]
 +                print("ctx", ctx, flush=True)
-+                assert ctx == 131072
-+            def ask(prompt, count):
++                assert ctx == a.context
++            def ask(prompt, count, seed=777):
 +                body = dict(model="test", messages=[dict(role="user", content=prompt)], temperature=0,
-+                            seed=777, max_tokens=count, cache_prompt=False, chat_template_kwargs=dict(enable_thinking=a.reason and count>72))
++                            seed=seed, max_tokens=count, cache_prompt=False, chat_template_kwargs=dict(enable_thinking=a.reason and count>72))
++                if a.paired:
++                    body.update(temperature=1.0 if a.reason else 0.7, top_p=0.95 if a.reason else 0.8,
++                                top_k=0 if a.reason else 20, min_p=0, presence_penalty=0 if a.reason else 1.5,
++                                repeat_penalty=1.0)
 +                req = urllib.request.Request(base+"/v1/chat/completions", json.dumps(body).encode(), {"Content-Type":"application/json"})
 +                with urllib.request.urlopen(req, timeout=180) as res:
 +                    data = json.load(res)
 +                msg = data["choices"][0]["message"]
 +                return (msg.get("content") or "").strip(), data["timings"]
++            if a.paired:
++                return paired(a, ask)
 +            ask("Привет", 8)
 +            tokens = ms = pp = pt = passed = accepted = drafted = 0
 +            for prompt in SPEED:
@@ -1371,6 +1442,8 @@ index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196aff
 +    parser=argparse.ArgumentParser()
 +    parser.add_argument("exe",type=Path)
 +    parser.add_argument("model",type=Path)
++    parser.add_argument("--paired", choices=("calibration", "test"), help="fixed prompts and seeds with OpenBMB sampling")
++    parser.add_argument("--context", type=int, default=131072)
 +    parser.add_argument("--kv",default="turbo3")
 +    parser.add_argument("--ub",type=int,default=128)
 +    parser.add_argument("--loop",type=Path)
@@ -1634,12 +1707,63 @@ index 0000000000000000000000000000000000000000..5af8d9f2ef9f9e248f9626e9f89a0499
 +}
 +Copy-Item apps/desktop/atomic/launch.py $atomic -Force
 +Copy-Item apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
+diff --git a/scripts/polaris/t2_iq3.py b/scripts/polaris/t2_iq3.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d688e070d925e5d2d853dae3e6db95fca992e76e
+--- /dev/null
++++ b/scripts/polaris/t2_iq3.py
+@@ -0,0 +1,45 @@
++"""Derive experimental T2 variants from the pinned Apache-2.0 SPSA v1 adapter."""
++import argparse
++import hashlib
++import struct
++from pathlib import Path
++
++SOURCE = "minicpm5_loop_12_18_t2_spsa_v1.loopbin"
++SHA256 = "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f"
++# Multipliers for entry gates and pass-two router corrections.
++GAINS = {
++    "entry": (1., 0.), "router": (0., 1.), "half": (.5, .5),
++    "quarter": (.25, .25), "eighth": (.125, .125), "zero": (0., 0.),
++}
++
++
++def derive(source, profile):
++    if len(source) != 430656 or hashlib.sha256(source).hexdigest() != SHA256:
++        raise ValueError("Expected the original MiniCPM5 [12,18) SPSA v1 adapter")
++    entry, router = GAINS[profile]
++    output = bytearray(source)
++    # Header is 832 bytes. Scale ws.gs + ws.gm, then router.bias_delta.
++    # The norms, low-rank projections and LoopCD coefficient stay intact.
++    for start, end, factor in ((8192, 24576, entry), (425984, 429824, router)):
++        for offset in range(832 + start, 832 + end, 4):
++            value, = struct.unpack_from("<f", source, offset)
++            struct.pack_into("<f", output, offset, value * factor)
++    return output
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directory", type=Path, help="MiniCPM5-Polaris folder containing SPSA v1")
++    parser.add_argument("profile", choices=GAINS)
++    parser.add_argument("--output", type=Path, help="new directory for test variants")
++    args = parser.parse_args()
++    data = derive((args.directory / SOURCE).read_bytes(), args.profile)
++    folder = args.output or args.directory
++    folder.mkdir(exist_ok=True, parents=True)
++    path = folder / f"minicpm5_t2_iq3_{args.profile}.loopbin"
++    if not path.exists():
++        with path.open("xb") as file:
++            file.write(data)
++    if path.read_bytes() != data:
++        raise SystemExit(f"Refusing to overwrite a different adapter at {path}")
++    print(hashlib.sha256(data).hexdigest(), path)
 diff --git a/scripts/polaris/test_launch.py b/scripts/polaris/test_launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d5abd8021ea64a194cac5ca112cee0c11a521f59
+index 0000000000000000000000000000000000000000..f4f4b388fcb0bcc6474075c451c6075c9ae8cd37
 --- /dev/null
 +++ b/scripts/polaris/test_launch.py
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,93 @@
 +"""Check the exact launcher command without loading model weights."""
 +from pathlib import Path
 +import sys
@@ -1647,7 +1771,7 @@ index 0000000000000000000000000000000000000000..d5abd8021ea64a194cac5ca112cee0c1
 +import unittest
 +
 +sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-+from launch import HORSE, MINI, DSPARK, command, loop_path
++from launch import HORSE, MINI, DSPARK, T2_IQ3, command, loop_path
 +
 +
 +class PolarisTests(unittest.TestCase):
@@ -1695,6 +1819,10 @@ index 0000000000000000000000000000000000000000..d5abd8021ea64a194cac5ca112cee0c1
 +    def test_draft_and_loop_profiles(self):
 +        self.model = self.model.with_name(MINI)
 +        self.assertEqual(self.launch(kv="turbo4").count("turbo4"), 2)
++        t2 = self.launch("t2", "turbo3")
++        self.assertEqual(t2.count("turbo4"), 2)
++        self.assertNotIn("--model-draft", t2)
++        self.assertEqual(t2[t2.index("-c") + 1], "131072")
 +        folder = self.model.parent / "MiniCPM5-Polaris"
 +        folder.mkdir()
 +        with self.assertRaises(FileNotFoundError):
@@ -1707,6 +1835,17 @@ index 0000000000000000000000000000000000000000..d5abd8021ea64a194cac5ca112cee0c1
 +            self.assertIn("131072", args)
 +        with self.assertRaises(FileNotFoundError):
 +            loop_path(self.model, "t2-dspark")
++
++    def test_reject_invalid_iq3_and_leave_dspark_alone(self):
++        model = self.model.with_name(MINI)
++        folder = model.parent / "MiniCPM5-Polaris"
++        folder.mkdir()
++        (folder / T2_IQ3).write_bytes(bytes(430656))
++        with self.assertRaises(ValueError):
++            loop_path(model, "t2")
++        with self.assertRaises(FileNotFoundError):
++            loop_path(model, "t2-dspark")
++        self.assertIsNone(loop_path(model, "none"))
 +
 +    def test_q8_and_other_models(self):
 +        self.assertIn("8192", self.launch(kv="q8_0"))
