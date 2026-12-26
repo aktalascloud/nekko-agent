@@ -18,6 +18,39 @@ DSpark работает отдельно от MTP NeoHorse. У этого тек
 temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
 1,0, 0,95, 0 и 0 соответственно. В обоих режимах min_p 0, repeat penalty 1.
 
+### T2 для FIT IQ3_XXS
+
+Для сборки из текущих исходников с [оригинальным SPSA v1](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
+выполните в корне проекта
+
+```powershell
+$aux = 'C:/AI/MODELS/text/MiniCPM5-Polaris'
+python -B scripts/polaris/t2_iq3.py $aux quarter
+```
+
+Сценарий проверяет SHA-256 исходного адаптера и создаёт рядом
+`minicpm5_t2_iq3_quarter.loopbin`. Оба прохода слоёв 12–17 сохраняются.
+Входные коэффициенты ws.gs и ws.gm и поправка router.bias_delta умножены на 0,25.
+Веса модели, нормы, матрицы и LoopCD не меняются. Чтобы вернуться к исходному адаптеру,
+переместите новый файл из этой папки и перезагрузите модель. T2 + DSpark
+использует только оригинал и Turbo3.
+
+Для воспроизведения из корня при свободной видеопамяти
+
+```powershell
+$exe = 'runtime/resources/bin/atomic/bin/llama-server.exe'
+$model = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_loop_12_18_t2_spsa_v1.loopbin"
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_t2_iq3_quarter.loopbin"
+```
+
+Для контроля замените `--kv turbo4` на `--kv turbo3`, `--kv turbo3 --context 4096`
+или `--kv f16 --context 4096`. Отдельная калибровка `--paired calibration --kv turbo3`
+использует 12 других вопросов и seed 9001. Без цикла получено 8/12, с исходным T2 — 7/12.
+Варианты entry, quarter и eighth дали по 8/12, router, half и zero — по 7/12.
+Для повторной проверки на основных вопросах выбран quarter.
+
 ## NeoHorse
 
 Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` можно выбрать для чата и анализа изображений.

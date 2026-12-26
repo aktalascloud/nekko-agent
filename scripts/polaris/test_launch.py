@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-from launch import HORSE, MINI, DSPARK, command, loop_path
+from launch import HORSE, MINI, DSPARK, T2_IQ3, command, loop_path
 
 
 class PolarisTests(unittest.TestCase):
@@ -53,6 +53,10 @@ class PolarisTests(unittest.TestCase):
     def test_draft_and_loop_profiles(self):
         self.model = self.model.with_name(MINI)
         self.assertEqual(self.launch(kv="turbo4").count("turbo4"), 2)
+        t2 = self.launch("t2", "turbo3")
+        self.assertEqual(t2.count("turbo4"), 2)
+        self.assertNotIn("--model-draft", t2)
+        self.assertEqual(t2[t2.index("-c") + 1], "131072")
         folder = self.model.parent / "MiniCPM5-Polaris"
         folder.mkdir()
         with self.assertRaises(FileNotFoundError):
@@ -65,6 +69,17 @@ class PolarisTests(unittest.TestCase):
             self.assertIn("131072", args)
         with self.assertRaises(FileNotFoundError):
             loop_path(self.model, "t2-dspark")
+
+    def test_reject_invalid_iq3_and_leave_dspark_alone(self):
+        model = self.model.with_name(MINI)
+        folder = model.parent / "MiniCPM5-Polaris"
+        folder.mkdir()
+        (folder / T2_IQ3).write_bytes(bytes(430656))
+        with self.assertRaises(ValueError):
+            loop_path(model, "t2")
+        with self.assertRaises(FileNotFoundError):
+            loop_path(model, "t2-dspark")
+        self.assertIsNone(loop_path(model, "none"))
 
     def test_q8_and_other_models(self):
         self.assertIn("8192", self.launch(kv="q8_0"))

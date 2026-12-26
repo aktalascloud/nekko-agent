@@ -15,6 +15,38 @@ CHECKS = (
     ("Укажите выход Python: print(sum(x*x for x in range(5) if x%2))", "10"),
 )
 
+CALIBRATION = [
+    (q + " Только ответ, без пояснений и точки.", answer)
+    for q, answer in (
+        ("Сколько будет 36 + 18?", "54"),
+        ("Вычисли 70 - 23.", "47"),
+        ("Чему равно 6 * 8?", "48"),
+        ("Python: чему равно len(set([1,1,2,3]))?", "3"),
+        ("Выведи результат Python: print(19 % 5)", "4"),
+        ("Дано: кот, лев, лиса. Напиши второе слово.", "лев"),
+        ("Сколько минут между 10:50 и 11:10?", "20"),
+        ("Если все груши зелёные, а плод зелёный, обязательно ли это груша? Да или нет.", "нет"),
+        ("Назови столицу Италии.", "Рим"),
+        ("Что больше, 0.8 или 0.12?", "0.8"),
+        ("Напиши последнее число: 7, 17, 27.", "27"),
+        ("Выбери код с признаком да: X9 нет, B1 да, A5 нет.", "B1"),
+    )
+]
+
+
+def paired(a, ask):
+    calibration = a.paired == "calibration"
+    questions = CALIBRATION if calibration else [
+        ("Сколько будет 17 + 25? Напиши только число.", "42"),
+        *((q + " Напиши только ответ без пояснений и точки.", answer) for q, answer in CHECKS),
+    ]
+    limit = 512 if a.reason else 12 if calibration else 32
+    for seed in ((9001,) if calibration else (42, 777, 123)):
+        answers = [ask(q, limit, seed)[0] for q, _ in questions]
+        score = sum(x.casefold() == y.casefold() for x, (_, y) in zip(answers, questions))
+        print(seed, score, len(questions), answers, flush=True)
+
+
 def run(a):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -32,7 +64,7 @@ def run(a):
                     "--spec-draft-n-max", str(a.steps), "--spec-draft-p-min", "0"]
     args = [a.exe, "--no-webui", "--jinja", "-m", a.model, "-a", "test", "--host", "127.0.0.1",
             "--port", port, "-ngl", "99", "-t", "12", "-b", "512", "-ub", str(a.ub),
-            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", "131072",
+            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", str(a.context),
             "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
     print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
     with tempfile.TemporaryFile() as log:
@@ -51,15 +83,21 @@ def run(a):
             with urllib.request.urlopen(base+"/props", timeout=10) as res:
                 ctx = json.load(res)["default_generation_settings"]["n_ctx"]
                 print("ctx", ctx, flush=True)
-                assert ctx == 131072
-            def ask(prompt, count):
+                assert ctx == a.context
+            def ask(prompt, count, seed=777):
                 body = dict(model="test", messages=[dict(role="user", content=prompt)], temperature=0,
-                            seed=777, max_tokens=count, cache_prompt=False, chat_template_kwargs=dict(enable_thinking=a.reason and count>72))
+                            seed=seed, max_tokens=count, cache_prompt=False, chat_template_kwargs=dict(enable_thinking=a.reason and count>72))
+                if a.paired:
+                    body.update(temperature=1.0 if a.reason else 0.7, top_p=0.95 if a.reason else 0.8,
+                                top_k=0 if a.reason else 20, min_p=0, presence_penalty=0 if a.reason else 1.5,
+                                repeat_penalty=1.0)
                 req = urllib.request.Request(base+"/v1/chat/completions", json.dumps(body).encode(), {"Content-Type":"application/json"})
                 with urllib.request.urlopen(req, timeout=180) as res:
                     data = json.load(res)
                 msg = data["choices"][0]["message"]
                 return (msg.get("content") or "").strip(), data["timings"]
+            if a.paired:
+                return paired(a, ask)
             ask("Привет", 8)
             tokens = ms = pp = pt = passed = accepted = drafted = 0
             for prompt in SPEED:
@@ -94,6 +132,8 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("exe",type=Path)
     parser.add_argument("model",type=Path)
+    parser.add_argument("--paired", choices=("calibration", "test"), help="fixed prompts and seeds with OpenBMB sampling")
+    parser.add_argument("--context", type=int, default=131072)
     parser.add_argument("--kv",default="turbo3")
     parser.add_argument("--ub",type=int,default=128)
     parser.add_argument("--loop",type=Path)
