@@ -1067,7 +1067,7 @@ index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad69
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5673afdc9f32bc6ea61d8883ac737244bb63551f
+index 0000000000000000000000000000000000000000..8465ddca0f5f36c9bc8bd44aef0bf1f6727bcc5c
 --- /dev/null
 +++ b/scripts/polaris/README.md
 @@ -0,0 +1,96 @@
@@ -1141,7 +1141,7 @@ index 0000000000000000000000000000000000000000..5673afdc9f32bc6ea61d8883ac737244
 +$model = 'C:/AI/MODELS/text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf'
 +python -X utf8 -B scripts/test-atomic.py $model --context 131072
 +python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
-+python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --neohorse
++python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --minicpm5
 +cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 +python -B patches/export.py --check
 +```
@@ -2037,10 +2037,10 @@ index 0000000000000000000000000000000000000000..5de1031fb5aed8c941142f647e18f8d3
 +(output / "version.txt").write_text("b8d5494a8-gfx1031.6\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..230c2475d623b1dfae24f7737f2a5b8fd779e34d
+index 0000000000000000000000000000000000000000..c6e7aec8395ac598163bcf954a6760c6c1e439b8
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,204 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -2114,7 +2114,7 @@ index 0000000000000000000000000000000000000000..230c2475d623b1dfae24f7737f2a5b8f
 +        print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 +
 +
-+def exercise(exe, profile, neohorse, photos=None, output=None):
++def exercise(exe, profile, mode, photos=None, output=None):
 +    with socket.socket() as reserve:
 +        reserve.bind(('127.0.0.1', 0))
 +        port = reserve.getsockname()[1]
@@ -2159,7 +2159,8 @@ index 0000000000000000000000000000000000000000..230c2475d623b1dfae24f7737f2a5b8f
 +        settings = api('settings:get')
 +        selected = settings.get('defaultModelId', '')
 +        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-+        assert 'NeoHorse' in selected and settings['defaultProviderId'] == 'nekko-engine'
++        assert settings['defaultProviderId'] == 'nekko-engine'
++        assert any(name in selected for name in ([mode] if mode else ['MiniCPM5', 'NeoHorse']))
 +        ids = [m['id'] for m in api('engine:models')]
 +        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
 +        while elapsed() < 45000:
@@ -2212,14 +2213,14 @@ index 0000000000000000000000000000000000000000..230c2475d623b1dfae24f7737f2a5b8f
 +            answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
 +            print('Laya', answer, flush=True)
 +            assert answer == expected
-+        if neohorse:
++        if mode:
 +            answer = post(port, 'v1/chat/completions', {
 +                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
 +                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
 +            }, scoped(selected))
 +            assert answer['choices'][0]['message']['content'].strip()
 +            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-+            print('NeoHorse chat + CPU helpers OK')
++            print(mode, 'chat + CPU helpers OK', answer['choices'][0]['message']['content'][:80], flush=True)
 +        if photos:
 +            media_turns(api, photos, output)
 +    finally:
@@ -2234,20 +2235,22 @@ index 0000000000000000000000000000000000000000..230c2475d623b1dfae24f7737f2a5b8f
 +if __name__ == '__main__':
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument('exe', type=Path)
-+    parser.add_argument('--neohorse', action='store_true')
++    chat = parser.add_mutually_exclusive_group()
++    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
++    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
 +    parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
 +    parser.add_argument('--output', type=Path, help='New folder for the media results')
 +    args = parser.parse_args()
 +    if args.media and not args.output:
 +        parser.error('--media needs --output')
 +    with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-+        exercise(args.exe.resolve(strict=True), Path(folder), args.neohorse, args.media, args.output)
++        exercise(args.exe.resolve(strict=True), Path(folder), args.mode, args.media, args.output)
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3ef9bc8b2
+index 0000000000000000000000000000000000000000..22bdbd0c700d3cbf5c259c9a12be2146abc8f048
 --- /dev/null
 +++ b/scripts/test-atomic.py
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,64 @@
 +"""Local smoke check. Use synthetic prompts and a free loopback port."""
 +from pathlib import Path
 +import argparse
@@ -2284,6 +2287,11 @@ index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3
 +            time.sleep(.5)
 +    else:
 +        raise RuntimeError(f"Atomic did not become ready ({proc.poll()})")
++    with urllib.request.urlopen(url + "/props", timeout=10) as props:
++        ctx = json.load(props)["default_generation_settings"]["n_ctx"]
++        print("context", ctx, flush=True)
++        if opt.model.name.startswith("MiniCPM5-") and opt.context == 131072:
++            assert ctx == 131072
 +    def query(body):
 +        req = urllib.request.Request(url+"/v1/chat/completions", data=json.dumps(body).encode(),
 +                                     headers={"Content-Type":"application/json"})
