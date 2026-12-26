@@ -14,20 +14,20 @@ type Choice = {
 };
 
 export function PrimaryModel({ providers, provider, model, offline, cloudOnly, disabled, choose }: Choice) {
-  const [swift, setSwift] = useState('');
+  const [mini, setMini] = useState('');
   const cloud = !offline && providers.some(p => p.enabled && p.id === KILO && p.baseUrl?.replace(/\/$/, '') === KILO_URL);
   const local = !cloudOnly && providers.some(p => p.enabled && p.id === 'nekko-engine');
   useEffect(() => {
     if (!local || !window.nekko.engineModels) return;
     let alive = true;
     void window.nekko.engineModels().then(models => {
-      const id = models.find(m => /(?:^|\/)Swift-Qwen4-/i.test(m.id) && !/mmproj|mtp/i.test(m.id))?.id;
-      if (alive) setSwift(id ?? '');
+      const id = models.find(m => m.id.endsWith('/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS'))?.id;
+      if (alive) setMini(id ?? '');
     }).catch(() => {});
     return () => { alive = false; };
   }, [local]);
   const options = [
-    ...(local && swift ? [{ pid: 'nekko-engine', id: swift, label: russian ? 'Swift · на ПК' : 'Swift · local' }] : []),
+    ...(local && mini ? [{ pid: 'nekko-engine', id: mini, label: russian ? 'MiniCPM5 · на ПК' : 'MiniCPM5 · local' }] : []),
     ...(cloud ? kiloAgents.map(a => ({ pid: KILO, id: a.id, label: 'Kilo · ' + a.name })) : []),
   ];
   if (!options.length) return null;
@@ -52,7 +52,7 @@ export function PrimaryModel({ providers, provider, model, offline, cloudOnly, d
       (name === 'temperature' && russian ? 'Температура' : name) + ' ' + number(value)
     )).join(' · ')}{'temperature' in vision && 'temperature' in sample && vision.temperature !== sample.temperature
       ? (russian ? ' · с фото ' : ' · with photos ') + number(vision.temperature) : ''}</p>}
-    {cloud && <p className="text-xs leading-relaxed text-ink-soft">{russian
+    {selected?.pid === KILO && <p className="text-xs leading-relaxed text-ink-soft">{russian
       ? 'Kilo Free работает без роя. История чата и вложения передаются провайдеру, который может использовать их для обучения.'
       : 'Kilo Free works without a swarm. Chat history and attachments go to the provider and may be used for training.'}</p>}
   </div>;

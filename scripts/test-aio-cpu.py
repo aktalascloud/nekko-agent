@@ -127,10 +127,13 @@ def exercise(exe, profile, mode, photos=None, output=None):
             time.sleep(.1)
         else:
             raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
+        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
         picker = api('models:listStatus', 'nekko-engine')
         assert not picker.get('error'), picker.get('error')
-        assert selected in [m['id'] for m in picker['models']]
+        chat_ids = [m['id'] for m in picker['models']]
+        assert selected in chat_ids, chat_ids
+        assert not any(any(tag in name for tag in ('moss/', 'DSpark-', 'MOSS-TE-', 'umt5-xxl-encoder-')) for name in chat_ids), chat_ids
         assert selected in [m['id'] for m in api('models:list', 'nekko-engine')]
         print('chat picker OK', selected, flush=True)
         assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'

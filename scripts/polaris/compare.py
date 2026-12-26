@@ -57,6 +57,10 @@ def run(a):
     env.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
     if a.loop:
         env["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(a.loop.resolve())
+    env.pop("GGML_VK_POLARIS_MOE", None)
+    env.pop("GGML_VK_POLARIS_MOE4", None)
+    if a.moe4:
+        env["GGML_VK_POLARIS_MOE4"] = "1"
     if a.polaris_moe:
         env["GGML_VK_POLARIS_MOE"] = "1"
     if a.wide:
@@ -65,7 +69,7 @@ def run(a):
         a.extra += ["--model-draft", str(a.dspark), "--spec-type", "draft-dspark",
                     "--spec-draft-n-max", str(a.steps), "--spec-draft-p-min", "0"]
     args = [a.exe, "--no-webui", "--jinja", "-m", a.model, "-a", "test", "--host", "127.0.0.1",
-            "--port", port, "-ngl", "99", "-t", "12", "-b", "512", "-ub", str(a.ub),
+            "--port", port, "-ngl", "99", "-t", "12", "-b", str(max(512, a.ub)), "-ub", str(a.ub),
             "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", str(a.context),
             "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
     print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
@@ -152,6 +156,7 @@ if __name__ == "__main__":
     parser.add_argument("--dspark",type=Path)
     parser.add_argument("--steps",type=int,default=4)
     parser.add_argument("--reason", action="store_true", help="allow 512 tokens for exact-answer checks with thinking")
+    parser.add_argument("--moe4", action="store_true", help="four expert rows per Wave64 subgroup")
     parser.add_argument("--polaris-moe", action="store_true", help="enable narrow sparse MoE tiles on RX 580")
     parser.add_argument("--orders", type=int, choices=(32, 128, 512), default=32)
     parser.add_argument("--prefill", action="store_true", help="time uncached multi-batch order lookups")

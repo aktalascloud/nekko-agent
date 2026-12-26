@@ -1,6 +1,6 @@
 # Локальная сборка Polaris
 
-База — feravolt/nekko-agent e320c808a, переносимый пакет 0.12.1022.
+База — feravolt/nekko-agent cae20dd23, переносимый пакет 0.12.1022.
 Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
@@ -66,8 +66,8 @@ $bin = 'runtime/resources/bin'
 $mini = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
 python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --reason
 python -X utf8 -B scripts/test-atomic.py $mini --context 131072 --kv turbo4
-python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --ub 512 --polaris-moe --prefill --orders 128
-# Для контроля используйте предыдущий сервер, --ub 128 и уберите --polaris-moe.
+python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --ub 1024 --polaris-moe --moe4 --prefill --orders 128
+# Для контроля используйте предыдущий сервер, --ub 512 и уберите --moe4.
 # Для короткого запроса задайте --orders 32. Для проверки вывода уберите --prefill.
 python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --minicpm5
 cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
