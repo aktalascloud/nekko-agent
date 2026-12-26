@@ -1,4 +1,4 @@
-param([string]$Tools='C:/AI/KoboldCpp/build/toolchain')
+param([string]$Tools='C:/AI/KoboldCpp/build/toolchain',[string]$CrtLib=$env:NEKKO_CRT_LIB)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location "$PSScriptRoot/../.."
@@ -15,6 +15,11 @@ if(Test-Path "$Tools/msvc/setup_x64.bat"){
             [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
         }
     }
+}
+# ORT uses MSVC 14.44 STL symbols missing from the legacy Haswell toolchain.
+if($CrtLib){
+    if(!(Test-Path "$CrtLib/msvcprt.lib")){throw 'Set CrtLib to the MSVC 14.44 x64 library folder'}
+    $env:LIB="$CrtLib;$env:LIB"
 }
 $env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
 $env:CARGO_PROFILE_RELEASE_LTO='fat'

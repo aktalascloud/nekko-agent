@@ -22,7 +22,7 @@ if($Prepare){
     }
     New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
     Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
-    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll" $sd
+    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd
     Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
     'b13596 Vulkan' | Set-Content "$atomic/version.txt"
     '6446e84 Polaris Vulkan' | Set-Content "$sd/version.txt"

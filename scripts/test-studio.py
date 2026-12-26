@@ -66,8 +66,29 @@ class StudioTests(unittest.TestCase):
             _, path = studio.music(p, Path(tmp))
             self.assertEqual('music1.wav', path.name)
             self.assertEqual(2, run.call_count)
-            self.assertIn('language=ru', run.call_args.args[0])
+            args = run.call_args.args[0]
+            self.assertEqual('vulkan', args[args.index('--backend') + 1])
+            self.assertIn('ace_step.mem_saver=true', args)
+            self.assertIn('language=ru', args)
             self.assertIn('use_cot_caption=false', run.call_args.args[0])
+
+    def test_ace_retries_only_device_memory_failures(self):
+        p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
+                mock.patch.object(studio, 'run') as run, mock.patch.object(studio, 'emit'):
+            studio.ACE.touch()
+            log = Path(tmp)/'engine.log'
+            log.write_text('vk::Device::allocateMemory: ErrorOutOfDeviceMemory')
+            run.side_effect = [RuntimeError(), None]
+            studio.music(p, Path(tmp))
+            first, retry = (call.args[0] for call in run.call_args_list)
+            self.assertEqual(first[:-1], retry[:-1])
+            self.assertEqual((first[-1], retry[-1]), ('vulkan', 'cpu'))
+            log.write_text('invalid file')
+            run.side_effect = RuntimeError()
+            with self.assertRaises(RuntimeError):
+                studio.music(p, Path(tmp))
+            self.assertEqual(run.call_count, 3)
 
     def test_clip_drift_guard(self):
         latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')

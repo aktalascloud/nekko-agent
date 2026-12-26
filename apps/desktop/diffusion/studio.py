@@ -213,14 +213,32 @@ def music(p, work):
     else:
         style += ', instrumental, no vocals'
     best, score = None, -1
+    backend = 'vulkan'
     for attempt in range(2):
         emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
         dest = work / f'music{attempt}.wav'
-        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
-             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
-             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
-             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
-             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
+        args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
+                '--model', ACE, '--session-option', 'ace_step.mem_saver=true',
+                '--threads', 12, '--task-route', 'text2music',
+                '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
+                '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
+                '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
+        try:
+            run([*args, '--backend', backend], work, 'ACE-Step')
+        except RuntimeError:
+            # A busy desktop can leave too little room for the planner. Retry
+            # the same request once, after the failed Vulkan process exits.
+            log = work / 'engine.log'
+            if backend != 'vulkan' or not log.is_file():
+                raise
+            with log.open('rb') as stream:
+                stream.seek(max(0, log.stat().st_size - 8192))
+                tail = stream.read().lower()
+            if not any(token in tail for token in (b'outofdevicememory', b'failed to allocate', b'out of memory')):
+                raise
+            backend = 'cpu'
+            emit(stage='ACE-Step · мало видеопамяти, повторяю на ЦП')
+            run([*args, '--backend', backend], work, 'ACE-Step')
         if not ru:
             return 'ACE-Step Turbo Q8', dest
         try:

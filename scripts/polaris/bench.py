@@ -64,9 +64,13 @@ def bench(exe, kv, mtp, context):
                 print(*lines[-10:], sep="\n")
 
 if __name__ == "__main__":
+    failed = False
     for key, kv, mtp, ctx in [("LLAMA_STOCK","q8_0",False,8192), ("LLAMA_POLARIS","turbo3",False,8192),
-                              ("LLAMA_POLARIS","turbo3",True,8192), ("LLAMA_POLARIS","turbo3",False,131072), ("LLAMA_POLARIS","turbo3",True,65536)]:
+                              ("LLAMA_POLARIS","turbo3",True,8192), ("LLAMA_POLARIS","turbo3",False,131072), ("LLAMA_POLARIS","turbo3",True,65536),
+                              ("LLAMA_POLARIS","turbo3",True,131072)]:
         try:
             bench(os.environ[key],kv,mtp,ctx)
         except Exception as e:
             print(repr(e), flush=True)
+            failed = True
+    raise SystemExit(int(failed))
