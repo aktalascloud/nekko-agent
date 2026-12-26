@@ -99,13 +99,13 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
       </select>
     </label>
     <label>MiniCPM5 · кэш KV · 128К
-      <select className="quiet-field ml-2" value={settings.miniMode && settings.miniMode !== 'none' ? 'turbo3' : settings.miniKv ?? 'turbo4'}
+      <select className="quiet-field ml-2" value={settings.miniMode === 't2' ? 'turbo4' : settings.miniMode?.includes('dspark') ? 'turbo3' : settings.miniKv ?? 'turbo4'}
         disabled={!!settings.miniMode && settings.miniMode !== 'none'}
         onChange={e => void save({ miniKv:e.target.value as EngineSettings['miniKv'] })}>
         <option value="turbo4">TurboQuant 4</option><option value="turbo3">TurboQuant 3</option>
       </select>
     </label>
-    <p>Для T2 и DSpark нужен Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
+    <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
     <label>NeoHorse · кэш KV
       <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
         onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>

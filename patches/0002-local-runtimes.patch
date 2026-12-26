@@ -120,10 +120,10 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..5b80d4488155754e1ff09b0f6c42778dcb7fb73e 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..9c8a505cd70bc408e41b78444088acf0ce270531 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,77 +1,128 @@
+@@ -1,77 +1,152 @@
 -# Nekko Agent
 -
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
@@ -211,7 +211,31 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..5b80d4488155754e1ff09b0f6c42778d
 +Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 +Веса и личный профиль в Git не входят.
 +
-+## Скорость на RX 580 2048SP
++## MiniCPM5 FIT IQ3_XXS и Loop T2 после 0.12.1025
++
++В исходниках для режима T2 без DSpark включён Turbo4. Чтобы применить ослабленные
++поправки адаптера, выполните [подготовку T2](docs/aio-gpt.md#t2-для-fit-iq3_xxs).
++Установщик 0.12.1025 ещё содержит прежний профиль.
++
++Контроль на RX 580 2048SP при одинаковых параметрах OpenBMB без рассуждения.
++Девять коротких задач на русском, три seed (42, 777, 123), до 32 токенов.
++Засчитывается точное совпадение без учёта регистра и внешних пробелов.
++
++| Кэш и размер окна | Без T2 | T2 SPSA v1 | T2 с поправками ×0,25 |
++|---|---:|---:|---:|
++| Turbo3, 131 072 | 6/27 | 3/27 | 6/27 |
++| Turbo4, 131 072 | 15/27 | 6/27 | 15/27 |
++| Turbo3, 4096 | 6/27 | 3/27 | — |
++| FP16, 4096 | 10/27 | 9/27 | — |
++
++На коротких задачах уменьшение окна Turbo3 не помогло. С Turbo4 и ослабленными
++поправками T2 вернулся к результату обычного режима. Ошибки различаются.
++Проверка не отделяет влияние IQ3 от изменений весов FIT и аблитерации.
++В отдельном прогоне на Turbo4 при temperature 0 обычный режим выдал 36,83 ток/с,
++обновлённый T2 — 29,28 ток/с. На восьми заданиях этого прогона результаты 3/8 и 4/8.
++Для скорости предпочтителен обычный режим. Полное окно не заполнялось.
++
++## Скорость на RX 580 2048SP в 0.12.1025
 +
 +Окно 131 072 токена, один слот. На коротких русских запросах MiniCPM5 выводила
 +токены на 55% быстрее NeoHorse. Время загрузки и обработки запроса в скорость вывода не входит.
@@ -366,10 +390,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0681b43ca3bf33a6f818e4ef7fb1969600240a6f
+index 0000000000000000000000000000000000000000..9baeb16d9bb2d74666253c43a51eb370eccb6b9b
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,114 @@
 +"""Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 +import argparse
 +import ctypes
@@ -384,13 +408,19 @@ index 0000000000000000000000000000000000000000..0681b43ca3bf33a6f818e4ef7fb19696
 +
 +
 +T2 = "minicpm5_loop_12_18_t2_spsa_v1.loopbin"
++T2_IQ3 = "minicpm5_t2_iq3_quarter.loopbin"
++T2_IQ3_SHA = "1d79f7b8786c28c2c4ebbdc4f95d67274b371c8071a3b4105147304c0f327a1a"
 +DSPARK = "MiniCPM5-15B-A2.5B-DSpark-adapt-130560.gguf"
 +
 +
 +def loop_path(model, draft):
 +    if model.name.lower() == MINI.lower() and draft in ("t2", "t2-dspark"):
-+        path = model.parent / "MiniCPM5-Polaris" / T2
-+        if path.stat().st_size != 430656 or hashlib.sha256(path.read_bytes()).hexdigest() != "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f":
++        folder = model.parent / "MiniCPM5-Polaris"
++        path = folder / T2
++        expected = "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f"
++        if draft == "t2" and (folder / T2_IQ3).is_file():
++            path, expected = folder / T2_IQ3, T2_IQ3_SHA
++        if path.stat().st_size != 430656 or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
 +            raise ValueError("Unexpected MiniCPM5 T2 adapter")
 +        return path
 +
@@ -402,7 +432,12 @@ index 0000000000000000000000000000000000000000..0681b43ca3bf33a6f818e4ef7fb19696
 +    if mini and draft == "mtp":
 +        draft = "none"
 +    if mini:
-+        kv = "turbo4" if kv == "turbo4" and draft == "none" else "turbo3"
++        # The 0.12.1025 daemon requests turbo3 for every loop. T2 alone fits
++        # 128K on Polaris with turbo4. Keep DSpark within its tested budget.
++        if draft == "t2":
++            kv = "turbo4"
++        elif draft != "none" or kv != "turbo4":
++            kv = "turbo3"
 +    elif not horse:
 +        kv, draft = "q8_0", "none"
 +    limit = 131072 if kv in ("turbo3", "turbo4") else 8192
@@ -5152,7 +5187,7 @@ index 8c612acba96ed0623e130958e8f6d47cada32b0c..61b86527f9bd12fafa887318bdfa89a0
            <input
              className="input w-64 py-1 font-mono text-xs"
 diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
-index 84026e73d369dd9fc9a1e331d0be889b771d7337..c65ed67a34ea9e1459f4b5bcca539c8a1e18bbea 100644
+index 84026e73d369dd9fc9a1e331d0be889b771d7337..9bef85273e4ce6ec0cf3790f4260dc43d293c677 100644
 --- a/apps/desktop/src/renderer/components/engine/Engines.tsx
 +++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
 @@ -1,11 +1,13 @@
@@ -5226,13 +5261,13 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..c65ed67a34ea9e1459f4b5bcca539c8a
 +      </select>
 +    </label>
 +    <label>MiniCPM5 · кэш KV · 128К
-+      <select className="quiet-field ml-2" value={settings.miniMode && settings.miniMode !== 'none' ? 'turbo3' : settings.miniKv ?? 'turbo4'}
++      <select className="quiet-field ml-2" value={settings.miniMode === 't2' ? 'turbo4' : settings.miniMode?.includes('dspark') ? 'turbo3' : settings.miniKv ?? 'turbo4'}
 +        disabled={!!settings.miniMode && settings.miniMode !== 'none'}
 +        onChange={e => void save({ miniKv:e.target.value as EngineSettings['miniKv'] })}>
 +        <option value="turbo4">TurboQuant 4</option><option value="turbo3">TurboQuant 3</option>
 +      </select>
 +    </label>
-+    <p>Для T2 и DSpark нужен Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
++    <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Для изображений выберите NeoHorse с проектором Q8 на CPU.</p>
 +    <label>NeoHorse · кэш KV
 +      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
 +        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>

@@ -12,13 +12,19 @@ MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
 
 
 T2 = "minicpm5_loop_12_18_t2_spsa_v1.loopbin"
+T2_IQ3 = "minicpm5_t2_iq3_quarter.loopbin"
+T2_IQ3_SHA = "1d79f7b8786c28c2c4ebbdc4f95d67274b371c8071a3b4105147304c0f327a1a"
 DSPARK = "MiniCPM5-15B-A2.5B-DSpark-adapt-130560.gguf"
 
 
 def loop_path(model, draft):
     if model.name.lower() == MINI.lower() and draft in ("t2", "t2-dspark"):
-        path = model.parent / "MiniCPM5-Polaris" / T2
-        if path.stat().st_size != 430656 or hashlib.sha256(path.read_bytes()).hexdigest() != "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f":
+        folder = model.parent / "MiniCPM5-Polaris"
+        path = folder / T2
+        expected = "534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f"
+        if draft == "t2" and (folder / T2_IQ3).is_file():
+            path, expected = folder / T2_IQ3, T2_IQ3_SHA
+        if path.stat().st_size != 430656 or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise ValueError("Unexpected MiniCPM5 T2 adapter")
         return path
 
@@ -30,7 +36,12 @@ def command(model, name, port, context, draft, kv):
     if mini and draft == "mtp":
         draft = "none"
     if mini:
-        kv = "turbo4" if kv == "turbo4" and draft == "none" else "turbo3"
+        # The 0.12.1025 daemon requests turbo3 for every loop. T2 alone fits
+        # 128K on Polaris with turbo4. Keep DSpark within its tested budget.
+        if draft == "t2":
+            kv = "turbo4"
+        elif draft != "none" or kv != "turbo4":
+            kv = "turbo3"
     elif not horse:
         kv, draft = "q8_0", "none"
     limit = 131072 if kv in ("turbo3", "turbo4") else 8192
