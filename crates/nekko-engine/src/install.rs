@@ -282,7 +282,7 @@ struct Asset {
 }
 
 fn bundled_notice() -> Value {
-    json!({"ok": false, "message": "This runtime updates with Nekko Agent from feravolt/nekko-agent."})
+    json!({"ok": false, "message": "This runtime updates with Nekko Agent from aktalascloud/nekko-agent."})
 }
 
 fn version_of(out: &str) -> Option<String> {
@@ -494,18 +494,18 @@ impl Installer {
         }
         let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
         let (folder, file, name) = match self.runtime {
-            "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
+            "llama" => ("atomic", "python/python.exe", "llama.cpp Polaris"),
             "diffusion" => ("diffusion", "sd-server.exe", "stable-diffusion.cpp"),
             _ => return None,
         };
         let dir = root.join(folder);
         let bin = dir.join(file);
         let version = std::fs::read_to_string(dir.join("version.txt")).ok()?;
-        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/strata-poly.exe").is_file()) {
+        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/llama-server.exe").is_file()) {
             return None;
         }
-        let build = json!({"id": format!("{folder}-gfx1031"), "backend":"hip", "requires":"AMD gfx1031"});
-        Some(json!({"binPath":bin, "source":"managed", "backend":"hip",
+        let build = json!({"id": format!("{folder}-polaris"), "backend":"vulkan", "requires":"AMD Polaris"});
+        Some(json!({"binPath":bin, "source":"managed", "backend":"vulkan",
             "version":format!("{name} {}", version.trim()), "bundled":true,
             "available":[build], "recommended":build}))
     }

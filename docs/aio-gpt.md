@@ -1,21 +1,17 @@
-# FeraVolt AIO · модели для Windows
-
-Комплект FeraVolt для Windows x64, версия 0.12.1021. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
+# Модели Nekko Polaris для RX 580
 
 1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-2. Сверьте названия и папки с [перечнем 45 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
-3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
+2. Сверьте названия и папки с [перечнем файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
+3. Перезапустите приложение. Проверьте нужную команду из [руководства](../README.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 
 Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
 
-## Swift-Qwen4
+## NeoHorse
 
-Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
-
-- Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
-- Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
-- Для двух проходов Loop T2 сохраните [оба файла адаптера](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main/mlx/default_t2) в подпапку `default_t2`. Рядом с GGUF требуется `draft-vocab-cyrillic.bin`. Это локально подготовленный словарь. Его хеш есть в списке, отдельная ссылка на скачивание пока отсутствует.
-- Для экспериментов с HybridSpec и DFlash 2 [веса](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/model.safetensors) и [конфигурация](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/config.json). Стандартный профиль MTP не требует отдельного пакета DFlash.
+Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` нужен для чата и планирования медиа.
+В `text/NeoHorse-Polaris` лежат опциональные `Qwen3.5-9B.mmproj-Q8_0.gguf` для зрения на CPU
+и `NeoHorse-Cyrillic-Q4.gguf` для MTP. По умолчанию MTP выключен.
+Параметры и результаты замеров приведены в [README](../README.md).
 
 ## E5 · Laya
 
@@ -55,10 +51,9 @@
 - `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.
 - `detailers/lipsync` · [Wav2Lip GAN 96](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx) для синхронизации речи. Проверьте [ограничения автора](https://github.com/Rudrabha/Wav2Lip) до использования.
 
-## ACE-Step · YuE2
+## ACE-Step
 
 - Для музыки до 5 минут и русского вокала достаточно [ACE-Step 1.5 Turbo Q8_0 для audio.cpp](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf). Положите файл в `music/ace-step-1.5/turbo`. Для автоматической проверки слов установите Whisper.
-- Вне основного комплекта и проверки SHA-256 доступен [YuE2 3B GGUF](https://huggingface.co/audio-cpp/Yue2-3B-GGUF/tree/d4cc8d8747278ddc5fc702d54ceb577c6a36e0cb) · Q8_0, VAE F16 и папка `sidecars` в `music/yue2`. Сверьте локальный вариант Q8 по перечню. Для выбора укажите YuE2 в запросе на инструментальную музыку или английскую песню до 90 секунд.
 
 ## Kokoro · Whisper · SA3
 

@@ -36,9 +36,9 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     model = peer.id;
   } else {
     const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
-    const swift = models.find(m => /[\\/]Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002\.gguf$/i.test(m.path));
-    if (!swift) throw new Error('Подключите папку Swift-Qwen4 в библиотеке моделей.');
-    model = swift.id;
+    const horse = models.find(m => /[\\/]NeoHorse-1-9B-GSQ-RCO-IQ4_XS\.gguf$/i.test(m.path));
+    if (!horse) throw new Error('Подключите папку text в библиотеке моделей.');
+    model = horse.id;
     const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
     if (!server.running) await service.call('engine:start');
     const port = server.settings?.port ?? 11500;

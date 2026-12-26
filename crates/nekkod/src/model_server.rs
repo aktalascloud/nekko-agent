@@ -405,7 +405,7 @@ impl Server {
         result
     }
 
-    /// A single photo is encoded by SD. Multiple photos condition Swift's scene
+    /// A single photo is encoded by SD. Multiple photos condition NeoHorse's scene
     /// description instead. Never silently drop them if the projector is missing.
     async fn moss_plan(&self, request: &Value) -> Result<Value, String> {
         let refs = match request.get("refImages") {
@@ -489,18 +489,18 @@ impl Server {
                 }
             }
         } else if refs.len() > 1 {
-            return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
+            return Err("NeoHorse Vision не смогла описать все фото. Проверьте модель NeoHorse и файл mmproj.".into());
         }
         Ok(job)
     }
 
-    /// Planning stays on the local Swift endpoint. Only descriptions are used, never commands or paths.
+    /// Planning stays on the local NeoHorse endpoint. Only descriptions are used, never commands or paths.
     async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
         let models = self.library.list().await.ok()?;
         let swift = models.iter().find(|m| {
             m["id"]
                 .as_str()
-                .is_some_and(|id| id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002"))
+                .is_some_and(|id| id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS"))
         })?;
         let id = swift["id"].as_str()?;
         let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
@@ -559,7 +559,7 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
             return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
         }
         let _turn = self.media.lock().await;
-        progress("Swift разбирает описание");
+        progress("NeoHorse разбирает описание");
         let frame = photo.map(Value::from);
         let plan = self.studio_plan(kind, prompt, frame.as_slice()).await;
         progress("Освобождаю видеопамять");

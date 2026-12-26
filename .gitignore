@@ -76,3 +76,6 @@ apps/website/brand/nekko-agent-banner-1280x640.png
 /vendor/atomic-engine/
 /vendor/stable-diffusion.cpp/
 /apps/desktop/release-private/
+
+/runtime/
+/profile/

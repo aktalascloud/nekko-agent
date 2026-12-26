@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from time import perf_counter
@@ -14,7 +15,7 @@ import onnxruntime as ort
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ort.set_default_logger_severity(3)
-ROOT = Path('C:/AI/MODELS')
+ROOT = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS'))
 FACES = ROOT / 'detailers/faces'
 YUNET = FACES / 'face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx'
 GPEN = FACES / 'gpen_bfr_512-FP32-original-2026-11-17.onnx'

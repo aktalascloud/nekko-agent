@@ -48,12 +48,12 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
         {tx('Engines')}
         <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
       </span>
-      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
+      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('llama.cpp Polaris ') ? 'llama.cpp Polaris' : using.name })}</span>}
     </summary>
     <div className="fold-panel-body">
       <AioModels categories />
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
-      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
+      {status?.install?.version?.startsWith('llama.cpp Polaris ') && <AtomicSettings settings={status.settings} changed={changed} />}
     </div>
   </details>;
 }
@@ -75,30 +75,28 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     try {
       const result = await window.nekko.checkForUpdates();
       notify(result.state === 'error' ? result.message ?? 'Ошибка проверки обновлений' :
-        result.version ? 'Версия в канале FeraVolt · ' + result.version :
+        result.version ? 'Версия в канале Polaris · ' + result.version :
         result.state === 'none' ? 'Установлена последняя версия.' : 'Идёт проверка обновлений…');
     } catch (error) { notify(String(error)); }
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>Swift-Qwen4 · Atomic Engine</legend>
+    <legend>NeoHorse · Vulkan Polaris</legend>
     <label>Спекулятивная генерация
-      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
+      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'none'}
         onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
-        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
+        <option value="mtp">MTP · Cyrillic Q4 · 2 · до 64К</option>
+        <option value="none">Выкл.</option>
       </select>
     </label>
     <label>Кэш KV
-      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
+      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
         onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
-        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
-        <option value="iq4_nl">IQ4_NL</option>
+        <option value="q8_0">Q8_0 · до 8К</option><option value="turbo3">TurboQuant · Turbo3</option>
       </select>
     </label>
-    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
-      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
-    <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
+
+    <p>llama.cpp и stable-diffusion.cpp обновляются вместе с Неко из aktalascloud/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
     <output aria-live="polite">{info}</output>
   </fieldset>;

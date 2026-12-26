@@ -182,8 +182,10 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
                 .and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
                 == Some(true)
         {
-            let dir = r"C:\AI\MODELS\decision\laya-multilingual";
-            if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir)) {
+            let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
+            let dir = root.join("decision").join("laya-multilingual").to_string_lossy().into_owned();
+            if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir.as_str())) {
                 let service = ctx.engine.decide.clone();
                 tokio::spawn(async move {
                     if let Err(e) = service
@@ -196,9 +198,9 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
             }
             let service = ctx.engine.decide.clone();
             tokio::task::spawn_blocking(move || {
-                let dir = std::path::Path::new(r"C:\AI\MODELS\embeddings\multilingual-e5-small");
+                let dir = root.join("embeddings").join("multilingual-e5-small");
                 if dir.join("model_int8.onnx").is_file()
-                    && let Err(e) = service.load_embeddings(dir)
+                    && let Err(e) = service.load_embeddings(&dir)
                 {
                     eprintln!("[AIO] E5: {e}");
                 }

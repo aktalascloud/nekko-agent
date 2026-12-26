@@ -212,9 +212,13 @@ fn kept_resident(c: &Child) -> bool {
     c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
 }
 
+fn is_horse(id: &str) -> bool {
+    id.starts_with("neohorse/") || id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS")
+}
+
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
     (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && other.starts_with("swift/"))
+        || (crate::launch::is_moss_qizhen(target) && is_horse(other))
 }
 
 #[derive(Clone, Debug)]
@@ -1131,9 +1135,9 @@ impl ModelServer {
             self.set_error(id, &message);
             return reply(false, message);
         };
-        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("Atomic Engine "));
+        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
         if atomic && adapter_path.is_some() {
-            return reject("Atomic Engine uses its own Loop adapter, not llama.cpp LoRA arguments.".into());
+            return reject("The Polaris preset does not accept text LoRA adapters.".into());
         }
         if !image && let Some(reason) = unsupported_load_reason(&model) {
             self.set_error(id, &reason);
@@ -1174,7 +1178,7 @@ impl ModelServer {
 
         let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
         self.sync().await;
-        // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
+        // On the single Polaris card the Atomic cache consumes the remaining VRAM.
         // Windows may report enough shared memory even when both models would page.
         // Never evict a running request or override a deliberate resident pin.
         if atomic || crate::launch::is_moss_qizhen(id) {
@@ -1842,7 +1846,7 @@ impl ModelServer {
                 let Some((name, child)) = state
                     .children
                     .iter()
-                    .find(|(name, _)| name.starts_with("swift/") || crate::launch::is_moss_qizhen(name))
+                    .find(|(name, _)| is_horse(name) || crate::launch::is_moss_qizhen(name))
                 else {
                     return Ok(guard);
                 };
@@ -2267,9 +2271,9 @@ mod tests {
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
         let moss = crate::launch::MOSS_QIZHEN;
-        assert!(conflicts_on_radeon(moss, false, "swift/model"));
-        assert!(conflicts_on_radeon("swift/model", true, moss));
-        assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
+        assert!(conflicts_on_radeon(moss, false, "neohorse/model"));
+        assert!(conflicts_on_radeon("neohorse/model", true, moss));
+        assert!(!conflicts_on_radeon("neohorse/model", true, "neohorse/model"));
         assert!(!conflicts_on_radeon(moss, false, moss));
         assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
     }

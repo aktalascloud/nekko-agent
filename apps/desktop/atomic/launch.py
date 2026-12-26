@@ -1,106 +1,68 @@
-"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
+"""Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 import argparse
-import json
+import ctypes
 import os
 from pathlib import Path
-import sys
-import tempfile
+import subprocess
 
 ROOT = Path(__file__).resolve().parent
-TERMINAL = ROOT / "terminal"
-SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf"
+HORSE = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf"
 
 
-def configure(model, name, context, draft, kv, loop, work):
-    swift = model.name.lower() == SWIFT
-    worker = ROOT / "bin" / "strata-poly.exe"
-    args = ["--serve", "--model", str(model), "--max-context", str(context),
-            "--threads", "8", "--lookup", "0", "--kv", kv,
-            "--vram-reserve-mib", "660"]
-    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
-    if not swift:
-        draft, loop = "none", False
-    if draft == "none":
-        args += ["--no-draft", "--window", "1"]
-    else:
+def command(model, name, port, context, draft, kv):
+    horse = model.name.lower() == HORSE.lower()
+    aux = model.parent / "NeoHorse-Polaris"
+    if not horse:
+        kv, draft = "q8_0", "none"
+    limit = 131072 if kv == "turbo3" else 8192
+    if draft == "mtp":
+        limit = min(limit, 65536)
+    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
+            "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
+            "-t", "12", "-b", "512", "-ub", "128", "--device", "Vulkan0", "-kvu",
+            "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
+    if horse:
+        args += ["--fit", "off"]
+        projector = aux / "Qwen3.5-9B.mmproj-Q8_0.gguf"
+        if projector.is_file():
+            args += ["--mmproj", projector, "--no-mmproj-offload"]
         if draft == "mtp":
-            args += ["--qwen4-mtp", "--window", "3"]
-        else:
-            args += ["--qwen4-dflash2", str(model.parent), "--window", "8"]
-            env.update(STRATA_POLY_DF2_QUANT="q4_0", STRATA_POLY_DF2_CB_Q4="1")
-            if draft == "hybrid":
-                args += ["--hybridspec"]
-        vocab = model.with_name("draft-vocab-cyrillic.bin")
-        if not vocab.is_file():
-            raise FileNotFoundError(vocab)
-        args += ["--draft-vocab-file", str(vocab)]
-    if loop:
-        adapter = model.parent / "default_t2"
-        if not adapter.exists():
-            adapter = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "adapters" / "default_t2"
-        if not (adapter / "loop_adapter_mlx.safetensors").is_file():
-            raise FileNotFoundError(adapter)
-        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
-    if swift:
-        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
-        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
-                   STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
-    config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),
-                  tokenizer=str(work / "tokenizer"), model_name=name, env=env)
-    mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
-    if swift and mmproj.is_file():
-        # Keep the CPU projector warm for Swift's lifetime. The model supervisor
-        # frees both processes together before MOSS takes the GPU.
-        config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
-                                mmproj=str(mmproj), gpu=False, elastic=False, threads=14)
-    return config
+            head = aux / "NeoHorse-Cyrillic-Q4.gguf"
+            if not head.is_file():
+                raise FileNotFoundError(head)
+            args += ["--model-draft", head, "--spec-type", "draft-mtp",
+                     "--spec-draft-n-max", "2", "--spec-draft-p-min", "0.82"]
+    return args
+
+
+def contain_children():
+    # The daemon may terminate Python directly when switching to diffusion.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p
+    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+    info = (ctypes.c_uint32 * 36)()
+    info[4] = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not job or not kernel.SetInformationJobObject(job, 9, info, ctypes.sizeof(info)) or not kernel.AssignProcessToJobObject(job, ctypes.c_void_p(-1)):
+        raise ctypes.WinError(ctypes.get_last_error())
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", type=Path, required=True)
-    ap.add_argument("--name", required=True)
-    ap.add_argument("--port", type=int, required=True)
-    ap.add_argument("--context", type=int, default=131072)
-    ap.add_argument("--draft", choices=["mtp", "dflash2", "hybrid", "none"], default="mtp")
-    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4"], default="q8_0")
-    ap.add_argument("--no-loop", action="store_true")
-    a = ap.parse_args()
-    if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
-        ap.error("Atomic needs an absolute path to a local GGUF")
-    sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
-    # HTTP framing runs in the Python server, outside the strata-poly worker.
-    os.environ.setdefault("STRATA_FAST_SSE_BATCH", "1")
-    from serve import server
-    import strata_tokenizer
-    # The supervisor may terminate us without Python cleanup. Reuse only complete,
-    # immutable tokenizer exports. Keep all writable state out of the app folder.
-    import hashlib
-    model = a.model
-    stat = model.stat()
-    key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
-    cache = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "tokenizers"
-    cache.mkdir(exist_ok=True, parents=True)
-    work = cache / key
-    if not work.exists():
-        with tempfile.TemporaryDirectory(dir=cache) as tmp:
-            export = Path(tmp) / "export"
-            strata_tokenizer.extract(model, export)
-            try:
-                export.rename(work)
-            except FileExistsError:
-                pass
-    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
-    # Keep the worker config local, unique to the port and free of credentials.
-    conf = work / f"run-{a.port}.json"
-    conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
-    os.chdir(work)
-    try:
-        return server._main(["--engine", "strata", "--config", str(conf), "--port", str(a.port),
-                             "--host", "127.0.0.1", "--offline", "--no-batch-telemetry"])
-    finally:
-        conf.unlink(missing_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--context", type=int, default=8192)
+    parser.add_argument("--draft", choices=["mtp", "none"], default="none")
+    parser.add_argument("--kv", choices=["q8_0", "turbo3"], default="turbo3")
+    opts = parser.parse_args()
+    if not opts.model.is_absolute() or not opts.model.is_file() or opts.model.suffix.lower() != ".gguf":
+        parser.error("Expected absolute local GGUF path")
+    contain_children()
+    os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
+                      GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
+                      GGML_VK_MAX_NODES_PER_SUBMIT="512")
+    return subprocess.call(command(**vars(opts)), creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

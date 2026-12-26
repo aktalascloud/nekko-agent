@@ -735,7 +735,9 @@ impl SettingsStore {
             return settings;
         }
         // Upgrade existing profiles too. A removed external folder must stay removed.
-        let laya = std::path::Path::new(r"C:\AI\MODELS\decision\laya-multilingual");
+        let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
+        let laya = root.join("decision").join("laya-multilingual");
         if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
             && laya.join("model_fp16.onnx").is_file()
             && let Some(dirs) = settings.entry("decisionModelDirs").or_insert(json!([])).as_array_mut()
@@ -745,10 +747,10 @@ impl SettingsStore {
             }
             settings.insert("aioDecisionV1".into(), json!(true));
         }
-        if settings.get("atomicDefaultsV1") == Some(&Value::Bool(true)) {
+        if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
             return settings;
         }
-        settings.insert("atomicDefaultsV1".into(), Value::Bool(true));
+        settings.insert("polarisDefaultsV1".into(), Value::Bool(true));
         settings.entry("language").or_insert(json!("ru"));
         let providers = settings.entry("providers").or_insert(json!([]));
         if let Some(list) = providers.as_array_mut()
@@ -757,13 +759,11 @@ impl SettingsStore {
             list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
                 "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
         }
-        let dir = std::path::Path::new(r"C:\AI\MODELS\text\Swift-Qwen4");
-        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
-        if dir.join(format!("{swift}.gguf")).is_file()
-            && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file()
-        {
+        let dir = root.join("text");
+        let horse = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS";
+        if dir.join(format!("{horse}.gguf")).is_file() {
             let engine = settings.entry("engine").or_insert(json!({}));
-            let mut prefix = String::from("swift");
+            let mut prefix = String::from("neohorse");
             if let Some(engine) = engine.as_object_mut() {
                 engine.insert("autoStart".into(), json!(true));
                 engine.insert("jitLoad".into(), json!(true));
@@ -772,14 +772,14 @@ impl SettingsStore {
                     if let Some(row) =
                         rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
                     {
-                        prefix = row["id"].as_str().unwrap_or("swift").to_owned();
+                        prefix = row["id"].as_str().unwrap_or("neohorse").to_owned();
                     } else {
                         while rows.iter().any(|r| r["id"] == prefix) {
                             prefix.push('1');
                         }
                         rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
                     }
-                    let images = std::path::Path::new(r"C:\AI\MODELS\images");
+                    let images = root.join("images");
                     if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
                         && !rows.iter().any(|r| {
                             r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
@@ -791,7 +791,7 @@ impl SettingsStore {
             }
             if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {
                 settings.insert("defaultProviderId".into(), json!("nekko-engine"));
-                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{swift}")));
+                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{horse}")));
                 // Otherwise Fusion overrides the selected model at chat creation,
                 // even when the default provider points to the local runtime.
                 if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {

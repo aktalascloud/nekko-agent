@@ -54,7 +54,7 @@ def media_turns(api, photos, output):
             stats = reply['generated']['moss']
             print(name, stats, flush=True)
             if name == 'combine':
-                assert stats['combined'] == 2 and 'Swift Vision' in reply['content']
+                assert stats['combined'] == 2 and 'NeoHorse Vision' in reply['content']
             if name == 'background':
                 assert stats['combined'] == 2 and stats['matte']
             if name == 'generate':
@@ -71,7 +71,7 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, swift, photos=None, output=None):
+def exercise(exe, profile, neohorse, photos=None, output=None):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -108,7 +108,7 @@ def exercise(exe, profile, swift, photos=None, output=None):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert 'Swift-Qwen4' in selected and settings['defaultProviderId'] == 'nekko-engine'
+        assert 'NeoHorse' in selected and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
@@ -148,14 +148,14 @@ def exercise(exe, profile, swift, photos=None, output=None):
             answer = post(port, 'v1/decisions', request)['answers']['team']['choice']
             print('Laya', answer, flush=True)
             assert answer == expected
-        if swift:
+        if neohorse:
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
                 'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
             })
             assert answer['choices'][0]['message']['content'].strip()
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('Swift chat + CPU helpers OK')
+            print('NeoHorse chat + CPU helpers OK')
         if photos:
             media_turns(api, photos, output)
     finally:
@@ -170,11 +170,11 @@ def exercise(exe, profile, swift, photos=None, output=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
-    parser.add_argument('--swift', action='store_true')
+    parser.add_argument('--neohorse', action='store_true')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
     args = parser.parse_args()
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.neohorse, args.media, args.output)

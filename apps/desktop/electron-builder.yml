@@ -42,7 +42,7 @@ protocols:
       - nekko-agent
 publish:
   provider: github
-  owner: feravolt
+  owner: aktalascloud
   repo: nekko-agent
 win:
   icon: build/feravolt.ico

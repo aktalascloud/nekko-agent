@@ -199,9 +199,8 @@ export interface ImageGenerationResult {
  */
 export interface EngineSettings {
   /** Swift-Qwen4 on the packaged Atomic HIP backend. Applied on the next load. */
-  atomicDraft?: 'mtp' | 'hybrid' | 'dflash2' | 'none';
-  atomicKv?: 'q8_0' | 'tq4' | 'iq4_nl';
-  atomicLoop?: boolean;
+  atomicDraft?: 'mtp' | 'none';
+  atomicKv?: 'q8_0' | 'turbo3';
   port: number;
   /** `local` binds 127.0.0.1; `lan` binds 0.0.0.0 and is a deliberate act. */
   bind: 'local' | 'lan';

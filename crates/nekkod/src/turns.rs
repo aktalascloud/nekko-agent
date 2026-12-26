@@ -2379,7 +2379,7 @@ impl Turns {
             || config.managed_cache_prompt != Some(true)
             || facts.get("thinking") != Some(&json!(false));
         let local_vision = local_pictures
-            && turn_model.is_some_and(|model| model.starts_with("swift/"))
+            && turn_model.is_some_and(|model| model.starts_with("neohorse/"))
             && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
         let provider = create_provider(config);
         // An Anthropic API key's own rate limits, read off each response.

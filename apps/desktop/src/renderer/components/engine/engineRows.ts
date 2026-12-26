@@ -49,11 +49,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
   return engines.map((e, i) => {
     const usable = e.state === 'usable';
     const installed = usable && Boolean(e.installed);
-    const atomic = e.version?.startsWith('Atomic Engine ');
+    const atomic = e.version?.startsWith('llama.cpp Polaris ');
     return {
       id: e.id,
-      name: atomic ? "Atomic Engine" : e.name,
-      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
+      name: atomic ? "llama.cpp Polaris" : e.name,
+      detail: atomic && usable ? "Vulkan · RX 580 · NeoHorse" : usable ? e.detail : e.reason ?? e.detail,
       disabled: !usable,
       labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
       inUse: Boolean(e.inUse),

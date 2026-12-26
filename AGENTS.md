@@ -1,10 +1,10 @@
-# Форк FeraVolt для Windows x64
+# Nekko Polaris для Windows x64
 
-- Рабочий репозиторий и канал обновлений обоих движков — feravolt/nekko-agent. В upstream ничего не отправлять. Для сборки сверить все три ветки, разобрать изменения, перенести патчи и обновить закреплённые ревизии. Выпущенную версию воспроизводить с `-Pinned`.
-- Перед каждой новой сборкой запустить `python -B scripts/refresh-kilo.py`, проверить бесплатные текстовые модели Kilo и ранжировать по актуальному Artificial Analysis Intelligence Index. При нехватке оценённых моделей заполнить оставшиеся места по HLE и явно указать метрику. Сохранить проверенный состав в Git и патчах. Только для воспроизведения прошлого выпуска с `-Pinned` оставить исходный список.
-- Собирать весь продукт в Release под Haswell и RX 6700 XT. Использовать O3, AVX2, полную LTO для Rust, HIP/ROCm gfx1031. Не включать флаги, меняющие вычисления, без проверки качества, устойчивости и скорости.
-- Инструкции и ограничения в [docs/feravolt.md](docs/feravolt.md). Все серии и базовые ревизии в `patches/`. Держать рабочие копии движков в `vendor/`. Не включать в Git и релизы профили, журналы, ключи, модели, адаптеры и пользовательские файлы.
-- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.node-test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
+- Рабочий форк — aktalascloud/nekko-agent. Публиковать только в origin, upstream остаётся feravolt/nekko-agent.
+- Цель — Radeon RX 580 8 ГБ (Vulkan), Xeon E5-2696 v3 (Haswell AVX2), NeoHorse IQ4_XS и ACE-Step 1.5 Turbo Q8_0. Профиль, веса, бинарные файлы и ключи в Git не включать.
+- Сборка, версии и проверки описаны в [scripts/polaris/README.md](scripts/polaris/README.md). Сценарий build-gfx1031 относится к исторической сборке FeraVolt.
+- Проверять исходные ревизии всех трёх проектов и воспроизводимость серий через `python -B patches/export.py --check`. Для обновления Kilo выполнить `python -B scripts/refresh-kilo.py`, проверить доступность текстовых моделей, ранжировать по AA Intelligence Index, при нехватке оценок указать HLE.
+- Сохранять чистую структуру проекта. Ограничения аппаратных проверок отражать в README.
 
 # Agent workflow
 
