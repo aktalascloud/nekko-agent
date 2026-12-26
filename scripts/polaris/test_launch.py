@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-from launch import HORSE, command
+from launch import HORSE, MINI, DSPARK, command, loop_path
 
 
 class PolarisTests(unittest.TestCase):
@@ -38,6 +38,33 @@ class PolarisTests(unittest.TestCase):
         self.assertIn("draft-mtp", args)
         self.assertEqual(args[args.index("-c")+1], "65536")
         self.assertEqual(args[args.index("--spec-draft-n-max")+1], "2")
+
+    def test_mini(self):
+        self.model = self.model.with_name(MINI)
+        args = self.launch("mtp")
+        self.assertEqual(args[args.index("-c")+1], "131072")
+        self.assertEqual(args.count("turbo3"), 2)
+        self.assertNotIn("--mmproj", args)
+        self.assertNotIn("--model-draft", args)
+        for key, value in [("--temp","0.7"),("--top-p","0.80"),("--top-k","20"),
+                           ("--min-p","0"),("--presence-penalty","1.5"),("--repeat-penalty","1.0")]:
+            self.assertEqual(args[args.index(key)+1], value)
+
+    def test_draft_and_loop_profiles(self):
+        self.model = self.model.with_name(MINI)
+        self.assertEqual(self.launch(kv="turbo4").count("turbo4"), 2)
+        folder = self.model.parent / "MiniCPM5-Polaris"
+        folder.mkdir()
+        with self.assertRaises(FileNotFoundError):
+            self.launch("dspark")
+        (folder / DSPARK).touch()
+        for mode in ("dspark", "t2-dspark"):
+            args = self.launch(mode, "turbo4")
+            self.assertIn("draft-dspark", args)
+            self.assertEqual(args.count("turbo3"), 4)
+            self.assertIn("131072", args)
+        with self.assertRaises(FileNotFoundError):
+            loop_path(self.model, "t2-dspark")
 
     def test_q8_and_other_models(self):
         self.assertIn("8192", self.launch(kv="q8_0"))

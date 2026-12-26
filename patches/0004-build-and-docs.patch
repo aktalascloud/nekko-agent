@@ -103,14 +103,14 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..fb464968d8fc03840a726b329830ceb5
 +/profile/
 +/outputs/
 diff --git a/AGENTS.md b/AGENTS.md
-index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ff8b4a1f35fd251b197634c25fcb02a34abd35d7 100644
+index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..42df038c2dab73a71b6e12a82a6646ebcef7d65d 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,11 @@
 +# Nekko Polaris для Windows x64
 +
 +- Рабочий форк — aktalascloud/nekko-agent. Публиковать только в origin, upstream остаётся feravolt/nekko-agent.
-+- Цель — Radeon RX 580 8 ГБ (Vulkan), Xeon E5-2696 v3 (Haswell AVX2), NeoHorse IQ4_XS и ACE-Step 1.5 Turbo Q8_0. Профиль, веса, бинарные файлы и ключи в Git не включать.
++- Цель — Radeon RX 580 8 ГБ (Vulkan), Xeon E5-2696 v3 (Haswell AVX2), MiniCPM5 FIT IQ3_XXS, NeoHorse IQ4_XS и ACE-Step 1.5 Turbo Q8_0. Профиль, веса, бинарные файлы и ключи в Git не включать.
 +- Сборка, версии и проверки описаны в [scripts/polaris/README.md](scripts/polaris/README.md). Сценарий build-gfx1031 относится к исторической сборке FeraVolt.
 +- Проверять исходные ревизии всех трёх проектов и воспроизводимость серий через `python -B patches/export.py --check`. Для обновления Kilo выполнить `python -B scripts/refresh-kilo.py`, проверить доступность текстовых моделей, ранжировать по AA Intelligence Index, при нехватке оценок указать HLE.
 +- Сохранять чистую структуру проекта. Ограничения аппаратных проверок отражать в README.
@@ -120,10 +120,10 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ff8b4a1f35fd251b197634c25fcb02a3
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb46f057226b115c7f1ea731e76c48668bcba36a
+index 0000000000000000000000000000000000000000..9e72ad6a7b4731ad57d9c0bc0dbac8f8f8eaaf49
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,78 @@
 +# Модели Nekko Polaris для RX 580
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
@@ -132,9 +132,21 @@ index 0000000000000000000000000000000000000000..eb46f057226b115c7f1ea731e76c4866
 +
 +Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
 +
++## MiniCPM5
++
++В `text` поместите [FIT-IQ3_XXS.gguf](https://huggingface.co/SC117/MiniCPM5-15B-A2.5B-abliterated-FIT-GGUF).
++Используйте исходные имена файлов из [списка SHA-256](aio-gpt.sha256).
++В `text/MiniCPM5-Polaris` можно добавить [DSpark adapt-130560](https://huggingface.co/oneiron-dev/MiniCPM5-15B-A2.5B-DSpark-GGUF)
++с полным словарём и [адаптер T2 12–18](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters).
++DSpark работает отдельно от MTP NeoHorse. У этого текстового GGUF нет проектора для зрения.
++
++[Параметры OpenBMB](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) для обычного чата —
++temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
++1,0, 0,95, 0 и 0 соответственно. В обоих режимах min_p 0, repeat penalty 1.
++
 +## NeoHorse
 +
-+Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` нужен для чата и планирования медиа.
++Файл `text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf` можно выбрать для чата и анализа изображений.
 +В `text/NeoHorse-Polaris` лежат опциональные `Qwen3.5-9B.mmproj-Q8_0.gguf` для зрения на CPU
 +и `NeoHorse-Cyrillic-Q4.gguf` для MTP. По умолчанию MTP выключен.
 +Параметры и результаты замеров приведены в [README](../README.md).
@@ -192,10 +204,10 @@ index 0000000000000000000000000000000000000000..eb46f057226b115c7f1ea731e76c4866
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..650e9fbc49d725fbfd7ea3e77639d40b9b854356
+index 0000000000000000000000000000000000000000..1a93371bc9e5c1ef534b3d69ebeb45126a4e1c90
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,44 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -237,6 +249,9 @@ index 0000000000000000000000000000000000000000..650e9fbc49d725fbfd7ea3e77639d40b
 +d465fb8b661122ed0309a27c467c6b866bfc9306737cef537e03a424e7eeeaff  text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf
 +bdaad945e4723e059cc976633bd285eae7e19a6ab0466ad680f51a4af6b6080b  text/NeoHorse-Polaris/NeoHorse-Cyrillic-Q4.gguf
 +6ae4061987abccb86185f3b4e2ae0e4c6375bfd3dc98c4e473eda7545877155c  text/NeoHorse-Polaris/Qwen3.5-9B.mmproj-Q8_0.gguf
++0a1bf0bb8f4404e5a92290f9717929e51a25b953b988e8df081a9d20fa139551  text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf
++c2010de2fee052a860f11392a08a831d2f6ba24b1557aab52bc94c5836de11ab  text/MiniCPM5-Polaris/MiniCPM5-15B-A2.5B-DSpark-adapt-130560.gguf
++534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f  text/MiniCPM5-Polaris/minicpm5_loop_12_18_t2_spsa_v1.loopbin
 diff --git a/docs/brand/feravolt.svg b/docs/brand/feravolt.svg
 new file mode 100644
 index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9b529b95f
@@ -257,10 +272,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a443788aebe
+index 0000000000000000000000000000000000000000..25cfa60a3354d58ec16d36e7bae0726561614eb9
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,167 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -297,7 +312,7 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +- Размер 832×480 или 480×832. YuNet, GPEN и SFace фильтруют лица, затем GaterV3 и при наличии единственного говорящего лица Wav2Lip. ClearReality 4× и обрезка под 1280×720 или 720×1280. RIFE v4.6 повышает 12 до 24 кадров/с. FFmpeg собирает H.264 и при наличии звука AAC. Отдельные звуки и музыка сохраняются в MP3.
 +- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/ace-step-1.5/turbo, при необходимости music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
 +
-+Нажмите значок звуковой волны рядом с пустым полем сообщения. При первом запуске включите Whisper Large v3 Turbo и разрешите микрофон. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
++Нажмите значок звуковой волны рядом с пустым полем сообщения. Разрешите доступ к микрофону. Если локальный Whisper Large v3 Turbo готов, разговор работает и при выключенной диктовке. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
 +
 +### Как изменить фото и оживить результат
 +
@@ -360,20 +375,20 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +
 +При включённой локальной памяти E5 сопоставляет запрос с заметками на русском и английском. При недоступности E5 остаётся поиск по словам. Laya обрабатывает локальные задачи классификации через инструмент `decide`. Выдача разрешений остаётся за пользователем. Для проверки в отдельном профиле выполните `python -B scripts/test-aio-cpu.py target/release/nekkod.exe --swift`.
 +
-+В чате нажмите «Рой» у выбора модели. Выберите до пяти ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
++В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если доступно меньше пяти проверенных маршрутов, сборка останавливается. Версия 0.12.1021 включает Solar Mini 4.5, Beam 1.0, Nemotron 3.5 Super VL, Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Доступность меняется. Для воспроизведения используйте -Pinned. Обновлённый список apps/desktop/src/atomic/kilo-models.json включайте в исходники и патчи релиза.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1024 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и Particle-1 прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1022 взяты Nekko `e270d734a`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `6446e84f5` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1024 взяты Nekko `eb2e3c5fa`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `b8d5494a8` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1024 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -415,7 +430,19 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +
 +### Личная сборка Windows
 +
-+В том же настроенном окружении после сборки выполните `python -B scripts/package-personal.py 0.12.1022`. Личный установщик с исходным оформлением лежит в `apps/desktop/release-private`. Он предназначен только для внутреннего использования по [условиям проекта](../TRADEMARKS.md). Опубликованные обновления из feravolt/nekko-agent устанавливают оформление FeraVolt AIO. Для сохранения оригинального значка используйте личную сборку при каждом обновлении.
++Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1024 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1024`. Содержимое `apps/desktop/release-private` не публикуется.
++
++### Итоги по чатам
++
++В панели «Итоги» выберите день, неделю, месяц или год. Штатный запрос к модели свёрнут в одну строку. Нажмите на неё, чтобы прочитать запрос и исходные данные. В русском интерфейсе прежняя стандартная сводка тоже показывается на русском. История, содержимое Ваших сообщений и изменённые вручную запросы сохраняются. Чаты инкогнито не участвуют в сводке.
++
++### Настройки Windows в 0.12.1024
++
++- В разделе голоса проверьте состояние Whisper, Kokoro и путь к FFmpeg. Выберите Машу, Свету или Диму и прослушайте пример. Для английского используются Heart и Michael. Отдельные пакеты для загрузки нужны для дополнительных функций. Если FFmpeg уже найден, загружать ещё одну сборку не нужно.
++- В разделе «Ваши инструкции» раскройте встроенные правила для локальных моделей. Свои пожелания пишите в отдельном поле. Пустое поле не отменяет встроенные правила. Навык Ponytail помогает ограничить правки задачей и проверять результат. Его можно удалить.
++- В настройках безопасности задайте пароль длиной от 10 до 512 символов. Он запрашивается после полного выхода из приложения. Сворачивание в трей сеанс не блокирует. Пароль не шифрует профиль и не защищает сервер моделей от других программ на компьютере.
++- При автоматическом запуске штатного локального сервера на Windows создаётся основной ключ, если его ещё нет. В разделе сервера откройте «Ключи отдельных моделей». Скопируйте ключ нужной модели и передавайте как Bearer в заголовке Authorization. Прежним клиентам без ключа понадобится обновить настройки. Замена основного ключа меняет все ключи моделей. Клиенты E5 и Laya получают отдельные ключи. У внутренних компонентов, таких как голос, адаптеры и фильтры, нет отдельного HTTP API.
++- На последнем экране установщика можно открыть Tailscale или запустить его установку через WinGet. Войдите на компьютере и телефоне в одну сеть [Tailscale](https://tailscale.com/docs/install/windows). Затем подключите телефон в настройках Неко. Установка не выполняет вход и не открывает доступ из интернета.
 diff --git a/docs/fusion-routing.md b/docs/fusion-routing.md
 index 7f673efccf6a58b32dc558c6202381bdf9f740cc..94f20b4fbcfad86d11ce961571f2e7f053994bbf 100644
 --- a/docs/fusion-routing.md
@@ -447,7 +474,7 @@ index 44a05753faf3b17033cd6a11d807f56bde226eb2..267342c64651b7a8797639e6363aae80
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184555b98e7 100644
+index ccd8a498f668422256c62d079a06e9fc91ea8140..980897f5a3b50d09b593ac3a7c8255a091221863 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -75,7 +75,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -469,13 +496,25 @@ index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5d25db189 100644
+index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..d7adc0f0108483849b8a1e60e8acd6efcc197fe4 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,65 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,77 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
++
++Area: Windows voice setup
++Result: lower cost for the readiness check
++Conditions: Windows x64, Xeon E5-1680 v3, installed local model tree, 16 calls per path in the same process. This measures file discovery only.
++
++| Metric | Full media check | Voice check |
++|---|---|---|
++| Mean per call | 3.1206999999999994 ms | 0.8902312499999994 ms |
++
++The voice path checks speech files directly and skips enumeration of unrelated video assets. No inference speed comparison was made.
++
 +### FeraVolt Windows 0.12.1021 · Local inference (2026-12-25)
 +
 +Windows x64, Haswell AVX2, RX 6700 XT 12 GB. The median of 11 warm single-text E5 calls through local IPC was 7.63 ms with the signed VNNI export and 5.49 ms with the Xenova UINT8 export. Selection was based on both latency and the car translation pair's cosine (0.7944 and 0.8102 respectively). Runs overlapped compilation, so the comparison is indicative. The final isolated run measured 5.07 ms. Two positive bilingual examples do not validate the threshold for every topic.
@@ -535,10 +574,10 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5
 +| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 +
 +Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
- ### #5844 Run twelve iPhone capture recipes only on demand (2026-12-25)
- Area: CI runner
- Result: less scheduled work, not a measured wall-clock change
-@@ -3073,3 +3132,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ ### #5906 Cold chat paint with dependency controls (2026-12-26)
+ Area: renderer, cold chat switch
+ Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
+@@ -3163,3 +3234,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -552,7 +591,7 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a82ce60e514ef3da59cbc8c6ddaf1e9bd530c75f
+index 0000000000000000000000000000000000000000..78ad0db5285522c78106266f0acd9fdba95d2aca
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -569,7 +608,7 @@ index 0000000000000000000000000000000000000000..a82ce60e514ef3da59cbc8c6ddaf1e9b
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "6446e84f5-r5"}
++names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "b8d5494a8-r6"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -644,10 +683,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a341faf363e
+index 0000000000000000000000000000000000000000..b8a5b74838565b0f03abd358b7a67ea84cbe6605
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,150 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -668,7 +707,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-+$sdPin='6446e84f54c8fe4b5b32464ff2cd87566e3691e5'
++$sdPin='b8d5494a83852a6d359541b55274260434d0cdd5'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -702,7 +741,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 +if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b0a660b33c3623358b8e3fa8bc3757ff38f7e33b'){throw 'Check the diffusion checkout'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5f410c83afa4dc7c34499e7b0c730a52f844a3c2'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -791,6 +830,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +    Copy-Item -LiteralPath $from -Destination $bin -Recurse -Force
 +}
 +Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
++$env:NEKKO_SETUP_VERSION=$Version
 +$env:CSC_IDENTITY_AUTO_DISCOVERY='false'
 +Push-Location apps/desktop
 +try {
@@ -921,17 +961,20 @@ index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731
 +    sys.exit(main())
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22df4a23da
+index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad695408832d
 --- /dev/null
 +++ b/scripts/package-personal.py
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,100 @@
 +"""Repackage a staged Windows build for private use. Keep public artifacts separate."""
 +import argparse
++import json
++import shutil
 +from contextlib import contextmanager
 +import os
 +from pathlib import Path
 +import re
 +import subprocess
++import sys
 +
 +ROOT = Path(__file__).resolve().parents[1]
 +DESKTOP = ROOT / 'apps/desktop'
@@ -941,6 +984,26 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +    base = (ROOT / 'patches/base-commit').read_text().strip()
 +    return subprocess.check_output(['git', 'show', f'{base}:{path.relative_to(ROOT).as_posix()}'],
 +                                   cwd=ROOT).decode('utf-8')
++
++
++def remember(directory):
++    # Keep only static files in a per-user directory outside the installation.
++    # There is no mark, icon or personal flag in the public update package.
++    directory.mkdir(parents=True, exist_ok=True)
++    components = DESKTOP / 'src/renderer/components'
++    mark = re.search(r"const BRAND_HEAD =\s*'([^']+)'", upstream(components / 'BrandMark.tsx'))
++    face = re.search(r'<path d="([^"]+)" fill="#16161c"', upstream(components / 'Mascot.tsx'))
++    if not mark or not face:
++        raise ValueError('Check the upstream icon and mascot paths.')
++    paths = dict(mark=mark[1], face=face[1])
++    if not all(re.fullmatch(r'M[MLHVCSQTAZ0-9., -]+Z', d) for d in paths.values()):
++        raise ValueError('Unexpected SVG command.')
++    for name in ('icon.ico', 'icon.png'):
++        shutil.copyfile(DESKTOP / 'build' / name, directory / name)
++    marker = directory / 'art.json'
++    stage = marker.with_suffix('.tmp')
++    stage.write_text(json.dumps(paths), encoding='utf8')
++    stage.replace(marker)
 +
 +
 +def identity(path, text):
@@ -957,7 +1020,7 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +@contextmanager
 +def personal_assets():
 +    files = [DESKTOP / path for path in (
-+        'electron-builder.yml', 'src/main/index.ts', 'src/main/appIdentity.ts', 'src/renderer/index.html',
++        'electron-builder.yml', 'src/main/index.ts', 'src/main/appIdentity.ts', 'src/renderer/personal.ts', 'src/renderer/index.html',
 +        *('src/renderer/components/' + name + '.tsx' for name in ('BrandMark', 'Mascot', 'NavRail', 'TitleBar')),
 +    )] + [ROOT / 'crates/nekko-setup' / path for path in (
 +        'build.rs', 'windows/nekko-setup.rc', 'src/ui.rs', 'src/scene.rs', 'src/windows.rs', 'src/install.rs', 'src/main.rs',
@@ -979,12 +1042,21 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +
 +if __name__ == '__main__':
 +    args = argparse.ArgumentParser(description=__doc__)
-+    args.add_argument('version')
-+    version = args.parse_args().version
++    args.add_argument('version', nargs='?')
++    args.add_argument('--remember', action='store_true', help='Keep private artwork across Windows updates for this user.')
++    opts = args.parse_args()
++    version = opts.version
++    if opts.remember:
++        remember(Path(os.environ['LOCALAPPDATA']) / 'FeraVolt AIO/personal-v1')
++        if not version:
++            sys.exit(0)
++    if not version:
++        args.error('Specify a version or --remember.')
 +    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
 +        args.error('Specify the public build version.')
 +    if not (DESKTOP / 'resources/bin/nekkod.exe').is_file():
 +        args.error('Stage the public build and retain its toolchain environment first.')
++    os.environ['NEKKO_SETUP_VERSION'] = version
 +    os.environ['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
 +    with personal_assets():
 +        subprocess.run(['npm.cmd', 'run', 'build'], cwd=DESKTOP, check=True)
@@ -995,13 +1067,13 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e475e6a9e3a
+index 0000000000000000000000000000000000000000..8465ddca0f5f36c9bc8bd44aef0bf1f6727bcc5c
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,96 @@
 +# Локальная сборка Polaris
 +
-+База — feravolt/nekko-agent 84fe9d46c, переносимый пакет 0.12.1022.
++База — feravolt/nekko-agent 8ff65f3cb, переносимый пакет 0.12.1022.
 +Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 +Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 +Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
@@ -1018,7 +1090,7 @@ index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e47
 +3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-+   `b0a660b33c3623358b8e3fa8bc3757ff38f7e33b`. Примените через git apply патч
++   `bf72bcc78b9ba65a75af4276b254a82766854fc3`. Примените через git apply патч
 +   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -1028,11 +1100,25 @@ index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e47
 +   `pwsh -File scripts/polaris/diffusion.ps1`, `pwsh -File scripts/polaris/whisper.ps1`.
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
-+   Этот каталог нужен для статической линковки ONNX Runtime. В проверенной локальной сборке
-+   объект Rust после полной LTO был повторно слинкован с этими библиотеками.
-+   Сервер Rust собирается в Release с полной LTO, Whisper работает на CPU AVX2.
-+5. Подготовьте каталог bin с llama-server.exe и DLL из [Polaris b13596](https://github.com/aktalascloud/llama.cpp-polaris-rx580-vulkan-avx2).
-+   Штатный путь — соседний проект Polaris-llama-atomic/runtime/bin.
++   Этот каталог нужен для статической линковки ONNX Runtime.
++5. Соберите b13719 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++   Примените `git apply` с абсолютным путём к `patches/llama.cpp/01-llama-polaris.patch`.
++   Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
++   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
++   Для w64devkit GCC 16.2, Vulkan SDK и Ninja из каталога исходников движка
++
++   ```powershell
++   $flags = '-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
++   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
++     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
++     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
++     -DLLAMA_BUILD_NUMBER=13719 -DLLAMA_BUILD_COMMIT=525dba565-polaris `
++     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
++     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
++   ninja -C build -j 8 llama-server
++   ```
++
++   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
 +   затем `pwsh -File scripts/polaris/stage.ps1`. Первый вызов заменяет исходные GPU-библиотеки,
 +   перепаковывает app.asar с новым интерфейсом и переключает канал GitHub. Второй ставит
@@ -1050,10 +1136,12 @@ index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e47
 +$bin = 'runtime/resources/bin'
 +& "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-moss.py
 +& "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-studio.py
++$mini = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
++python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --reason
 +$model = 'C:/AI/MODELS/text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf'
 +python -X utf8 -B scripts/test-atomic.py $model --context 131072
 +python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
-+python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --neohorse
++python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --minicpm5
 +cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 +python -B patches/export.py --check
 +```
@@ -1078,9 +1166,7 @@ index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e47
 +
 +Загрузите EXE, ZIP, latest.yml и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
 +Для проверки обновлений нужен опубликованный стабильный релиз с меткой Latest.
-+Сборка 0.12.1024 использует семь моделей в интерфейсе и рое. Самостоятельный nekkod
-+из этого пакета собран с прежним списком из пяти моделей. После изменения списка
-+пересобирайте и оболочку, и nekkod для синхронизации прямого API.
++При обновлении списка Kilo пересобирайте оболочку и nekkod вместе.
 diff --git a/scripts/polaris/base.ps1 b/scripts/polaris/base.ps1
 new file mode 100644
 index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b31023160a
@@ -1183,9 +1269,121 @@ index 0000000000000000000000000000000000000000..4ad87772b023a10af331c3750bbb24ab
 +            print(repr(e), flush=True)
 +            failed = True
 +    raise SystemExit(int(failed))
+diff --git a/scripts/polaris/compare.py b/scripts/polaris/compare.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3a1dd18d078923b234721ebeb196affc88c58e5
+--- /dev/null
++++ b/scripts/polaris/compare.py
+@@ -0,0 +1,106 @@
++"""Loopback only. Compare decode speed, prompt processing and exact answers."""
++import argparse, json, os, socket, subprocess, tempfile, time, urllib.request
++from pathlib import Path
++
++SPEED = ("Опиши зимний лес тремя предложениями.", "Объясни, как работает радуга.",
++         "Напиши функцию Python для поиска повторов в списке.")
++CHECKS = (
++    ("В коробке 17 красных и 8 синих шаров. Достали 5 красных и 3 синих. Сколько осталось всего?", "17"),
++    ("Дан Python: a=[1,2]; b=a; b += [3]. Чему равно len(a)?", "3"),
++    ("Все лисы рыжие. Некоторые рыжие звери спят. Обязательно ли хотя бы одна лиса спит? Ответ да или нет.", "нет"),
++    ("Извлеки артикул последнего оплаченного заказа. А12 оплачен, Б14 отменён, В07 оплачен, Д08 ожидает.", "В07"),
++    ("Сколько минут от 23:47 до 00:16 следующего дня?", "29"),
++    ("Укажи наименьшее простое число больше 90.", "97"),
++    ("Верни слово «вулкан» в обратном порядке без кавычек.", "наклув"),
++    ("Укажите выход Python: print(sum(x*x for x in range(5) if x%2))", "10"),
++)
++
++def run(a):
++    with socket.socket() as s:
++        s.bind(("127.0.0.1", 0))
++        port = str(s.getsockname()[1])
++    base = "http://127.0.0.1:" + port
++    env = dict(os.environ, GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
++               GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1", GGML_VK_MAX_NODES_PER_SUBMIT="512")
++    env.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
++    if a.loop:
++        env["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(a.loop.resolve())
++    if a.wide:
++        env["GGML_VK_WIDE_IQ3"] = "1"
++    if a.dspark:
++        a.extra += ["--model-draft", str(a.dspark), "--spec-type", "draft-dspark",
++                    "--spec-draft-n-max", str(a.steps), "--spec-draft-p-min", "0"]
++    args = [a.exe, "--no-webui", "--jinja", "-m", a.model, "-a", "test", "--host", "127.0.0.1",
++            "--port", port, "-ngl", "99", "-t", "12", "-b", "512", "-ub", str(a.ub),
++            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", "131072",
++            "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
++    print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
++    with tempfile.TemporaryFile() as log:
++        p = subprocess.Popen(args, env=env, stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
++        try:
++            for _ in range(180):
++                if p.poll() is not None:
++                    raise RuntimeError("startup")
++                try:
++                    with urllib.request.urlopen(base+"/health", timeout=3):
++                        break
++                except OSError:
++                    time.sleep(1)
++            else:
++                raise TimeoutError("startup")
++            with urllib.request.urlopen(base+"/props", timeout=10) as res:
++                ctx = json.load(res)["default_generation_settings"]["n_ctx"]
++                print("ctx", ctx, flush=True)
++                assert ctx == 131072
++            def ask(prompt, count):
++                body = dict(model="test", messages=[dict(role="user", content=prompt)], temperature=0,
++                            seed=777, max_tokens=count, cache_prompt=False, chat_template_kwargs=dict(enable_thinking=a.reason and count>72))
++                req = urllib.request.Request(base+"/v1/chat/completions", json.dumps(body).encode(), {"Content-Type":"application/json"})
++                with urllib.request.urlopen(req, timeout=180) as res:
++                    data = json.load(res)
++                msg = data["choices"][0]["message"]
++                return (msg.get("content") or "").strip(), data["timings"]
++            ask("Привет", 8)
++            tokens = ms = pp = pt = passed = accepted = drafted = 0
++            for prompt in SPEED:
++                text,t = ask(prompt,72)
++                print(text[:90],t["predicted_n"],round(t["predicted_per_second"],2),flush=True)
++                if not text:
++                    raise RuntimeError("empty answer")
++                accepted += t.get("draft_n_accepted",0)
++                drafted += t.get("draft_n",0)
++                tokens += t["predicted_n"] - 1
++                ms += t["predicted_ms"]
++                pp += t["prompt_n"]
++                pt += t["prompt_ms"]
++            print("decode",round(tokens*1000/ms,2),"prompt",round(pp*1000/pt,2),"accepted",accepted,"drafted",drafted,flush=True)
++            for q,expected in CHECKS:
++                text,_ = ask(q+" Напиши только ответ без пояснений и точки.", 512 if a.reason else 32)
++                ok = text.casefold() == expected.casefold()
++                print(expected,repr(text[:60]), ok, flush=True)
++                passed += ok
++            print("exact",passed,len(CHECKS),flush=True)
++        finally:
++            if p.poll() is None:
++                p.terminate()
++            p.wait(90)
++            log.seek(0)
++            lines=log.read().decode(errors="replace").splitlines()
++            print(*[s for s in lines if any(w in s for w in ("offloaded","KV buffer size","model buffer size","Vulkan0:"))][:10],sep="\n")
++            if any("error" in s.lower() or "failed" in s.lower() for s in lines) or len(lines)<12:
++                print(*lines[-12:],sep="\n")
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser()
++    parser.add_argument("exe",type=Path)
++    parser.add_argument("model",type=Path)
++    parser.add_argument("--kv",default="turbo3")
++    parser.add_argument("--ub",type=int,default=128)
++    parser.add_argument("--loop",type=Path)
++    parser.add_argument("--dspark",type=Path)
++    parser.add_argument("--steps",type=int,default=4)
++    parser.add_argument("--reason", action="store_true", help="allow 512 tokens for exact-answer checks with thinking")
++    parser.add_argument("--wide",action="store_true")
++    opts,opts_extra=parser.parse_known_args()
++    opts.extra=opts_extra
++    run(opts)
 diff --git a/scripts/polaris/daemon.ps1 b/scripts/polaris/daemon.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589eee5a9166c
+index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea1e915c07
 --- /dev/null
 +++ b/scripts/polaris/daemon.ps1
 @@ -0,0 +1,34 @@
@@ -1213,8 +1411,8 @@ index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589ee
 +    $env:LIB="$CrtLib;$env:LIB"
 +}
 +$env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
-+$env:CARGO_PROFILE_RELEASE_LTO='fat'
-+$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1'
++$env:CARGO_PROFILE_RELEASE_LTO='thin'
++$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='4'
 +$env:CARGO_PROFILE_RELEASE_INCREMENTAL='false'
 +$env:CARGO_BUILD_JOBS='10'
 +$env:RUSTFLAGS='-C target-cpu=haswell'
@@ -1225,7 +1423,7 @@ index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589ee
 +cargo build --release --locked -p nekkod
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..abaa71bb7bc056027c2e1a62a264f7e77d283875
+index 0000000000000000000000000000000000000000..b08e0ee5ffbca34d9f8289be6f6c287b26464758
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -1237,7 +1435,7 @@ index 0000000000000000000000000000000000000000..abaa71bb7bc056027c2e1a62a264f7e7
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
@@ -1249,7 +1447,7 @@ index 0000000000000000000000000000000000000000..abaa71bb7bc056027c2e1a62a264f7e7
 +stage().catch(err => { console.error(err); process.exitCode = 1; });
 diff --git a/scripts/polaris/diffusion.ps1 b/scripts/polaris/diffusion.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe0627bc170dfc038d27f063a8884946f7dae104
+index 0000000000000000000000000000000000000000..e7bf994bfc6e0119ce2d0832932c7c88dc5f836f
 --- /dev/null
 +++ b/scripts/polaris/diffusion.ps1
 @@ -0,0 +1,9 @@
@@ -1258,7 +1456,7 @@ index 0000000000000000000000000000000000000000..fe0627bc170dfc038d27f063a8884946
 +$PSNativeCommandUseErrorActionPreference=$true
 +Set-Location "$PSScriptRoot/../.."
 +$env:Path="$Tools/winlibs/mingw64/bin;$Vk/kcpp_src/bin;$env:Path"
-+$flags='-O3 -DNDEBUG -mtune=haswell -mstackrealign -fno-lto'
++$flags='-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
 +$opts=@('-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_C_FLAGS_RELEASE=$flags","-DCMAKE_CXX_FLAGS_RELEASE=$flags",'-DGGML_NATIVE=OFF','-DGGML_AVX2=ON','-DGGML_FMA=ON','-DGGML_F16C=ON','-DGGML_CCACHE=OFF',"-DVulkan_INCLUDE_DIR=$Vk/include/vulkan","-DVulkan_LIBRARY=$Vk/kcpp_src/lib/vulkan-1.lib","-DVulkan_GLSLC_EXECUTABLE=$Vk/kcpp_src/bin/glslc.exe","-DCMAKE_PREFIX_PATH=$Tools/spirv-headers-sdk")
 +cmake -S vendor/stable-diffusion.cpp -B .scratch/sd @opts -DSD_VULKAN=ON -DSD_OPENSSL=OFF -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_WEBM=OFF -DSD_WEBP=OFF -DBUILD_SHARED_LIBS=OFF
 +ninja -C .scratch/sd -j 6 sd-server sd-cli
@@ -1396,7 +1594,7 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccba3341ae560020ac9d01f30206f9d77fe2f362
+index 0000000000000000000000000000000000000000..5af8d9f2ef9f9e248f9626e9f89a04993ef90e1d
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,36 @@
@@ -1424,10 +1622,10 @@ index 0000000000000000000000000000000000000000..ccba3341ae560020ac9d01f30206f9d7
 +    }
 +    New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
-+    Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd
++    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    'b13596 Vulkan' | Set-Content "$atomic/version.txt"
-+    '6446e84 Polaris Vulkan' | Set-Content "$sd/version.txt"
++    'b13719 Vulkan' | Set-Content "$atomic/version.txt"
++    '34f31be Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
 +} else {
@@ -1438,10 +1636,10 @@ index 0000000000000000000000000000000000000000..ccba3341ae560020ac9d01f30206f9d7
 +Copy-Item apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
 diff --git a/scripts/polaris/test_launch.py b/scripts/polaris/test_launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f826d0fa4158def5619483e714257100c6efd34b
+index 0000000000000000000000000000000000000000..d5abd8021ea64a194cac5ca112cee0c11a521f59
 --- /dev/null
 +++ b/scripts/polaris/test_launch.py
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,78 @@
 +"""Check the exact launcher command without loading model weights."""
 +from pathlib import Path
 +import sys
@@ -1449,7 +1647,7 @@ index 0000000000000000000000000000000000000000..f826d0fa4158def5619483e714257100
 +import unittest
 +
 +sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-+from launch import HORSE, command
++from launch import HORSE, MINI, DSPARK, command, loop_path
 +
 +
 +class PolarisTests(unittest.TestCase):
@@ -1482,6 +1680,33 @@ index 0000000000000000000000000000000000000000..f826d0fa4158def5619483e714257100
 +        self.assertIn("draft-mtp", args)
 +        self.assertEqual(args[args.index("-c")+1], "65536")
 +        self.assertEqual(args[args.index("--spec-draft-n-max")+1], "2")
++
++    def test_mini(self):
++        self.model = self.model.with_name(MINI)
++        args = self.launch("mtp")
++        self.assertEqual(args[args.index("-c")+1], "131072")
++        self.assertEqual(args.count("turbo3"), 2)
++        self.assertNotIn("--mmproj", args)
++        self.assertNotIn("--model-draft", args)
++        for key, value in [("--temp","0.7"),("--top-p","0.80"),("--top-k","20"),
++                           ("--min-p","0"),("--presence-penalty","1.5"),("--repeat-penalty","1.0")]:
++            self.assertEqual(args[args.index(key)+1], value)
++
++    def test_draft_and_loop_profiles(self):
++        self.model = self.model.with_name(MINI)
++        self.assertEqual(self.launch(kv="turbo4").count("turbo4"), 2)
++        folder = self.model.parent / "MiniCPM5-Polaris"
++        folder.mkdir()
++        with self.assertRaises(FileNotFoundError):
++            self.launch("dspark")
++        (folder / DSPARK).touch()
++        for mode in ("dspark", "t2-dspark"):
++            args = self.launch(mode, "turbo4")
++            self.assertIn("draft-dspark", args)
++            self.assertEqual(args.count("turbo3"), 4)
++            self.assertIn("131072", args)
++        with self.assertRaises(FileNotFoundError):
++            loop_path(self.model, "t2-dspark")
 +
 +    def test_q8_and_other_models(self):
 +        self.assertIn("8192", self.launch(kv="q8_0"))
@@ -1532,10 +1757,10 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28dfd7097f
+index 0000000000000000000000000000000000000000..0da0328bbcae7edc9554eed6511df8819b61ce40
 --- /dev/null
 +++ b/scripts/refresh-kilo.py
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,159 @@
 +"""Refresh the same verified free Kilo roster for the desktop and daemon."""
 +import json
 +from pathlib import Path
@@ -1554,6 +1779,14 @@ index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28
 +    'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 +}
 +COUNT = 7
++# Last resort when fewer than seven reachable routes have either AA metric.
++# Keep explicit text peers only. Never treat a missing benchmark as a score.
++UNRANKED = {
++    'prime-intellect/intellect-4:free': ('intellect-4', 'INTELLECT-4'),
++    'recursive/flint-v1.1:free': ('flint-v1-1', 'Flint 1.1'),
++    'particle-ai/particle-1:free': ('particle-1', 'Particle-1'),
++    'liquid/lfm-3-1.7b:free': ('lfm-3-1-7b', 'LFM3-1.7B'),
++}
 +
 +
 +def request(url, payload=None):
@@ -1610,7 +1843,7 @@ index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28
 +
 +
 +def candidates(catalog, ranked):
-+    matched = []
++    matched, fallback = [], {}
 +    for row in catalog:
 +        if not free(row):
 +            continue
@@ -1622,13 +1855,19 @@ index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28
 +                 key(m['slug']) == slug or key(m['name']) == key(name))]
 +        if len(found) > 1:
 +            found = [m for m in found if m['reasoning'] == ('reasoning' in identifier or 'ultra' in identifier)]
++        if not found and identifier in UNRANKED:
++            slug, name = UNRANKED[identifier]
++            fallback[identifier] = dict(id=identifier, name=name, slug=slug, contextLength=row['context_length'],
++                                        score=None, hle=None)
++            continue
 +        if len(found) != 1:
 +            continue
 +        m = found[0]
 +        matched.append(dict(id=identifier, name=m['name'], slug=m['slug'], contextLength=row['context_length'],
 +                            score=m['score'], hle=m['hle']))
 +    # Never compare the Intelligence Index to a percentage on a different scale.
-+    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
++    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id'])) + [
++        fallback[k] for k in UNRANKED if k in fallback]
 +
 +
 +def probe(model):
@@ -1669,15 +1908,6 @@ index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28
 +    if sum(m['score'] is not None for m in ranked) < 5:
 +        raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
 +    ordered = candidates(catalog, ranked)
-+    # Unrated models only fill remaining slots after scored and HLE peers.
-+    by_id = {row['id']: row for row in catalog if free(row)}
-+    for identifier in ['prime-intellect/intellect-4:free', 'recursive/flint-v1.1:free',
-+                       'particle-ai/particle-1:free', 'liquid/lfm-3-1.7b:free', 'stealth/glyph-cluster']:
-+        row = by_id.get(identifier)
-+        if row and not any(m['id'] == identifier for m in ordered):
-+            name = re.sub(r'\s*\(free\)$', '', row['name'], flags=re.I).split(': ')[-1]
-+            ordered.append(dict(id=identifier, name=name, slug=identifier.split('/')[1].split(':')[0],
-+                                contextLength=row['context_length'], score=None, hle=None))
 +    selected = select(ordered, probe)
 +    payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
 +    if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:
@@ -1744,7 +1974,7 @@ index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d1
 +(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..857cb1895dda3eb2304d6451f83812fcb9a68d9b
+index 0000000000000000000000000000000000000000..5de1031fb5aed8c941142f647e18f8d3e63dfaf3
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,57 @@
@@ -1804,13 +2034,13 @@ index 0000000000000000000000000000000000000000..857cb1895dda3eb2304d6451f83812fc
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("6446e84f5-gfx1031.5\n", encoding="ascii")
++(output / "version.txt").write_text("b8d5494a8-gfx1031.6\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb99772156703e79eccf
+index 0000000000000000000000000000000000000000..c6e7aec8395ac598163bcf954a6760c6c1e439b8
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,180 @@
+@@ -0,0 +1,204 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1884,13 +2114,14 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +        print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 +
 +
-+def exercise(exe, profile, neohorse, photos=None, output=None):
++def exercise(exe, profile, mode, photos=None, output=None):
 +    with socket.socket() as reserve:
 +        reserve.bind(('127.0.0.1', 0))
 +        port = reserve.getsockname()[1]
 +    token = secrets.token_hex(32)
++    secret = secrets.token_hex(32)
 +    (profile / 'settings.json').write_text(json.dumps({
-+        'engine': {'port': port, 'autoStart': True, 'apiKey': token, 'jitLoad': True}
++        'engine': {'port': port, 'autoStart': True, 'apiKey': secret, 'jitLoad': True}
 +    }), encoding='utf8')
 +    start = time.perf_counter()
 +    elapsed = lambda: round((time.perf_counter() - start) * 1000)
@@ -1909,9 +2140,16 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +        print('ready ms', elapsed(), flush=True)
 +        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 +
-+        def post(addr, path, data):
++        def scoped(model, decision=False):
++            import base64, hashlib, hmac
++            def b64(raw):
++                return base64.urlsafe_b64encode(raw).decode().rstrip('=')
++            name = ('nkd1.' if decision else 'nk1.') + b64(model.encode())
++            return name + '.' + b64(hmac.new(secret.encode(), name.encode(), hashlib.sha256).digest())
++
++        def post(addr, path, data, key=None):
 +            request = urllib.request.Request(f'http://127.0.0.1:{addr}/{path}', json.dumps(data).encode(),
-+                                             {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
++                                             {'Authorization': 'Bearer ' + (key or (secret if addr == port else token)), 'Content-Type': 'application/json'})
 +            with opener.open(request, timeout=1800 if path.endswith('generateImage') else 180) as response:
 +                return json.load(response)
 +
@@ -1921,7 +2159,8 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +        settings = api('settings:get')
 +        selected = settings.get('defaultModelId', '')
 +        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-+        assert 'NeoHorse' in selected and settings['defaultProviderId'] == 'nekko-engine'
++        assert settings['defaultProviderId'] == 'nekko-engine'
++        assert any(name in selected for name in ([mode] if mode else ['MiniCPM5', 'NeoHorse']))
 +        ids = [m['id'] for m in api('engine:models')]
 +        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
 +        while elapsed() < 45000:
@@ -1940,7 +2179,20 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +        strings = ['query: Как починить автомобиль?', 'query: Where does my kitten sleep?',
 +                   'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
 +        body = {'model': 'multilingual-e5-small', 'input': strings}
-+        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body)['data']]
++        from urllib.error import HTTPError
++        for key, path, code in [(scoped(selected), 'v1/embeddings', 403),
++                                (scoped(body['model']) + 'bad', 'v1/embeddings', 401),
++                                (scoped(selected), 'v1/decisions', 403),
++                                (scoped('laya-multilingual', True), 'v1/embeddings', 403)]:
++            try:
++                post(port, path, body, key)
++                raise AssertionError('Invalid scoped token was accepted')
++            except HTTPError as exc:
++                assert exc.code == code, exc.code
++        assert settings['engine']['apiKey'] == secret
++        assert any(s.get('skillId') == 'feravolt-ponytail' for s in api('skills:installed'))
++        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body, scoped(body['model']))['data']]
++        print('scoped API and Ponytail OK', flush=True)
 +        assert all(len(row) == 384 and abs(math.hypot(*row) - 1) < .001 for row in vectors)
 +        for i in range(2):
 +            scores = [sum(x*y for x, y in zip(vectors[i], p)) for p in vectors[2:]]
@@ -1958,17 +2210,17 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +                'type': 'choice', 'instructions': 'Which team should handle this request?',
 +                'criteria': {'account': 'Login, password and account access', 'billing': 'Payments and refunds'}
 +            }}}
-+            answer = post(port, 'v1/decisions', request)['answers']['team']['choice']
++            answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
 +            print('Laya', answer, flush=True)
 +            assert answer == expected
-+        if neohorse:
++        if mode:
 +            answer = post(port, 'v1/chat/completions', {
 +                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
 +                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
-+            })
++            }, scoped(selected))
 +            assert answer['choices'][0]['message']['content'].strip()
 +            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-+            print('NeoHorse chat + CPU helpers OK')
++            print(mode, 'chat + CPU helpers OK', answer['choices'][0]['message']['content'][:80], flush=True)
 +        if photos:
 +            media_turns(api, photos, output)
 +    finally:
@@ -1983,20 +2235,22 @@ index 0000000000000000000000000000000000000000..cfed5506976c7f302063fb9977215670
 +if __name__ == '__main__':
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument('exe', type=Path)
-+    parser.add_argument('--neohorse', action='store_true')
++    chat = parser.add_mutually_exclusive_group()
++    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
++    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
 +    parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
 +    parser.add_argument('--output', type=Path, help='New folder for the media results')
 +    args = parser.parse_args()
 +    if args.media and not args.output:
 +        parser.error('--media needs --output')
 +    with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-+        exercise(args.exe.resolve(strict=True), Path(folder), args.neohorse, args.media, args.output)
++        exercise(args.exe.resolve(strict=True), Path(folder), args.mode, args.media, args.output)
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3ef9bc8b2
+index 0000000000000000000000000000000000000000..22bdbd0c700d3cbf5c259c9a12be2146abc8f048
 --- /dev/null
 +++ b/scripts/test-atomic.py
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,64 @@
 +"""Local smoke check. Use synthetic prompts and a free loopback port."""
 +from pathlib import Path
 +import argparse
@@ -2033,6 +2287,11 @@ index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3
 +            time.sleep(.5)
 +    else:
 +        raise RuntimeError(f"Atomic did not become ready ({proc.poll()})")
++    with urllib.request.urlopen(url + "/props", timeout=10) as props:
++        ctx = json.load(props)["default_generation_settings"]["n_ctx"]
++        print("context", ctx, flush=True)
++        if opt.model.name.startswith("MiniCPM5-") and opt.context == 131072:
++            assert ctx == 131072
 +    def query(body):
 +        req = urllib.request.Request(url+"/v1/chat/completions", data=json.dumps(body).encode(),
 +                                     headers={"Content-Type":"application/json"})
@@ -2058,10 +2317,10 @@ index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..19599bfdad08d0991b8f480a8c6f6cf2c6312b33
+index 0000000000000000000000000000000000000000..f492df0da9a1ea6c2125a91b4c23e427d56b992c
 --- /dev/null
 +++ b/scripts/test-kilo.py
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,43 @@
 +"""Offline regression tests for the release roster. Never contact a model."""
 +import runpy
 +import unittest
@@ -2084,6 +2343,14 @@ index 0000000000000000000000000000000000000000..19599bfdad08d0991b8f480a8c6f6cf2
 +        self.assertFalse(module['free'](dict(row, architecture={'output_modalities': ['image']})))
 +        model = dict(name='M0', slug='m0', reasoning=False, score=1, hle=None)
 +        self.assertEqual([], module['candidates']([row], [model, dict(model, slug='ambiguous')]))
++
++    def test_unscored_only_after_hle(self):
++        model = dict(provider(0), id='prime-intellect/intellect-4:free', name='INTELLECT-4')
++        hle = dict(name='M1', slug='m1', score=None, hle=.2)
++        ranked = module['candidates']([model, provider(1)], [hle])
++        self.assertEqual([(m['score'], m['hle']) for m in ranked], [(None, .2), (None, None)])
++        scored = dict(name='INTELLECT-4', slug='intellect-4', score=25, hle=None)
++        self.assertEqual(module['candidates']([model, provider(1)], [hle, scored])[0]['score'], 25)
 +
 +    def test_availability_and_order(self):
 +        catalog = [provider(i) for i in range(8)]
@@ -2370,10 +2637,10 @@ index 0000000000000000000000000000000000000000..c23126ea304b952516f0b0a6492a2958
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e70f88ae778d0ceb60f0a8bcc3b063f9ffc2fb17
+index 0000000000000000000000000000000000000000..6575ee2220fc9b753d333ad602eaa267f9e1beb0
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,26 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -2381,15 +2648,25 @@ index 0000000000000000000000000000000000000000..e70f88ae778d0ceb60f0a8bcc3b063f9
 +
 +# FeraVolt Windows swarm
 +
-+Pick up to five roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
++Pick up to seven roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
 +
 +The Windows local profile uses a concise bilingual [assistant prompt](../../crates/nekkod/src/local-assistant.txt) for local providers only. Project rules, user choices and tool restrictions remain effective. With the local server enabled, load Laya multilingual FP16 for classification and multilingual E5 small UINT8 for semantic retrieval on CPU when configured. Neither grants permissions. Keep semantic vectors within a session. Fall back to keyword retrieval on embedding failure. Keep personal notes out of the online swarm and respect disabled memory. The [smoke test](../../scripts/test-aio-cpu.py) checks a fresh profile, two cross-language matches, two classification requests and optional Swift inference.
 +
-+The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. Drop ambiguous matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than five qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
++The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. After the scored entries, allow clearly labelled unranked free endpoints without assigning a score. Drop ambiguous score matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than seven qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
 +
 +## Windows fork 0.12.1022
 +
 +While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses local Whisper when selected, the chat model answers and optional Kokoro reads the response.
++
++## Windows fork 0.12.1024
++
++The public Windows update honours an existing per-user artwork directory outside the installation. Keep private artwork out of public packages. In narrow Focus chats reserve the extra vertical space only when a companion is actually open. The Russian settings pages distinguish built-in local instructions from editable additions. Seed the bundled Ponytail skill once per profile and respect removal.
++
++When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available Whisper, Kokoro voice choices, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
++
++When enabled, the desktop launch password gates startup before the daemon and normal windows. Closing the prompt must exit. This does not encrypt stored data, lock an existing session or protect the API. Autostart of the Windows bundled loopback server populates a missing server key. A scoped key must work for its named model only, including the decision and embedding routes. A mismatching model or service is rejected. Replacing the server key invalidates derived keys. Keep secrets out of logs and releases.
++
++When the app language is Russian, daily, weekly, monthly and yearly summaries use a Russian request, headings, local dates, progress and timing. Match the saved default template exactly before substituting a translated prompt for an old task. Display recognised stock requests as an expandable line. Leave stored transcripts, edited prompts, chat content and model identifiers unchanged. Keep the digest exclusions, clipping and no-tools instruction. The Russian settings check runs with `NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs` and `node apps/desktop/scripts/layout-evidence-integration.cjs` in an isolated profile.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..e72ff8f9c293586b2e158f8712f0aa46135cadd8 100644
 --- a/spec/agents/media-tools-for-chat-agents.md

@@ -16,6 +16,14 @@ ALIASES = {
     'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 }
 COUNT = 7
+# Last resort when fewer than seven reachable routes have either AA metric.
+# Keep explicit text peers only. Never treat a missing benchmark as a score.
+UNRANKED = {
+    'prime-intellect/intellect-4:free': ('intellect-4', 'INTELLECT-4'),
+    'recursive/flint-v1.1:free': ('flint-v1-1', 'Flint 1.1'),
+    'particle-ai/particle-1:free': ('particle-1', 'Particle-1'),
+    'liquid/lfm-3-1.7b:free': ('lfm-3-1-7b', 'LFM3-1.7B'),
+}
 
 
 def request(url, payload=None):
@@ -72,7 +80,7 @@ def free(row):
 
 
 def candidates(catalog, ranked):
-    matched = []
+    matched, fallback = [], {}
     for row in catalog:
         if not free(row):
             continue
@@ -84,13 +92,19 @@ def candidates(catalog, ranked):
                  key(m['slug']) == slug or key(m['name']) == key(name))]
         if len(found) > 1:
             found = [m for m in found if m['reasoning'] == ('reasoning' in identifier or 'ultra' in identifier)]
+        if not found and identifier in UNRANKED:
+            slug, name = UNRANKED[identifier]
+            fallback[identifier] = dict(id=identifier, name=name, slug=slug, contextLength=row['context_length'],
+                                        score=None, hle=None)
+            continue
         if len(found) != 1:
             continue
         m = found[0]
         matched.append(dict(id=identifier, name=m['name'], slug=m['slug'], contextLength=row['context_length'],
                             score=m['score'], hle=m['hle']))
     # Never compare the Intelligence Index to a percentage on a different scale.
-    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
+    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id'])) + [
+        fallback[k] for k in UNRANKED if k in fallback]
 
 
 def probe(model):
@@ -131,15 +145,6 @@ def main():
     if sum(m['score'] is not None for m in ranked) < 5:
         raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
     ordered = candidates(catalog, ranked)
-    # Unrated models only fill remaining slots after scored and HLE peers.
-    by_id = {row['id']: row for row in catalog if free(row)}
-    for identifier in ['prime-intellect/intellect-4:free', 'recursive/flint-v1.1:free',
-                       'particle-ai/particle-1:free', 'liquid/lfm-3-1.7b:free', 'stealth/glyph-cluster']:
-        row = by_id.get(identifier)
-        if row and not any(m['id'] == identifier for m in ordered):
-            name = re.sub(r'\s*\(free\)$', '', row['name'], flags=re.I).split(': ')[-1]
-            ordered.append(dict(id=identifier, name=name, slug=identifier.split('/')[1].split(':')[0],
-                                contextLength=row['context_length'], score=None, hle=None))
     selected = select(ordered, probe)
     payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
     if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:

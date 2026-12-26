@@ -71,13 +71,14 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, neohorse, photos=None, output=None):
+def exercise(exe, profile, mode, photos=None, output=None):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
     token = secrets.token_hex(32)
+    secret = secrets.token_hex(32)
     (profile / 'settings.json').write_text(json.dumps({
-        'engine': {'port': port, 'autoStart': True, 'apiKey': token, 'jitLoad': True}
+        'engine': {'port': port, 'autoStart': True, 'apiKey': secret, 'jitLoad': True}
     }), encoding='utf8')
     start = time.perf_counter()
     elapsed = lambda: round((time.perf_counter() - start) * 1000)
@@ -96,9 +97,16 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
         print('ready ms', elapsed(), flush=True)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-        def post(addr, path, data):
+        def scoped(model, decision=False):
+            import base64, hashlib, hmac
+            def b64(raw):
+                return base64.urlsafe_b64encode(raw).decode().rstrip('=')
+            name = ('nkd1.' if decision else 'nk1.') + b64(model.encode())
+            return name + '.' + b64(hmac.new(secret.encode(), name.encode(), hashlib.sha256).digest())
+
+        def post(addr, path, data, key=None):
             request = urllib.request.Request(f'http://127.0.0.1:{addr}/{path}', json.dumps(data).encode(),
-                                             {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                                             {'Authorization': 'Bearer ' + (key or (secret if addr == port else token)), 'Content-Type': 'application/json'})
             with opener.open(request, timeout=1800 if path.endswith('generateImage') else 180) as response:
                 return json.load(response)
 
@@ -108,7 +116,8 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert 'NeoHorse' in selected and settings['defaultProviderId'] == 'nekko-engine'
+        assert settings['defaultProviderId'] == 'nekko-engine'
+        assert any(name in selected for name in ([mode] if mode else ['MiniCPM5', 'NeoHorse']))
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
@@ -127,7 +136,20 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
         strings = ['query: Как починить автомобиль?', 'query: Where does my kitten sleep?',
                    'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
         body = {'model': 'multilingual-e5-small', 'input': strings}
-        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body)['data']]
+        from urllib.error import HTTPError
+        for key, path, code in [(scoped(selected), 'v1/embeddings', 403),
+                                (scoped(body['model']) + 'bad', 'v1/embeddings', 401),
+                                (scoped(selected), 'v1/decisions', 403),
+                                (scoped('laya-multilingual', True), 'v1/embeddings', 403)]:
+            try:
+                post(port, path, body, key)
+                raise AssertionError('Invalid scoped token was accepted')
+            except HTTPError as exc:
+                assert exc.code == code, exc.code
+        assert settings['engine']['apiKey'] == secret
+        assert any(s.get('skillId') == 'feravolt-ponytail' for s in api('skills:installed'))
+        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body, scoped(body['model']))['data']]
+        print('scoped API and Ponytail OK', flush=True)
         assert all(len(row) == 384 and abs(math.hypot(*row) - 1) < .001 for row in vectors)
         for i in range(2):
             scores = [sum(x*y for x, y in zip(vectors[i], p)) for p in vectors[2:]]
@@ -145,17 +167,17 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
                 'type': 'choice', 'instructions': 'Which team should handle this request?',
                 'criteria': {'account': 'Login, password and account access', 'billing': 'Payments and refunds'}
             }}}
-            answer = post(port, 'v1/decisions', request)['answers']['team']['choice']
+            answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
             print('Laya', answer, flush=True)
             assert answer == expected
-        if neohorse:
+        if mode:
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
                 'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
-            })
+            }, scoped(selected))
             assert answer['choices'][0]['message']['content'].strip()
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('NeoHorse chat + CPU helpers OK')
+            print(mode, 'chat + CPU helpers OK', answer['choices'][0]['message']['content'][:80], flush=True)
         if photos:
             media_turns(api, photos, output)
     finally:
@@ -170,11 +192,13 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
-    parser.add_argument('--neohorse', action='store_true')
+    chat = parser.add_mutually_exclusive_group()
+    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
+    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
     args = parser.parse_args()
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.neohorse, args.media, args.output)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.mode, args.media, args.output)

@@ -199,6 +199,8 @@ export interface ImageGenerationResult {
  */
 export interface EngineSettings {
   /** Swift-Qwen4 on the packaged Atomic HIP backend. Applied on the next load. */
+  miniKv?: 'turbo3' | 'turbo4';
+  miniMode?: 'none' | 'dspark' | 't2' | 't2-dspark';
   atomicDraft?: 'mtp' | 'none';
   atomicKv?: 'q8_0' | 'turbo3';
   port: number;
@@ -424,6 +426,13 @@ export interface CatalogQuant {
    */
   format?: 'mlx' | 'safetensors';
 }
+
+/**
+ * The order a catalog search is answered in. `best` alternates the most
+ * downloaded and the trending matches; `newest` is by when the repository was
+ * published; `downloads` is most downloaded first.
+ */
+export type CatalogSort = 'best' | 'newest' | 'downloads';
 
 /** A model as offered for download, before it exists on disk. */
 export interface CatalogModel {

@@ -132,6 +132,16 @@ impl OpenAiCompatProvider {
         if knob.is_none() {
             body.insert("temperature".into(), json!(req.temperature.unwrap_or(0.7)));
         }
+        if self.config.id == "nekko-engine" && model.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+            let thinking = req.think == Some(true);
+            let temperature = if thinking { 1.0 } else { 0.7 };
+            body.insert("temperature".into(), json!(req.temperature.unwrap_or(temperature)));
+            body.insert("top_p".into(), json!(if thinking { 0.95 } else { 0.80 }));
+            body.insert("top_k".into(), json!(if thinking { 0 } else { 20 }));
+            body.insert("min_p".into(), json!(0.0));
+            body.insert("presence_penalty".into(), json!(if thinking { 0.0 } else { 1.5 }));
+            body.insert("repeat_penalty".into(), json!(1.0));
+        }
         // Output cap: without it a looping local model streams until its
         // context window fills. Zero means unset, as the TS truthiness test
         // reads it. On the OpenAI API reasoning models take

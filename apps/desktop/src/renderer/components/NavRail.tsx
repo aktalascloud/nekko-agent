@@ -9,6 +9,7 @@ import { useStore, viewEnabled, type View } from '../store.js';
 import { useT } from '../i18n.js';
 import { hasAppChrome } from '../chrome.js';
 import { openSettingsGroup, saveSettings } from '../settingsIndex.js';
+import { productName } from '../personal.js';
 import { BrandMark } from './BrandMark.js';
 import { RailBackdrop } from './RailBackdrop.js';
 import { ContextAction, ContextMenu } from './ContextMenu.js';

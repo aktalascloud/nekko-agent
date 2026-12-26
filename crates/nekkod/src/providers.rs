@@ -494,6 +494,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
 /// with on this provider when the server reports one, else the id guess.
 /// Never blocks a turn for long, and never fails it.
 pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
+    if provider["id"] == "nekko-engine" && model_id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+        return 131_072;
+    }
     let guess = crate::context::guess_context_window(Some(model_id));
     let Some((windows, _)) = listing(ctx, provider).await else { return guess };
     windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
@@ -565,6 +568,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
 /// `knownContextWindow` (context-window.ts): the window a turn last found for
 /// `model_id` on this provider, without asking anyone; else the id's guess.
 pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {
+    if provider["id"] == "nekko-engine" && model_id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+        return 131_072;
+    }
     let guess = crate::context::guess_context_window(Some(model_id));
     let id = provider.get("id").and_then(Value::as_str).unwrap_or("");
     let cache = window_cache().lock().unwrap_or_else(|e| e.into_inner());
