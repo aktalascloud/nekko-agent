@@ -995,10 +995,10 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..83dae794961da3e0e7d85b53c6f6c5732682093a
+index 0000000000000000000000000000000000000000..254b008b550290372d3a6f1bcbb86e475e6a9e3a
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,82 @@
 +# Локальная сборка Polaris
 +
 +База — feravolt/nekko-agent 84fe9d46c, переносимый пакет 0.12.1022.
@@ -1062,6 +1062,25 @@ index 0000000000000000000000000000000000000000..83dae794961da3e0e7d85b53c6f6c573
 +В engine/src/poly/engine.cpp для ревизии 7927c244c проверка loop_adapter принимает только
 +qwen4exp. В engine/CMakeLists.txt нет Vulkan-бэкенда Strata. Параметры HIP из старого
 +профиля не передаются в llama.cpp. Папка atomic оставлена для совместимости путей Python.
++
++## Выпуск для Windows
++
++После подготовки runtime создайте пустую папку outputs для сборки или укажите новую версию в VERSION.txt перед сборкой. В PowerShell 7 с NSIS и 7-Zip в PATH выполните из корня проекта
++
++```powershell
++$v = (Get-Content VERSION.txt -Raw).Trim()
++makensis "/DVERSION=$v" scripts/polaris/installer.nsi
++7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py
++7z t "outputs/Nekko-Polaris-$v-win-x64.zip"
++7z t "outputs/Nekko-Polaris-$v-Setup.exe"
++pwsh -File scripts/polaris/feed.ps1
++```
++
++Загрузите EXE, ZIP, latest.yml и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
++Для проверки обновлений нужен опубликованный стабильный релиз с меткой Latest.
++Сборка 0.12.1024 использует семь моделей в интерфейсе и рое. Самостоятельный nekkod
++из этого пакета собран с прежним списком из пяти моделей. После изменения списка
++пересобирайте и оболочку, и nekkod для синхронизации прямого API.
 diff --git a/scripts/polaris/base.ps1 b/scripts/polaris/base.ps1
 new file mode 100644
 index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b31023160a
@@ -1206,10 +1225,10 @@ index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589ee
 +cargo build --release --locked -p nekkod
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..420d5c1a7afd2118b1fbe950a43e64a9a4ce02e3
+index 0000000000000000000000000000000000000000..abaa71bb7bc056027c2e1a62a264f7e77d283875
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,18 @@
 +const fs = require('node:fs');
 +const asar = require('@electron/asar');
 +const file = 'runtime/resources/app.asar';
@@ -1217,7 +1236,9 @@ index 0000000000000000000000000000000000000000..420d5c1a7afd2118b1fbe950a43e64a9
 +async function stage() {
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
-+  if (meta.version !== '0.12.1022') throw Error('Wrong base release');
++  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
++  if (!['0.12.1022', version].includes(meta.version)) throw Error('Wrong base release');
++  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
 +  await asar.createPackage(temp, temp + '.asar');
@@ -1241,6 +1262,31 @@ index 0000000000000000000000000000000000000000..fe0627bc170dfc038d27f063a8884946
 +$opts=@('-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_C_FLAGS_RELEASE=$flags","-DCMAKE_CXX_FLAGS_RELEASE=$flags",'-DGGML_NATIVE=OFF','-DGGML_AVX2=ON','-DGGML_FMA=ON','-DGGML_F16C=ON','-DGGML_CCACHE=OFF',"-DVulkan_INCLUDE_DIR=$Vk/include/vulkan","-DVulkan_LIBRARY=$Vk/kcpp_src/lib/vulkan-1.lib","-DVulkan_GLSLC_EXECUTABLE=$Vk/kcpp_src/bin/glslc.exe","-DCMAKE_PREFIX_PATH=$Tools/spirv-headers-sdk")
 +cmake -S vendor/stable-diffusion.cpp -B .scratch/sd @opts -DSD_VULKAN=ON -DSD_OPENSSL=OFF -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_WEBM=OFF -DSD_WEBP=OFF -DBUILD_SHARED_LIBS=OFF
 +ninja -C .scratch/sd -j 6 sd-server sd-cli
+diff --git a/scripts/polaris/feed.ps1 b/scripts/polaris/feed.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..f65f239e67e61e44ce17f5cb40f1f10c0967c251
+--- /dev/null
++++ b/scripts/polaris/feed.ps1
+@@ -0,0 +1,19 @@
++# Run from the repository root after building both Windows packages.
++$ErrorActionPreference = 'Stop'
++$v = (Get-Content VERSION.txt -Raw).Trim()
++$exe = Get-Item "outputs/Nekko-Polaris-$v-Setup.exe"
++$zip = Get-Item "outputs/Nekko-Polaris-$v-win-x64.zip"
++$sha = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash $exe.FullName -Algorithm SHA512).Hash))
++@"
++version: $v
++files:
++  - url: $($exe.Name)
++    sha512: $sha
++    size: $($exe.Length)
++path: $($exe.Name)
++sha512: $sha
++releaseDate: '$([DateTime]::UtcNow.ToString("o"))'
++"@ | Set-Content outputs/latest.yml -Encoding utf8NoBOM
++Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName,$zip.FullName,'outputs/latest.yml' |
++    ForEach-Object { $_.Hash.ToLowerInvariant() + '  ' + (Split-Path $_.Path -Leaf) } |
++    Set-Content outputs/SHA256SUMS.txt -Encoding ascii
 diff --git a/scripts/polaris/ggml.patch b/scripts/polaris/ggml.patch
 new file mode 100644
 index 0000000000000000000000000000000000000000..28db82f645192c215a74d646381a91e8e6cee91b
@@ -1288,6 +1334,46 @@ index 0000000000000000000000000000000000000000..28db82f645192c215a74d646381a91e8
 + 
 +         std::vector<vk::DeviceQueueCreateInfo> device_queue_create_infos;
 +         vk::DeviceCreateInfo device_create_info{};
+diff --git a/scripts/polaris/installer.nsi b/scripts/polaris/installer.nsi
+new file mode 100644
+index 0000000000000000000000000000000000000000..954d910d15bfef4583f1c90041f373476982bd76
+--- /dev/null
++++ b/scripts/polaris/installer.nsi
+@@ -0,0 +1,34 @@
++Unicode True
++RequestExecutionLevel user
++Name "Nekko Polaris"
++InstallDir "$LOCALAPPDATA\Programs\Nekko Polaris"
++!cd "..\.."
++OutFile "outputs\Nekko-Polaris-${VERSION}-Setup.exe"
++SetCompressor zlib
++ShowInstDetails show
++Page instfiles
++Section
++  IfFileExists "$INSTDIR\Start-Polaris.cmd" ready
++  IfFileExists "$INSTDIR\*.*" 0 ready
++  Abort "Unexpected existing directory"
++ready:
++  SetOutPath "$INSTDIR"
++  File "Start-Polaris.cmd"
++  File "LICENSE"
++  File "README.md"
++  File "VERSION.txt"
++  SetOutPath "$INSTDIR\docs"
++  File "docs\aio-gpt.md"
++  File "docs\aio-gpt.sha256"
++  SetOutPath "$INSTDIR\scripts"
++  File "scripts\check-aio.py"
++  SetOutPath "$INSTDIR\runtime"
++  File /r "runtime\*.*"
++  SetOutPath "$INSTDIR"
++  StrCpy $0 "$INSTDIR\runtime\NekkoAgent.exe"
++  IfFileExists "$INSTDIR\Nekko.ico" 0 +2
++  StrCpy $0 "$INSTDIR\Nekko.ico"
++  CreateShortcut "$DESKTOP\Nekko Polaris.lnk" "$INSTDIR\Start-Polaris.cmd" "" "$0" 0
++  CreateShortcut "$SMPROGRAMS\Nekko Polaris.lnk" "$INSTDIR\Start-Polaris.cmd" "" "$0" 0
++  ExecShell "open" "$INSTDIR\Start-Polaris.cmd" "" SW_HIDE
++SectionEnd
 diff --git a/scripts/polaris/server.patch b/scripts/polaris/server.patch
 new file mode 100644
 index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc84c89a36
@@ -1446,10 +1532,10 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e17c3296bc
+index 0000000000000000000000000000000000000000..c12938ff56d8dd7849510089924ddc28dfd7097f
 --- /dev/null
 +++ b/scripts/refresh-kilo.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,154 @@
 +"""Refresh the same verified free Kilo roster for the desktop and daemon."""
 +import json
 +from pathlib import Path
@@ -1467,7 +1553,7 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
 +    'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 +}
-+COUNT = 5
++COUNT = 7
 +
 +
 +def request(url, payload=None):
@@ -1583,6 +1669,15 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +    if sum(m['score'] is not None for m in ranked) < 5:
 +        raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
 +    ordered = candidates(catalog, ranked)
++    # Unrated models only fill remaining slots after scored and HLE peers.
++    by_id = {row['id']: row for row in catalog if free(row)}
++    for identifier in ['prime-intellect/intellect-4:free', 'recursive/flint-v1.1:free',
++                       'particle-ai/particle-1:free', 'liquid/lfm-3-1.7b:free', 'stealth/glyph-cluster']:
++        row = by_id.get(identifier)
++        if row and not any(m['id'] == identifier for m in ordered):
++            name = re.sub(r'\s*\(free\)$', '', row['name'], flags=re.I).split(': ')[-1]
++            ordered.append(dict(id=identifier, name=name, slug=identifier.split('/')[1].split(':')[0],
++                                contextLength=row['context_length'], score=None, hle=None))
 +    selected = select(ordered, probe)
 +    payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
 +    if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:
@@ -1963,7 +2058,7 @@ index 0000000000000000000000000000000000000000..e197743b41646d3d8e19d9c06c5bece3
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca763e48459
+index 0000000000000000000000000000000000000000..19599bfdad08d0991b8f480a8c6f6cf2c6312b33
 --- /dev/null
 +++ b/scripts/test-kilo.py
 @@ -0,0 +1,35 @@
@@ -1995,7 +2090,7 @@ index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca7
 +        ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
 +        ordered = module['candidates'](catalog, ranked)
 +        roster = module['select'](ordered, lambda x: x['slug'] != 'm2')
-+        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6'], [m['slug'] for m in roster])
++        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6', 'm5', 'm4'], [m['slug'] for m in roster])
 +        with self.assertRaises(RuntimeError):
 +            module['select'](ordered, lambda x: False)
 +

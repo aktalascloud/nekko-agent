@@ -40,10 +40,10 @@ index 0000000000000000000000000000000000000000..64f2a1bd43c416c85d2739c63a7ad35f
 +}
 diff --git a/apps/desktop/src/atomic/kilo-models.json b/apps/desktop/src/atomic/kilo-models.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..72ec24f9dba36ed11ab551ab573cfa1de0b729c8
+index 0000000000000000000000000000000000000000..64016966405c2aaaef24d0de1055d4fc7ccdd5fa
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo-models.json
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,58 @@
 +[
 +  {
 +    "id": "upstage/solar-mini-4-5-free",
@@ -84,14 +84,30 @@ index 0000000000000000000000000000000000000000..72ec24f9dba36ed11ab551ab573cfa1d
 +    "contextLength": 256000,
 +    "score": null,
 +    "hle": 0.0481927710843374
++  },
++  {
++    "id": "prime-intellect/intellect-4:free",
++    "name": "INTELLECT-4",
++    "slug": "intellect-4",
++    "contextLength": 1048576,
++    "score": null,
++    "hle": null
++  },
++  {
++    "id": "recursive/flint-v1.1:free",
++    "name": "Flint 1.1",
++    "slug": "flint-v1.1",
++    "contextLength": 262144,
++    "score": null,
++    "hle": null
 +  }
 +]
 diff --git a/apps/desktop/src/atomic/kilo.ts b/apps/desktop/src/atomic/kilo.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..954de090cc963ab420703638c59f909d33a64917
+index 0000000000000000000000000000000000000000..41a96273cfd1b92efd3cde122773d990f7cf3f92
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo.ts
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,30 @@
 +// Adapted from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
 +import roster from './kilo-models.json'
 +
@@ -102,6 +118,8 @@ index 0000000000000000000000000000000000000000..954de090cc963ab420703638c59f909d
 +  ['solver', 'Propose an independent practical solution, with a concrete example if helpful.'],
 +  ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
 +  ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
++  ['architect', 'Compare implementation options and explain the practical trade-offs.'],
++  ['editor', 'Check clarity and completeness. Supply a concise, self-contained answer.'],
 +  ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
 +]
 +// A future roster can have only index scores or only HLE results. Keep the
@@ -443,7 +461,7 @@ index 0000000000000000000000000000000000000000..6a1be1f57fbc5da8f072e4cb8f0f7080
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd45b0db6da5b825d787f44051a34dd2cfcf52c7
+index 0000000000000000000000000000000000000000..9c0ff189fab32a484d4b3afeadc186f9e0b9b8ec
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
 @@ -0,0 +1,82 @@
@@ -509,10 +527,10 @@ index 0000000000000000000000000000000000000000..dd45b0db6da5b825d787f44051a34dd2
 +      },
 +      cancel: vi.fn(),
 +    };
-+    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4], question, notes, new AbortController().signal, vi.fn());
-+    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42']);
-+    expect(peak).toEqual(cloud ? 5 : 1);
-+    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4]);
++    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4,5,6], question, notes, new AbortController().signal, vi.fn());
++    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42','42','42']);
++    expect(peak).toEqual(cloud ? 7 : 1);
++    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4,5,6]);
 +    for (const job of seen) {
 +      if (cloud) {
 +        expect(job.input).toBe(question);
@@ -531,7 +549,7 @@ index 0000000000000000000000000000000000000000..dd45b0db6da5b825d787f44051a34dd2
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb3e5e521d42f0ddcc99690bd4a881e21da56269
+index 0000000000000000000000000000000000000000..77c3bc34d955722343e6214a942811834e200dc6
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
 @@ -0,0 +1,56 @@
@@ -545,7 +563,7 @@ index 0000000000000000000000000000000000000000..cb3e5e521d42f0ddcc99690bd4a881e2
 +  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 +  answer: string;
 +};
-+export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик'];
++export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Архитектор', 'Редактор', 'Тестировщик'];
 +
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -701,7 +719,7 @@ index 0000000000000000000000000000000000000000..4abb05fe793662942bfa9f08f09b0420
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 1e82ed60bb853088817c27a6702175d7f1a5288b..4ee58dbb9f72550b2a33e249eac2d50369fec850 100644
+index 1e82ed60bb853088817c27a6702175d7f1a5288b..318b4842c674caa2878fb5cce7185171019ebd07 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,6 @@
@@ -724,7 +742,7 @@ index 1e82ed60bb853088817c27a6702175d7f1a5288b..4ee58dbb9f72550b2a33e249eac2d503
  
  const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
 -app.setName('Nekko Agent');
-+app.setName('FeraVolt AIO');
++app.setName('Nekko Polaris');
  // Before any window or notification, which would otherwise carry Electron's default.
  if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
  registerDevLaunch(app);
@@ -773,7 +791,7 @@ index 55a759d6169c589df142899131563203b750cc0b..aaa75b7073878d3e95717e3bfea5f2e3
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..e48559f16f9a1bc0419c0a317163de1e14b18a42
+index 0000000000000000000000000000000000000000..5d56835b02855376482671e3ddc1b8b12aa8816c
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,214 @@
@@ -956,7 +974,7 @@ index 0000000000000000000000000000000000000000..e48559f16f9a1bc0419c0a317163de1e
 +      </label>
 +      {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-2 flex items-center gap-2" key={a.id}>
 +        <input type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
-+        {mode === 'local' ? roles[i] : <span>{a.name}<span className="block text-2xs text-ink-faint">{roles[i]} · {a.score != null ? 'AA Intelligence Index ' + a.score.toFixed(1) : 'HLE ' + ((a.hle ?? 0) * 100).toFixed(1) + '%'}</span></span>}
++        {mode === 'local' ? roles[i] : <span>{a.name}<span className="block text-2xs text-ink-faint">{roles[i]} · {a.score != null ? 'AA Intelligence Index ' + a.score.toFixed(1) : a.hle != null ? 'HLE ' + (a.hle * 100).toFixed(1) + '%' : 'без оценки AA и HLE'}</span></span>}
 +      </label>)}
 +      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Текст текущего вопроса получат выбранные модели Kilo. Провайдеры могут использовать его для обучения. Файлы и история не отправляются.</p>}
 +      {canLearn && <details className="mt-3" data-version={revision}><summary>Память RSI · {notes.length}</summary>
@@ -992,7 +1010,7 @@ index 0000000000000000000000000000000000000000..e48559f16f9a1bc0419c0a317163de1e
 +  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 845337d7e5113c341e141a309cda18d1eb794992..d15c389e051bac1fc5699ce00a4798e81067102a 100644
+index 845337d7e5113c341e141a309cda18d1eb794992..6489d31d6db01b3cb4f06fd42742cafa08f7699a 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -55,7 +55,12 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
@@ -1453,6 +1471,21 @@ index 845337d7e5113c341e141a309cda18d1eb794992..d15c389e051bac1fc5699ce00a4798e8
                          title={composerStops ? tx('Stop') : stopAvailable ? tx('Add to the queue') : tx('Send')}
                          aria-label={composerStops ? tx('Stop') : stopAvailable ? tx('Add to queue') : tx('Send')}
                        >
+@@ -4911,11 +5033,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                     )}
+                 </div>
+               </div>
+-                {panel && detailsRow}
++              {panel ? detailsRow : (
++                <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>
++              )}
+             </div>
+-            {/* The box's bottom row (Run on, folder, Mode, the model, the context meter) and the
+-                chat's details, in a drawer tucked under the card so the + / Send bar ends the card. */}
+-            {!panel && <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>}
+             {firstChat && (
+               <>
+                 <FirstChatStarters starters={firstChatStarters} picked={draft} onPick={(text) => { setDraft(text); composerRef.current?.focus(); }} />
 diff --git a/apps/desktop/src/renderer/global.d.ts b/apps/desktop/src/renderer/global.d.ts
 index 5f09de2e88ee7762bbf18a9eb10bd4c5f5f43f76..9da71a3e893bacae92f80e469bfe3cfca28eb105 100644
 --- a/apps/desktop/src/renderer/global.d.ts

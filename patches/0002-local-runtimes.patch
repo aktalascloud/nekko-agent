@@ -53,7 +53,7 @@ index 0000000000000000000000000000000000000000..229112544f7977245de49aad9323417e
 +call "%LOCALAPPDATA%\Programs\Nekko Polaris\Start-Polaris.cmd"
 diff --git a/Install-Polaris.ps1 b/Install-Polaris.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..d959782695016d518f1f483f1d8a90680ea51c6c
+index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b43b243659
 --- /dev/null
 +++ b/Install-Polaris.ps1
 @@ -0,0 +1,38 @@
@@ -91,15 +91,15 @@ index 0000000000000000000000000000000000000000..d959782695016d518f1f483f1d8a9068
 +    $link = $shell.CreateShortcut($path)
 +    $link.TargetPath = $launcher
 +    $link.WorkingDirectory = $dest
-+    $link.IconLocation = "$exe,0"
++    $link.IconLocation = if (Test-Path "$dest\Nekko.ico") { "$dest\Nekko.ico,0" } else { "$exe,0" }
 +    $link.Save()
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a23084d01ba87286146ba1d9ef4964f9bfd1aca4 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..6e6192617f7b5a43095df60eb3f1cc2ced6a6e01 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,77 +1,93 @@
+@@ -1,77 +1,99 @@
 -# Nekko Agent
 -
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
@@ -260,8 +260,14 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a23084d01ba87286146ba1d9ef4964f9
 +Для переносимого запуска используйте `Start-Polaris.cmd` прямо в распакованной папке.
 +Если Windows блокирует неподписанный сценарий, после проверки SHA-256 разблокируйте доверенный
 +ZIP в его свойствах и распакуйте повторно. Права администратора не нужны.
-+Версия пакета указана в `VERSION.txt`. Заголовок окна FeraVolt AIO и версия оболочки 0.12.1022
-+унаследованы от базового Electron-пакета. Обновляйте вручную при закрытом приложении.
++Для обычной установки можно сразу запустить EXE из [релиза форка](https://github.com/aktalascloud/nekko-agent/releases/latest).
++Закройте приложение перед ручным обновлением. Канал проверки обновлений Windows использует
++`aktalascloud/nekko-agent` и `latest.yml`. Установщик без цифровой подписи устанавливает
++приложение в профиль Windows. Для переносимой версии обновляйте файлы из ZIP вручную.
++
++Семь моделей Kilo Free на 26.12.2026 — Solar Mini 4.5, Beam Contributor,
++Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni, INTELLECT-4 и Flint 1.1.
++Все семь ответили на тестовый запрос. Доступность и тарифы могут измениться.
 +
 +1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
 +2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
@@ -2121,13 +2127,13 @@ index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4
    return (
      <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-ink">
 diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
-index 782f66963e4cc6653800dcd1ade9998a91efa058..027d24507c9f9e1e81efe6b4373537c83514004b 100644
+index 782f66963e4cc6653800dcd1ade9998a91efa058..4b7318113d8768d8c83805bad2566a1acbc2ecc3 100644
 --- a/apps/desktop/electron-builder.yml
 +++ b/apps/desktop/electron-builder.yml
 @@ -1,5 +1,5 @@
  appId: dev.nekkolabs.nekkoagent
 -productName: Nekko Agent
-+productName: FeraVolt AIO
++productName: Nekko Polaris
  # electron-builder 26 derives this from the npm package name (@nekko-agent/desktop
  # → "@nekko-agentdesktop") and then rejects the @ as unsafe, so pin it. Spelled
  # without the space in "Nekko Agent" on purpose: this is the on-disk binary
@@ -2157,8 +2163,8 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..027d24507c9f9e1e81efe6b4373537c8
    createDesktopShortcut: always
 -  shortcutName: Nekko Agent
 -  uninstallDisplayName: Nekko Agent
-+  shortcutName: FeraVolt AIO
-+  uninstallDisplayName: FeraVolt AIO
++  shortcutName: Nekko Polaris
++  uninstallDisplayName: Nekko Polaris
    # Custom uninstall hook lives at build/installer.nsh, electron-builder picks
    # it up automatically (its customUnInstall macro offers to remove user data).
    # installerSidebar.bmp / installerHeader.bmp in build/ are only shown by the
@@ -2296,7 +2302,7 @@ index 0000000000000000000000000000000000000000..b964adb3576a5890fa33aff41599a5d9
 +  }
 +}
 diff --git a/apps/desktop/src/bundleExternals.test.ts b/apps/desktop/src/bundleExternals.test.ts
-index 11cb6ec66a243601e803738b6df98d01e663f3ee..a58a19549989146aa727a593d3262bef7d84b2da 100644
+index 11cb6ec66a243601e803738b6df98d01e663f3ee..6ce2e979a5bf1ede137e905354e259b59239dbcb 100644
 --- a/apps/desktop/src/bundleExternals.test.ts
 +++ b/apps/desktop/src/bundleExternals.test.ts
 @@ -120,7 +120,9 @@ describe('staged product identity', () => {
@@ -2304,12 +2310,39 @@ index 11cb6ec66a243601e803738b6df98d01e663f3ee..a58a19549989146aa727a593d3262bef
    it('carries the current brand through every packaged identity and filename', () => {
      const builder = readFileSync(join(root, 'electron-builder.yml'), 'utf8');
 -    expect(builder).toContain('productName: Nekko Agent');
-+    expect(builder).toContain('productName: FeraVolt AIO');
-+    expect(builder).toContain('shortcutName: FeraVolt AIO');
-+    expect(builder).toContain('uninstallDisplayName: FeraVolt AIO');
++    expect(builder).toContain('productName: Nekko Polaris');
++    expect(builder).toContain('shortcutName: Nekko Polaris');
++    expect(builder).toContain('uninstallDisplayName: Nekko Polaris');
      expect(builder).toContain('appId: dev.nekkolabs.nekkoagent');
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
+diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
+index 51c0d04f68d3c65e02e7e7cfd3359397d1124910..4e5833f70a7eb545fa19a04dd1f173870c7c07fb 100644
+--- a/apps/desktop/src/engineCalls.ts
++++ b/apps/desktop/src/engineCalls.ts
+@@ -1,8 +1,11 @@
++import { KILO, kiloAgents } from './atomic/kilo.js';
+ import { IpcChannels, type NekkoApi } from '@nekko-agent/shared';
+ 
+ /** The shared wire contract. Each transport supplies its own guarded call.
+  * Keep the explicit argument lists: omitted options, null and {} are distinct on the wire. */
+ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promise<any>) {
++  // A portable desktop update can refresh the verified roster before the next daemon build.
++  const kiloModels = () => kiloAgents.map(({ id, name, contextLength }) => ({ id, name, contextLength, providerId: KILO }));
+   return {
+     profilesList: () => call(IpcChannels.profilesList),
+     profilesCreate: (draft, opts) => call(IpcChannels.profilesCreate, draft, opts ?? {}),
+@@ -22,8 +25,8 @@ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promi
+     testProvider: (id) => call(IpcChannels.providersTest, id),
+     testProviderConfig: (cfg) => call(IpcChannels.providersTestConfig, cfg),
+ 
+-    listModels: (providerId) => call(IpcChannels.modelsList, providerId),
+-    listModelsStatus: (providerId) => call(IpcChannels.modelsListStatus, providerId),
++    listModels: (providerId) => providerId === KILO ? Promise.resolve(kiloModels()) : call(IpcChannels.modelsList, providerId),
++    listModelsStatus: (providerId) => providerId === KILO ? Promise.resolve({ models: kiloModels() }) : call(IpcChannels.modelsListStatus, providerId),
+     pullModel: (providerId, model) => call(IpcChannels.modelPull, providerId, model),
+     loadModel: (providerId, model) => call(IpcChannels.modelLoad, providerId, model),
+     unloadModel: (providerId, model) => call(IpcChannels.modelUnload, providerId, model),
 diff --git a/apps/desktop/src/languages.ts b/apps/desktop/src/languages.ts
 index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c0c57cf55 100644
 --- a/apps/desktop/src/languages.ts
@@ -2323,7 +2356,7 @@ index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c
    { code: 'fr', label: 'Français', badge: 'FR' },
    { code: 'de', label: 'Deutsch', badge: 'DE' },
 diff --git a/apps/desktop/src/main/appIdentity.ts b/apps/desktop/src/main/appIdentity.ts
-index 586f0f7165c7db19bfad8fe9b3283c570fc550ce..84acba68277c516db8d7b0d99e8379495b643330 100644
+index 586f0f7165c7db19bfad8fe9b3283c570fc550ce..c90d0df8dd95fc94540a00eaedbfdc83c702c0c1 100644
 --- a/apps/desktop/src/main/appIdentity.ts
 +++ b/apps/desktop/src/main/appIdentity.ts
 @@ -42,6 +42,6 @@ export function windowsAppDetails(packaged: boolean, exePath: string): AppDetail
@@ -2331,7 +2364,7 @@ index 586f0f7165c7db19bfad8fe9b3283c570fc550ce..84acba68277c516db8d7b0d99e837949
      appIconIndex: 0,
      relaunchCommand: `"${exePath}"`,
 -    relaunchDisplayName: 'Nekko Agent',
-+    relaunchDisplayName: 'FeraVolt AIO',
++    relaunchDisplayName: 'Nekko Polaris',
    };
  }
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
@@ -2668,6 +2701,28 @@ index 16976b3591cffcfa2ee1634a6dffdfc5564a504c..55783ec1f674474c1ce116b0bd3d082a
        role={title ? 'img' : undefined}
        aria-label={title}
        aria-hidden={title ? undefined : true}
+diff --git a/apps/desktop/src/renderer/components/ComposerPanel.test.tsx b/apps/desktop/src/renderer/components/ComposerPanel.test.tsx
+index 29567ad39433220ece852fe98cb2dad2bad9e18e..dfda77fdd8cc7f3127d513cb1ff4f4d78171e406 100644
+--- a/apps/desktop/src/renderer/components/ComposerPanel.test.tsx
++++ b/apps/desktop/src/renderer/components/ComposerPanel.test.tsx
+@@ -82,14 +82,12 @@ describe('the message box as a panel (#4958)', () => {
+     expect(rowIn('[data-composer-mode-row]')).toBe(true);
+   });
+ 
+-  it('tucks the card\'s bottom row into a drawer under it, and keeps it in the bar as a panel', async () => {
++  it('keeps the bottom row inside the card and moves it to the bar in panel mode', async () => {
+     await mountPane(session());
+     const card = host.querySelector<HTMLElement>('.composer')!;
+     const drawer = host.querySelector<HTMLElement>('[data-composer-drawer]');
+-    // The drawer follows the card as its sibling, so the + / Send bar ends the card.
+-    expect(drawer).toBeTruthy();
+-    expect(card.nextElementSibling).toBe(drawer);
+-    expect(card.contains(host.querySelector('[data-composer-mode-row]'))).toBe(false);
++    expect(drawer?.parentElement).toBe(card);
++    expect(card.contains(host.querySelector('[data-composer-mode-row]'))).toBe(true);
+     expect(drawer!.querySelector('[data-composer-mode-row]')).toBeTruthy();
+     act(() => panel.takeComposerStyle('panel'));
+     expect(host.querySelector('[data-composer-drawer]')).toBeNull();
 diff --git a/apps/desktop/src/renderer/components/DictationButton.tsx b/apps/desktop/src/renderer/components/DictationButton.tsx
 index bc229f0449d9c25314bd7fa6f70b94fd4401742e..a979b83977a9c852837584b6a4f00ed09af3a44e 100644
 --- a/apps/desktop/src/renderer/components/DictationButton.tsx
@@ -2821,7 +2876,7 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
    </>;
  }
 diff --git a/apps/desktop/src/renderer/components/NavRail.tsx b/apps/desktop/src/renderer/components/NavRail.tsx
-index 0fd8c1b6f934230b8e2b0ca6fab2b9ce6566115f..f03cca87015df8e373db80260b612a030ae2eb6c 100644
+index 0fd8c1b6f934230b8e2b0ca6fab2b9ce6566115f..c6bef1fc3b0e3d42542ed7daa8dbacd2240580b5 100644
 --- a/apps/desktop/src/renderer/components/NavRail.tsx
 +++ b/apps/desktop/src/renderer/components/NavRail.tsx
 @@ -183,8 +183,8 @@ export function NavRail({ profilesOn }: { profilesOn: boolean }) {
@@ -2830,13 +2885,13 @@ index 0fd8c1b6f934230b8e2b0ca6fab2b9ce6566115f..f03cca87015df8e373db80260b612a03
              {!hasAppChrome && <div className="mb-3 flex h-9 items-center gap-2 px-2">
 -              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="Nekko Agent" /></span>
 -              <span className="rail-label text-base font-semibold tracking-tight">Nekko Agent</span>
-+              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="FeraVolt AIO" /></span>
-+              <span className="rail-label text-base font-semibold tracking-tight">FeraVolt AIO</span>
++              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="Nekko Polaris" /></span>
++              <span className="rail-label text-base font-semibold tracking-tight">Nekko Polaris</span>
              </div>}
              {rows.map((row) => {
                const { head } = row;
 diff --git a/apps/desktop/src/renderer/components/TitleBar.tsx b/apps/desktop/src/renderer/components/TitleBar.tsx
-index e1b39f6539bf31bea62a5d2c396411eea66427e4..5ba80b2bd236a93d2885ce253b0640c1a55d1133 100644
+index e1b39f6539bf31bea62a5d2c396411eea66427e4..386b72bb8e18cd0345f54962933365f02ec7c45c 100644
 --- a/apps/desktop/src/renderer/components/TitleBar.tsx
 +++ b/apps/desktop/src/renderer/components/TitleBar.tsx
 @@ -30,7 +30,7 @@ export function TitleBar() {
@@ -2844,7 +2899,7 @@ index e1b39f6539bf31bea62a5d2c396411eea66427e4..5ba80b2bd236a93d2885ce253b0640c1
    return (
      <div className={`titlebar ${isMacChrome ? 'titlebar-mac' : ''}`}>
 -      <span className="titlebar-mark"><BrandMark size={28} title="Nekko Agent" /></span>
-+      <span className="titlebar-mark"><BrandMark size={28} title="FeraVolt AIO" /></span>
++      <span className="titlebar-mark"><BrandMark size={28} title="Nekko Polaris" /></span>
        <h1 className="titlebar-heading">{page ? page.label : t(`nav.${view === 'modelserver' ? 'models' : view}`)}</h1>
  
        <UpdateControl />
@@ -3726,6 +3781,43 @@ index 7c5d7ec3107f92ffe0d7d213885030c5ba42fe26..ee6cb4096c77333209c87a993331b857
    }];
  }
  
+diff --git a/apps/desktop/src/renderer/components/firstSendMotion.ts b/apps/desktop/src/renderer/components/firstSendMotion.ts
+index fd4ee5d37fd0b958589d50108497968c7d900dcf..d85772729345994524603199e95a2721edc212e4 100644
+--- a/apps/desktop/src/renderer/components/firstSendMotion.ts
++++ b/apps/desktop/src/renderer/components/firstSendMotion.ts
+@@ -19,7 +19,6 @@ export function playFirstSend(pane: HTMLElement, origin: Origin) {
+   if (!dock || typeof dock.animate !== 'function') return;
+   const reduced = reducedMotionQuery().matches;
+   const prompt = firstPrompt(pane);
+-  const drawer = dock.nextElementSibling instanceof HTMLElement && dock.nextElementSibling.matches('.composer-drawer') ? dock.nextElementSibling : null;
+   // Read final geometry before starting any effects. The real layout is already docked.
+   const to = dock.getBoundingClientRect();
+   const promptTo = prompt?.getBoundingClientRect();
+@@ -36,15 +35,6 @@ export function playFirstSend(pane: HTMLElement, origin: Origin) {
+       { transformOrigin: 'top left', transform: 'translate(' + x + 'px, ' + y + 'px) scaleX(' + scale + ')' },
+       { transformOrigin: 'top left', transform: 'none' },
+     ], move));
+-    // The drawer tucked under the card rides along, scaled about the card's corner.
+-    if (drawer) {
+-      const d = drawer.getBoundingClientRect();
+-      const origin = (to.left - d.left) + 'px ' + (to.top - d.top) + 'px';
+-      animations.push(drawer.animate([
+-        { transformOrigin: origin, transform: 'translate(' + x + 'px, ' + y + 'px) scaleX(' + scale + ')' },
+-        { transformOrigin: origin, transform: 'none' },
+-      ], move));
+-    }
+     if (prompt && promptTo) {
+       // A brief blend lets the actual message (including markdown and attachments) take over.
+       promptAnimation = prompt.animate([
+@@ -54,7 +44,7 @@ export function playFirstSend(pane: HTMLElement, origin: Origin) {
+       animations.push(promptAnimation);
+     }
+   } else {
+-    for (const element of drawer ? [dock, drawer] : [dock]) animations.push(element.animate([{ opacity: 0.7 }, { opacity: 1 }], fade));
++    animations.push(dock.animate([{ opacity: 0.7 }, { opacity: 1 }], fade));
+   }
+   for (const element of pane.querySelectorAll<HTMLElement>('[data-first-send-chrome], .transcript-column > :not(.vt-list)')) {
+     animations.push(element.animate([{ opacity: 0 }, { opacity: 1 }], fade));
 diff --git a/apps/desktop/src/renderer/components/fleet/FleetPicture.tsx b/apps/desktop/src/renderer/components/fleet/FleetPicture.tsx
 index f8c0540ab0c6a605d212cf2ad513663a0cc271a1..5c70a7a9c59fe75a3ef5083f045123c9b92c1f31 100644
 --- a/apps/desktop/src/renderer/components/fleet/FleetPicture.tsx
@@ -3863,7 +3955,7 @@ index b80f5dd70478a52787a25539bdcd2efa14120dc3..3b516fb51df8abae64e6a7eb39f81f14
    generate_video: 'Make a clip',
    delegation_targets: 'Find available agent models',
 diff --git a/apps/desktop/src/renderer/index.html b/apps/desktop/src/renderer/index.html
-index 7745498cdd7522f184eb3847534bb250f4d718b3..526a752b8c27cc959e0373be976e6720190cb8c4 100644
+index 7745498cdd7522f184eb3847534bb250f4d718b3..bd6eaced96cdcf115ff84447fa22b40dacdf2235 100644
 --- a/apps/desktop/src/renderer/index.html
 +++ b/apps/desktop/src/renderer/index.html
 @@ -22,7 +22,7 @@
@@ -3871,7 +3963,7 @@ index 7745498cdd7522f184eb3847534bb250f4d718b3..526a752b8c27cc959e0373be976e6720
      <!-- Paints the saved theme before the body (#5017). Its own file: the CSP allows script from 'self' only. -->
      <script src="./themeBoot.js"></script>
 -    <title>Nekko Agent</title>
-+    <title>FeraVolt AIO</title>
++    <title>Nekko Polaris</title>
    </head>
    <body>
      <div id="root"></div>
@@ -4194,10 +4286,49 @@ index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 7b8157da230df7490565d6660c9d7bb00eb3ffec..fbfe4d8c97579fada086f39245e891670d23b85e 100644
+index 7b8157da230df7490565d6660c9d7bb00eb3ffec..bfdad3c130023911c97678ee7f4745ceada0bf8f 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
-@@ -5018,7 +5018,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -904,35 +904,10 @@ select.models-inline-select:not([multiple]):not([size]):hover { color: var(--ink
+ .composer-queue { border-radius: calc(var(--radius-2xl) - 1px) calc(var(--radius-2xl) - 1px) 0 0; }
+ .composer > :not(.absolute, .chat-mascot) ~ .collapse-wrap .composer-queue { border-radius: 0; }
+ 
+-/* The drawer under the card: the bottom row (Run on, folder, Mode, the model,
+-   the context meter) and the chat's details. It is narrower than the card and
+-   starts behind its bottom edge, on a tone a step below the card, so the + /
+-   Send bar reads as the end of the card and this row as a shelf beneath it.
+-   The card keeps its focus ring to itself. */
+-.composer:has(+ .composer-drawer) { z-index: 1; }
+-.composer-drawer {
+-  --drawer-tuck: max(var(--radius-2xl), 8px);
+-  --drawer-fill: var(--surface-2);
+-  position: relative;
+-  margin: calc(-1 * var(--drawer-tuck)) 14px 0;
+-  padding-top: calc(var(--drawer-tuck) + 6px);
+-  border: 1px solid var(--line);
+-  border-top: 0;
+-  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+-  background: var(--drawer-fill);
+-  box-shadow: inset 0 calc(var(--drawer-tuck) + 8px) 8px -8px var(--cut-shade);
+-}
+-[data-theme='dark'] .composer-drawer { --drawer-fill: color-mix(in srgb, var(--surface) 55%, var(--paper)); }
++/* Keep model controls inside the same surface and focus ring as the editor. */
+ .composer-drawer:not(:has(> :not(:empty))) { display: none; }
+-.composer-drawer > [data-composer-mode-row] { padding-inline: 6px; padding-bottom: 6px; }
+-/* Behind glass (a new chat's frosted card) the tucked part would show through. */
+-[data-clean-start] .clean-start .composer-drawer {
+-  background: color-mix(in srgb, var(--drawer-fill) 55%, transparent);
+-  -webkit-backdrop-filter: blur(12px) saturate(160%);
+-  backdrop-filter: blur(12px) saturate(160%);
+-  -webkit-mask-image: linear-gradient(transparent var(--drawer-tuck), var(--ink) var(--drawer-tuck));
+-  mask-image: linear-gradient(transparent var(--drawer-tuck), var(--ink) var(--drawer-tuck));
+-}
++.composer-drawer > [data-composer-mode-row] { padding: 2px 10px 10px; }
++.composer:has(> .composer-drawer) { min-width: 0; }
+ 
+ /* The send control is Aphelion herself, not a filled button: no background,
+    just the avatar that lifts and brightens a touch on hover / press. */
+@@ -5018,7 +4993,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); }
  .mode-rail-item[aria-checked="true"] .mode-glyph { background: var(--accent); border-color: transparent; color: #fff; }
  .mode-glyph svg { width: 14px; height: 14px; }
@@ -4206,7 +4337,7 @@ index 7b8157da230df7490565d6660c9d7bb00eb3ffec..fbfe4d8c97579fada086f39245e89167
  .mode-rail-d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-faint); }
  .mode-remove, .mode-star { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--ink-faint); opacity: 0; }
  .mode-rail-item[aria-checked="true"] .mode-star, .mode-star.is-on, .mode-star:focus-visible { opacity: 1; }
-@@ -5076,7 +5076,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5076,7 +5051,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-panel:not(.is-simple) > .mode-rail { padding-top: 60px; }
  .mode-view::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px; background: var(--accent); box-shadow: var(--shadow-sm); transition: transform var(--dur-med) var(--ease-out); }
  .mode-view[data-mode-view="detailed"]::before { transform: translateX(100%); }
@@ -4215,7 +4346,7 @@ index 7b8157da230df7490565d6660c9d7bb00eb3ffec..fbfe4d8c97579fada086f39245e89167
  .mode-view button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  .mode-view button[aria-checked="true"] { color: var(--on-accent); }
  .mode-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@@ -5165,7 +5165,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5165,7 +5140,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  
  .mode-tiles { display: flex; flex-basis: 100%; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-2); }
  .mode-tiles button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px 4px; border-radius: 7px; font-size: var(--text-2xs); color: var(--ink-soft); }
@@ -4332,7 +4463,7 @@ index 645b2d56a64e9db36c041cecdf1e679fb2e6ec20..c7e36be3f5eb232ac7abe2b809f5f121
        <SharedFileLoader />
        <header className={`${full ? 'hidden' : selected ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-3 border-b border-line px-4 py-2`}>
 diff --git a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx b/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
-index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1f6a2a60a 100644
+index 66639892a2fdeca67cd374ddd9942169e90135b5..3ea39a7ccedf4ec95a50982cfd1fe611d19d5c93 100644
 --- a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
 +++ b/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
 @@ -24,10 +24,10 @@ describe('Agents header placement', () => {
@@ -4341,8 +4472,8 @@ index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1
      // The brand mark stands alone (no wordmark), still named for assistive tech.
 -    expect(title).not.toContain('Nekko Agent</span>');
 -    expect(title).toContain('aria-label="Nekko Agent"');
-+    expect(title).not.toContain('FeraVolt AIO</span>');
-+    expect(title).toContain('aria-label="FeraVolt AIO"');
++    expect(title).not.toContain('Nekko Polaris</span>');
++    expect(title).toContain('aria-label="Nekko Polaris"');
      expect(title).not.toContain('data-part="pixel-head"');
 -    expect(title).toContain('viewBox="0 -2.989 24 24"');
 +    expect(title).toContain('viewBox="0 -2.4 24 24"');
