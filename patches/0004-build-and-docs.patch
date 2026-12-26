@@ -1481,7 +1481,7 @@ index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea
 +cargo build --release --locked -p nekkod
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3fc6ccb1807174ba1ccb8cee823d6e9af828898f
+index 0000000000000000000000000000000000000000..378cb1b657d0c974eae4e311a5598469972b0c1d
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -1493,7 +1493,7 @@ index 0000000000000000000000000000000000000000..3fc6ccb1807174ba1ccb8cee823d6e9a
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', '0.12.1024', '0.12.1025', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
