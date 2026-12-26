@@ -122,7 +122,7 @@ index 0000000000000000000000000000000000000000..954de090cc963ab420703638c59f909d
 +}))
 diff --git a/apps/desktop/src/atomic/rsi.ts b/apps/desktop/src/atomic/rsi.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4def556d731db275b6c2012e85c597e47055a8d0
+index 0000000000000000000000000000000000000000..6a1be1f57fbc5da8f072e4cb8f0f70807edd85d6
 --- /dev/null
 +++ b/apps/desktop/src/atomic/rsi.ts
 @@ -0,0 +1,315 @@
@@ -429,7 +429,7 @@ index 0000000000000000000000000000000000000000..4def556d731db275b6c2012e85c597e4
 +    })
 +    return relevantNotes(notes, question, similarity)
 +  } catch {
-+    // E5 may still be starting or this installation may have only Swift.
++    // E5 may still be starting or this installation may have only NeoHorse.
 +    return relevantNotes(notes, question)
 +  }
 +}
@@ -531,7 +531,7 @@ index 0000000000000000000000000000000000000000..dd45b0db6da5b825d787f44051a34dd2
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..0999d2eab5169328cfdae1aa6f24412467f48bff
+index 0000000000000000000000000000000000000000..cb3e5e521d42f0ddcc99690bd4a881e21da56269
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
 @@ -0,0 +1,56 @@
@@ -553,7 +553,7 @@ index 0000000000000000000000000000000000000000..0999d2eab5169328cfdae1aa6f244124
 +  recalled?: Note[],
 +) {
 +  const workers: Worker[] = selected.map(role => ({
-+    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'Swift-Qwen4'),
++    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'NeoHorse'),
 +    status: 'queued', answer: '',
 +  }));
 +  const publish = () => report(workers.map(row => ({ ...row })));
@@ -593,7 +593,7 @@ index 0000000000000000000000000000000000000000..0999d2eab5169328cfdae1aa6f244124
 +}
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6062d4b6e22423d9a011d4f69c680b84719b573d
+index 0000000000000000000000000000000000000000..4abb05fe793662942bfa9f08f09b042092bc6d2d
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
 @@ -0,0 +1,103 @@
@@ -635,9 +635,9 @@ index 0000000000000000000000000000000000000000..6062d4b6e22423d9a011d4f69c680b84
 +    model = peer.id;
 +  } else {
 +    const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
-+    const swift = models.find(m => /[\\/]Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002\.gguf$/i.test(m.path));
-+    if (!swift) throw new Error('Подключите папку Swift-Qwen4 в библиотеке моделей.');
-+    model = swift.id;
++    const horse = models.find(m => /[\\/]NeoHorse-1-9B-GSQ-RCO-IQ4_XS\.gguf$/i.test(m.path));
++    if (!horse) throw new Error('Подключите папку text в библиотеке моделей.');
++    model = horse.id;
 +    const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
 +    if (!server.running) await service.call('engine:start');
 +    const port = server.settings?.port ?? 11500;
@@ -773,7 +773,7 @@ index 55a759d6169c589df142899131563203b750cc0b..aaa75b7073878d3e95717e3bfea5f2e3
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed3808bd7fbd1
+index 0000000000000000000000000000000000000000..e48559f16f9a1bc0419c0a317163de1e14b18a42
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,214 @@
@@ -917,7 +917,7 @@ index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed380
 +        if (!last || last.id === previous?.id) return;
 +        const data = reviewInput(question, last.content, previous?.content ?? '', brief);
 +        if (!data || epoch.current !== generation || !reviews.current.has(id)) return;
-+        setMessage('Swift анализирует ответ…');
++        setMessage('NeoHorse анализирует ответ…');
 +        const raw = await bridge!.run({id, sessionId, kind:'review', role:0, input:JSON.stringify({...data, existing: relevant})}, () => {});
 +        if (epoch.current !== generation || !enabled(key) || !reviews.current.has(id)) return;
 +        const currentNotes = readNotes(key);
@@ -933,7 +933,7 @@ index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed380
 +        write(history, [{chat:sessionId, answer:last.id, data:change}, ...turns].slice(0,120));
 +        setSummary(change); setMessage(''); refresh(n => n+1);
 +      } catch {
-+        if (reviews.current.has(id) && epoch.current === generation) setMessage('RSI не удалось обновить память. Проверьте доступность Swift.');
++        if (reviews.current.has(id) && epoch.current === generation) setMessage('RSI не удалось обновить память. Проверьте доступность NeoHorse.');
 +      } finally { reviews.current.delete(id); }
 +    }
 +    return { context: body ? {...brain, body} : undefined, review };
@@ -950,7 +950,7 @@ index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed380
 +      <label className="block">Участники Роя
 +        <select className="quiet-field mt-1 w-full" value={mode} disabled={busy} onChange={e => setMode(e.target.value as typeof mode)}>
 +          <option value="off">Выключен</option>
-+          {!chat.cloudOnly && <option value="local">Локально · Swift по очереди</option>}
++          {!chat.cloudOnly && <option value="local">Локально · NeoHorse по очереди</option>}
 +          {!chat.offline && <option value="cloud">Kilo Free · параллельно</option>}
 +        </select>
 +      </label>
@@ -963,7 +963,7 @@ index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed380
 +        <label className="my-2 flex gap-2"><input type="checkbox" checked={learning} onChange={e => {
 +          stopReviews(); write(key+'.enabled',e.target.checked); refresh(n => n+1);
 +        }}/>Анализировать ответы локально</label>
-+        <p className="text-xs text-ink-soft">Swift сохраняет выводы на этом ПК без шифрования. RSI передаёт в Kilo только общие правила. Локальная модель может повторить сведения из памяти в ответе или рассуждении. Они сохраняются в чате.</p>
++        <p className="text-xs text-ink-soft">NeoHorse сохраняет выводы на этом ПК без шифрования. RSI передаёт в Kilo только общие правила. Локальная модель может повторить сведения из памяти в ответе или рассуждении. Они сохраняются в чате.</p>
 +        {notes.map(note => <div className="mt-2 flex items-start justify-between gap-2" key={note.key}>{note.text}
 +          <button className="btn btn-ghost text-xs" onClick={() => {
 +            stopReviews(); write(key, notes.filter(n => n.key !== note.key)); localStorage.removeItem(history); setSummary(empty()); refresh(n=>n+1);
@@ -992,7 +992,7 @@ index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed380
 +  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 845337d7e5113c341e141a309cda18d1eb794992..db6114d06488d55703155e438809fa760ebb3f53 100644
+index 845337d7e5113c341e141a309cda18d1eb794992..d15c389e051bac1fc5699ce00a4798e81067102a 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -55,7 +55,12 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
@@ -1286,8 +1286,8 @@ index 845337d7e5113c341e141a309cda18d1eb794992..db6114d06488d55703155e438809fa76
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
 -  const contextWindow = selectedModelInfo?.contextLength ?? 0;
-+  const swift = providerId === 'nekko-engine' && modelId?.endsWith('/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002');
-+  const contextWindow = swift ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
++  const horse = providerId === 'nekko-engine' && modelId?.endsWith('/NeoHorse-1-9B-GSQ-RCO-IQ4_XS');
++  const contextWindow = horse ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
@@ -1507,7 +1507,7 @@ index 9f698678198733d078a9a085b651d158434147e7..f80a5c8126e2a5ed9369dd31f102044e
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..7733b5771e55e0764aa6365dbea0622c36a99e02 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..a5f67d7ab75a5b22d279f713232e33d671064fe7 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
 @@ -95,12 +95,44 @@ impl ImageTurns {
@@ -1662,7 +1662,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..7733b5771e55e0764aa6365dbea0622c
 +                        json!("Сохранила человека с первого снимка и использовала второй снимок как фон.")
 +                    } else {
 +                        json!(format!(
-+                            "Swift Vision · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
++                            "NeoHorse Vision · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
 +                        ))
 +                    };
 +                }
@@ -1670,7 +1670,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..7733b5771e55e0764aa6365dbea0622c
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 6b97b901e64eeb5aa037d046561046de84dbd2e7..a0cc9d3919a1201f7a99a422eab65fc09674c0b0 100644
+index 6b97b901e64eeb5aa037d046561046de84dbd2e7..1a66b9f8d9b322f17217f297a418af9ff61ddbf0 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1909,6 +1909,7 @@ impl Turns {
@@ -1748,7 +1748,7 @@ index 6b97b901e64eeb5aa037d046561046de84dbd2e7..a0cc9d3919a1201f7a99a422eab65fc0
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
 +        let local_vision = local_pictures
-+            && turn_model.is_some_and(|model| model.starts_with("swift/"))
++            && turn_model.is_some_and(|model| model.starts_with("neohorse/"))
 +            && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
          let provider = create_provider(config);
          // An Anthropic API key's own rate limits, read off each response.

@@ -38,35 +38,26 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..77ac94ae3acd57d3b3134ed45821dfea
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..32c22033c996457a424d232928c08a94290a0dfb 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..565158da7e0bc0d5d359f64550a8fb9bf5dab247 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,74 +1,79 @@
+@@ -1,77 +1,63 @@
 -# Nekko Agent
-+<div align="center">
- 
+-
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
-+<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
- 
+-
 -![Nekko Agent](docs/brand/nekko-banner-1280x640.png)
-+# FeraVolt AIO
- 
+-
 -Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
-+**Full Local · Uncensored GPT / Agent + Media**
- 
+-
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
-+Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
- 
+-
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/NekkoAgent-Setup-0.12.1022-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/SHA256SUMS.txt)
- 
+-
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
-+</div>
- 
+-
 -## Highlights
-+## From a photo to a film
- 
+-
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
 -- **Code, review, approve.** Read, search and edit across the project folders you pick. Inspect changes line by line and keep or undo native text-tool edits ([what file recovery covers](docs/file-recovery.md)).
@@ -76,99 +67,137 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..32c22033c996457a424d232928c08a94
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
 -- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. See [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
- 
+-
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-+|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
- 
+-
 -## Install
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
- 
+-
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
- 
+-
 -## Run from source
-+## What runs locally
- 
+-
 -### Prerequisites
-+Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
- 
+-
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
-+| When | Model | Job |
-+|---|---|---|
-+| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
-+| On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
-+| Chat and vision | Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The optional local swarm reuses Swift. Kilo uses online providers. |
-+| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input. The selected chat model writes the answer. |
-+| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
-+| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
-+| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
-+| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
-+| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
-+| Music and sound | ACE-Step 1.5 Turbo Q8, optional YuE2, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
- 
+-
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
-+Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
- 
+-
 -```bash
 -node --version       # 22.12.0 or newer
 -npm --version
 -rustc --version
 -cargo --version
 -```
-+## Run it locally
- 
+-
 -### Build and launch
-+1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
-+3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
-+4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
- 
+-
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
 -cd nekko-agent
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
- 
+-
 -Or run the Local Web UI at `http://localhost:1440`:
-+## What this fork adds
- 
+-
 -```bash
 -npm run build:nekkod # build the engine on a fresh checkout
 -npm run web
 -```
-+Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
- 
+-
 -Or with Docker:
-+| Area | FeraVolt additions |
-+|---|---|
-+| Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-+| Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
-+| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
-+| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
-+| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-+| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time, and automatic local [prompt guidance](skills) for photo, motion and sound |
-+| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
- 
+-
 -```bash
 -docker compose up    # same, in a container
 -```
-+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
- 
+-
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
-+## Follow upstream
+-
+-## License
+-
+-MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+-
+-The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
++# Nekko Polaris · Radeon RX 580
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022) · [Verify your models](scripts/check-aio.py)
++Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 +
-+The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
- 
- ## License
- 
++Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
++[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Для локальной работы используются
++NeoHorse 9B IQ4_XS и [llama.cpp Polaris](https://github.com/aktalascloud/llama.cpp-polaris-rx580-vulkan-avx2).
++Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
++Веса и личный профиль в Git не входят.
++
++## Скорость на RX 580
++
++Тест от 26.12.2026 на одном ПК. Чем больше токенов в секунду, тем быстрее вывод ответа.
++
++| Сервер Vulkan | KV | Окно | MTP | Генерация, ток/с |
++|---|---|---:|---|---:|
++| llama.cpp b13494 | Q8_0 | 8 192 | выкл. | 16,70 |
++| Polaris b13596 | Turbo3 | 8 192 | выкл. | **24,76** |
++| Polaris b13596 | Turbo3 | 8 192 | Cyrillic Q4 | 21,20 |
++| Polaris b13596 | Turbo3 | 65 536 | Cyrillic Q4 | 21,42 |
++| Polaris b13596 | Turbo3 | 131 072 | выкл. | 24,89 |
++
++В режиме 8К разница между двумя сборками без MTP составила 48%. В сравнении менялись
++и версия сервера, и формат KV. По нему нельзя выделить вклад одного патча.
++[Сценарий](scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
++по 72 токена на ответ, temperature 0, seed 777, один слот, 12 потоков, batch 512/128,
++Flash Attention. Скорость рассчитана по 213 интервалам декодирования без загрузки и обработки
++промпта. Длинный документ на 128К не прогонялся. Качество ответов этим тестом не оценивалось.
++
++## Выбор движка
++
++- По умолчанию включён Turbo3. С MTP принято 81 из 87 предложений в повторном тесте 8К,
++  но генерация шла медленнее. Переключатель доступен в настройках движка.
++- С MTP окно ограничено 64К. При 128К Vulkan не смог выделить ещё 512 МиБ под KV.
++  С Q8_0 лимит составляет 8К. Для зрения проектор работает на CPU.
++- В Atomic Chat на этом ПК используется та же сборка llama.cpp Polaris.
++  Исходный профиль Nekko запускает Strata HIP для gfx1031 и адаптер Loop T2 для Swift Qwen4.
++  Замера Strata с NeoHorse на RX 580 нет. Адаптер Swift в профиль NeoHorse не входит.
++
++## Возможности и модели
++
++| Задача | Компоненты |
++|---|---|
++| Чат, код, анализ снимков | NeoHorse, опциональный mmproj Q8 на CPU |
++| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
++| Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
++| Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
++| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
++| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan, SA3 для эффектов |
++
++Поддержка в коде не гарантирует, что любой размер кадра или длительность поместится в 8 ГБ.
++Для весов действуют лицензии их авторов. В частности, проверяйте ограничения Wav2Lip
++перед коммерческим использованием. При включении RSI локальные заметки сохраняются без шифрования.
++
++## Запуск
++
++1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
++2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
++3. В подготовленной локальной папке запустите `Start-Polaris.cmd`. Профиль хранится отдельно в `profile`.
++4. Для повтора замеров задайте пути к двум llama-server.exe в `LLAMA_STOCK` и `LLAMA_POLARIS`,
++   выполните `python -X utf8 -B scripts/polaris/bench.py`. Перед тестом освободите видеопамять.
++
++[Сборка и проверки](scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](docs/feravolt.md)
+diff --git a/Start-Polaris.cmd b/Start-Polaris.cmd
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331df9f307a6
+--- /dev/null
++++ b/Start-Polaris.cmd
+@@ -0,0 +1,10 @@
++@echo off
++setlocal
++cd /d "%~dp0"
++set "NEKKO_DATA_DIR=%~dp0profile"
++if not defined NEKKO_MODELS set "NEKKO_MODELS=C:\AI\MODELS"
++if not exist "%~dp0runtime\NekkoAgent.exe" (
++  echo Build the runtime first. See scripts\polaris\README.md
++  exit /b 1
++)
++start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
 index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f67ef5f04 100644
 --- a/apps/cli/src/bridge.ts
@@ -183,116 +212,78 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd5c4153f83d150ad77e26e689c694ebd1c3c401
+index 0000000000000000000000000000000000000000..f0ecb8f4308abe46bae78f2477112b1000cb75ee
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,106 @@
-+"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
+@@ -0,0 +1,68 @@
++"""Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 +import argparse
-+import json
++import ctypes
 +import os
 +from pathlib import Path
-+import sys
-+import tempfile
++import subprocess
 +
 +ROOT = Path(__file__).resolve().parent
-+TERMINAL = ROOT / "terminal"
-+SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf"
++HORSE = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf"
 +
 +
-+def configure(model, name, context, draft, kv, loop, work):
-+    swift = model.name.lower() == SWIFT
-+    worker = ROOT / "bin" / "strata-poly.exe"
-+    args = ["--serve", "--model", str(model), "--max-context", str(context),
-+            "--threads", "8", "--lookup", "0", "--kv", kv,
-+            "--vram-reserve-mib", "660"]
-+    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
-+    if not swift:
-+        draft, loop = "none", False
-+    if draft == "none":
-+        args += ["--no-draft", "--window", "1"]
-+    else:
++def command(model, name, port, context, draft, kv):
++    horse = model.name.lower() == HORSE.lower()
++    aux = model.parent / "NeoHorse-Polaris"
++    if not horse:
++        kv, draft = "q8_0", "none"
++    limit = 131072 if kv == "turbo3" else 8192
++    if draft == "mtp":
++        limit = min(limit, 65536)
++    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
++            "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
++            "-t", "12", "-b", "512", "-ub", "128", "--device", "Vulkan0", "-kvu",
++            "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
++    if horse:
++        args += ["--fit", "off"]
++        projector = aux / "Qwen3.5-9B.mmproj-Q8_0.gguf"
++        if projector.is_file():
++            args += ["--mmproj", projector, "--no-mmproj-offload"]
 +        if draft == "mtp":
-+            args += ["--qwen4-mtp", "--window", "3"]
-+        else:
-+            args += ["--qwen4-dflash2", str(model.parent), "--window", "8"]
-+            env.update(STRATA_POLY_DF2_QUANT="q4_0", STRATA_POLY_DF2_CB_Q4="1")
-+            if draft == "hybrid":
-+                args += ["--hybridspec"]
-+        vocab = model.with_name("draft-vocab-cyrillic.bin")
-+        if not vocab.is_file():
-+            raise FileNotFoundError(vocab)
-+        args += ["--draft-vocab-file", str(vocab)]
-+    if loop:
-+        adapter = model.parent / "default_t2"
-+        if not adapter.exists():
-+            adapter = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "adapters" / "default_t2"
-+        if not (adapter / "loop_adapter_mlx.safetensors").is_file():
-+            raise FileNotFoundError(adapter)
-+        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
-+    if swift:
-+        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
-+        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
-+                   STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
-+    config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),
-+                  tokenizer=str(work / "tokenizer"), model_name=name, env=env)
-+    mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
-+    if swift and mmproj.is_file():
-+        # Keep the CPU projector warm for Swift's lifetime. The model supervisor
-+        # frees both processes together before MOSS takes the GPU.
-+        config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
-+                                mmproj=str(mmproj), gpu=False, elastic=False, threads=14)
-+    return config
++            head = aux / "NeoHorse-Cyrillic-Q4.gguf"
++            if not head.is_file():
++                raise FileNotFoundError(head)
++            args += ["--model-draft", head, "--spec-type", "draft-mtp",
++                     "--spec-draft-n-max", "2", "--spec-draft-p-min", "0.82"]
++    return args
++
++
++def contain_children():
++    # The daemon may terminate Python directly when switching to diffusion.
++    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++    kernel.CreateJobObjectW.restype = ctypes.c_void_p
++    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
++    info = (ctypes.c_uint32 * 36)()
++    info[4] = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
++    if not job or not kernel.SetInformationJobObject(job, 9, info, ctypes.sizeof(info)) or not kernel.AssignProcessToJobObject(job, ctypes.c_void_p(-1)):
++        raise ctypes.WinError(ctypes.get_last_error())
 +
 +
 +def main():
-+    ap = argparse.ArgumentParser()
-+    ap.add_argument("--model", type=Path, required=True)
-+    ap.add_argument("--name", required=True)
-+    ap.add_argument("--port", type=int, required=True)
-+    ap.add_argument("--context", type=int, default=131072)
-+    ap.add_argument("--draft", choices=["mtp", "dflash2", "hybrid", "none"], default="mtp")
-+    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4"], default="q8_0")
-+    ap.add_argument("--no-loop", action="store_true")
-+    a = ap.parse_args()
-+    if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
-+        ap.error("Atomic needs an absolute path to a local GGUF")
-+    sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
-+    # HTTP framing runs in the Python server, outside the strata-poly worker.
-+    os.environ.setdefault("STRATA_FAST_SSE_BATCH", "1")
-+    from serve import server
-+    import strata_tokenizer
-+    # The supervisor may terminate us without Python cleanup. Reuse only complete,
-+    # immutable tokenizer exports. Keep all writable state out of the app folder.
-+    import hashlib
-+    model = a.model
-+    stat = model.stat()
-+    key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
-+    cache = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "tokenizers"
-+    cache.mkdir(exist_ok=True, parents=True)
-+    work = cache / key
-+    if not work.exists():
-+        with tempfile.TemporaryDirectory(dir=cache) as tmp:
-+            export = Path(tmp) / "export"
-+            strata_tokenizer.extract(model, export)
-+            try:
-+                export.rename(work)
-+            except FileExistsError:
-+                pass
-+    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
-+    # Keep the worker config local, unique to the port and free of credentials.
-+    conf = work / f"run-{a.port}.json"
-+    conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
-+    os.chdir(work)
-+    try:
-+        return server._main(["--engine", "strata", "--config", str(conf), "--port", str(a.port),
-+                             "--host", "127.0.0.1", "--offline", "--no-batch-telemetry"])
-+    finally:
-+        conf.unlink(missing_ok=True)
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--model", type=Path, required=True)
++    parser.add_argument("--name", required=True)
++    parser.add_argument("--port", type=int, required=True)
++    parser.add_argument("--context", type=int, default=8192)
++    parser.add_argument("--draft", choices=["mtp", "none"], default="none")
++    parser.add_argument("--kv", choices=["q8_0", "turbo3"], default="turbo3")
++    opts = parser.parse_args()
++    if not opts.model.is_absolute() or not opts.model.is_file() or opts.model.suffix.lower() != ".gguf":
++        parser.error("Expected absolute local GGUF path")
++    contain_children()
++    os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
++                      GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
++                      GGML_VK_MAX_NODES_PER_SUBMIT="512")
++    return subprocess.call(command(**vars(opts)), creationflags=subprocess.CREATE_NO_WINDOW)
 +
 +
 +if __name__ == "__main__":
-+    sys.exit(main())
++    raise SystemExit(main())
 diff --git a/apps/desktop/build/feravolt.ico b/apps/desktop/build/feravolt.ico
 new file mode 100644
 index 0000000000000000000000000000000000000000..16fc3744fb09d4758c944b5840a608dac7a21ed7
@@ -1006,15 +997,16 @@ HcmV?d00001
 
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bccee5a2b18
+index 0000000000000000000000000000000000000000..f02ee4af1c8357be796566533f7c436d3c6bda91
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,378 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
 +import json
 +import math
++import os
 +import sys
 +from pathlib import Path
 +from time import perf_counter
@@ -1026,7 +1018,7 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +from PIL import Image, ImageDraw, ImageFilter, ImageOps
 +
 +ort.set_default_logger_severity(3)
-+ROOT = Path('C:/AI/MODELS')
++ROOT = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS'))
 +FACES = ROOT / 'detailers/faces'
 +YUNET = FACES / 'face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx'
 +GPEN = FACES / 'gpen_bfr_512-FP32-original-2026-11-17.onnx'
@@ -1389,7 +1381,7 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700d2a32e26
+index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ecf92bcb27
 --- /dev/null
 +++ b/apps/desktop/diffusion/speech.py
 @@ -0,0 +1,44 @@
@@ -1402,7 +1394,7 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +import sys
 +from pathlib import Path
 +
-+ROOT = Path('C:/AI/MODELS/audio/tts/kokoro-ru-v2')
++ROOT = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS')) / 'audio/tts/kokoro-ru-v2'
 +GATEWAY = 'e74ce16e321d66ee039106fd965cd2f283f0f9efcc92857f67d5e2dfcf4f2b1b'
 +
 +
@@ -1439,10 +1431,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb684a4703
+index 0000000000000000000000000000000000000000..e25beb35c3d7b084872f24ef7481203b2e76b1dc
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,591 @@
+@@ -0,0 +1,559 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -1559,8 +1551,6 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +    p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
 +         for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
 +    p['kind'] = kind
-+    p['yue'] = bool(re.search(r'\byue\s*2\b', text, re.I))
-+    p['ace'] = bool(re.search(r'\bace[ -]?step', text, re.I))
 +    p['planned'] = bool(props)
 +    p['scene'] = p['scene'] or text[:1000]
 +    p['speed'] = number(props.get('speed'), 1, .75, 1.35)
@@ -1649,11 +1639,7 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +    lyrics = p['lyrics'].strip()
 +    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
 +    if not ACE.is_file():
-+        if ru or p['seconds'] > 90 or p['ace']:
-+            raise FileNotFoundError('Для русского вокала и длинных треков нужен ACE-Step 1.5 Turbo Q8. Откройте AIO GPT в настройках движков.')
-+        return 'YuE2', yue(p, work)
-+    if p['yue'] and not ru and p['seconds'] <= 90:
-+        return 'YuE2', yue(p, work)
++        raise FileNotFoundError(f"Установите ACE-Step 1.5 Turbo Q8 в {ACE}")
 +    language = 'ru' if ru else 'en'
 +    style = p['style']
 +    if lyrics:
@@ -1685,32 +1671,6 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +        if score >= .55:
 +            return 'ACE-Step Turbo Q8', best
 +    return 'ACE-Step Turbo Q8 · проверьте совпадение вокала с текстом', best
-+
-+
-+def yue(p, work):
-+    emit(stage='YuE2 · создаю музыку')
-+    dest = work / 'music.wav'
-+    lyrics = p['lyrics']
-+    # Very short semantic windows tend to omit the requested words or change language.
-+    count = (max(16, p['seconds']) if lyrics else p['seconds']) * 25
-+    style = p['style']
-+    guidance = []
-+    if lyrics:
-+        if not lyrics.startswith('['):
-+            lyrics = '[Verse]\n' + lyrics
-+        lang = 'Russian' if p['language'] == 'ru' else 'English'
-+        style = f'{lang}, {lang} lyrics, {style}, clear lead vocal, no intro, lyrics start immediately'
-+        guidance = ['--request-option', 'guidance_scale=2.2', '--request-option', 'lyrics_guidance_scale=3.2']
-+    else:
-+        style += ', instrumental, no vocals'
-+    run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'yue2', '--model',
-+         ROOT / 'music/yue2', '--backend', 'vulkan', '--threads', 8,
-+         '--session-option', 'yue2.model_gguf='+model('music/yue2/yue2-3b-*.gguf').name,
-+         '--session-option', 'yue2.vae_gguf='+model('music/yue2/yue2-vae-*.gguf').name,
-+         '--lyrics', lyrics, '--request-option', 'style='+style, *guidance,
-+         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-5}',
-+         '--request-option', f'semantic_max_tokens={count}', '--out', dest], work, 'YuE2')
-+    return dest
 +
 +
 +def speech(p, work):
@@ -2018,7 +1978,7 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +        data = base64.b64encode(out.read_bytes()).decode('ascii')
 +        url = f'data:{mime};base64,{data}'
 +    if not p['planned']:
-+        labels.append('без разбора Swift')
++        labels.append('без разбора NeoHorse')
 +    return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 +
 +
@@ -2048,7 +2008,7 @@ index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4
    return (
      <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-ink">
 diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
-index 782f66963e4cc6653800dcd1ade9998a91efa058..1c6da03980753f3047bbdb3f316118b4b3b7cf32 100644
+index 782f66963e4cc6653800dcd1ade9998a91efa058..027d24507c9f9e1e81efe6b4373537c83514004b 100644
 --- a/apps/desktop/electron-builder.yml
 +++ b/apps/desktop/electron-builder.yml
 @@ -1,5 +1,5 @@
@@ -2063,7 +2023,7 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..1c6da03980753f3047bbdb3f316118b4
  publish:
    provider: github
 -  owner: nekko-labs
-+  owner: feravolt
++  owner: aktalascloud
    repo: nekko-agent
  win:
 +  icon: build/feravolt.ico
@@ -2510,19 +2470,19 @@ index 2ea1e18806f12cf1a7047cefa1b864566089bfc5..31f2e601bf63e14bd6cd99c0cc39c3cd
    "This chat",
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..1f7a051644ccfe84f0ce7c8068e1b3e0f07c3af4
+index 0000000000000000000000000000000000000000..d99dd5c087944f20814210b1453948c6c24080d2
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.tsx
 @@ -0,0 +1,33 @@
 +import { russian } from '../russian.js';
 +
-+const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
++const guide = 'https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md';
 +const sections = [
-+  ['Swift-Qwen4', 'swift-qwen4'],
++  ['NeoHorse', 'neohorse'],
 +  ['E5 · Laya', 'e5--laya'],
 +  ['MOSS · LoRA · MODNet', 'moss'],
 +  ['Wan 2.2', 'wan-22'],
-+  ['ACE-Step · YuE2', 'ace-step--yue2'],
++  ['ACE-Step', 'ace-step'],
 +  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 +];
 +
@@ -2776,7 +2736,7 @@ index e1b39f6539bf31bea62a5d2c396411eea66427e4..5ba80b2bd236a93d2885ce253b0640c1
  
        <UpdateControl />
 diff --git a/apps/desktop/src/renderer/components/UpdateBanner.tsx b/apps/desktop/src/renderer/components/UpdateBanner.tsx
-index f5ec6c0749eb20b953a9971070c2b9617d77d514..02eefaeace58b5da16eafc920740c6e2c89b6756 100644
+index f5ec6c0749eb20b953a9971070c2b9617d77d514..ef2045871907c03e57fa3648fe8e12628fee8ee9 100644
 --- a/apps/desktop/src/renderer/components/UpdateBanner.tsx
 +++ b/apps/desktop/src/renderer/components/UpdateBanner.tsx
 @@ -387,7 +387,7 @@ export function UpdateBanner() {
@@ -2784,7 +2744,7 @@ index f5ec6c0749eb20b953a9971070c2b9617d77d514..02eefaeace58b5da16eafc920740c6e2
  
    const isDesktop = info.edition === 'desktop';
 -  const notesUrl = update?.notesUrl ?? 'https://github.com/nekko-labs/nekko-agent/releases/latest';
-+  const notesUrl = update?.notesUrl ?? 'https://github.com/feravolt/nekko-agent/releases/latest';
++  const notesUrl = update?.notesUrl ?? 'https://github.com/aktalascloud/nekko-agent/releases/latest';
    const openNotes = () => window.nekko.openPath(notesUrl);
  
    // First-run prompt (desktop only, the Local Web UI just refreshes). It comes after setup, not during it,
@@ -3348,11 +3308,11 @@ index 0000000000000000000000000000000000000000..c32fdd7b2cf7fe33692fa3fdc5e7193a
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a981f1d4b91dfa1b05d7435d91a60e637172b21
+index 0000000000000000000000000000000000000000..fb79a56de1e9e1b05a712dbf42b731d336baf408
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 @@ -0,0 +1,26 @@
-+const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
++const models = { film: 'studio/wan22', music: 'studio/ace-step', sfx: 'studio/sa3' };
 +const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
 +
 +/** Only an explicit media command leaves the normal text path. */
@@ -3528,7 +3488,7 @@ index 91ccc1c815bd860e49990fbe1e4f0ab11b407795..761ff21c317a94635677240e6a920702
            </div>
  
 diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
-index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf2990f75b 100644
+index 84026e73d369dd9fc9a1e331d0be889b771d7337..952abdfaf7c327dbb037fa0883d8c1e085421cfb 100644
 --- a/apps/desktop/src/renderer/components/engine/Engines.tsx
 +++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
 @@ -1,11 +1,13 @@
@@ -3546,17 +3506,17 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf
  import { EngineUpdateStatus } from './EngineUpdateStatus.js';
  import { EngineInstallDialog } from './EngineInstallDialog.js';
  import { useDownloadAction } from './useDownloadAction.js';
-@@ -46,14 +48,62 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
+@@ -46,14 +48,60 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
          {tx('Engines')}
          <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
        </span>
 -      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.name })}</span>}
-+      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
++      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('llama.cpp Polaris ') ? 'llama.cpp Polaris' : using.name })}</span>}
      </summary>
      <div className="fold-panel-body">
 +      <AioModels categories />
        <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
-+      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
++      {status?.install?.version?.startsWith('llama.cpp Polaris ') && <AtomicSettings settings={status.settings} changed={changed} />}
      </div>
    </details>;
  }
@@ -3578,30 +3538,28 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf
 +    try {
 +      const result = await window.nekko.checkForUpdates();
 +      notify(result.state === 'error' ? result.message ?? 'Ошибка проверки обновлений' :
-+        result.version ? 'Версия в канале FeraVolt · ' + result.version :
++        result.version ? 'Версия в канале Polaris · ' + result.version :
 +        result.state === 'none' ? 'Установлена последняя версия.' : 'Идёт проверка обновлений…');
 +    } catch (error) { notify(String(error)); }
 +    finally { pending(false); }
 +  }
 +  return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-+    <legend>Swift-Qwen4 · Atomic Engine</legend>
++    <legend>NeoHorse · Vulkan Polaris</legend>
 +    <label>Спекулятивная генерация
-+      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
++      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'none'}
 +        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-+        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
-+        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
++        <option value="mtp">MTP · Cyrillic Q4 · 2 · до 64К</option>
++        <option value="none">Выкл.</option>
 +      </select>
 +    </label>
 +    <label>Кэш KV
-+      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
++      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'turbo3'}
 +        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
-+        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
-+        <option value="iq4_nl">IQ4_NL</option>
++        <option value="q8_0">Q8_0 · до 8К</option><option value="turbo3">TurboQuant · Turbo3</option>
 +      </select>
 +    </label>
-+    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
-+      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
-+    <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
++
++    <p>llama.cpp и stable-diffusion.cpp обновляются вместе с Неко из aktalascloud/nekko-agent.</p>
 +    <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
 +    <output aria-live="polite">{info}</output>
 +  </fieldset>;
@@ -3610,7 +3568,7 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf
  /** The block's body, apart from its fold and its data, so a fixture or a test can render any machine's rows. */
  export function EngineGroups({ groups, builds = [], loading = false, open = true, onChanged }: {
    groups: EngineGroup[];
-@@ -87,7 +137,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
+@@ -87,7 +135,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
        {row.labels.map((label) => <span key={label} className="ml-2 whitespace-nowrap text-xs font-normal text-info-text">{label}</span>)}
        {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}
      </span>
@@ -3620,20 +3578,20 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf
    // A row that cannot be picked takes no hover wash (`aria-disabled`) and has no actions to reveal.
    return <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row aria-disabled={row.disabled || undefined}
 diff --git a/apps/desktop/src/renderer/components/engine/engineRows.ts b/apps/desktop/src/renderer/components/engine/engineRows.ts
-index 7c5d7ec3107f92ffe0d7d213885030c5ba42fe26..e4bf72446fcb563e46294c190ecd8ac613e339bc 100644
+index 7c5d7ec3107f92ffe0d7d213885030c5ba42fe26..ee6cb4096c77333209c87a993331b85768ce0267 100644
 --- a/apps/desktop/src/renderer/components/engine/engineRows.ts
 +++ b/apps/desktop/src/renderer/components/engine/engineRows.ts
 @@ -49,10 +49,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
    return engines.map((e, i) => {
      const usable = e.state === 'usable';
      const installed = usable && Boolean(e.installed);
-+    const atomic = e.version?.startsWith('Atomic Engine ');
++    const atomic = e.version?.startsWith('llama.cpp Polaris ');
      return {
        id: e.id,
 -      name: e.name,
 -      detail: usable ? e.detail : e.reason ?? e.detail,
-+      name: atomic ? "Atomic Engine" : e.name,
-+      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
++      name: atomic ? "llama.cpp Polaris" : e.name,
++      detail: atomic && usable ? "Vulkan · RX 580 · NeoHorse" : usable ? e.detail : e.reason ?? e.detail,
        disabled: !usable,
        labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
        inUse: Boolean(e.inUse),
@@ -4798,7 +4756,7 @@ index c8458823d058f7b78ce328d2e907e3de8350a765..6209dd8ee1edbbc7faa6cf00c2bd49d4
  mod onnx_meta;
  mod pyjson;
 diff --git a/crates/nekko-engine/src/engines.rs b/crates/nekko-engine/src/engines.rs
-index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c5779a6b2 100644
+index 8ac0d664237e78461828df3bd0fee0486ab2bf99..02e652d129523a47f6c5bb3771f9e3f5dc8f9762 100644
 --- a/crates/nekko-engine/src/engines.rs
 +++ b/crates/nekko-engine/src/engines.rs
 @@ -314,6 +314,10 @@ pub fn list(m: &Machine, installs: &Value, chosen: Option<&str>) -> Value {
@@ -4806,14 +4764,14 @@ index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c
                  if let Some(install) = install_of(e, installs) {
                      o.insert("installed".into(), json!(true));
 +                    if e.id == "llama" && install["bundled"] == true {
-+                        o.insert("name".into(), json!("Atomic Engine"));
-+                        o.insert("detail".into(), json!("ROCm · gfx1031 · Swift-Qwen4"));
++                        o.insert("name".into(), json!("llama.cpp Polaris"));
++                        o.insert("detail".into(), json!("Vulkan · RX 580 · NeoHorse"));
 +                    }
                      for k in ["version", "source"] {
                          if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
                              o.insert(k.into(), v.clone());
 diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
-index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1bd579895 100644
+index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21c33aaee7 100644
 --- a/crates/nekko-engine/src/install.rs
 +++ b/crates/nekko-engine/src/install.rs
 @@ -281,6 +281,10 @@ struct Asset {
@@ -4821,7 +4779,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
  }
  
 +fn bundled_notice() -> Value {
-+    json!({"ok": false, "message": "This runtime updates with Nekko Agent from feravolt/nekko-agent."})
++    json!({"ok": false, "message": "This runtime updates with Nekko Agent from aktalascloud/nekko-agent."})
 +}
 +
  fn version_of(out: &str) -> Option<String> {
@@ -4839,18 +4797,18 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
 +        }
 +        let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
 +        let (folder, file, name) = match self.runtime {
-+            "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
++            "llama" => ("atomic", "python/python.exe", "llama.cpp Polaris"),
 +            "diffusion" => ("diffusion", "sd-server.exe", "stable-diffusion.cpp"),
 +            _ => return None,
 +        };
 +        let dir = root.join(folder);
 +        let bin = dir.join(file);
 +        let version = std::fs::read_to_string(dir.join("version.txt")).ok()?;
-+        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/strata-poly.exe").is_file()) {
++        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/llama-server.exe").is_file()) {
 +            return None;
 +        }
-+        let build = json!({"id": format!("{folder}-gfx1031"), "backend":"hip", "requires":"AMD gfx1031"});
-+        Some(json!({"binPath":bin, "source":"managed", "backend":"hip",
++        let build = json!({"id": format!("{folder}-polaris"), "backend":"vulkan", "requires":"AMD Polaris"});
++        Some(json!({"binPath":bin, "source":"managed", "backend":"vulkan",
 +            "version":format!("{name} {}", version.trim()), "bundled":true,
 +            "available":[build], "recommended":build}))
 +    }
@@ -4913,10 +4871,10 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2aa86b4ef 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..018d177622bf50dcc289823c0b18f7aaab1ddec3 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
-@@ -49,6 +49,57 @@ fn truthy(m: &Value, k: &str) -> bool {
+@@ -49,6 +49,55 @@ fn truthy(m: &Value, k: &str) -> bool {
      nekko_js::truthy(m.get(k))
  }
  
@@ -4931,23 +4889,24 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
 +) -> Result<Vec<String>, String> {
 +    let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
 +    let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
-+    let swift =
-+        file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
-+    let draft = match settings["atomicDraft"].as_str() {
-+        _ if !swift || params["speculative"] == false => "none",
-+        Some(v @ ("dflash2" | "hybrid" | "none")) => v,
-+        _ => "mtp",
++    let horse = file.to_ascii_lowercase().ends_with("neohorse-1-9b-gsq-rco-iq4_xs.gguf");
++    let draft = if horse && params["speculative"] != false && settings["atomicDraft"] == "mtp" {
++        "mtp"
++    } else {
++        "none"
 +    };
-+    let kv = match settings["atomicKv"].as_str() {
-+        Some(v @ ("iq4_nl" | "tq4")) if swift => v,
-+        _ => "q8_0",
++    let kv = if horse && settings["atomicKv"] != "q8_0" { "turbo3" } else { "q8_0" };
++    let limit = match (kv, draft) {
++        ("turbo3", "mtp") => 65536.0,
++        ("turbo3", _) => 131072.0,
++        _ => 8192.0,
 +    };
 +    let context = params["contextTokens"]
 +        .as_f64()
 +        .filter(|n| *n > 0.0)
-+        .unwrap_or(if swift { 131072.0 } else { 8192.0 })
-+        .clamp(512.0, 131072.0) as u64;
-+    let mut args: Vec<String> = vec![
++        .unwrap_or(limit)
++        .clamp(512.0, limit) as u64;
++    let args: Vec<String> = vec![
 +        "-I".into(),
 +        "-B".into(),
 +        "-u".into(),
@@ -4965,16 +4924,13 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
 +        "--kv".into(),
 +        kv.into(),
 +    ];
-+    if !swift || settings["atomicLoop"] == false {
-+        args.push("--no-loop".into());
-+    }
 +    Ok(args)
 +}
 +
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -740,6 +791,37 @@ pub fn diffusion_args(
+@@ -740,6 +789,37 @@ pub fn diffusion_args(
              ));
          }
      }
@@ -4985,7 +4941,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
 +        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
 +        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
 +        if moss_photo_pair().is_some() {
-+            args.extend(["--lora-model-dir".into(), MOSS_LORAS.into(), "--lora-apply-mode".into(), "forward".into()]);
++            args.extend(["--lora-model-dir".into(), moss_loras(), "--lora-apply-mode".into(), "forward".into()]);
 +        }
 +        let mut tokenizer = file.with_file_name("tokenizer.json");
 +        if !tokenizer.is_file()
@@ -5012,7 +4968,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -912,11 +994,69 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -912,11 +992,74 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -5022,11 +4978,16 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
  
 +pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 +
-+const MOSS_LORAS: &str = "C:/AI/MODELS/loras";
++fn moss_loras() -> String {
++    std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
++        .unwrap_or_else(|| std::path::PathBuf::from("C:/AI/MODELS"))
++        .join("loras").to_string_lossy().into_owned()
++}
 +
 +fn moss_photo_pair() -> Option<Value> {
-+    let realism = format!("{MOSS_LORAS}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
-+    let ultra = format!("{MOSS_LORAS}/ultra_real_moss_v3.safetensors");
++    let dir = moss_loras();
++    let realism = format!("{dir}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
++    let ultra = format!("{dir}/ultra_real_moss_v3.safetensors");
 +    (cfg!(windows) && std::path::Path::new(&realism).is_file() && std::path::Path::new(&ultra).is_file())
 +        .then(|| json!([{"path":realism, "multiplier":0.55}, {"path":ultra, "multiplier":0.4}]))
 +}
@@ -5083,7 +5044,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1066,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1069,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -5094,7 +5055,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1095,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1098,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -5119,7 +5080,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
 +            native["lora"] = pair;
 +        }
 +        if refs.len() > 1 {
-+            return Err("Для объединения снимков нужна локальная модель Swift Vision.".into());
++            return Err("Для объединения снимков нужна локальная модель NeoHorse Vision.".into());
 +        }
 +        if let Some(photo) = refs.first() {
 +            native["init_image"] = photo.clone();
@@ -5144,7 +5105,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..4001271095e56f3adf9a4297906b61d2
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1146,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1149,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -5168,33 +5129,37 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5
      if !arch.is_empty() {
          if test(
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86eeb527cc 100644
+index df26dac9c657e56892d6910ead2fe84897d24963..690048d42d263c983a9de91d8ceffca8a95b23dc 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
-@@ -212,6 +212,11 @@ fn kept_resident(c: &Child) -> bool {
+@@ -212,6 +212,15 @@ fn kept_resident(c: &Child) -> bool {
      c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
  }
  
++fn is_horse(id: &str) -> bool {
++    id.starts_with("neohorse/") || id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS")
++}
++
 +fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
 +    (atomic && crate::launch::is_moss_qizhen(other))
-+        || (crate::launch::is_moss_qizhen(target) && other.starts_with("swift/"))
++        || (crate::launch::is_moss_qizhen(target) && is_horse(other))
 +}
 +
  #[derive(Clone, Debug)]
  struct Child {
      params: Value,
-@@ -1126,6 +1131,10 @@ impl ModelServer {
+@@ -1126,6 +1135,10 @@ impl ModelServer {
              self.set_error(id, &message);
              return reply(false, message);
          };
-+        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("Atomic Engine "));
++        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
 +        if atomic && adapter_path.is_some() {
-+            return reject("Atomic Engine uses its own Loop adapter, not llama.cpp LoRA arguments.".into());
++            return reject("The Polaris preset does not accept text LoRA adapters.".into());
 +        }
          if !image && let Some(reason) = unsupported_load_reason(&model) {
              self.set_error(id, &reason);
              return reply(false, reason);
-@@ -1136,6 +1145,7 @@ impl ModelServer {
+@@ -1136,6 +1149,7 @@ impl ModelServer {
              && !mlx
              && !basalt
              && !prefer_bloomery
@@ -5202,7 +5167,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              && let Some(check) = load_check(&model, &in_use)
          {
              if check.level == Level::Blocked {
-@@ -1155,7 +1165,7 @@ impl ModelServer {
+@@ -1155,7 +1169,7 @@ impl ModelServer {
          if existing.is_some() {
              self.unload(id).await;
          }
@@ -5211,11 +5176,11 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              let copied = self.env.vc_runtime(&path::dirname(&bin));
              if !copied.is_empty() {
                  self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
-@@ -1164,6 +1174,37 @@ impl ModelServer {
+@@ -1164,6 +1178,37 @@ impl ModelServer {
  
          let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
          self.sync().await;
-+        // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
++        // On the single Polaris card the Atomic cache consumes the remaining VRAM.
 +        // Windows may report enough shared memory even when both models would page.
 +        // Never evict a running request or override a deliberate resident pin.
 +        if atomic || crate::launch::is_moss_qizhen(id) {
@@ -5249,7 +5214,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
          // Make room before spending minutes on a load that would push something
          // out anyway: under the resident limit, and (a llama.cpp model whose
          // size the planner knows, with a GPU probe that reads free memory)
-@@ -1171,7 +1212,7 @@ impl ModelServer {
+@@ -1171,7 +1216,7 @@ impl ModelServer {
          // or video model counts its companion files and sd.cpp's working
          // allowance. Idle models go first, least recently used first; a model
          // kept resident (its own TTL of 0) never goes.
@@ -5258,7 +5223,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              None
          } else if image {
              image_needed_bytes(&model, &params)
-@@ -1244,6 +1285,7 @@ impl ModelServer {
+@@ -1244,6 +1289,7 @@ impl ModelServer {
              && !basalt
              && !prefer_flyx
              && !prefer_bloomery
@@ -5266,7 +5231,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              && adapter_path.is_none()
              && draft_id.is_none()
          {
-@@ -1266,7 +1308,7 @@ impl ModelServer {
+@@ -1266,7 +1312,7 @@ impl ModelServer {
          }
  
          // Bloomery finds a vision projector or MTP draft beside the model by itself.
@@ -5275,7 +5240,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              Companions::default()
          } else {
              match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
-@@ -1348,7 +1390,9 @@ impl ModelServer {
+@@ -1348,7 +1394,9 @@ impl ModelServer {
          let mut capped_context: Option<f64> = None;
          let mut llama_placed = false;
          let mut launch_note: Option<String> = None;
@@ -5286,7 +5251,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
              Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
          } else if image {
              let mut m = model.clone();
-@@ -1515,6 +1559,9 @@ impl ModelServer {
+@@ -1515,6 +1563,9 @@ impl ModelServer {
                  let cur_path = std::env::var("PATH").unwrap_or_default();
                  spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
              }
@@ -5296,7 +5261,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -1765,6 +1812,63 @@ impl ModelServer {
+@@ -1765,6 +1816,63 @@ impl ModelServer {
          }
      }
  
@@ -5330,7 +5295,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
 +                let Some((name, child)) = state
 +                    .children
 +                    .iter()
-+                    .find(|(name, _)| name.starts_with("swift/") || crate::launch::is_moss_qizhen(name))
++                    .find(|(name, _)| is_horse(name) || crate::launch::is_moss_qizhen(name))
 +                else {
 +                    return Ok(guard);
 +                };
@@ -5360,7 +5325,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
      /// Stop one model's server (`unload`). A model kept resident goes only when asked.
      pub async fn unload(&self, id: &str) -> Value {
          if remove(&mut self.state.lock().unwrap().children, id).is_none() {
-@@ -2080,6 +2184,13 @@ pub fn drafter_of(
+@@ -2080,6 +2188,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -5374,16 +5339,16 @@ index df26dac9c657e56892d6910ead2fe84897d24963..367cf92417d2c491ae441040dcbf3e86
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2153,6 +2264,16 @@ fn flyx_drafter(
+@@ -2153,6 +2268,16 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
 +    #[test]
 +    fn local_radeon_switches_only_between_competing_models() {
 +        let moss = crate::launch::MOSS_QIZHEN;
-+        assert!(conflicts_on_radeon(moss, false, "swift/model"));
-+        assert!(conflicts_on_radeon("swift/model", true, moss));
-+        assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
++        assert!(conflicts_on_radeon(moss, false, "neohorse/model"));
++        assert!(conflicts_on_radeon("neohorse/model", true, moss));
++        assert!(!conflicts_on_radeon("neohorse/model", true, "neohorse/model"));
 +        assert!(!conflicts_on_radeon(moss, false, moss));
 +        assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
 +    }
@@ -5472,7 +5437,7 @@ index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1c
  /// A panel or dock monitor drawn in the sandboxed frame.
  #[derive(Clone, Debug, PartialEq, Serialize)]
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a72921b8a0f62 100644
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdeabd497282 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
 @@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
@@ -5509,7 +5474,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a7292
 +            && matches!(
 +                (value[key].as_str(), value["params"]["modelId"].as_str()),
 +                (Some("film" | "animate"), Some("studio/wan22"))
-+                    | (Some("music"), Some("studio/yue2"))
++                    | (Some("music"), Some("studio/ace-step"))
 +                    | (Some("sfx"), Some("studio/sa3"))
 +            )
 +        {
@@ -5528,7 +5493,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a7292
              return Some(key.clone());
          }
 diff --git a/crates/nekko-remote/tests/phone_image.rs b/crates/nekko-remote/tests/phone_image.rs
-index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3302cc218 100644
+index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140a7f3a801 100644
 --- a/crates/nekko-remote/tests/phone_image.rs
 +++ b/crates/nekko-remote/tests/phone_image.rs
 @@ -2,6 +2,20 @@
@@ -5537,7 +5502,7 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3
  
 +#[test]
 +fn studio_routes_are_paired_and_desktop_only() {
-+    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/yue2")] {
++    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/ace-step")] {
 +        let mut opts = json!({
 +            "sessionId": "s_local", "localAction": action, "prompt": "ocean",
 +            "params": {"modelId": model, "width": 832, "height": 512, "cfgScale": 1, "steps": 4, "seed": -1}
@@ -5553,7 +5518,7 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3
  fn phone_image_matches_ts_golden() {
      let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e13527c899ad 100644
+index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..46af990b9f247930574e414acf5a175cf65e3ae2 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
 @@ -723,15 +723,98 @@ impl SettingsStore {
@@ -5572,7 +5537,9 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e135
 +            return settings;
 +        }
 +        // Upgrade existing profiles too. A removed external folder must stay removed.
-+        let laya = std::path::Path::new(r"C:\AI\MODELS\decision\laya-multilingual");
++        let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
++            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
++        let laya = root.join("decision").join("laya-multilingual");
 +        if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
 +            && laya.join("model_fp16.onnx").is_file()
 +            && let Some(dirs) = settings.entry("decisionModelDirs").or_insert(json!([])).as_array_mut()
@@ -5582,10 +5549,10 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e135
 +            }
 +            settings.insert("aioDecisionV1".into(), json!(true));
 +        }
-+        if settings.get("atomicDefaultsV1") == Some(&Value::Bool(true)) {
++        if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
 +            return settings;
 +        }
-+        settings.insert("atomicDefaultsV1".into(), Value::Bool(true));
++        settings.insert("polarisDefaultsV1".into(), Value::Bool(true));
 +        settings.entry("language").or_insert(json!("ru"));
 +        let providers = settings.entry("providers").or_insert(json!([]));
 +        if let Some(list) = providers.as_array_mut()
@@ -5594,13 +5561,11 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e135
 +            list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
 +                "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
 +        }
-+        let dir = std::path::Path::new(r"C:\AI\MODELS\text\Swift-Qwen4");
-+        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
-+        if dir.join(format!("{swift}.gguf")).is_file()
-+            && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file()
-+        {
++        let dir = root.join("text");
++        let horse = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS";
++        if dir.join(format!("{horse}.gguf")).is_file() {
 +            let engine = settings.entry("engine").or_insert(json!({}));
-+            let mut prefix = String::from("swift");
++            let mut prefix = String::from("neohorse");
 +            if let Some(engine) = engine.as_object_mut() {
 +                engine.insert("autoStart".into(), json!(true));
 +                engine.insert("jitLoad".into(), json!(true));
@@ -5609,14 +5574,14 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e135
 +                    if let Some(row) =
 +                        rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
 +                    {
-+                        prefix = row["id"].as_str().unwrap_or("swift").to_owned();
++                        prefix = row["id"].as_str().unwrap_or("neohorse").to_owned();
 +                    } else {
 +                        while rows.iter().any(|r| r["id"] == prefix) {
 +                            prefix.push('1');
 +                        }
 +                        rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
 +                    }
-+                    let images = std::path::Path::new(r"C:\AI\MODELS\images");
++                    let images = root.join("images");
 +                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
 +                        && !rows.iter().any(|r| {
 +                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
@@ -5628,7 +5593,7 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..7040c4112900a46208727acc6ba8e135
 +            }
 +            if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {
 +                settings.insert("defaultProviderId".into(), json!("nekko-engine"));
-+                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{swift}")));
++                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{horse}")));
 +                // Otherwise Fusion overrides the selected model at chat creation,
 +                // even when the default provider points to the local runtime.
 +                if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {
@@ -5919,7 +5884,7 @@ index bfdd892fd6d2f6f3529173b7b906eb690c3c08fa..01e918b5b54ae9ea014aacfb0b10597f
  
      #[test]
 diff --git a/crates/nekko-setup/src/ui.rs b/crates/nekko-setup/src/ui.rs
-index c8f324abce7c3c2182ea005414353d10d4244239..33d7eda06e65a76fc9861a79d20d2d4204564e2d 100644
+index c8f324abce7c3c2182ea005414353d10d4244239..d2184d48e18a473ec057cf06b42d2101fdba6d0f 100644
 --- a/crates/nekko-setup/src/ui.rs
 +++ b/crates/nekko-setup/src/ui.rs
 @@ -27,8 +27,6 @@ pub struct Texts {
@@ -5993,7 +5958,7 @@ index c8f324abce7c3c2182ea005414353d10d4244239..33d7eda06e65a76fc9861a79d20d2d42
 +                    "xdg-open"
 +                };
 +                let _ = std::process::Command::new(command)
-+                    .arg("https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md")
++                    .arg("https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md")
 +                    .spawn();
 +            }
              Hit::Link => open_path(&crate::log::path()),
@@ -6369,10 +6334,10 @@ index 519f1c506c522a7603ebc925181f352bfc115368..f3d47139e220bc351a485c2f04184f86
          || std::env::var("TYPESAFE_API_KEY").is_ok_and(|k| !k.is_empty())
      {
 diff --git a/crates/nekkod/src/boot.rs b/crates/nekkod/src/boot.rs
-index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..19299991d2c798c8a121d6673f643531bd7d9aff 100644
+index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..76f9aa971866378ff1eb8f7ac4b9b4a71d8e8c10 100644
 --- a/crates/nekkod/src/boot.rs
 +++ b/crates/nekkod/src/boot.rs
-@@ -176,6 +176,34 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
+@@ -176,6 +176,36 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
      // Opt-in only, and never fatal: a port taken by something else leaves a
      // line in the engine's log for the Models tab, not a failed launch.
      if auto_start && nekko_js::truthy(engine.get("autoStart")) {
@@ -6382,8 +6347,10 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..19299991d2c798c8a121d6673f643531
 +                .and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
 +                == Some(true)
 +        {
-+            let dir = r"C:\AI\MODELS\decision\laya-multilingual";
-+            if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir)) {
++            let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
++            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
++            let dir = root.join("decision").join("laya-multilingual").to_string_lossy().into_owned();
++            if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir.as_str())) {
 +                let service = ctx.engine.decide.clone();
 +                tokio::spawn(async move {
 +                    if let Err(e) = service
@@ -6396,9 +6363,9 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..19299991d2c798c8a121d6673f643531
 +            }
 +            let service = ctx.engine.decide.clone();
 +            tokio::task::spawn_blocking(move || {
-+                let dir = std::path::Path::new(r"C:\AI\MODELS\embeddings\multilingual-e5-small");
++                let dir = root.join("embeddings").join("multilingual-e5-small");
 +                if dir.join("model_int8.onnx").is_file()
-+                    && let Err(e) = service.load_embeddings(dir)
++                    && let Err(e) = service.load_embeddings(&dir)
 +                {
 +                    eprintln!("[AIO] E5: {e}");
 +                }
@@ -6716,7 +6683,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index d8971389cf9a7707747f813be63808747497c1c2..5bc22e1237de8567a207df6e552acd065185c703 100644
+index d8971389cf9a7707747f813be63808747497c1c2..d12211c3bdee8a8dda5ea79704f9e428ef61ddb3 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
 @@ -357,6 +357,24 @@ impl Server {
@@ -6773,7 +6740,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..5bc22e1237de8567a207df6e552acd06
          result
      }
  
-+    /// A single photo is encoded by SD. Multiple photos condition Swift's scene
++    /// A single photo is encoded by SD. Multiple photos condition NeoHorse's scene
 +    /// description instead. Never silently drop them if the projector is missing.
 +    async fn moss_plan(&self, request: &Value) -> Result<Value, String> {
 +        let refs = match request.get("refImages") {
@@ -6857,18 +6824,18 @@ index d8971389cf9a7707747f813be63808747497c1c2..5bc22e1237de8567a207df6e552acd06
 +                }
 +            }
 +        } else if refs.len() > 1 {
-+            return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
++            return Err("NeoHorse Vision не смогла описать все фото. Проверьте модель NeoHorse и файл mmproj.".into());
 +        }
 +        Ok(job)
 +    }
 +
-+    /// Planning stays on the local Swift endpoint. Only descriptions are used, never commands or paths.
++    /// Planning stays on the local NeoHorse endpoint. Only descriptions are used, never commands or paths.
 +    async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
 +        let models = self.library.list().await.ok()?;
 +        let swift = models.iter().find(|m| {
 +            m["id"]
 +                .as_str()
-+                .is_some_and(|id| id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002"))
++                .is_some_and(|id| id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS"))
 +        })?;
 +        let id = swift["id"].as_str()?;
 +        let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
@@ -6927,7 +6894,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..5bc22e1237de8567a207df6e552acd06
 +            return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
 +        }
 +        let _turn = self.media.lock().await;
-+        progress("Swift разбирает описание");
++        progress("NeoHorse разбирает описание");
 +        let frame = photo.map(Value::from);
 +        let plan = self.studio_plan(kind, prompt, frame.as_slice()).await;
 +        progress("Освобождаю видеопамять");
@@ -7248,7 +7215,7 @@ index 0000000000000000000000000000000000000000..0cb29b7fba52f67cd5e9084069af379c
 +    }
 +}
 diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
-index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81236d03c6 100644
+index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..11e28935842a30b5451698dc8ff3248606b786e5 100644
 --- a/crates/nekkod/src/native.rs
 +++ b/crates/nekkod/src/native.rs
 @@ -37,7 +37,7 @@ pub const CHANNELS: &[&str] = &[
@@ -7256,7 +7223,7 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81
  
  /// Where the release notes are (`RELEASE_NOTES_URL`).
 -const NOTES_URL: &str = "https://github.com/nekko-labs/nekko-agent/releases/latest";
-+const NOTES_URL: &str = "https://github.com/feravolt/nekko-agent/releases/latest";
++const NOTES_URL: &str = "https://github.com/aktalascloud/nekko-agent/releases/latest";
  /// Wait before the first automatic check, as main waited.
  const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
  
@@ -7281,7 +7248,7 @@ index 6159e0d6b6c78f986a0fc05bdf4285e2ff8d14d1..49f5c7a38b0118a41f8eeab525d88510
      ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
      // The chat itself.
 diff --git a/crates/nekkod/tests/daemon/native.rs b/crates/nekkod/tests/daemon/native.rs
-index b5302fe0175fd165306e9a58cda189c4719c193b..6879eda5ec8eabd0e7b401c10c620ea36e10149d 100644
+index b5302fe0175fd165306e9a58cda189c4719c193b..e1845fa54c72f0fa75abdc3cbd3b9a24e0250376 100644
 --- a/crates/nekkod/tests/daemon/native.rs
 +++ b/crates/nekkod/tests/daemon/native.rs
 @@ -246,7 +246,7 @@ async fn updates_from_a_release_feed_with_checksums_and_events() {
@@ -7289,7 +7256,7 @@ index b5302fe0175fd165306e9a58cda189c4719c193b..6879eda5ec8eabd0e7b401c10c620ea3
      assert_eq!(
          state,
 -        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/nekko-labs/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
-+        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/feravolt/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
++        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/aktalascloud/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
      );
      let kept = cache.join("pending").join(&name);
      assert_eq!(nekko_native::update::sha512_file(&kept).unwrap(), sha, "the download is kept, verified");
@@ -7306,17 +7273,16 @@ index a88308d11e5499a36f58fde9036a9ea230707f5b..0e7e18e3e0d098a8fff305768a72d69e
                      "fr",
                      "de",
 diff --git a/packages/shared/src/engine.ts b/packages/shared/src/engine.ts
-index cb0cbfd79fdef25ac8e32378f3c78415e940f7bf..9dde0dfc732a63678f7f1efcb8bad61ef8862332 100644
+index cb0cbfd79fdef25ac8e32378f3c78415e940f7bf..29fe09224f7ac20c321d86d8a22ce7f2f8494406 100644
 --- a/packages/shared/src/engine.ts
 +++ b/packages/shared/src/engine.ts
-@@ -198,6 +198,10 @@ export interface ImageGenerationResult {
+@@ -198,6 +198,9 @@ export interface ImageGenerationResult {
   * key needed, nothing started until asked.
   */
  export interface EngineSettings {
 +  /** Swift-Qwen4 on the packaged Atomic HIP backend. Applied on the next load. */
-+  atomicDraft?: 'mtp' | 'hybrid' | 'dflash2' | 'none';
-+  atomicKv?: 'q8_0' | 'tq4' | 'iq4_nl';
-+  atomicLoop?: boolean;
++  atomicDraft?: 'mtp' | 'none';
++  atomicKv?: 'q8_0' | 'turbo3';
    port: number;
    /** `local` binds 127.0.0.1; `lan` binds 0.0.0.0 and is a deliberate act. */
    bind: 'local' | 'lan';
