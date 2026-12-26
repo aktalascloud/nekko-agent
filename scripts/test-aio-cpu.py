@@ -71,7 +71,7 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, neohorse, photos=None, output=None):
+def exercise(exe, profile, mode, photos=None, output=None):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -116,7 +116,8 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert 'NeoHorse' in selected and settings['defaultProviderId'] == 'nekko-engine'
+        assert settings['defaultProviderId'] == 'nekko-engine'
+        assert any(name in selected for name in ([mode] if mode else ['MiniCPM5', 'NeoHorse']))
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
@@ -169,14 +170,14 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
             answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
             print('Laya', answer, flush=True)
             assert answer == expected
-        if neohorse:
+        if mode:
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
                 'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
             }, scoped(selected))
             assert answer['choices'][0]['message']['content'].strip()
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('NeoHorse chat + CPU helpers OK')
+            print(mode, 'chat + CPU helpers OK', answer['choices'][0]['message']['content'][:80], flush=True)
         if photos:
             media_turns(api, photos, output)
     finally:
@@ -191,11 +192,13 @@ def exercise(exe, profile, neohorse, photos=None, output=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
-    parser.add_argument('--neohorse', action='store_true')
+    chat = parser.add_mutually_exclusive_group()
+    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
+    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
     args = parser.parse_args()
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.neohorse, args.media, args.output)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.mode, args.media, args.output)

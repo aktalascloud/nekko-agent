@@ -68,7 +68,7 @@ python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" 
 $model = 'C:/AI/MODELS/text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf'
 python -X utf8 -B scripts/test-atomic.py $model --context 131072
 python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
-python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --neohorse
+python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --minicpm5
 cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 python -B patches/export.py --check
 ```

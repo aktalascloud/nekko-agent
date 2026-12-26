@@ -34,6 +34,11 @@ try:
             time.sleep(.5)
     else:
         raise RuntimeError(f"Atomic did not become ready ({proc.poll()})")
+    with urllib.request.urlopen(url + "/props", timeout=10) as props:
+        ctx = json.load(props)["default_generation_settings"]["n_ctx"]
+        print("context", ctx, flush=True)
+        if opt.model.name.startswith("MiniCPM5-") and opt.context == 131072:
+            assert ctx == 131072
     def query(body):
         req = urllib.request.Request(url+"/v1/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type":"application/json"})

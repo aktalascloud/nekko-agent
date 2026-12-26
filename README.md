@@ -29,8 +29,12 @@ MiniCPM5 15B A2.5B FIT IQ3_XXS и [llama.cpp Polaris b13719](patches/llama.cpp).
 Она не доказывает общего превосходства по качеству. Заполнение всего окна не проверялось.
 
 В настройках движка можно включить T2, DSpark или оба сразу. После смены режима
-перезагрузите модель. DSpark принял 61/583 токена, вместе с T2 — 56/610.
+перезагрузите модель. Основная модель приняла 61 из 583 предложений DSpark, вместе с T2 — 56 из 610.
 Эти режимы оставлены для экспериментов. Для изображений выберите NeoHorse с проектором Q8 на CPU.
+
+Проверены обычный и потоковый ответы из установленной сборки в основном режиме и с T2 + DSpark.
+Оба раза сервер подтвердил окно 131 072. Через API nekkod с отдельным чистым профилем
+MiniCPM5 ответила по-русски при работающих Laya и E5 на CPU.
 
 ## Предыдущие измерения NeoHorse
 
@@ -118,7 +122,7 @@ Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni, INTELLECT-4
 1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
 2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
 3. Профиль хранится в `profile` рядом с папкой `runtime`. При установке поверх текущей версии он сохраняется.
-4. Для повтора замеров задайте пути к двум llama-server.exe в `LLAMA_STOCK` и `LLAMA_POLARIS`,
+4. Для повтора старых замеров NeoHorse задайте пути к двум llama-server.exe в `LLAMA_STOCK` и `LLAMA_POLARIS`,
    выполните `python -X utf8 -B scripts/polaris/bench.py`. Перед тестом освободите видеопамять.
 
 [Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)
