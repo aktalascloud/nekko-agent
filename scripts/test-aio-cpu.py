@@ -128,6 +128,11 @@ def exercise(exe, profile, mode, photos=None, output=None):
         else:
             raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
+        picker = api('models:listStatus', 'nekko-engine')
+        assert not picker.get('error'), picker.get('error')
+        assert selected in [m['id'] for m in picker['models']]
+        assert selected in [m['id'] for m in api('models:list', 'nekko-engine')]
+        print('chat picker OK', selected, flush=True)
         assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
         assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'
         assert any('laya-multilingual' in m['dir'] for m in api('decisions:models'))
