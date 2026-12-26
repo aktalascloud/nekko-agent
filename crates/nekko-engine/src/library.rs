@@ -267,6 +267,7 @@ fn scan_folder(root: &Root) -> Vec<String> {
             if entry.is_dir && depth < max {
                 walk(&full, depth + 1, max, out);
             } else if ends_gguf(&entry.name)
+                && !lower(&entry.name).starts_with("neohorse-")
                 && (entry.is_file || (Path::new(&full).is_file() && hf_snapshot_repo(&full).is_some()))
             {
                 out.push(full);

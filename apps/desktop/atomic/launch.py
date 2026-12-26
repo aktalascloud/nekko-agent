@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-HORSE = "NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf"
 MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
 
 
@@ -29,9 +28,12 @@ def loop_path(model, draft):
         return path
 
 
+def sparse_moe(model, draft, kv):
+    return (model.name.lower() == MINI.lower() and draft == "none" and kv == "turbo4"
+            and os.environ.get("NEKKO_DISABLE_POLARIS_MOE") != "1")
+
+
 def command(model, name, port, context, draft, kv):
-    horse = model.name.lower() == HORSE.lower()
-    aux = model.parent / "NeoHorse-Polaris"
     mini = model.name.lower() == MINI.lower()
     if mini and draft == "mtp":
         draft = "none"
@@ -42,14 +44,13 @@ def command(model, name, port, context, draft, kv):
             kv = "turbo4"
         elif draft != "none" or kv != "turbo4":
             kv = "turbo3"
-    elif not horse:
+    else:
         kv, draft = "q8_0", "none"
     limit = 131072 if kv in ("turbo3", "turbo4") else 8192
-    if draft == "mtp":
-        limit = min(limit, 65536)
+    ubatch = "512" if sparse_moe(model, draft, kv) else "128"
     args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
             "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
-            "-t", "12", "-b", "512", "-ub", "128", "--device", "Vulkan0", "-kvu",
+            "-t", "12", "-b", "512", "-ub", ubatch, "--device", "Vulkan0", "-kvu",
             "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
     if mini:
         # OpenBMB's general non-thinking preset. Thinking requests override it.
@@ -63,17 +64,6 @@ def command(model, name, port, context, draft, kv):
             args += ["--model-draft", head, "--spec-type", "draft-dspark",
                      "-ctkd", "turbo3", "-ctvd", "turbo3",
                      "--spec-draft-n-max", "4", "--spec-draft-p-min", "0"]
-    if horse:
-        args += ["--fit", "off"]
-        projector = aux / "Qwen3.5-9B.mmproj-Q8_0.gguf"
-        if projector.is_file():
-            args += ["--mmproj", projector, "--no-mmproj-offload"]
-        if draft == "mtp":
-            head = aux / "NeoHorse-Cyrillic-Q4.gguf"
-            if not head.is_file():
-                raise FileNotFoundError(head)
-            args += ["--model-draft", head, "--spec-type", "draft-mtp",
-                     "--spec-draft-n-max", "2", "--spec-draft-p-min", "0.82"]
     return args
 
 
@@ -101,6 +91,9 @@ def main():
         parser.error("Expected absolute local GGUF path")
     contain_children()
     os.environ.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
+    os.environ.pop("GGML_VK_POLARIS_MOE", None)
+    if sparse_moe(opts.model, opts.draft, opts.kv):
+        os.environ["GGML_VK_POLARIS_MOE"] = "1"
     loop = loop_path(opts.model, opts.draft)
     if loop:
         os.environ["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(loop)

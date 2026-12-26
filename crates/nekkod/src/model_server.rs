@@ -405,7 +405,7 @@ impl Server {
         result
     }
 
-    /// A single photo is encoded by SD. Multiple photos condition NeoHorse's scene
+    /// A single photo is encoded by SD. Multiple photos condition MiniCPM5's scene
     /// description instead. Never silently drop them if the projector is missing.
     async fn moss_plan(&self, request: &Value) -> Result<Value, String> {
         let refs = match request.get("refImages") {
@@ -489,18 +489,19 @@ impl Server {
                 }
             }
         } else if refs.len() > 1 {
-            return Err("NeoHorse Vision не смогла описать все фото. Проверьте модель NeoHorse и файл mmproj.".into());
+            return Err("MiniCPM5 работает с текстом. Для обработки выберите одно фото.".into());
         }
         Ok(job)
     }
 
-    /// Planning stays on the local NeoHorse endpoint. Only descriptions are used, never commands or paths.
+    /// Planning stays on the local MiniCPM5 endpoint. Only descriptions are used, never commands or paths.
     async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
+        if !images.is_empty() { return None; }
         let models = self.library.list().await.ok()?;
         let swift = models.iter().find(|m| {
             m["id"]
                 .as_str()
-                .is_some_and(|id| id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS"))
+                .is_some_and(|id| id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"))
         })?;
         let id = swift["id"].as_str()?;
         let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
@@ -558,7 +559,7 @@ impl Server {
             return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
         }
         let _turn = self.media.lock().await;
-        progress("NeoHorse разбирает описание");
+        progress("MiniCPM5 разбирает описание");
         let frame = photo.map(Value::from);
         let plan = self.studio_plan(kind, prompt, frame.as_slice()).await;
         progress("Освобождаю видеопамять");

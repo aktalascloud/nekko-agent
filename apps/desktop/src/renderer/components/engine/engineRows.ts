@@ -53,7 +53,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
     return {
       id: e.id,
       name: atomic ? "llama.cpp Polaris" : e.name,
-      detail: atomic && usable ? "Vulkan · RX 580 · NeoHorse" : usable ? e.detail : e.reason ?? e.detail,
+      detail: atomic && usable ? "Vulkan · RX 580 · MiniCPM5" : usable ? e.detail : e.reason ?? e.detail,
       disabled: !usable,
       labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
       inUse: Boolean(e.inUse),

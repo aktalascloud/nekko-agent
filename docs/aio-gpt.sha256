@@ -36,9 +36,6 @@ ee8e03e793b56f3559299dc430bd9af549782fd140d8fafa0eba97ff676f8be9  vae/lightvae-p
 e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156  vae/wan22-vae-FP16-original-2026-11-17.safetensors
 b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  detailers/matting/modnet.onnx
-d465fb8b661122ed0309a27c467c6b866bfc9306737cef537e03a424e7eeeaff  text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf
-bdaad945e4723e059cc976633bd285eae7e19a6ab0466ad680f51a4af6b6080b  text/NeoHorse-Polaris/NeoHorse-Cyrillic-Q4.gguf
-6ae4061987abccb86185f3b4e2ae0e4c6375bfd3dc98c4e473eda7545877155c  text/NeoHorse-Polaris/Qwen3.5-9B.mmproj-Q8_0.gguf
 0a1bf0bb8f4404e5a92290f9717929e51a25b953b988e8df081a9d20fa139551  text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf
 c2010de2fee052a860f11392a08a831d2f6ba24b1557aab52bc94c5836de11ab  text/MiniCPM5-Polaris/MiniCPM5-15B-A2.5B-DSpark-adapt-130560.gguf
 534e2ef4eb1420eb578edd731b1abbccae18973db129e3600e4c9bcb7a85136f  text/MiniCPM5-Polaris/minicpm5_loop_12_18_t2_spsa_v1.loopbin

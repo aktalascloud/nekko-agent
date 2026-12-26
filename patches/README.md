@@ -4,10 +4,10 @@ See [Polaris build instructions](../scripts/polaris/README.md) for the Windows V
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [eb2e3c5fa](https://github.com/nekko-labs/nekko-agent/commit/eb2e3c5fac7461c3c7198220ef2024de19db02d1) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| llama.cpp | [525dba565](https://github.com/ggml-org/llama.cpp/commit/525dba5653262812d0a607e9ef1d81a9c74a2fee) | [Polaris](llama.cpp/01-llama-polaris.patch) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2 |
+| Nekko | [6bd1ba4d1](https://github.com/nekko-labs/nekko-agent/commit/6bd1ba4d1492a570c3449001def8ad3f6b358e0b) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| llama.cpp | [9835ebd03](https://github.com/ggml-org/llama.cpp/commit/9835ebd03ce75497e8c6ab04397d1ef4a5c47ebe) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2 |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
-| stable-diffusion.cpp | [34f31be36](https://github.com/leejet/stable-diffusion.cpp/commit/34f31be367596fe8a7435eaf10b8bee5af921777) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
+| stable-diffusion.cpp | [bebb0a450](https://github.com/leejet/stable-diffusion.cpp/commit/bebb0a4509292fc20014e7a8d1a980a65f442a07) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
 ## Historical FeraVolt HIP build 0.12.1024
 
@@ -26,3 +26,7 @@ python -B patches/export.py --check
 4. Run the application, hardware and model checks in the [guide](../docs/feravolt.md). An ordinary build refreshes the Kilo roster. Pin only when reproducing a known release. Verify hashes of the uploaded assets against the staged files.
 
 A clean replay proves the source trees match. Each new base still needs runtime tests. The [release channel](https://github.com/feravolt/nekko-agent/releases) belongs to FeraVolt.
+
+The local Vulkan patch adapts narrow MoE tiles from [llama.cpp #35757](https://github.com/ggml-org/llama.cpp/pull/35757)
+and initialization of tile selection from [#35902](https://github.com/ggml-org/llama.cpp/pull/35902).
+Only the relevant changes are included. Set NEKKO_DISABLE_POLARIS_MOE=1 before startup to revert to 128-token microbatches and standard tiles.

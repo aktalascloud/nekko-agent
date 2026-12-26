@@ -16,7 +16,7 @@ export async function swarm(
   recalled?: Note[],
 ) {
   const workers: Worker[] = selected.map(role => ({
-    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'NeoHorse'),
+    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'MiniCPM5'),
     status: 'queued', answer: '',
   }));
   const publish = () => report(workers.map(row => ({ ...row })));

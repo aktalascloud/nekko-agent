@@ -1,6 +1,6 @@
 # Локальная сборка Polaris
 
-База — feravolt/nekko-agent 8ff65f3cb, переносимый пакет 0.12.1022.
+База — feravolt/nekko-agent e320c808a, переносимый пакет 0.12.1022.
 Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
@@ -17,7 +17,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
 3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
    `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
    `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-   `bf72bcc78b9ba65a75af4276b254a82766854fc3`. Примените через git apply патч
+   `b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff`. Примените через git apply патч
    `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Включите сабмодуль ggml
    (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
    выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -28,8 +28,8 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
    Этот каталог нужен для статической линковки ONNX Runtime.
-5. Соберите b13719 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
-   Примените `git apply` с абсолютным путём к `patches/llama.cpp/01-llama-polaris.patch`.
+5. Соберите b13721 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
+   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
    Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
    для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
    Для w64devkit GCC 16.2, Vulkan SDK и Ninja из каталога исходников движка
@@ -39,7 +39,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
      "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
      -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-     -DLLAMA_BUILD_NUMBER=13719 -DLLAMA_BUILD_COMMIT=525dba565-polaris `
+     -DLLAMA_BUILD_NUMBER=13721 -DLLAMA_BUILD_COMMIT=9835ebd03-polaris `
      -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
      -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
    ninja -C build -j 8 llama-server
@@ -65,9 +65,10 @@ $bin = 'runtime/resources/bin'
 & "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-studio.py
 $mini = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
 python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --reason
-$model = 'C:/AI/MODELS/text/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf'
-python -X utf8 -B scripts/test-atomic.py $model --context 131072
-python -X utf8 -B scripts/test-atomic.py $model --draft mtp --context 65536
+python -X utf8 -B scripts/test-atomic.py $mini --context 131072 --kv turbo4
+python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --ub 512 --polaris-moe --prefill --orders 128
+# Для контроля используйте предыдущий сервер, --ub 128 и уберите --polaris-moe.
+# Для короткого запроса задайте --orders 32. Для проверки вывода уберите --prefill.
 python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --minicpm5
 cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 python -B patches/export.py --check

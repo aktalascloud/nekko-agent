@@ -2428,9 +2428,6 @@ impl Turns {
         let thinking = config.kind != ProviderKind::Llamacpp
             || config.managed_cache_prompt != Some(true)
             || facts.get("thinking") != Some(&json!(false));
-        let local_vision = local_pictures
-            && turn_model.is_some_and(|model| model.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS"))
-            && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
         let measure = cfg!(any(target_os = "windows", target_os = "linux"))
             && matches!(
                 config.kind,
@@ -2452,7 +2449,6 @@ impl Turns {
         } else {
             ProviderClient::new(provider)
         };
-        client.local_vision = local_vision;
         let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
         let client = ShieldedClient::new(client, shield.clone());
         let assignment_offered = role_guard.is_some() && !worker;

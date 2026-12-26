@@ -2,7 +2,7 @@ import { russian } from '../russian.js';
 
 const guide = 'https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md';
 const sections = [
-  ['NeoHorse', 'neohorse'],
+  ['MiniCPM5', 'minicpm5'],
   ['E5 · Laya', 'e5--laya'],
   ['MOSS · LoRA · MODNet', 'moss'],
   ['Wan 2.2', 'wan-22'],

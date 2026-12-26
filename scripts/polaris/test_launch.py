@@ -3,18 +3,17 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-from launch import HORSE, MINI, DSPARK, T2_IQ3, command, loop_path
+from launch import MINI, DSPARK, T2_IQ3, command, loop_path
 
 
 class PolarisTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.model = Path(temp.name) / HORSE
-        self.aux = self.model.parent / "NeoHorse-Polaris"
-        self.aux.mkdir()
+        self.model = Path(temp.name) / MINI
 
     def launch(self, draft="none", kv="turbo3"):
         return command(self.model, "nekko-atomic", 10101, 131072, draft, kv)
@@ -28,16 +27,19 @@ class PolarisTests(unittest.TestCase):
         self.assertNotIn("--loop-adapter", args)
         self.assertIn("Vulkan0", args)
 
-    def test_mtp(self):
-        with self.assertRaises(FileNotFoundError):
-            self.launch("mtp")
-        (self.aux / "NeoHorse-Cyrillic-Q4.gguf").touch()
-        (self.aux / "Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
-        args = self.launch("mtp")
-        self.assertIn("--no-mmproj-offload", args)
-        self.assertIn("draft-mtp", args)
-        self.assertEqual(args[args.index("-c")+1], "65536")
-        self.assertEqual(args[args.index("--spec-draft-n-max")+1], "2")
+    @patch.dict("os.environ", {"NEKKO_DISABLE_POLARIS_MOE":"0"})
+    def test_sparse_prefill(self):
+        def ubatch(mode, kv):
+            args = self.launch(mode, kv)
+            return args[args.index("-ub")+1]
+        self.model = self.model.with_name("other.gguf")
+        self.assertEqual(ubatch("none", "turbo4"), "128")
+        self.model = self.model.with_name(MINI)
+        self.assertEqual(ubatch("none", "turbo4"), "512")
+        self.assertEqual(ubatch("t2", "turbo4"), "128")
+        self.assertEqual(ubatch("none", "turbo3"), "128")
+        with patch.dict("os.environ", {"NEKKO_DISABLE_POLARIS_MOE":"1"}):
+            self.assertEqual(ubatch("none", "turbo4"), "128")
 
     def test_mini(self):
         self.model = self.model.with_name(MINI)
@@ -82,9 +84,9 @@ class PolarisTests(unittest.TestCase):
         self.assertIsNone(loop_path(model, "none"))
 
     def test_q8_and_other_models(self):
-        self.assertIn("8192", self.launch(kv="q8_0"))
         self.model = self.model.with_name("other.gguf")
         args = self.launch("mtp")
+        self.assertIn("8192", args)
         self.assertNotIn("draft-mtp", args)
         self.assertNotIn("turbo3", args)
 

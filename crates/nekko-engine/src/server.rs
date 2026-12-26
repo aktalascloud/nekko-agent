@@ -212,13 +212,13 @@ fn kept_resident(c: &Child) -> bool {
     c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
 }
 
-fn is_horse(id: &str) -> bool {
-    id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") || id.starts_with("neohorse/") || id.ends_with("/NeoHorse-1-9B-GSQ-RCO-IQ4_XS")
+fn is_minicpm(id: &str) -> bool {
+    id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS")
 }
 
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
     (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && is_horse(other))
+        || (crate::launch::is_moss_qizhen(target) && is_minicpm(other))
 }
 
 #[derive(Clone, Debug)]
@@ -1849,7 +1849,7 @@ impl ModelServer {
                 let Some((name, child)) = state
                     .children
                     .iter()
-                    .find(|(name, _)| is_horse(name) || crate::launch::is_moss_qizhen(name))
+                    .find(|(name, _)| is_minicpm(name) || crate::launch::is_moss_qizhen(name))
                 else {
                     return Ok(guard);
                 };
@@ -2274,9 +2274,9 @@ mod tests {
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
         let moss = crate::launch::MOSS_QIZHEN;
-        assert!(conflicts_on_radeon(moss, false, "neohorse/model"));
-        assert!(conflicts_on_radeon("neohorse/model", true, moss));
-        assert!(!conflicts_on_radeon("neohorse/model", true, "neohorse/model"));
+        assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
+        assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));
+        assert!(!conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
         assert!(!conflicts_on_radeon(moss, false, moss));
         assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
     }

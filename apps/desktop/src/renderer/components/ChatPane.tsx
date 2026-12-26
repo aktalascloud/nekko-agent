@@ -3881,8 +3881,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The nudge when a chat nears its window: what starting fresh would save.
   const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
-  const polaris = providerId === 'nekko-engine' && (modelId?.endsWith('/NeoHorse-1-9B-GSQ-RCO-IQ4_XS')
-    || modelId?.endsWith('/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS'));
+  const polaris = providerId === 'nekko-engine' && modelId?.endsWith('/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS');
   const contextWindow = polaris ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
   const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
 

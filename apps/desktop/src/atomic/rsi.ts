@@ -301,7 +301,7 @@ export async function semanticNotes(
     })
     return relevantNotes(notes, question, similarity)
   } catch {
-    // E5 may still be starting or this installation may have only NeoHorse.
+    // E5 may still be starting or this installation may have only MiniCPM5.
     return relevantNotes(notes, question)
   }
 }

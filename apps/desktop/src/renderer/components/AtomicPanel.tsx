@@ -146,7 +146,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         if (!last || last.id === previous?.id) return;
         const data = reviewInput(question, last.content, previous?.content ?? '', brief);
         if (!data || epoch.current !== generation || !reviews.current.has(id)) return;
-        setMessage('NeoHorse анализирует ответ…');
+        setMessage('MiniCPM5 анализирует ответ…');
         const raw = await bridge!.run({id, sessionId, kind:'review', role:0, input:JSON.stringify({...data, existing: relevant})}, () => {});
         if (epoch.current !== generation || !enabled(key) || !reviews.current.has(id)) return;
         const currentNotes = readNotes(key);
@@ -162,7 +162,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         write(history, [{chat:sessionId, answer:last.id, data:change}, ...turns].slice(0,120));
         setSummary(change); setMessage(''); refresh(n => n+1);
       } catch {
-        if (reviews.current.has(id) && epoch.current === generation) setMessage('RSI не удалось обновить память. Проверьте доступность NeoHorse.');
+        if (reviews.current.has(id) && epoch.current === generation) setMessage('RSI не удалось обновить память. Проверьте доступность MiniCPM5.');
       } finally { reviews.current.delete(id); }
     }
     return { context: body ? {...brain, body} : undefined, review };
@@ -180,7 +180,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       <label className="block">Участники роя
         <select className="quiet-field mt-1 w-full" value={mode} disabled={busy} onChange={e => setMode(e.target.value as typeof mode)}>
           <option value="off">Выключен</option>
-          {!chat.cloudOnly && <option value="local">Локально · NeoHorse по очереди</option>}
+          {!chat.cloudOnly && <option value="local">Локально · MiniCPM5 по очереди</option>}
           {!chat.offline && <option value="cloud">Kilo Free · параллельно</option>}
         </select>
       </label>
@@ -193,7 +193,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         <label className="my-2 flex gap-2"><input type="checkbox" checked={learning} onChange={e => {
           stopReviews(); write(key+'.enabled',e.target.checked); refresh(n => n+1);
         }}/>Анализировать ответы локально</label>
-        <p className="text-xs text-ink-soft">NeoHorse сохраняет выводы на этом ПК без шифрования. RSI передаёт в Kilo только общие правила. Локальная модель может повторить сведения из памяти в ответе или рассуждении. Они сохраняются в чате.</p>
+        <p className="text-xs text-ink-soft">MiniCPM5 сохраняет выводы на этом ПК без шифрования. RSI передаёт в Kilo только общие правила. Локальная модель может повторить сведения из памяти в ответе или рассуждении. Они сохраняются в чате.</p>
         {notes.map(note => <div className="mt-2 flex items-start justify-between gap-2" key={note.key}>{note.text}
           <button className="btn btn-ghost text-xs" onClick={() => {
             stopReviews(); write(key, notes.filter(n => n.key !== note.key)); localStorage.removeItem(history); setSummary(empty()); refresh(n=>n+1);
