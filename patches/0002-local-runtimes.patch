@@ -37,11 +37,69 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..77ac94ae3acd57d3b3134ed45821dfea
  ## GitHub contributor profile avatars
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
+diff --git a/Install-Polaris.cmd b/Install-Polaris.cmd
+new file mode 100644
+index 0000000000000000000000000000000000000000..229112544f7977245de49aad9323417e3a72da61
+--- /dev/null
++++ b/Install-Polaris.cmd
+@@ -0,0 +1,8 @@
++@echo off
++setlocal
++powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0Install-Polaris.ps1"
++if errorlevel 1 (
++  pause
++  exit /b 1
++)
++call "%LOCALAPPDATA%\Programs\Nekko Polaris\Start-Polaris.cmd"
+diff --git a/Install-Polaris.ps1 b/Install-Polaris.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..d959782695016d518f1f483f1d8a90680ea51c6c
+--- /dev/null
++++ b/Install-Polaris.ps1
+@@ -0,0 +1,38 @@
++$ErrorActionPreference = 'Stop'
++$dest = Join-Path $env:LOCALAPPDATA 'Programs\Nekko Polaris'
++$exe = Join-Path $dest 'runtime\NekkoAgent.exe'
++$launcher = Join-Path $dest 'Start-Polaris.cmd'
++if (!(Test-Path "$PSScriptRoot\runtime\resources\bin\nekkod.exe")) {
++    throw 'Extract the complete Nekko Polaris archive first.'
++}
++if ((Test-Path $dest) -and !(Test-Path $launcher)) {
++    throw "Unexpected existing directory: $dest"
++}
++if (Get-Process NekkoAgent -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
++    throw 'Close Nekko Polaris before updating.'
++}
++if ($PSScriptRoot -ne $dest) {
++    New-Item -ItemType Directory -Path $dest -Force | Out-Null
++    foreach ($name in 'runtime','Start-Polaris.cmd','LICENSE','README.md','docs','scripts','VERSION.txt') {
++        $source = Join-Path $PSScriptRoot $name
++        if (Test-Path $source) {
++            if ($name -eq 'docs' -or $name -eq 'scripts') {
++                New-Item -ItemType Directory -Path "$dest\$name" -Force | Out-Null
++                $files = if ($name -eq 'docs') { 'aio-gpt.md','aio-gpt.sha256' } else { 'check-aio.py' }
++                foreach ($file in $files) { Copy-Item -LiteralPath "$source\$file" -Destination "$dest\$name" -Force }
++            } else {
++                Copy-Item -LiteralPath $source -Destination $dest -Recurse -Force
++            }
++        }
++    }
++}
++$shell = New-Object -ComObject WScript.Shell
++foreach ($folder in 'DesktopDirectory','Programs') {
++    $path = Join-Path ([Environment]::GetFolderPath($folder)) 'Nekko Polaris.lnk'
++    $link = $shell.CreateShortcut($path)
++    $link.TargetPath = $launcher
++    $link.WorkingDirectory = $dest
++    $link.IconLocation = "$exe,0"
++    $link.Save()
++}
++Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..c23b7c4f184efa207e2d9bd2e0b5dca9f6c38878 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a23084d01ba87286146ba1d9ef4964f9bfd1aca4 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,77 +1,83 @@
+@@ -1,77 +1,93 @@
 -# Nekko Agent
 -
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
@@ -144,7 +202,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..c23b7c4f184efa207e2d9bd2e0b5dca9
 +
 +В режиме 8К разница между двумя сборками без MTP составила 49%. В сравнении менялись
 +и версия сервера, и формат KV. По нему нельзя выделить вклад одного патча.
-+[Сценарий](scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
++[Сценарий](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
 +по 72 токена на ответ, temperature 0, seed 777, один слот, 12 потоков, batch 512/128,
 +Flash Attention. Скорость рассчитана по 213 интервалам декодирования без загрузки и обработки
 +промпта. Длинный документ на 128К не прогонялся. Качество ответов этим тестом не оценивалось.
@@ -193,15 +251,25 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..c23b7c4f184efa207e2d9bd2e0b5dca9
 +Для весов действуют лицензии их авторов. В частности, проверяйте ограничения Wav2Lip
 +перед коммерческим использованием. При включении RSI локальные заметки сохраняются без шифрования.
 +
-+## Запуск
++## Установка и запуск
++
++[Скачать Nekko Polaris 0.12.1024 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/Nekko-Polaris-0.12.1024-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/SHA256SUMS.txt)
++
++Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
++запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».
++Для переносимого запуска используйте `Start-Polaris.cmd` прямо в распакованной папке.
++Если Windows блокирует неподписанный сценарий, после проверки SHA-256 разблокируйте доверенный
++ZIP в его свойствах и распакуйте повторно. Права администратора не нужны.
++Версия пакета указана в `VERSION.txt`. Заголовок окна FeraVolt AIO и версия оболочки 0.12.1022
++унаследованы от базового Electron-пакета. Обновляйте вручную при закрытом приложении.
 +
 +1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
 +2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
-+3. В подготовленной локальной папке запустите `Start-Polaris.cmd`. Профиль хранится отдельно в `profile`.
++3. Профиль хранится в `profile` рядом с папкой `runtime`. При установке поверх текущей версии он сохраняется.
 +4. Для повтора замеров задайте пути к двум llama-server.exe в `LLAMA_STOCK` и `LLAMA_POLARIS`,
 +   выполните `python -X utf8 -B scripts/polaris/bench.py`. Перед тестом освободите видеопамять.
 +
-+[Сборка и проверки](scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](docs/feravolt.md)
++[Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)
 diff --git a/Start-Polaris.cmd b/Start-Polaris.cmd
 new file mode 100644
 index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331df9f307a6
@@ -218,6 +286,13 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +  exit /b 1
 +)
 +start "" "%~dp0runtime\NekkoAgent.exe"
+diff --git a/VERSION.txt b/VERSION.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..1029dc23ca9ab6fe6b7c93eb0333203c43841c19
+--- /dev/null
++++ b/VERSION.txt
+@@ -0,0 +1 @@
++0.12.1024
 diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
 index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f67ef5f04 100644
 --- a/apps/cli/src/bridge.ts
