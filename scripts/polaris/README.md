@@ -61,3 +61,22 @@ python -B patches/export.py --check
 В engine/src/poly/engine.cpp для ревизии 7927c244c проверка loop_adapter принимает только
 qwen4exp. В engine/CMakeLists.txt нет Vulkan-бэкенда Strata. Параметры HIP из старого
 профиля не передаются в llama.cpp. Папка atomic оставлена для совместимости путей Python.
+
+## Выпуск для Windows
+
+После подготовки runtime создайте пустую папку outputs для сборки или укажите новую версию в VERSION.txt перед сборкой. В PowerShell 7 с NSIS и 7-Zip в PATH выполните из корня проекта
+
+```powershell
+$v = (Get-Content VERSION.txt -Raw).Trim()
+makensis "/DVERSION=$v" scripts/polaris/installer.nsi
+7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py
+7z t "outputs/Nekko-Polaris-$v-win-x64.zip"
+7z t "outputs/Nekko-Polaris-$v-Setup.exe"
+pwsh -File scripts/polaris/feed.ps1
+```
+
+Загрузите EXE, ZIP, latest.yml и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
+Для проверки обновлений нужен опубликованный стабильный релиз с меткой Latest.
+Сборка 0.12.1024 использует семь моделей в интерфейсе и рое. Самостоятельный nekkod
+из этого пакета собран с прежним списком из пяти моделей. После изменения списка
+пересобирайте и оболочку, и nekkod для синхронизации прямого API.

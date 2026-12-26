@@ -5033,11 +5033,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                     )}
                 </div>
               </div>
-                {panel && detailsRow}
+              {panel ? detailsRow : (
+                <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>
+              )}
             </div>
-            {/* The box's bottom row (Run on, folder, Mode, the model, the context meter) and the
-                chat's details, in a drawer tucked under the card so the + / Send bar ends the card. */}
-            {!panel && <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>}
             {firstChat && (
               <>
                 <FirstChatStarters starters={firstChatStarters} picked={draft} onPick={(text) => { setDraft(text); composerRef.current?.focus(); }} />

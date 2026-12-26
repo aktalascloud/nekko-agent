@@ -15,7 +15,7 @@ ALIASES = {
     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
     'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 }
-COUNT = 5
+COUNT = 7
 
 
 def request(url, payload=None):
@@ -131,6 +131,15 @@ def main():
     if sum(m['score'] is not None for m in ranked) < 5:
         raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
     ordered = candidates(catalog, ranked)
+    # Unrated models only fill remaining slots after scored and HLE peers.
+    by_id = {row['id']: row for row in catalog if free(row)}
+    for identifier in ['prime-intellect/intellect-4:free', 'recursive/flint-v1.1:free',
+                       'particle-ai/particle-1:free', 'liquid/lfm-3-1.7b:free', 'stealth/glyph-cluster']:
+        row = by_id.get(identifier)
+        if row and not any(m['id'] == identifier for m in ordered):
+            name = re.sub(r'\s*\(free\)$', '', row['name'], flags=re.I).split(': ')[-1]
+            ordered.append(dict(id=identifier, name=name, slug=identifier.split('/')[1].split(':')[0],
+                                contextLength=row['context_length'], score=None, hle=None))
     selected = select(ordered, probe)
     payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
     if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:

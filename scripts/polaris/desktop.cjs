@@ -5,7 +5,9 @@ const temp = fs.mkdtempSync('.scratch/desktop-');
 async function stage() {
   asar.extractAll(file, temp);
   const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
-  if (meta.version !== '0.12.1022') throw Error('Wrong base release');
+  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
+  if (!['0.12.1022', version].includes(meta.version)) throw Error('Wrong base release');
+  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
   fs.rmSync(temp + '/out', { recursive: true });
   fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
   await asar.createPackage(temp, temp + '.asar');

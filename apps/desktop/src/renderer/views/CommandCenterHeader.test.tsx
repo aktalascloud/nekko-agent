@@ -24,8 +24,8 @@ describe('Agents header placement', () => {
     state.mac = mac;
     const title = renderToStaticMarkup(<TitleBar />);
     // The brand mark stands alone (no wordmark), still named for assistive tech.
-    expect(title).not.toContain('FeraVolt AIO</span>');
-    expect(title).toContain('aria-label="FeraVolt AIO"');
+    expect(title).not.toContain('Nekko Polaris</span>');
+    expect(title).toContain('aria-label="Nekko Polaris"');
     expect(title).not.toContain('data-part="pixel-head"');
     expect(title).toContain('viewBox="0 -2.4 24 24"');
     expect(title).toContain('width="28"');

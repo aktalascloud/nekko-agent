@@ -8,6 +8,8 @@ const tasks = [
   ['solver', 'Propose an independent practical solution, with a concrete example if helpful.'],
   ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
   ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
+  ['architect', 'Compare implementation options and explain the practical trade-offs.'],
+  ['editor', 'Check clarity and completeness. Supply a concise, self-contained answer.'],
   ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the

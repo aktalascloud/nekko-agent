@@ -32,7 +32,7 @@ foreach ($folder in 'DesktopDirectory','Programs') {
     $link = $shell.CreateShortcut($path)
     $link.TargetPath = $launcher
     $link.WorkingDirectory = $dest
-    $link.IconLocation = "$exe,0"
+    $link.IconLocation = if (Test-Path "$dest\Nekko.ico") { "$dest\Nekko.ico,0" } else { "$exe,0" }
     $link.Save()
 }
 Write-Host "Installed Nekko Polaris in $dest"
