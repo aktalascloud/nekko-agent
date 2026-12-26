@@ -23,7 +23,7 @@ NeoHorse 9B IQ4_XS и [llama.cpp Polaris](https://github.com/aktalascloud/llama.
 
 В режиме 8К разница между двумя сборками без MTP составила 49%. В сравнении менялись
 и версия сервера, и формат KV. По нему нельзя выделить вклад одного патча.
-[Сценарий](scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
+[Сценарий](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/bench.py) делает прогрев и три коротких русских запроса,
 по 72 токена на ответ, temperature 0, seed 777, один слот, 12 потоков, batch 512/128,
 Flash Attention. Скорость рассчитана по 213 интервалам декодирования без загрузки и обработки
 промпта. Длинный документ на 128К не прогонялся. Качество ответов этим тестом не оценивалось.
@@ -72,12 +72,22 @@ Flash Attention. Скорость рассчитана по 213 интервал
 Для весов действуют лицензии их авторов. В частности, проверяйте ограничения Wav2Lip
 перед коммерческим использованием. При включении RSI локальные заметки сохраняются без шифрования.
 
-## Запуск
+## Установка и запуск
+
+[Скачать Nekko Polaris 0.12.1024 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/Nekko-Polaris-0.12.1024-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1024/SHA256SUMS.txt)
+
+Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
+запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».
+Для переносимого запуска используйте `Start-Polaris.cmd` прямо в распакованной папке.
+Если Windows блокирует неподписанный сценарий, после проверки SHA-256 разблокируйте доверенный
+ZIP в его свойствах и распакуйте повторно. Права администратора не нужны.
+Версия пакета указана в `VERSION.txt`. Заголовок окна FeraVolt AIO и версия оболочки 0.12.1022
+унаследованы от базового Electron-пакета. Обновляйте вручную при закрытом приложении.
 
 1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
 2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
-3. В подготовленной локальной папке запустите `Start-Polaris.cmd`. Профиль хранится отдельно в `profile`.
+3. Профиль хранится в `profile` рядом с папкой `runtime`. При установке поверх текущей версии он сохраняется.
 4. Для повтора замеров задайте пути к двум llama-server.exe в `LLAMA_STOCK` и `LLAMA_POLARIS`,
    выполните `python -X utf8 -B scripts/polaris/bench.py`. Перед тестом освободите видеопамять.
 
-[Сборка и проверки](scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](docs/feravolt.md)
+[Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)
