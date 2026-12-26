@@ -47,10 +47,12 @@ def command(model, name, port, context, draft, kv):
     else:
         kv, draft = "q8_0", "none"
     limit = 131072 if kv in ("turbo3", "turbo4") else 8192
-    ubatch = "512" if sparse_moe(model, draft, kv) else "128"
+    fast = sparse_moe(model, draft, kv)
+    batch = "1024" if fast and os.environ.get("NEKKO_SMALL_BATCH") != "1" else "512"
+    ubatch = batch if fast else "128"
     args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
             "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
-            "-t", "12", "-b", "512", "-ub", ubatch, "--device", "Vulkan0", "-kvu",
+            "-t", "12", "-b", batch, "-ub", ubatch, "--device", "Vulkan0", "-kvu",
             "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
     if mini:
         # OpenBMB's general non-thinking preset. Thinking requests override it.
@@ -78,6 +80,15 @@ def contain_children():
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+def configure_moe(model, draft, kv):
+    for flag in ("GGML_VK_POLARIS_MOE", "GGML_VK_POLARIS_MOE4"):
+        os.environ.pop(flag, None)
+    if sparse_moe(model, draft, kv):
+        os.environ["GGML_VK_POLARIS_MOE"] = "1"
+        if os.environ.get("NEKKO_DISABLE_MOE4") != "1":
+            os.environ["GGML_VK_POLARIS_MOE4"] = "1"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, required=True)
@@ -91,9 +102,7 @@ def main():
         parser.error("Expected absolute local GGUF path")
     contain_children()
     os.environ.pop("LLAMA_MINICPM5_LOOP_ADAPTER", None)
-    os.environ.pop("GGML_VK_POLARIS_MOE", None)
-    if sparse_moe(opts.model, opts.draft, opts.kv):
-        os.environ["GGML_VK_POLARIS_MOE"] = "1"
+    configure_moe(opts.model, opts.draft, opts.kv)
     loop = loop_path(opts.model, opts.draft)
     if loop:
         os.environ["LLAMA_MINICPM5_LOOP_ADAPTER"] = str(loop)

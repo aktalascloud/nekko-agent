@@ -1,12 +1,13 @@
 """Check the exact launcher command without loading model weights."""
 from pathlib import Path
+import os
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-from launch import MINI, DSPARK, T2_IQ3, command, loop_path
+from launch import configure_moe, MINI, DSPARK, T2_IQ3, command, loop_path
 
 
 class PolarisTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class PolarisTests(unittest.TestCase):
         self.assertNotIn("--loop-adapter", args)
         self.assertIn("Vulkan0", args)
 
-    @patch.dict("os.environ", {"NEKKO_DISABLE_POLARIS_MOE":"0"})
+    @patch.dict("os.environ", {"NEKKO_DISABLE_POLARIS_MOE":"0", "NEKKO_SMALL_BATCH":"0"})
     def test_sparse_prefill(self):
         def ubatch(mode, kv):
             args = self.launch(mode, kv)
@@ -35,11 +36,27 @@ class PolarisTests(unittest.TestCase):
         self.model = self.model.with_name("other.gguf")
         self.assertEqual(ubatch("none", "turbo4"), "128")
         self.model = self.model.with_name(MINI)
-        self.assertEqual(ubatch("none", "turbo4"), "512")
+        self.assertEqual(ubatch("none", "turbo4"), "1024")
+        with patch.dict(os.environ, NEKKO_SMALL_BATCH="1"):
+            self.assertEqual(ubatch("none", "turbo4"), "512")
         self.assertEqual(ubatch("t2", "turbo4"), "128")
         self.assertEqual(ubatch("none", "turbo3"), "128")
         with patch.dict("os.environ", {"NEKKO_DISABLE_POLARIS_MOE":"1"}):
             self.assertEqual(ubatch("none", "turbo4"), "128")
+
+    @patch.dict(os.environ, NEKKO_DISABLE_MOE4="0", NEKKO_DISABLE_POLARIS_MOE="0")
+    def test_moe4(self):
+        configure_moe(self.model, "none", "turbo4")
+        self.assertEqual(os.environ["GGML_VK_POLARIS_MOE4"], "1")
+        with patch.dict(os.environ, NEKKO_DISABLE_MOE4="1"):
+            configure_moe(self.model, "none", "turbo4")
+            self.assertNotIn("GGML_VK_POLARIS_MOE4", os.environ)
+            self.assertIn("GGML_VK_POLARIS_MOE", os.environ)
+        configure_moe(self.model, "t2", "turbo4")
+        self.assertNotIn("GGML_VK_POLARIS_MOE4", os.environ)
+        self.assertNotIn("GGML_VK_POLARIS_MOE", os.environ)
+        args = self.launch("none", "turbo4")
+        self.assertEqual(args[args.index("-b")+1], args[args.index("-ub")+1])
 
     def test_mini(self):
         self.model = self.model.with_name(MINI)

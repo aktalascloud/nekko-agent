@@ -30,3 +30,9 @@ A clean replay proves the source trees match. Each new base still needs runtime 
 The local Vulkan patch adapts narrow MoE tiles from [llama.cpp #35757](https://github.com/ggml-org/llama.cpp/pull/35757)
 and initialization of tile selection from [#35902](https://github.com/ggml-org/llama.cpp/pull/35902).
 Only the relevant changes are included. Set NEKKO_DISABLE_POLARIS_MOE=1 before startup to revert to 128-token microbatches and standard tiles.
+
+[03-moe4-gcn](llama.cpp/03-moe4-gcn.patch) adapts [llama.cpp PR 35952](https://github.com/ggml-org/llama.cpp/pull/35952)
+at b3162c12bf48bbb7c72fa025acbbd9bee5d1823a. The four-row gate/up and down/sum kernels require
+GGML_VK_POLARIS_MOE4 and the existing Polaris Wave64 device check. The desktop opts in for
+MiniCPM5 Turbo4 without a draft or loop. Set NEKKO_DISABLE_MOE4=1 to revert only this change.
+NEKKO_SMALL_BATCH=1 restores 512-token batches. NEKKO_DISABLE_POLARIS_MOE=1 disables both MoE changes.

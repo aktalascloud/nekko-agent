@@ -1,2 +1,3 @@
 01-llama-polaris.patch
 02-sparse-polaris.patch
+03-moe4-gcn.patch
