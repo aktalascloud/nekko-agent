@@ -121,10 +121,10 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..38d9183bee9686d172c3c4fe3a5b8a7b2fc0204b 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..e5252303e4e0f355f2f7a68802f8d9d0bf69ab33 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,77 +1,115 @@
+@@ -1,77 +1,119 @@
 -# Nekko Agent
 -
 -**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
@@ -212,6 +212,10 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..38d9183bee9686d172c3c4fe3a5b8a7b
 +Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 +Веса и личный профиль в Git не входят.
 +
++## Версия 0.12.1027
++
++Исправлено зависание меню моделей. При открытии Неко запрашивает каталог каждого доступного провайдера один раз. Повторное открытие обновляет список.
++
 +## Версия 0.12.1026
 +
 +Ускорена обработка запросов MiniCPM5 на RX 580 2048SP. Для обычного режима с Turbo4
@@ -295,7 +299,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..38d9183bee9686d172c3c4fe3a5b8a7b
 +
 +## Установка и запуск
 +
-+[Скачать Nekko Polaris 0.12.1026 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1026/Nekko-Polaris-0.12.1026-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1026/SHA256SUMS.txt)
++[Скачать Nekko Polaris 0.12.1027 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1027/Nekko-Polaris-0.12.1027-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1027/SHA256SUMS.txt)
 +
 +Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
 +запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».
@@ -335,11 +339,11 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/VERSION.txt b/VERSION.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..62301daf827939254733d724df02a5d336446835
+index 0000000000000000000000000000000000000000..dbc166cc2c37ffc24a65a2047b67b7192ee306d4
 --- /dev/null
 +++ b/VERSION.txt
 @@ -0,0 +1 @@
-+0.12.1026
++0.12.1027
 diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
 index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f67ef5f04 100644
 --- a/apps/cli/src/bridge.ts
@@ -5370,6 +5374,54 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..36601a500944159e902c09047b9e8915
          <p className="text-2xs text-ink-faint">
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..041c576cb3a33d28dc9d8806779e5e3d06b9d172
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
+@@ -0,0 +1,42 @@
++// @vitest-environment jsdom
++import React, { act, useState } from 'react';
++import { createRoot } from 'react-dom/client';
++import { expect, it, vi } from 'vitest';
++import { ModelPicker } from './ModelPicker.js';
++
++vi.mock('../../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({ byToken: {}, answered: new Set() }) }));
++vi.mock('../../accountEmails.js', async (orig) => ({ ...(await orig<typeof import('../../accountEmails.js')>()), useAccountEmails: () => ({}) }));
++
++it('requests each catalog once per opening, even when the response rerenders the picker', async () => {
++  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
++  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
++  const providers = [{ id: 'nekko-engine', kind: 'llamacpp' as const, label: 'Local', enabled: true, baseUrl: 'http://127.0.0.1:11500/v1' }];
++  const models = [{ id: 'local/MiniCPM5', providerId: providers[0].id, name: 'MiniCPM5' }];
++  // Bound the failure case so a regression cannot hang the test runner.
++  const listModels = vi.fn().mockResolvedValueOnce(models).mockResolvedValueOnce(models)
++    .mockImplementation(() => new Promise(() => {}));
++  vi.stubGlobal('nekko', { listModels });
++  function Chat() {
++    const [open, setOpen] = useState(false);
++    return <ModelPicker providers={providers} models={models} providerId={providers[0].id} modelId={models[0].id}
++      open={open} onOpenChange={setOpen} onProvider={() => {}} onModel={() => {}} />;
++  }
++  const host = document.body.appendChild(document.createElement('div'));
++  const root = createRoot(host);
++  try {
++    await act(async () => root.render(<Chat />));
++    const button = host.querySelector<HTMLButtonElement>('[data-model-trigger]')!;
++    expect(listModels).not.toHaveBeenCalled();
++    for (const n of [1, 2]) {
++      await act(async () => button.click());
++      expect(listModels).toHaveBeenCalledTimes(n);
++      expect(button.getAttribute('aria-expanded')).toBe('true');
++      await act(async () => button.click());
++      expect(button.getAttribute('aria-expanded')).toBe('false');
++    }
++  } finally {
++    await act(async () => root.unmount());
++    host.remove();
++    vi.unstubAllGlobals();
++  }
++});
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..b8373a3a41f4ee938eaa9e0efdf7b68e87631489 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
@@ -5392,7 +5444,7 @@ index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..b8373a3a41f4ee938eaa9e0efdf7b68e
      expect(out).toContain('>lmstudio/lmstudio-community</span>');
      expect(out).not.toContain('data-model-name="true">lmstudio/');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..7fa30ee8bacef2519764451eccc658d0a03bfd1f 100644
+index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..c247a62cddc9e401f1973e9c88c471883a73c200 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,3 +1,4 @@
@@ -5400,7 +5452,23 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..7fa30ee8bacef2519764451eccc658d0
  import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
  import { createPortal } from 'react-dom';
  import { pickerPlacement } from './pickerPlacement.js';
-@@ -354,7 +355,7 @@ export function ModelPicker({
+@@ -115,9 +116,12 @@ export function ModelPicker({
+   // A connected computer's Model Server is another machine's: when this machine
+   // runs its own Model Server, the picker lists the local one and hides the
+   // other machine's models (the daemon records which id is this machine's).
+-  const listedProviders = allProviders.filter((p) => (p.kind !== 'acp-agent' || !!agentAppPlan(p)) && p.enabled !== false && (!filterProviders || filterProviders(p)));
+-  const hasLocal = listedProviders.some((p) => p.computerId === undefined && servesLocalModels(p));
+-  const providers = listedProviders.filter((p) => pickerListsProvider(p, hasLocal));
++  // Catalog responses update byProvider. Keep the effect's input stable across those renders.
++  const providers = useMemo(() => {
++    const listed = allProviders.filter((p) => (p.kind !== 'acp-agent' || !!agentAppPlan(p)) && p.enabled !== false && (!filterProviders || filterProviders(p)));
++    const hasLocal = listed.some((p) => p.computerId === undefined && servesLocalModels(p));
++    return listed.filter((p) => pickerListsProvider(p, hasLocal));
++  }, [allProviders, filterProviders]);
+   const [menu, setMenu] = useState<{x: number; y: number; pid: string; mid: string} | null>(null);
+   // Only what the picker shows: the whole settings object is replaced on every save.
+   const settings = useStore(useShallow((s) => s.settings && { favoriteModels: s.settings.favoriteModels, defaultProviderId: s.settings.defaultProviderId, defaultModelId: s.settings.defaultModelId }));
+@@ -354,7 +358,7 @@ export function ModelPicker({
      const detail = blocked ? why : local && m.config?.draftModelId ? draftLine(m, label.name) : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -5409,7 +5477,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..7fa30ee8bacef2519764451eccc658d0
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -377,8 +378,8 @@ export function ModelPicker({
+@@ -377,8 +381,8 @@ export function ModelPicker({
          >
            {m.loaded && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--success)' }} title={tx('Loaded in memory')} />}
            <span className={`flex min-w-0 flex-1 ${detail && local ? 'flex-col' : 'items-baseline gap-2'}`}>
@@ -5420,7 +5488,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..7fa30ee8bacef2519764451eccc658d0
            </span>
            {answersNext && <span className="shrink-0 text-2xs text-accent" title={next.reason} data-fusion-next>{tx('Next reply')}</span>}
            {key === defaultKey && <span className="shrink-0 text-2xs text-accent">{tx('Default')}</span>}
-@@ -463,7 +464,7 @@ export function ModelPicker({
+@@ -463,7 +467,7 @@ export function ModelPicker({
    };
  
    // Group headings: the family is what you scan for, in ink a size up from the rows.
