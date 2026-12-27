@@ -1,12 +1,15 @@
 diff --git a/.gitattributes b/.gitattributes
-index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224cf9776b2b 100644
+index 8af8680620f603f111002b9c83524d5863acd211..cf23320b142e3b72c38d058d35af705fe7417f9a 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -12,3 +12,16 @@
+@@ -12,3 +12,19 @@
  # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
  # a Windows checkout must not turn their LF into CRLF.
  /plugins/** -text
 +
++/scripts/polaris/ggml.patch -text -whitespace
++/scripts/polaris/diffusion-dio.patch -text -whitespace
++/scripts/polaris/gdn-precision.patch -text -whitespace
 +/patches/*.patch -text -whitespace
 +/patches/**/*.patch -text -whitespace
 +/patches/series text eol=lf
@@ -593,13 +596,30 @@ index ccd8a498f668422256c62d079a06e9fc91ea8140..980897f5a3b50d09b593ac3a7c8255a0
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..d7adc0f0108483849b8a1e60e8acd6efcc197fe4 100644
+index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..8f14015caaf5cd3a8010831b09a902d211e44649 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,77 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,94 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### Polaris local inference and calibrated NeoHorse (2026-12-28)
++
++Area: Windows llama.cpp Vulkan on RX 580 2048SP, 8192 MiB, Xeon E5-2696 v3
++Result: the combined local profile passed 30 tokens/s on short answers. A 512-token generation stayed just below 30.
++Conditions: one slot, Turbo4 K/V, 131072 positions, no MTP, CPU Q8 projector. Six Russian answers of 72 tokens each, excluding the first token from timed decode. Prompt rate is the median of three uncached 2330-token requests. Exact answer totals reuse 69 questions with multiple seeds. Additional tests contain 24, 24 and 80 greedy answers.
++
++| Local configuration | Decode tokens/s | 512 tokens/s | Prompt tokens/s | Exact /174 | Additional /128 |
++|---|---:|---:|---:|---:|---:|
++| Earlier engine and original GGUF | 26.018 | — | 179.22 | — | — |
++| Updated engine, original GGUF | 27.342 | 27.27 | 178.27 | 86 | 33 |
++| Calibrated Fast, original launch settings | 29.282 | 29.04 | 191.79 | 102 | 40 |
++| Calibrated Fast, four Q4_K waves, four threads, CPU sampler | 30.102 | 29.94 | 193.74 | 100 | 40 |
++
++Why: the Windows path requests direct weight reads and the original profile uses backend sampling. The optional Fast companion has fewer weight bytes to read on the GPU and uses a different combination of kernels and sampling. Two exact answers were lost against the same Fast weights with the original settings. The Fast weights come from Dingdust Heretic, which may differ from the source of the original abenzerps GGUF. These numbers describe the combination on one device. Direct I/O and quantization alone cannot be credited with the combined change. Quality on new tasks remains uncertain.
++
++With 131008 uncached prompt tokens and 64 generated tokens, Fast retrieved all three markers in order. Prompt processing measured 73.50 tokens/s and generation 18.39 tokens/s. Peak sampled adapter usage was 6782 MiB including the desktop, sampled about every eight seconds. With a 1024-token microbatch on the original weights the full-window run dropped to 3.20 tokens/s. Keep 512. Direct and buffered diffusion reads matched on the repeat (29.52 and 25.13 seconds respectively). A prior buffered run produced a white frame. The cause of intermittent read differences is unresolved. No diffusion speedup is claimed.
++
 +### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 +
 +Area: Windows voice setup
@@ -674,7 +694,7 @@ index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..d7adc0f0108483849b8a1e60e8acd6ef
  ### #5906 Cold chat paint with dependency controls (2026-12-26)
  Area: renderer, cold chat switch
  Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
-@@ -3163,3 +3234,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3163,3 +3251,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1212,13 +1232,79 @@ index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad69
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..735f23a0572e33b464d069da5f8c673880d48546
+index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505710dd68d
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,165 @@
 +# Локальная сборка Polaris
 +
-+База — feravolt/nekko-agent cae20dd23, переносимый пакет 0.12.1022.
++## Профиль NeoHorse для RX 580 2048SP
++
++В каталоге `text/NeoHorse-Polaris` под `NEKKO_MODELS` нужны два файла.
++
++- `NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf` — [веса автора](https://huggingface.co/abenzerps/NeoHorse-1-9B-Uncensored-GSQ-RCO-GGUF/blob/main/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf). Замените первый дефис на подчёркивание, иначе старый сканер пропускает файл как вспомогательный. SHA-256 `d465fb8b661122ed0309a27c467c6b866bfc9306737cef537e03a424e7eeeaff`. У этой копии смешанные веса, в заголовке GGUF указан IQ3_S.
++- `Qwen3.5-9B.mmproj-Q8_0.gguf` — проектор изображений на CPU.
++
++Выберите `local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS` в Неко. В профиле модели задайте 131072 токена, один слот, 12 потоков, отключите рассуждения. Скрипт `apps/desktop/atomic/launch.py` фиксирует TurboQuant 4, Flash Attention, batch 1024, ubatch 512, сэмплинг на Vulkan и генерацию без MTP. Для запуска необходим проектор. Проверка аргументов — `python -B scripts/polaris/test_launch.py`.
++
++### Локальные калиброванные варианты
++
++Поместите проверенный GGUF в подкаталог `.companions` рядом с исходной моделью. После сверки SHA-256 с результатом сборки запишите в UTF-8 файл `.companions/NeoHorse-active.txt` одно имя из `NeoHorse-EO.gguf`, `NeoHorse-Fit.gguf`, `NeoHorse-Fast.gguf`, `NeoHorse-Hybrid.gguf` или `NeoHorse-Sprint.gguf`. Это локальные варианты. Веса в репозиторий не входят. При следующей загрузке лаунчер подставит выбранный путь в `-m`. ID чатов, оригинал и путь к проектору сохранятся. Удалите файл выбора или установите `NEKKO_NEO_ORIGINAL=1` до запуска для возврата к оригиналу. При некорректном выборе запуск прервётся.
++
++### Перестановка весов Q4_K и Q6_K
++
++Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13721. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
++
++После сборки сервера с патчами из `patches/llama.cpp/series` соберите шейдеры из каталога проекта. Замените `$serverBin` на каталог с собранным `llama-server.exe`. Для повторного использования оставьте каталог `valight` рядом с входными DLL сборщика `stage.ps1`.
++
++```powershell
++git clone https://github.com/yuyoi/Rosetta-Valight.git .scratch/valight-src
++git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac976bf9
++./scripts/polaris/build-valight.ps1 -ValightSource "$PWD/.scratch/valight-src" -Output "$serverBin/valight"
++```
++
++В установленном приложении файлы SPIR-V и лицензия лежат в `runtime/resources/bin/atomic/valight`. Для контрольного прогона со стандартными матричными ядрами запустите Неко с `NEKKO_DISABLE_VALIGHT=1` и перезагрузите модель. Без комплекта шейдеров лаунчер запускает стандартный режим.
++
++### Wave64 и контрольные точки
++
++Патч 05 добавляет специализированное умножение IQ3_XXS в пути FP32. На RX 580 2048SP вариант 4 обрабатывает 128 строк весов и 64 токена за рабочую группу из четырёх волн. Быстрый путь включает только лаунчер NeoHorse. Длинный промпт делится перед последними 36 токенами, поэтому при изменении конца запроса сервер может восстановить ближнюю контрольную точку. Проверка общего префикса остаётся штатной. Короткие запросы и объём KV-кэша не меняются.
++
++- Для сравнения с предыдущей версией задайте `NEKKO_DISABLE_WAVE64=1` до запуска приложения и заново загрузите модель.
++- Для сравнения с прежним профилем без GDN и дополнительных оптимизаций внимания задайте `NEKKO_NEO_PROFILE=baseline` и перезагрузите модель. Старое значение `peak` использует проверенные настройки по умолчанию.
++- Сохраните прежние файлы GGUF. Повторная квантизация и дополнительная копия матрицы в VRAM не нужны.
++
++### Загрузка весов на Windows
++
++Все локальные профили llama.cpp в Неко получают `--load-mode dio`. В сборке Windows на патче 09 это также значение по умолчанию у `llama-server` и при создании стандартных параметров модели. Загрузчик mtmd читает веса проектора через тот же выровненный файловый ввод. Метаданные GGUF остаются за стандартным парсером. При недоступности прямого ввода сохраняется штатный резервный путь. Проверьте `opened with unbuffered I/O` для обоих файлов, а также `mtmd_backends: using CPU backend`. Явный `--load-mode` управляет основной моделью. Чтобы отключить DIO и у неё, и у проектора, задайте `NEKKO_DISABLE_DIRECT_IO=1` перед запуском программы.
++
++Для `sd-cli` и `sd-server` патч [diffusion-dio.patch](diffusion-dio.patch) включает выровненное чтение обычных файлов тензоров в Windows. Маркер успешного чтения — `Direct I/O tensor read OK`. Архивы и явно заданный mmap обрабатываются штатно. При ошибке чтения весь тензор перечитывается обычным потоком. Действует тот же переключатель отключения. Эта настройка касается загрузки весов, она не меняет формат GGUF или тип KV-кэша.
++
++### Выбор токена
++
++У исходной NeoHorse включён `--backend-sampling`. Исключение — проверенный локальный вариант `NeoHorse-Fast.gguf`. Для него используются 4 потока Xeon, выбор токена с `NEKKO_SPARSE_PENALTIES=1` на CPU, четыре волны для Q4_K и восемь для Q6_K. Размер пакета команд Vulkan ограничен 1024 узлами. `GGML_VK_SINGLE_SYNC` снимается. Для сравнения с настройками исходной модели без замены GGUF задайте `NEKKO_DISABLE_FAST_TUNING=1` до запуска и перезагрузите модель. Для проверки сэмплинга на Xeon задайте `NEKKO_DISABLE_BACKEND_SAMPLING=1`. Патч 10 использует [изменение llama.cpp для top-k](https://github.com/ggml-org/llama.cpp/pull/32458) и добавляет отдельный режим `NEKKO_SPARSE_PENALTIES=1`. Если перед top-k применяются только штрафы, не увеличивающие логиты, сохраняются кандидаты с запасом на размер окна повторов. В окне длины N штраф может затронуть максимум N различных токенов. Из k + N предыдущих кандидатов как минимум k сохранят оценку. При k + N > 128, поощрениях и неподходящем порядке обработки используется полная выборка. Короткая проверка на Windows после применения патчей — `python -B scripts/polaris/test-direct.py <llama.cpp> <stable-diffusion.cpp>`. Нужен g++ с поддержкой AVX2.
++
++Для NeoHorse зафиксирован микробатч 512. Он сокращает резерв вычислительного буфера Vulkan с 400 до 200 МиБ и сохраняет 131072 позиции.
++
++### GDN и TurboQuant4
++
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `9835ebd03`. Запустите `build-valight.ps1` из инструкции выше. Нужны 11 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++
++- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
++- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
++- Для исходного GGUF у Q4_K и Q6_K оставлены 8 волн и порог GEMM 48. Профиль Fast меняет число волн только у Q4_K. С порогом 16 результат проверки падал с 86 до 85 на 174 запусках, включая прогоны без GDN. Четыре волны меняли ещё ряд ответов. В IQ3_S четыре строки делят загруженную часть входного вектора. Группы по 32 потока применяют четыре знака перед преобразованием в FP32. Для сравнения задайте `NEKKO_DISABLE_IQ3S=1`.
++- Патчи 06 и 07 используют плотное размещение K/V для одного слота. При префилле от 128 запросов на блок и не менее 512 позиций новое ядро распаковывает Turbo4 в FP32 один раз на слой и блок. Временная память переиспользуется, до 1 ГиБ на 131072 позициях. Если при расширении расчётный запас меньше 256 МиБ, движок читает сжатые K/V напрямую. `NEKKO_T4_LOW_VRAM=1` всегда выбирает этот путь. Постоянный кэш K и V занимает 1056 МиБ.
++- На одном входном токене от 2048 позиций включается специализированное ядро GQA. Оно делит работу по ключам, использует одну пару K/V для четырёх голов запроса и штатную редукцию split-K. Идея взята из [реализации для GCN](https://github.com/RushDelta/llama.cpp-mi25/commit/5bf82b3006bff335369088f6dceec5513e3cd12c). Здесь добавлены распаковка Turbo4 и параллельные суммы по 32 потока. При неподходящих размерах, масках или отсутствии SPIR-V используется штатный путь.
++- `NEKKO_DISABLE_T4_PREFILL=1` и `NEKKO_DISABLE_T4_DECODE=1` раздельно отключают эти оптимизации. `NEKKO_TRACE_KV=1` печатает первые формы тензоров и выбор ядер в stderr. На длинном запросе проверьте строки `rows=0 expand=1` и `decoder=1`. Сравнивайте одинаковые запросы при пустом кэше и одинаковом количестве выходных токенов.
++
++
++### Stable Diffusion и MOSS
++
++В `scripts/polaris/ggml.patch` добавлен отдельный путь Q8_0 для проприетарного драйвера AMD, Wave64 и PCI ID 67df/6fdf. Плитка 64×128×32 с четырьмя волнами повторно использует веса для 128 токенов. Движок проверяет доступную память группы перед выбором ядра. Для контрольного прогона задайте `GGML_VK_DISABLE_POLARIS_Q8=1`. Сохраняйте автоматический выбор внимания и свёрток. Эксперимент с геометрией Flash Attention D=128 из Rosetta дал белое изображение на этом драйвере, поэтому его исключили из сборки.
++
++
++## Сборка
++
++База оболочки — feravolt/nekko-agent cae20dd23. Проверки движков проводились на переносимом пакете 0.12.1029.
 +Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 +Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 +Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.
@@ -1236,7 +1322,7 @@ index 0000000000000000000000000000000000000000..735f23a0572e33b464d069da5f8c6738
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
 +   `b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff`. Примените через git apply патч
-+   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Включите сабмодуль ggml
++   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
 +   Патч из сборки Atomic Chat Polaris ограничивает специальные настройки очереди
@@ -1262,6 +1348,8 @@ index 0000000000000000000000000000000000000000..735f23a0572e33b464d069da5f8c6738
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
++
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 10 патчей — `8860b53427aa7b7ef5c8e5353a866f93879daa73`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -1333,12 +1421,61 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +if(!$payload){throw 'Missing payload'}
 +& $SevenZip x $payload.FullName '-oruntime' -y | Out-Null
 +Get-ChildItem runtime/resources/bin -Name
+diff --git a/scripts/polaris/build-valight.ps1 b/scripts/polaris/build-valight.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..aafd19bb0b47851e62ea081c85b79bf36d054ebf
+--- /dev/null
++++ b/scripts/polaris/build-valight.ps1
+@@ -0,0 +1,43 @@
++param(
++    [Parameter(Mandatory)][string]$ValightSource,
++    [Parameter(Mandatory)][string]$Output,
++    [string]$Compiler = "glslc.exe"
++)
++# Rebuild the single-card kernels used by the local NeoHorse profile.
++$ErrorActionPreference = 'Stop'
++$ref = '4e7027c6e132bff56366bfb69823459eac976bf9'
++if ((git -C $ValightSource rev-parse HEAD) -ne $ref) {throw "Expected Rosetta-Valight $ref"}
++$null = New-Item -Path $Output -ItemType Directory -Force
++function Build-PolarisShader([string]$source,[string]$name,[string[]]$flags) {
++    & $Compiler '--target-env=vulkan1.2' '-O' @flags '-o' "$Output/valight_$name.spv" "$ValightSource/kernels/$source.comp"
++    if ($LASTEXITCODE) {throw "glslc failed on $source"}
++}
++foreach ($q in 'q4k','q6k') {
++    Build-PolarisShader "mv_${q}_rpl" $q @('-DXSUM_IN_KERNEL','-DLLAMA_BINDINGS')
++    Build-PolarisShader "mv_${q}_rpl" "${q}_add" @('-DXSUM_IN_KERNEL','-DLLAMA_BINDINGS','-DFUSE_ADD')
++    Build-PolarisShader "mm3_${q}_rpl" "mm_$q" @('-DLLAMA_BINDINGS')
++}
++Build-PolarisShader valight_repack repack @()
++Build-PolarisShader binop binop @()
++# Apply the precision changes to a disposable copy, leaving the pinned source clean.
++$scratch = Join-Path ([IO.Path]::GetTempPath()) ("neo-gdn-" + [guid]::NewGuid().ToString('N'))
++$kernels = Join-Path $scratch 'kernels'
++$null = New-Item -ItemType Directory -Path $kernels
++try {
++    $kernel = Join-Path $kernels 'gdn_prep.comp'
++    $source = [IO.File]::ReadAllText((Resolve-Path "$ValightSource/kernels/gdn_prep.comp").Path)
++    [IO.File]::WriteAllText($kernel, $source.Replace("`r`n","`n"))
++    git -C $scratch apply --no-index --whitespace=nowarn "$PSScriptRoot/gdn-precision.patch"
++    if ($LASTEXITCODE) {throw 'GDN source mismatch'}
++    & $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/valight_gdn_prep.spv" $kernel
++    if ($LASTEXITCODE) {throw 'glslc failed on GDN'}
++} finally {
++    if (Test-Path -LiteralPath $kernel) {Remove-Item -LiteralPath $kernel -Force}
++    [IO.Directory]::Delete($kernels)
++    [IO.Directory]::Delete($scratch)
++}
++& $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_expand.spv" "$PSScriptRoot/neo_t4_expand.comp"
++if ($LASTEXITCODE) {throw 'glslc failed on Turbo4'}
++& $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_decode.spv" "$PSScriptRoot/neo_t4_decode.comp"
++if ($LASTEXITCODE) {throw 'glslc failed on Turbo4 GQA'}
++Copy-Item -LiteralPath "$ValightSource/LICENSE" -Destination "$Output/LICENSE.Valight"
 diff --git a/scripts/polaris/compare.py b/scripts/polaris/compare.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4964c10ca3d6a89d02cb0b4cbc560a786826605a
+index 0000000000000000000000000000000000000000..015e384993950bcf1723ec29abe8c30a49b1d92f
 --- /dev/null
 +++ b/scripts/polaris/compare.py
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,168 @@
 +"""Loopback only. Compare decode speed, prompt processing and exact answers."""
 +import argparse, json, os, socket, subprocess, tempfile, time, urllib.request
 +from pathlib import Path
@@ -1414,6 +1551,8 @@ index 0000000000000000000000000000000000000000..4964c10ca3d6a89d02cb0b4cbc560a78
 +            "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", str(a.context),
 +            "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
 +    print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
++    if env.get("NEKKO_DISABLE_DIRECT_IO") != "1" and not {"--load-mode", "-lm"}.intersection(a.extra):
++        args += ["--load-mode", "dio"]
 +    with tempfile.TemporaryFile() as log:
 +        p = subprocess.Popen(args, env=env, stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
 +        try:
@@ -1569,16 +1708,147 @@ index 0000000000000000000000000000000000000000..3ceeea2f1f47be5814fc77dfe313ffe0
 +  fs.rmSync(temp, { recursive: true });
 +}
 +stage().catch(err => { console.error(err); process.exitCode = 1; });
+diff --git a/scripts/polaris/diffusion-dio.patch b/scripts/polaris/diffusion-dio.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2b8b62f5b92c9753ac0b8bc3664178786fde28d
+--- /dev/null
++++ b/scripts/polaris/diffusion-dio.patch
+@@ -0,0 +1,119 @@
++diff --git a/src/model_loader.cpp b/src/model_loader.cpp
++index c5d2486985d6eafb05cdaaf11c64f3cb0a9ce7cc..9ec5ed5d74a6f0bfaa24e0c4b437ef5f2a570737 100644
++--- a/src/model_loader.cpp
+++++ b/src/model_loader.cpp
++@@ -35,6 +35,84 @@
++ 
++ #include "name_conversion.h"
++ 
+++#ifdef _WIN32
+++#ifndef NOMINMAX
+++#define NOMINMAX
+++#endif
+++#include <windows.h>
+++#include <malloc.h>
+++
+++// Per-worker, read-only tensor payload reader. Keep the stream available for
+++// unsupported Windows volumes. ZIP members and explicit mmap keep their loaders.
+++namespace {
+++class polaris_tensor_reader {
+++    static constexpr size_t capacity = 4 * 1024 * 1024;
+++    HANDLE h = INVALID_HANDLE_VALUE;
+++    char * scratch = nullptr;
+++    size_t alignment = 0;
+++    bool reported = false;
+++    void disable() {
+++        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+++        h = INVALID_HANDLE_VALUE;
+++    }
+++public:
+++    polaris_tensor_reader() = default;
+++    polaris_tensor_reader(const polaris_tensor_reader &) = delete;
+++    polaris_tensor_reader & operator=(const polaris_tensor_reader &) = delete;
+++    ~polaris_tensor_reader() {
+++        disable();
+++        _aligned_free(scratch);
+++    }
+++    void open(const std::string & path) {
+++        const auto * off = std::getenv("NEKKO_DISABLE_DIRECT_IO");
+++        if (off && std::string(off) == "1") return;
+++#if defined(NTDDI_VERSION) && defined(NTDDI_WIN8) && NTDDI_VERSION >= NTDDI_WIN8
+++        h = CreateFileW(std::filesystem::u8path(path).c_str(), GENERIC_READ, FILE_SHARE_READ,
+++                        nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
+++        FILE_STORAGE_INFO info{};
+++        if (h != INVALID_HANDLE_VALUE && GetFileInformationByHandleEx(h, FileStorageInfo, &info, sizeof(info))) {
+++            alignment = (std::max)({info.LogicalBytesPerSector, info.PhysicalBytesPerSectorForPerformance,
+++                                    info.PhysicalBytesPerSectorForAtomicity, info.FileSystemEffectivePhysicalBytesPerSectorForAtomicity});
+++            if (alignment && alignment <= capacity && (alignment & (alignment-1)) == 0) {
+++                scratch = static_cast<char *>(_aligned_malloc(capacity, alignment));
+++                if (scratch) return;
+++            }
+++        }
+++        disable();
+++        LOG_WARN("Direct I/O unavailable, using buffered reads for %s", path.c_str());
+++#endif
+++    }
+++    bool read_at(char * out, size_t len, uint64_t off, const std::string & path) {
+++        if (h == INVALID_HANDLE_VALUE || !len) return false;
+++        size_t skip = off % alignment;
+++        LARGE_INTEGER pos{};
+++        pos.QuadPart = off - skip;
+++        if (SetFilePointerEx(h, pos, nullptr, FILE_BEGIN)) {
+++            while (len) {
+++                const size_t take = (std::min)(len, capacity - skip);
+++                const DWORD need = static_cast<DWORD>((take + skip + alignment - 1) & ~(alignment - 1));
+++                DWORD got = 0;
+++                if (!ReadFile(h, scratch, need, &got, nullptr) || got < skip + take) break;
+++                std::memcpy(out, scratch + skip, take);
+++                out += take;
+++                len -= take;
+++                skip = 0;
+++            }
+++            if (len == 0) {
+++                if (!reported) LOG_INFO("Direct I/O tensor read OK (%zu): %s", alignment, path.c_str());
+++                reported = true;
+++                return true;
+++            }
+++        }
+++        // On failure the caller rereads the complete tensor, including any prefix.
+++        disable();
+++        LOG_WARN("Direct I/O failed, retrying buffered for %s", path.c_str());
+++        return false;
+++    }
+++};
+++}
+++#endif
+++
++ /*================================================= Preprocess ==================================================*/
++ 
++ #ifdef SD_USE_UPSTREAM_GGML
++@@ -1351,6 +1429,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
++         for (int i = 0; i < n_threads; ++i) {
++             workers.emplace_back([&, file_path, is_zip]() {
++                 std::ifstream file;
+++#ifdef _WIN32
+++                polaris_tensor_reader direct;
+++#endif
++                 zip_t* zip = nullptr;
++                 if (is_zip) {
++                     zip = zip_open(file_path.c_str(), 0, 'r');
++@@ -1361,6 +1442,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
++                     }
++                 } else if (!mmapped) {
++                     file.open(std::filesystem::u8path(file_path), std::ios::binary);
+++#ifdef _WIN32
+++                    if (file) direct.open(file_path);
+++#endif
++                     if (!file.is_open()) {
++                         LOG_ERROR("failed to open '%s'", file_path.c_str());
++                         failed = true;
++@@ -1454,6 +1538,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
++                                 return false;
++                             }
++                         } else {
+++#ifdef _WIN32
+++                            if (direct.read_at(buf, n, tensor_storage.offset, file_path)) return true;
+++#endif
++                             file.seekg(tensor_storage.offset);
++                             file.read(buf, n);
++                             if (!file) {
 diff --git a/scripts/polaris/diffusion.ps1 b/scripts/polaris/diffusion.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..e7bf994bfc6e0119ce2d0832932c7c88dc5f836f
+index 0000000000000000000000000000000000000000..b0055af300e0ba9740226c61a1f4dbef39930886
 --- /dev/null
 +++ b/scripts/polaris/diffusion.ps1
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,15 @@
 +param([string]$Tools='C:/AI/KoboldCpp/build/toolchain',[string]$Vk='C:/AI/KoboldCpp/build/src/koboldcpp')
 +$ErrorActionPreference='Stop'
 +$PSNativeCommandUseErrorActionPreference=$true
 +Set-Location "$PSScriptRoot/../.."
++if (!(Select-String -LiteralPath 'vendor/stable-diffusion.cpp/src/model_loader.cpp' -SimpleMatch 'polaris_tensor_reader' -Quiet)) {
++    git -C vendor/stable-diffusion.cpp apply --check "$PSScriptRoot/diffusion-dio.patch"
++    if ($LASTEXITCODE) {throw 'Incompatible diffusion model loader'}
++    git -C vendor/stable-diffusion.cpp apply "$PSScriptRoot/diffusion-dio.patch"
++    if ($LASTEXITCODE) {throw 'Direct I/O patch failed'}
++}
 +$env:Path="$Tools/winlibs/mingw64/bin;$Vk/kcpp_src/bin;$env:Path"
 +$flags='-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
 +$opts=@('-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_C_FLAGS_RELEASE=$flags","-DCMAKE_CXX_FLAGS_RELEASE=$flags",'-DGGML_NATIVE=OFF','-DGGML_AVX2=ON','-DGGML_FMA=ON','-DGGML_F16C=ON','-DGGML_CCACHE=OFF',"-DVulkan_INCLUDE_DIR=$Vk/include/vulkan","-DVulkan_LIBRARY=$Vk/kcpp_src/lib/vulkan-1.lib","-DVulkan_GLSLC_EXECUTABLE=$Vk/kcpp_src/bin/glslc.exe","-DCMAKE_PREFIX_PATH=$Tools/spirv-headers-sdk")
@@ -1609,12 +1879,84 @@ index 0000000000000000000000000000000000000000..f65f239e67e61e44ce17f5cb40f1f10c
 +Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName,$zip.FullName,'outputs/latest.yml' |
 +    ForEach-Object { $_.Hash.ToLowerInvariant() + '  ' + (Split-Path $_.Path -Leaf) } |
 +    Set-Content outputs/SHA256SUMS.txt -Encoding ascii
+diff --git a/scripts/polaris/gdn-precision.patch b/scripts/polaris/gdn-precision.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..602786fa039ea113a6d0271697f36fea1404372e
+--- /dev/null
++++ b/scripts/polaris/gdn-precision.patch
+@@ -0,0 +1,66 @@
++--- a/kernels/gdn_prep.comp
+++++ b/kernels/gdn_prep.comp
++@@ -76,6 +76,24 @@
++     }
++ }
++ 
+++float log1p(float x) {
+++    float y = x / (2.0f + x);
+++    float y2 = y * y;
+++    float p = 1.0f / 13.0f;
+++    p = p * y2 + 1.0f / 11.0f;
+++    p = p * y2 + 1.0f / 9.0f;
+++    p = p * y2 + 1.0f / 7.0f;
+++    p = p * y2 + 1.0f / 5.0f;
+++    p = p * y2 + 1.0f / 3.0f;
+++    p = p * y2 + 1.0f;
+++    float s = 2.0f * y * p;
+++    float l = log(1.0f + x);
+++    bool in_series = (x >= -0.5f) && (x <= 1.0f);
+++    bool tiny = abs(x) < 2.5e-38f;
+++    float r = in_series ? s : l;
+++    return tiny ? x : r;
+++}
+++
++ void main() {
++     const uint head_id = gl_WorkGroupID.x;
++     const uint seq_id = gl_WorkGroupID.y;
++@@ -111,26 +129,28 @@
++ 
++         const float beta_val = 1.0f / (1.0f + exp(-data_beta[b_off]));        // sigmoid
++         const float a_b = data_alpha[a_off] + dt_h;                            // + dt bias
++-        const float a_sp = (a_b > 20.0f) ? a_b : log(1.0f + exp(a_b));         // softplus
+++        const float a_sp = (a_b > 20.0f) ? a_b : log1p(exp(a_b));         // softplus
++         const float g_exp = exp(a_sp * A_h);                                   // exp(g), g = softplus * A
++ 
++         float k_reg[ROWS_PER_LANE];
++         float q_reg[ROWS_PER_LANE];
++-        float qss = 0.0f;
++-        float kss = 0.0f;
+++        // Match the two wave64 sums used by the 128-wide standalone RMS norm.
+++        uint id = gl_SubgroupInvocationID;
+++        float q0 = data_q[q_off + id], q1 = data_q[q_off + id + 64u];
+++        float k0 = data_k[k_off + id], k1 = data_k[k_off + id + 64u];
+++        float qss = subgroupAdd(q0*q0) + subgroupAdd(q1*q1);
+++        float kss = subgroupAdd(k0*k0) + subgroupAdd(k1*k1);
++         [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
++             const uint i = row_index(r, lane);
++             k_reg[r] = data_k[k_off + i];
++             q_reg[r] = data_q[q_off + i];
++-            qss += q_reg[r] * q_reg[r];
++-            kss += k_reg[r] * k_reg[r];
++         }
++         // rms_norm over the head's S_V rows (every lane group holds all rows), then the SCALE
++-        const float qn = inversesqrt(reduce_partial(qss) / float(S_V) + qk_eps) * q_s;
++-        const float kn = inversesqrt(reduce_partial(kss) / float(S_V) + qk_eps) * k_s;
++-        [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
++-            q_reg[r] *= qn;
++-            k_reg[r] *= kn;
+++        const float qn = inversesqrt(qss / float(S_V) + qk_eps);
+++        const float kn = inversesqrt(kss / float(S_V) + qk_eps);
+++        [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
+++            q_reg[r] = (q_reg[r] * qn) * q_s;
+++            k_reg[r] = (k_reg[r] * kn) * k_s;
++         }
++ 
++         const float v_val = data_v[v_off + col];
 diff --git a/scripts/polaris/ggml.patch b/scripts/polaris/ggml.patch
 new file mode 100644
-index 0000000000000000000000000000000000000000..28db82f645192c215a74d646381a91e8e6cee91b
+index 0000000000000000000000000000000000000000..9b0f5b7cd3204b8438cdf27e050e4dcb9eab032c
 --- /dev/null
 +++ b/scripts/polaris/ggml.patch
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,64 @@
 +diff --git a/src/ggml-cpu/ggml-cpu.c b/src/ggml-cpu/ggml-cpu.c
 +index debe312..6349d10 100644
 +--- a/src/ggml-cpu/ggml-cpu.c
@@ -1629,10 +1971,33 @@ index 0000000000000000000000000000000000000000..28db82f645192c215a74d646381a91e8
 +         ZeroMemory(&t, sizeof(t));
 +         t.Version     = THREAD_POWER_THROTTLING_CURRENT_VERSION;
 +diff --git a/src/ggml-vulkan/ggml-vulkan.cpp b/src/ggml-vulkan/ggml-vulkan.cpp
-+index 9b9d16e..b55b707 100644
++index 6d89be9..6c1f835 100644
 +--- a/src/ggml-vulkan/ggml-vulkan.cpp
 ++++ b/src/ggml-vulkan/ggml-vulkan.cpp
-+@@ -4599,11 +4599,20 @@ vk_device ggml_vk_get_device(size_t idx) {
++@@ -2964,8 +2964,21 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
++             sg_create({GGML_TYPE_F16, GGML_TYPE_F32, false, false}, tc_mm, "matmul_f16_f32", matmul_f16_f32_fp32_len, matmul_f16_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
++             sg_create({GGML_TYPE_BF16, GGML_TYPE_BF16, false, false}, tc_mm, "matmul_bf16",  matmul_bf16_fp32_len,    matmul_bf16_fp32_data,    sizeof(vk_mat_mat_push_constants), 3);
++ 
+++            // RX 580 2048SP: 4 Wave64s, 32 accumulators per lane. 64x128
+++            // reuses Q8 weights across twice as many image tokens as 64x64
+++            // while keeping both padded K=32 panels inside 32 KiB of LDS.
+++            auto polaris_q8 = tc_mmq;
+++            if (device->architecture == AMD_GCN && device->vendor_id == VK_VENDOR_ID_AMD &&
+++                device->driver_id == vk::DriverId::eAmdProprietary && device->subgroup_size == 64 &&
+++                (device->properties.deviceID == 0x67df || device->properties.deviceID == 0x6fdf) &&
+++                !getenv("GGML_VK_DISABLE_POLARIS_Q8") && tc_mmq.size() == 3) {
+++                const std::vector<uint32_t> tile = {256,64,128,32,32,64,2,4,4,1,64};
+++                if (ggml_vk_matmul_shmem_support(device, tile, false, GGML_TYPE_Q8_0)) {
+++                    polaris_q8[2] = polaris_q8[1] = {tile, {64,128,1}, m_align};
+++                }
+++            }
++             for (const auto type : non_lut_quant_types) {
++-                sg_create_quant({type, GGML_TYPE_F32, false, false}, tc_mmq, "matmul_quant_f32", matmul_quant_f32_fp32_len, matmul_quant_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
+++                sg_create_quant({type, GGML_TYPE_F32, false, false}, (type == GGML_TYPE_Q8_0 ? polaris_q8 : tc_mmq), "matmul_quant_f32", matmul_quant_f32_fp32_len, matmul_quant_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
++             }
++     #define X_SG_FP32(TYPE, tstr) \
++             sg_create({TYPE, GGML_TYPE_F32, false, false}, tc_mmq, "matmul_" #tstr "_f32", matmul_##tstr##_f32_fp32_len, matmul_##tstr##_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
++@@ -4600,11 +4613,20 @@ vk_device ggml_vk_get_device(size_t idx) {
 +         // Allow overriding avoiding the graphics queue because it can increase performance on RADV
 +         const bool allow_graphics_queue = (getenv("GGML_VK_ALLOW_GRAPHICS_QUEUE") != nullptr);
 +         const vk::QueueFlagBits graphics_flag = allow_graphics_queue ? (vk::QueueFlagBits)0 : vk::QueueFlagBits::eGraphics;
@@ -1696,6 +2061,128 @@ index 0000000000000000000000000000000000000000..954d910d15bfef4583f1c90041f37347
 +  CreateShortcut "$SMPROGRAMS\Nekko Polaris.lnk" "$INSTDIR\Start-Polaris.cmd" "" "$0" 0
 +  ExecShell "open" "$INSTDIR\Start-Polaris.cmd" "" SW_HIDE
 +SectionEnd
+diff --git a/scripts/polaris/neo_t4_decode.comp b/scripts/polaris/neo_t4_decode.comp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c287c5bd97d7eb07c1a2917e63ce5aaae8302fde
+--- /dev/null
++++ b/scripts/polaris/neo_t4_decode.comp
+@@ -0,0 +1,90 @@
++#version 450
++#extension GL_EXT_shader_16bit_storage : require
++#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
++#extension GL_GOOGLE_include_directive : require
++#extension GL_EXT_control_flow_attributes : require
++#extension GL_KHR_shader_subgroup_arithmetic : require
++#extension GL_KHR_shader_subgroup_clustered : require
++#include "turbo_centroids.glsl"
++// One wave, four query heads per KV head. Split-K merge uses the ggml layout.
++// GQA reuse inspired by RushDelta/llama.cpp-mi25 (5bf82b3). Each cluster
++// reads a contiguous slice of a compressed Turbo4 key, no FP16 staging.
++#ifndef CLUSTER
++#define CLUSTER 32
++#endif
++#ifndef CHUNK
++#define CHUNK 32
++#endif
++layout(local_size_x=64) in;
++struct block_t4 { float16_t norm; uint16_t pairs[32]; };
++layout(std430,binding=0) readonly buffer Q { vec4 query[]; };
++layout(std430,binding=1) readonly buffer K { block_t4 keys[]; };
++layout(std430,binding=2) readonly buffer V { block_t4 values[]; };
++layout(std430,binding=3) readonly buffer M { float16_t mask[]; };
++layout(std430,binding=4) writeonly buffer O { float dst[]; };
++layout(push_constant) uniform Params {uint rows, stride, splits, step; float scale;};
++shared vec4 probs[CHUNK];
++shared float table[16];
++vec4 unpack4(uint v) {
++    return vec4(table[v&15u],table[(v>>4)&15u],table[(v>>8)&15u],table[v>>12]);
++}
++void main(){
++    uint lane=gl_LocalInvocationIndex, s=gl_WorkGroupID.x, h=gl_WorkGroupID.y;
++    uint lo=s*step, hi=min(rows,lo+step);
++    if(lane<16u)table[lane]=tc4[lane];
++    barrier();
++    const float neg=-3.0e38;
++    vec4 m=vec4(neg), l=vec4(0);
++    vec4 o[4];
++    const uint width=64/CLUSTER;
++    vec4 q[4][width];
++    [[unroll]] for(uint r=0;r<4;r++) {
++        o[r]=vec4(0);
++        [[unroll]] for(uint d=0;d<width;d++) {
++            uint dim=d*CLUSTER+lane%CLUSTER;
++            q[r][d]=query[(4*h+r)*stride+dim];
++        }
++    }
++    [[dont_unroll]] for(uint base=lo;base<hi;base+=CHUNK){
++        [[unroll]] for(uint it=0;it<CHUNK/width;it++){
++            uint i=it*width+lane/CLUSTER;
++            uint k=(4u*(base+i)+h)*2u;
++            vec4 partial=vec4(0);
++            [[unroll]] for(uint d=0;d<width;d++){
++                uint dim=d*CLUSTER+lane%CLUSTER;
++                uint b=k+dim/32;
++                vec4 x=float(keys[b].norm)*unpack4(uint(keys[b].pairs[dim%32]));
++                [[unroll]] for(uint r=0;r<4;r++)partial[r]+=dot(q[r][d],x);
++            }
++            vec4 u=subgroupClusteredAdd(partial,CLUSTER);
++            if(lane%CLUSTER==0u)probs[i]=u*scale+vec4(float(mask[base+i]));
++        }
++        barrier();
++        vec4 u=lane<CHUNK ? probs[lane%CHUNK] : vec4(-1.0/0.0);
++        vec4 next=max(m,subgroupMax(u));
++        vec4 d=exp(m-next);
++        vec4 p=exp(u-next);
++        l=l*d+subgroupAdd(p);
++        m=next;
++        if(lane<CHUNK)probs[lane]=p;
++        [[unroll]] for(uint r=0;r<4;r++)o[r]*=d[r];
++        barrier();
++        for(uint j=0;j<CHUNK;j++){
++            uint b=(4u*(base+j)+h)*2u+lane/32u;
++            vec4 v=float(values[b].norm)*unpack4(uint(values[b].pairs[lane%32u]));
++            vec4 w=probs[j];
++            [[unroll]] for(uint r=0;r<4;r++)o[r]+=v*w[r];
++        }
++        barrier();
++    }
++    [[unroll]] for(uint r=0;r<4;r++){
++        uint head=4u*h+r;
++        uint off=256u*(s*16u+head)+4u*lane;
++        [[unroll]] for(uint j=0;j<4;j++)dst[off+j]=o[r][j];
++        if(lane==0u){
++            uint stat=splits*4096u+32u*s+head;
++            dst[stat]=l[r];
++            dst[stat+16u]=m[r];
++        }
++    }
++}
+diff --git a/scripts/polaris/neo_t4_expand.comp b/scripts/polaris/neo_t4_expand.comp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3798577e0baaa2e7f65663eaf1beb646e69f749c
+--- /dev/null
++++ b/scripts/polaris/neo_t4_expand.comp
+@@ -0,0 +1,20 @@
++#version 450
++#extension GL_EXT_shader_16bit_storage : require
++#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
++#extension GL_GOOGLE_include_directive : require
++#include "turbo_centroids.glsl"
++// Dense interleaved [token][4 heads][2 blocks] -> head-major FP32 tiles.
++layout(local_size_x=64) in;
++struct block_t4 { float16_t norm; uint16_t pairs[32]; };
++layout(std430,binding=0) readonly buffer T4 { block_t4 src[]; };
++layout(std430,binding=1) writeonly buffer F32 { vec4 dst[]; };
++layout(push_constant) uniform Params { uint rows; };
++void main() {
++    uint i = gl_WorkGroupID.x + 32768u * gl_WorkGroupID.y;
++    if (i >= rows) return;
++    uint h = gl_WorkGroupID.z, j = gl_LocalInvocationIndex;
++    uint b = (4u*i + h)*2u + j/32u;
++    uint v = uint(src[b].pairs[j%32u]);
++    dst[(h*rows+i)*64u+j] = float(src[b].norm) *
++        vec4(tc4[v & 15u],tc4[(v>>4)&15u],tc4[(v>>8)&15u],tc4[v>>12]);
++}
 diff --git a/scripts/polaris/server.patch b/scripts/polaris/server.patch
 new file mode 100644
 index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc84c89a36
@@ -1718,10 +2205,10 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..45411d12a977423ab7ca3ad6d035fe5a8d4206bc
+index 0000000000000000000000000000000000000000..8ba5c76baecade816ef494f289edb997c465e6f0
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,40 @@
 +param([string]$Polaris='../Polaris-llama-atomic/runtime/bin',[switch]$Prepare)
 +$ErrorActionPreference='Stop'
 +$PSNativeCommandUseErrorActionPreference=$true
@@ -1745,6 +2232,10 @@ index 0000000000000000000000000000000000000000..45411d12a977423ab7ca3ad6d035fe5a
 +        if(Test-Path $path){Remove-Item -LiteralPath $path -Force}
 +    }
 +    New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
++    if (Test-Path "$Polaris/valight") {
++        New-Item -ItemType Directory "$atomic/valight" -Force | Out-Null
++        Copy-Item "$Polaris/valight/*" "$atomic/valight" -Force
++    }
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
@@ -1809,12 +2300,96 @@ index 0000000000000000000000000000000000000000..d688e070d925e5d2d853dae3e6db95fc
 +    if path.read_bytes() != data:
 +        raise SystemExit(f"Refusing to overwrite a different adapter at {path}")
 +    print(hashlib.sha256(data).hexdigest(), path)
+diff --git a/scripts/polaris/test-direct.py b/scripts/polaris/test-direct.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..31712a8ddb5fb4a46564e8f09fa061115757204f
+--- /dev/null
++++ b/scripts/polaris/test-direct.py
+@@ -0,0 +1,78 @@
++"""Test aligned and tail reads, top-k pruning with monotonically decreasing penalties.
++Usage: python -B scripts/polaris/test-direct.py <llama tree> <sd tree>. Requires MinGW g++ on PATH."""
++from pathlib import Path
++import sys,tempfile,subprocess
++llama,sd=map(Path,sys.argv[1:])
++def extract(src,begin,end):
++    t=src.read_text(encoding='utf8')
++    i=t.index(begin)
++    return t[i:t.index(end,i)]
++k=extract(llama/'common/sampling.cpp','bool common_sampler_top_k_logits(', 'std::string common_sampler_print')
++r=extract(sd/'src/model_loader.cpp','#ifdef _WIN32\n#ifndef NOMINMAX','/*====')
++src=r'''
++#include <algorithm>
++#include <cassert>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <random>
++#include <vector>
++int hits=0;
++#define LOG_WARN(...) do{ std::puts("read fallback"); }while(0)
++#define LOG_INFO(...) ++hits
++struct llama_token_data{int32_t id;float logit;float p;};
++''' + k + '\n'+r+r'''
++int main() {
++    std::mt19937 g(1234321);
++    std::vector<char> a(17*1024*1024+53);
++    for(auto &v:a) v=static_cast<char>(g());
++    const std::string name="unaligned.bin";
++    {std::ofstream f(name,std::ios::binary); f.write(a.data(),a.size());assert(f.good());}
++    {
++        polaris_tensor_reader f;f.open(name);
++        for(size_t off:{0,1,97,4095,4096,99237}){
++            for(size_t len:{size_t(1),size_t(4621),size_t(4194311),a.size()-off}){
++                std::vector<char> out(len);
++                assert(f.read_at(out.data(),len,off,name));
++                assert(std::memcmp(a.data()+off,out.data(),len)==0);
++            }
++        }
++        assert(hits==1);
++        char v[2];
++        assert(!f.read_at(v,2,a.size()-1,name));
++    }
++    {
++        _putenv_s("NEKKO_DISABLE_DIRECT_IO","1");
++        polaris_tensor_reader f;f.open(name);char v[6];
++        assert(!f.read_at(v,6,0,name));
++    }
++    for(int iter=0;iter<4096;iter++){
++        int n = iter%128==0 ? 248320 : 512+int(g()%2000), top=1+int(g()%64), last=int(g()%65);
++        std::vector<float> logits(n);
++        std::vector<int> hist(n);
++        for(auto &x:logits) x=(int(g()%(iter%2?13:4096))-7)*0.125f;
++        for(int j=0;j<last;j++)hist[g()%n]++;
++        std::vector<llama_token_data> full, cut;
++        for(int i=0;i<n;i++)full.push_back({i,logits[i],0});
++        assert(common_sampler_top_k_logits(logits.data(),n,top+last,cut));
++        auto eval=[&](auto &arr) {
++            for (auto &v:arr)if(hist[v.id]){
++                if (iter%2) v.logit = v.logit>0?v.logit/1.1f:v.logit*1.1f;
++                v.logit-=1.5f+(iter%3?hist[v.id]*0.3f:0.0f);
++            }
++            std::partial_sort(arr.begin(),arr.begin()+top,arr.end(),[](auto &x,auto &y){return x.logit>y.logit;});
++        };
++        eval(full);eval(cut);
++        for(int i=0;i<top;i++)assert(full[i].id==cut[i].id && full[i].logit==cut[i].logit);
++    }
++    puts("24 direct reads, EOF + opt-out, 4096 top-k comparisons OK");
++}
++'''
++with tempfile.TemporaryDirectory() as tmp:
++    path=Path(tmp)/'checks.cpp'
++    path.write_text(src,encoding='utf8')
++    subprocess.run(['g++','-O3','-march=haswell','-std=c++17',path,'-o',path.with_suffix('.exe')],check=True)
++    subprocess.run([path.with_suffix('.exe')],cwd=tmp,check=True)
 diff --git a/scripts/polaris/test_launch.py b/scripts/polaris/test_launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..578bd3331f7d9c0aac4d6ca77dbd24a051b440f6
+index 0000000000000000000000000000000000000000..afdcaf15c5a6db3ce4b4971875d110c963e8ce2d
 --- /dev/null
 +++ b/scripts/polaris/test_launch.py
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,247 @@
 +"""Check the exact launcher command without loading model weights."""
 +from pathlib import Path
 +import os
@@ -1824,7 +2399,7 @@ index 0000000000000000000000000000000000000000..578bd3331f7d9c0aac4d6ca77dbd24a0
 +from unittest.mock import patch
 +
 +sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-+from launch import configure_moe, MINI, DSPARK, T2_IQ3, command, loop_path
++from launch import configure_neo, NEO, configure_moe, MINI, DSPARK, T2_IQ3, command, loop_path
 +
 +
 +class PolarisTests(unittest.TestCase):
@@ -1917,16 +2492,166 @@ index 0000000000000000000000000000000000000000..578bd3331f7d9c0aac4d6ca77dbd24a0
 +            loop_path(model, "t2-dspark")
 +        self.assertIsNone(loop_path(model, "none"))
 +
++    @patch.dict(os.environ, {}, clear=True)
++    def test_wave64(self):
++        with patch("launch.ROOT", self.model.parent):
++            shaders = self.model.parent / "valight"
++            shaders.mkdir()
++            model = self.model.with_name(NEO)
++            configure_neo(model)
++            self.assertNotIn("POL_TILE", os.environ)
++            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k", "gdn_prep"):
++                (shaders / f"valight_{part}.spv").touch()
++            with patch.dict(os.environ, NEKKO_DISABLE_WAVE64="1"):
++                configure_neo(model)
++                self.assertNotIn("POL_TILE", os.environ)
++            with patch.dict(os.environ, NEKKO_NEO_PROFILE="peak"):
++                configure_neo(model)
++                self.assertEqual(os.environ["NEKKO_GDN"], "1")
++                self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "4")
++                self.assertEqual(os.environ["GGML_VK_VALIGHT_MM_MIN"], "48")
++                self.assertEqual(os.environ["POL_W4"], "8")
++                self.assertEqual(os.environ["POL_W6"], "8")
++            configure_neo(model)
++            self.assertEqual(os.environ["NEKKO_CHECKPOINT_TAIL"], "32")
++            self.assertEqual(os.environ["POL_TILE"], "4")
++            self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "4")
++            self.assertEqual(os.environ["GGML_VK_DISABLE_CODEGEN"], "1")
++            self.assertEqual(os.environ["NEKKO_GDN"], "1")
++            self.assertEqual(os.environ["GGML_VK_VALIGHT_GDN_LANES"], "8")
++            self.assertEqual(os.environ["NEKKO_T4_PREFILL"], "1")
++            self.assertNotIn("NEKKO_T4_DECODE", os.environ)
++            (shaders / "neo_t4_decode.spv").touch()
++            configure_neo(model)
++            self.assertEqual(os.environ["NEKKO_T4_DECODE"], "1")
++            self.assertEqual(os.environ["LLAMA_KV_ROWS_DISABLE"], "1")
++            self.assertEqual(os.environ["NEKKO_IQ3S"], "1")
++            with patch.dict(os.environ, NEKKO_NEO_PROFILE="baseline"):
++                configure_neo(model)
++                self.assertNotIn("NEKKO_GDN", os.environ)
++                self.assertNotIn("NEKKO_T4_PREFILL", os.environ)
++                self.assertNotIn("NEKKO_T4_DECODE", os.environ)
++                self.assertNotIn("LLAMA_KV_ROWS_DISABLE", os.environ)
++                self.assertNotIn("NEKKO_IQ3S", os.environ)
++            (shaders / "valight_gdn_prep.spv").unlink()
++            configure_neo(model)
++            self.assertNotIn("NEKKO_GDN", os.environ)
++            configure_neo(self.model.parent / "another.gguf")
++            self.assertNotIn("NEKKO_T4_PREFILL", os.environ)
++            self.assertNotIn("POL_W6", os.environ)
++
++    def test_neo_legacy_daemon(self):
++        model = self.model.with_name("NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf")
++        with self.assertRaises(FileNotFoundError):
++            command(model, "test", 10101, 8192, "none", "q8_0")
++        model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
++        args = command(model, "test", 10101, 8192, "none", "q8_0")
++        self.assertIn("--no-mmproj-offload", args)
++        self.assertIn("--backend-sampling", args)
++        with patch.dict(os.environ, NEKKO_DISABLE_BACKEND_SAMPLING="1"):
++            self.assertNotIn("--backend-sampling", command(model, "test", 10101, 8192, "none", "q8_0"))
++        self.assertEqual(args[args.index("--load-mode") + 1], "dio")
++        with patch.dict(os.environ, NEKKO_DISABLE_DIRECT_IO="1"):
++            self.assertNotIn("--load-mode", command(model, "test", 10101, 8192, "none", "q8_0"))
++        self.assertEqual(args.count("turbo4"), 2)
++        self.assertNotIn("draft-mtp", args)
++        self.assertEqual(args[args.index("-c") + 1], "131072")
++        self.assertEqual(args[args.index("-ub") + 1], "512")
++        self.assertNotIn("-md", args)
++        self.assertNotIn("--spec-type", command(model, "test", 10101, 8192, "mtp", "q8_0"))
++
++    def test_dio_is_default_for_every_profile(self):
++        folder = self.model.parent / "MiniCPM5-Polaris"
++        folder.mkdir()
++        (folder / DSPARK).touch()
++        for draft in ("none", "mtp", "dspark", "t2", "t2-dspark"):
++            with self.subTest(draft=draft):
++                args = self.launch(draft)
++                self.assertEqual(args.count("--load-mode"), 1)
++                self.assertEqual(args[args.index("--load-mode") + 1], "dio")
++                with patch.dict(os.environ, NEKKO_DISABLE_DIRECT_IO="1"):
++                    self.assertNotIn("--load-mode", self.launch(draft))
++
++    @patch.dict(os.environ, NEKKO_NEO_ORIGINAL="0")
++    def test_calibrated_neo(self):
++        self.model = self.model.with_name(NEO)
++        proj = self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf")
++        proj.touch()
++        folder = self.model.parent / ".companions"
++        folder.mkdir()
++        choice = folder / "NeoHorse-active.txt"
++        candidate = folder / "NeoHorse-EO.gguf"
++        candidate.touch()
++        original = self.launch()
++        self.assertEqual(original[original.index("-m")+1], self.model)
++        choice.write_text(candidate.name, encoding="utf-8-sig")
++        loaded = self.launch()
++        self.assertEqual(loaded[loaded.index("-m")+1], candidate)
++        self.assertEqual(loaded[loaded.index("--mmproj")+1], proj)
++        self.assertEqual(loaded[loaded.index("-c")+1], "131072")
++        with patch.dict(os.environ, NEKKO_NEO_ORIGINAL="1"):
++            self.assertEqual(self.launch(), original)
++        choice.write_text("../NeoHorse-EO.gguf", encoding="utf-8")
++        with self.assertRaises(ValueError):
++            self.launch()
++        choice.write_text("NeoHorse-Fit.gguf", encoding="utf-8")
++        with self.assertRaises(FileNotFoundError):
++            self.launch()
++
++    @patch.dict(os.environ, {"GGML_VK_SINGLE_SYNC":"1"}, clear=True)
++    def test_fast_profile(self):
++        self.model = self.model.with_name(NEO)
++        self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
++        folder = self.model.parent / ".companions"
++        folder.mkdir()
++        (folder / "NeoHorse-Fast.gguf").touch()
++        (folder / "NeoHorse-active.txt").write_text("NeoHorse-Fast.gguf", encoding="utf8")
++        with patch("launch.ROOT", self.model.parent):
++            shaders = self.model.parent / "valight"
++            shaders.mkdir()
++            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k"):
++                (shaders / f"valight_{part}.spv").touch()
++            with patch.dict(os.environ, NEKKO_DISABLE_FAST_TUNING="1"):
++                configure_neo(self.model)
++                self.assertEqual(os.environ["POL_W4"], "8")
++                self.assertIn("--backend-sampling", self.launch())
++            configure_neo(self.model)
++            args = self.launch()
++            self.assertEqual(args[args.index("-t")+1], "4")
++            self.assertNotIn("--backend-sampling", args)
++            self.assertEqual(os.environ["POL_W4"], "4")
++            self.assertEqual(os.environ["POL_W6"], "8")
++            self.assertEqual(os.environ["NEKKO_SPARSE_PENALTIES"], "1")
++            self.assertEqual(os.environ["GGML_VK_MAX_NODES_PER_SUBMIT"], "1024")
++            self.assertNotIn("GGML_VK_SINGLE_SYNC", os.environ)
++
 +    def test_q8_and_other_models(self):
 +        self.model = self.model.with_name("other.gguf")
 +        args = self.launch("mtp")
 +        self.assertIn("8192", args)
++        self.assertEqual(args[args.index("--load-mode") + 1], "dio")
++        self.assertNotIn("--backend-sampling", args)
 +        self.assertNotIn("draft-mtp", args)
 +        self.assertNotIn("turbo3", args)
 +
 +
 +if __name__ == "__main__":
 +    unittest.main()
+diff --git a/scripts/polaris/turbo_centroids.glsl b/scripts/polaris/turbo_centroids.glsl
+new file mode 100644
+index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64649bf682
+--- /dev/null
++++ b/scripts/polaris/turbo_centroids.glsl
+@@ -0,0 +1,9 @@
++// PolarQuant codebooks from AtomicBot-ai/atomic-llama-cpp-turboquant-nightly (7aea1c2).
++const float tc3[8] = float[8](
++    -0.190207, -0.118786, -0.066822, -0.021663,
++     0.021663,  0.066822,  0.118786,  0.190207);
++const float tc4[16] = float[16](
++    -0.241529, -0.182877, -0.143016, -0.111036,
++    -0.083292, -0.058050, -0.034299, -0.011349,
++     0.011349,  0.034299,  0.058050,  0.083292,
++     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whisper.ps1 b/scripts/polaris/whisper.ps1
 new file mode 100644
 index 0000000000000000000000000000000000000000..25fc48ff0ee9cf5359340ee9c42ae851917382a2
@@ -3550,6 +4275,20 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a84
 +## Windows fork 0.12.1028
 +
 +The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
+diff --git a/spec/models/engines.md b/spec/models/engines.md
+index 6c143af30675b759684ae6ce317980fb549a3cb7..ebb2a625cfce76813c0dda0b549ad08bc8a8e7f3 100644
+--- a/spec/models/engines.md
++++ b/spec/models/engines.md
+@@ -126,3 +126,9 @@ An engine is the program that runs a model. Until this, which engine ran a model
+ - An image or audio model, an external engine, or a check that could not run never blocks a model or starts an engine update.
+ 
+ Design record: [decision 0146](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0146-engine-as-authority-probe-on-model-install.md).
++
++## Windows Polaris distribution
++
++People using the local Polaris runtime can reuse a saved NeoHorse chat with a calibrated local GGUF. The launcher keeps the existing model ID. It accepts only a named companion with an explicit local selector, never downloads weights, keeps the original available and rejects a missing or unknown selection. Removing the selector or setting `NEKKO_NEO_ORIGINAL=1` restores the original on reload.
++
++The NeoHorse profile uses one 131072-token slot, Turbo4 K/V, a 512-token microbatch and the Q8 image projector on CPU. Drafting is off. The original uses Vulkan sampling. The local Fast variant selects tokens on four Xeon threads, with an opt-out to restore the original settings. The bundled Windows readers request direct I/O for conventional local GGUF, projector and diffusion tensor reads, with a buffered fallback and an opt-out. This does not govern unrelated readers or voice models. All inference stays on loopback. See the [build notes](../../scripts/polaris/README.md) for flags and tests. Launcher selection is unit-tested. Throughput and full-window checks are hardware-specific.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
 --- a/spec/models/models-providers.md
