@@ -584,10 +584,10 @@ index 13d142145df51ec100809ee58b645fab8441638d..1eb1443791ccdfaeaf3f69b9649d50be
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..2ecdba712a4ee2e197d5c21c118003626664ee6a 100644
+index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..5f92e698da412686351b0c4f3b9215d295832127 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -104,6 +104,121 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -104,6 +104,123 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -605,6 +605,8 @@ index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..2ecdba712a4ee2e197d5c21c11800362
 +| Convert a 2944 × 1472 float tile to RGB | 78.0 ms | 53.35 ms |
 +
 +Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
++
++A local end-to-end smoke test produced one second of silent H.264 video in 56.5 s while the frontend build and checks were running. Wan 2.2 TI2V, LightVAE Pro, the detail and upscale stages and RIFE produced a 465009-byte MP4. FFmpeg decoded 24 frames at 1280 × 720. There is no matching previous run for comparison.
 +
 +#### Atomic worker
 +
@@ -709,7 +711,7 @@ index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..2ecdba712a4ee2e197d5c21c11800362
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3205,3 +3320,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3205,3 +3322,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
