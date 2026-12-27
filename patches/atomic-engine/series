@@ -9,3 +9,4 @@
 0009-Tune-RDNA2-codebook-loads-and-fuse-optional-Glim.patch
 0010-Run-the-remaining-Glimmer-prompt-formats-on-RDNA.patch
 0011-Fall-back-to-mapped-GGUF-files-when-Windows-direct-r.patch
+0012-Schedule-wider-RDNA2-projection-groups-and-unroll-pa.patch

@@ -276,7 +276,7 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..0502b320d7d085bfaef11ed8736ba1b87b26e1a9
+index 0000000000000000000000000000000000000000..ba20edac0057a5a27c5409f0d192c8541eee4aab
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,272 @@
@@ -490,7 +490,7 @@ index 0000000000000000000000000000000000000000..0502b320d7d085bfaef11ed8736ba1b8
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1020-feravolt.2 взяты Nekko `b3c988dfd`, Atomic Engine `7927c244c` с 11 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1020-feravolt.2 взяты Nekko `b3c988dfd`, Atomic Engine `7927c244c` с 12 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
@@ -605,10 +605,10 @@ index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a8abea260a86a8e9addfb58c0465709f2f57f224..424a02b69192e7d90bc41bdb714d9d11634bac76 100644
+index a8abea260a86a8e9addfb58c0465709f2f57f224..89f2ca2b57d3e47f4b01d175c3bd57aef10a8a2f 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -116,6 +116,140 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -116,6 +116,142 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -627,7 +627,9 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..424a02b69192e7d90bc41bdb714d9d11
 +
 +The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
 +
-+The longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
++A follow-up used 16-wave workgroups for more 4096- and 6656-wide projections and paired Q2_K iterations. In ABBA order, four Russian prompts with 320 generated tokens in each pass gave 31.731 tokens/s in the two control passes and 31.964 in the two candidate passes. All eight output strings matched their controls. Suffix sampling in ZE mode on four shorter prompts gave 31.568 vs 31.194 tokens/s with different completions. It remains off by default.
++
++Before that follow-up the longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
 +
 +### FeraVolt Windows 0.12.1020-feravolt.1
 +
@@ -749,7 +751,7 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..424a02b69192e7d90bc41bdb714d9d11
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3218,3 +3352,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3218,3 +3354,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1126,7 +1128,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f10b82f64a1e15c4ce142fab31c0c870459ede74
+index 0000000000000000000000000000000000000000..c95eef52f6c1b9c71651ce0c0953a564802c5c9d
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,171 @@
@@ -1195,7 +1197,7 @@ index 0000000000000000000000000000000000000000..f10b82f64a1e15c4ce142fab31c0c870
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'f6fcdc404e048dc16685f9fe1d531d439e183a53'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '36a29bc82126eb19d5d0717d96a30547c3ae1d84'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5b91115e0339a11c227eb15cf6cd56e1dcb7a24f'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
