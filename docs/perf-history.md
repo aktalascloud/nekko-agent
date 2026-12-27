@@ -119,6 +119,8 @@ Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 X
 
 Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
 
+A local end-to-end smoke test produced one second of silent H.264 video in 56.5 s while the frontend build and checks were running. Wan 2.2 TI2V, LightVAE Pro, the detail and upscale stages and RIFE produced a 465009-byte MP4. FFmpeg decoded 24 frames at 1280 × 720. There is no matching previous run for comparison.
+
 #### Atomic worker
 
 [Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
