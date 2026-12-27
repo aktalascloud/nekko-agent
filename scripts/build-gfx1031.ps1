@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$Tools=$env:NEKKO_BUILD_TOOLS,
-    [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
+    [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+-feravolt\.[1-9]\d{0,4}$')][string]$Version,
     [switch]$Pinned
 )
 $ErrorActionPreference='Stop'
@@ -11,24 +11,36 @@ Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..'))
 if (!$IsWindows -or !$Tools) { throw 'Specify -Tools for the Windows x64 toolchain' }
 $kit=(Resolve-Path -LiteralPath $Tools).Path
 New-Item .scratch -ItemType Directory -Force | Out-Null
-function Get-SourceRevision([string]$url, [string]$ref) {
-    $tip=git ls-remote --exit-code $url $ref
-    return ($tip -split '\s+')[0]
+$baseVersion,$revision=$Version -split '-feravolt\.'
+if ([int]$revision -gt 65535) { throw 'Windows version fields are 16-bit integers.' }
+$nekkoURL='https://github.com/nekko-labs/nekko-agent.git'
+function Get-ReviewedRefs([string]$url, [string]$ref, [string]$expected) {
+    $refs=git ls-remote --exit-code $url $ref 'refs/pull/*/head'
+    if ($refs -notcontains "$expected`t$ref") { throw "Review upstream $ref at $url before building" }
+    $refs | Sort-Object
+}
+function Get-UpstreamSnapshot {
+    $base=(Get-Content -Raw patches/base-commit).Trim()
+    Get-ReviewedRefs $nekkoURL refs/heads/main $base
+    Get-ReviewedRefs $atomicURL refs/heads/main $atomicPin
+    Get-ReviewedRefs $sdURL refs/heads/master $sdPin
+    $versions=git ls-remote --refs --tags $nekkoURL 'v*' | ForEach-Object {
+        if ($_ -match 'refs/tags/v(\d+\.\d+\.\d+)$') { [version]$Matches[1] }
+    }
+    $latest=$versions | Sort-Object -Descending | Select-Object -First 1
+    if ("$latest" -ne $baseVersion) { throw "Choose a fork revision of upstream $latest" }
 }
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-$sdPin='bebb0a4509292fc20014e7a8d1a980a65f442a07'
+$sdPin='f8259eadbe58147143cc48914585ba7b1e2e0f82'
 if (!$Pinned) {
     python -B scripts/refresh-kilo.py
-    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
-    $atomic=Get-SourceRevision $atomicURL refs/heads/main
-    $sd=Get-SourceRevision $sdURL refs/heads/master
-    Write-Host "Nekko $main | Atomic $atomic | sd.cpp $sd"
-    if($atomic -ne $atomicPin -or $sd -ne $sdPin){throw 'Review engine changes and rebase patches before updating the source pins.'}
-    if($main -ne (Get-Content -Raw patches/base-commit).Trim()){throw 'Review Nekko changes and refresh the patch base.'}
-    # A squash merge preserves the tree but may drop upstream ancestry.
-    git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git $main
+    $reviewed=Get-UpstreamSnapshot
+    $main=(Get-Content -Raw patches/base-commit).Trim()
+    git fetch --no-tags $nekkoURL $main
+    git fetch --no-tags $nekkoURL "refs/tags/v$baseVersion"
+    git merge-base --is-ancestor FETCH_HEAD $main
     python -B patches/export.py --check
 }
 function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
@@ -52,7 +64,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff'){throw 'Check the diffusion checkout'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '1451da42a1a78a8681b738f2e005ea3b3e29b2f7'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -146,10 +158,14 @@ foreach($part in 'atomic','diffusion','.kpack'){
 }
 Copy-Item -LiteralPath 'apps/desktop/diffusion/online_media.py' -Destination $bin -Force
 Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
+if (!$Pinned) {
+    if (Compare-Object $reviewed (Get-UpstreamSnapshot)) { throw 'Upstream PR heads changed during the build. Review the changes before packaging.' }
+    python -B patches/export.py --check
+}
 $env:NEKKO_SETUP_VERSION=$Version
 $env:CSC_IDENTITY_AUTO_DISCOVERY='false'
 Push-Location apps/desktop
 try {
-    & ..\..\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never "-c.extraMetadata.version=$Version" "-c.electronDist=../../node_modules/electron/dist" "-c.nsis.runAfterFinish=false"
+    & ..\..\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never "-c.extraMetadata.version=$Version" "-c.buildNumber=$revision" "-c.buildVersion=$baseVersion.$revision" "-c.electronDist=../../node_modules/electron/dist" "-c.nsis.runAfterFinish=false"
     if($LASTEXITCODE){throw 'electron-builder failed'}
 } finally {Pop-Location}

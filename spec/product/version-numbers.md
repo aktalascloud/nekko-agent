@@ -84,3 +84,7 @@ A fresh runner-local archive cache is seeded; builder rechecks its original pins
 and performs its own extraction. No extracted-cache trust, patched dependency,
 mirror, disabled checksum or signing bypass. Changed builder versions/pins or
 unsupported platforms fail for review rather than silently changing tool identity.
+
+## Windows fork revisions
+
+Use the most recent three-number Nekko tag reachable from the reviewed main branch, then append `-feravolt.N`. N starts at 1 on each base and increases numerically up to 65535. Use this suffix in tags, filenames, setup and feed metadata and the numeric fourth component in Windows resources. A regular build checks the base and upstream heads again before packaging. The pinned path reproduces a release without looking up current heads. Stable updates come from feravolt/nekko-agent. Skip drafts, prereleases and legacy unsuffixed tags once on this line. Upgrading from the previous numbering requires a one-time manual install. Tested with synthetic mixed tag lists. An automatic update between two published fork revisions is still unverified.

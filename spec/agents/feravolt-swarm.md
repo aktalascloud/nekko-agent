@@ -32,3 +32,7 @@ The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks afte
 ## Windows fork 0.12.1028
 
 Opening Agents must render the swarm controls with the selected chat provider already available. Keep a user's explicit participants and show cloud data sharing before use. Apply the shared core instructions to local and Kilo consultations along with each role. Route limits and outages can change between builds. In the isolated desktop check the panel opens and sorts the seven routes. A live arithmetic check covered two Swift roles and seven concurrent Kilo routes. It does not establish the quality of their analysis.
+
+## Windows fork on Nekko 0.12.1020
+
+Reuse matching Swift context in the local worker across short alternating chats. Allow ten conversation slots starting at 512 tokens within the automatic RAM budget and a 768 MiB shared prefix cache. Keep the cache in memory only. The seven free cloud routes still require user selection. The refresh checks a synthetic prompt without transmitting local conversations. Roster availability is only established at probe time.

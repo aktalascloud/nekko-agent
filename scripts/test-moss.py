@@ -20,6 +20,13 @@ class MossTests(TestCase):
         self.assertEqual(result.getpixel((100, 100)), (0, 0, 255))
         self.assertEqual(result.getpixel((10, 10)), (255, 0, 0))
 
+    def test_rgb_rounds_as_before_on_planar_float_output(self):
+        data = np.random.default_rng(8).uniform(-5, 260, (3, 144, 192)).astype('float32')
+        data[0, 0, :4] = [-1, 1.5, 2.5, 256]
+        rgb = data.transpose(1, 2, 0)
+        expected = np.rint(rgb.clip(0, 255)).astype('uint8')
+        np.testing.assert_array_equal(np.asarray(moss.as_image(rgb)), expected)
+
     def test_local_colour_change_across_a_box_boundary(self):
         source = Image.new('RGB', (400, 400), 'red')
         rendered = source.copy()

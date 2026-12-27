@@ -40,6 +40,20 @@ app.whenReady().then(async () => {
         f.store.setState({ providers:[local,kilo], providersLoaded:true, activeProviderId:local.id, activeModelId:model.id });
       })()`);
     await sleep(1000);
+    for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
+      win.setContentSize(width, height);
+      await sleep(450);
+      const visible = await run(`[document.querySelector('[data-atomic-controls] button'),
+          document.querySelector('[data-model-chip-name]')].every(el => {
+        const box = el?.getBoundingClientRect();
+        return box?.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0
+          && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+      })`);
+      if (!visible) throw Error('Chat controls out of view at ' + width + 'x' + height);
+      report.checks.push('chat ' + width + 'x' + height);
+    }
+    win.setContentSize(1280, 900);
+    await sleep(450);
     await click('[data-atomic-controls] button');
     await shot('swarm');
       if (!await run("!!document.querySelector('[data-atomic-panel] [data-primary-model]')")) throw Error('Missing swarm popup');

@@ -85,10 +85,12 @@ if __name__ == '__main__':
             sys.exit(0)
     if not version:
         args.error('Specify a version or --remember.')
-    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+    if not re.fullmatch(r'\d+\.\d+\.\d+(?:-feravolt\.[1-9]\d*)?', version):
         args.error('Specify the public build version.')
     if not (DESKTOP / 'resources/bin/nekkod.exe').is_file():
         args.error('Stage the public build and retain its toolchain environment first.')
+    base, _, revision = version.partition('-feravolt.')
+    revision = revision or '0'
     os.environ['NEKKO_SETUP_VERSION'] = version
     os.environ['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
     with personal_assets():
@@ -96,5 +98,6 @@ if __name__ == '__main__':
         subprocess.run(['node', 'scripts/third-party.mjs', 'notices'], cwd=ROOT, check=True)
         subprocess.run([str(ROOT / 'node_modules/.bin/electron-builder.cmd'), '--win', 'nsis', '--x64',
                         '--publish', 'never', '-c.extraMetadata.version=' + version,
+                        '-c.buildNumber=' + revision, '-c.buildVersion=' + base + '.' + revision,
                         '-c.directories.output=release-private', '-c.electronDist=../../node_modules/electron/dist',
                         '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)

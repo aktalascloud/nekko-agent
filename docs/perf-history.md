@@ -104,6 +104,21 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1020-feravolt.1
+
+Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 XT 12 GiB. Compared the installed 0.12.1028 helpers with the staged [fork revision](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.1). These are component timings.
+
+[Frame path test](../scripts/bench-frame-path.py) ran twice in ABBA order in fresh packaged Python processes. Medians of four runs with fixed synthetic tensors. The combined SHA-256 of the 13 RGB frames and the tile matched across all eight runs.
+
+| Operation | Previous | New |
+|---|---:|---:|
+| Import studio and plan an audio effect | 456.8 ms | 40.2 ms |
+| Transfer 13 simulated decoder frames at 832 × 480 | 612.15 ms | 88.64 ms |
+| Intermediate PNG bytes for this transfer | 16439758 | 0 |
+| Convert a 2944 × 1472 float tile to RGB | 78.0 ms | 53.35 ms |
+
+Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup
