@@ -7,7 +7,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(sys.executable).resolve().parents[2] / 'diffusion'))
 import studio
-from studio import plan, np
+from studio import plan
+from moss import np, Image
 
 
 class StudioTests(unittest.TestCase):
@@ -92,6 +93,33 @@ class StudioTests(unittest.TestCase):
             self.assertRegex(result['data'], '^nekko-film:[0-9a-f]{64}$')
             archived = library / (result['data'].split(':')[1]+'.mp4')
             self.assertEqual(movie.stat().st_size, archived.stat().st_size)
+
+    def test_decode_keeps_an_exact_unmodified_boundary_in_memory(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'model'), \
+             mock.patch.object(studio, 'session') as session, mock.patch.object(studio, 'emit'):
+            work = Path(tmp)
+            np.save(work/'raw.npy', np.zeros((1, 48, 2, 4, 4), dtype=np.float32))
+            a = np.full((1, 3, 1, 4, 4), -1, np.float32)
+            b = np.full((1, 3, 4, 4, 4), 1, np.float32)
+            session.return_value.run.side_effect = [[a], [b], [-b]]
+            frames, state = studio.decode(work, 5, None)
+            again, _ = studio.decode(work, 5, state)
+            self.assertIs(again[0], frames[-1])
+            self.assertEqual(again[0].getpixel((0, 0)), (255, 255, 255))
+            self.assertEqual(again[1].getpixel((0, 0)), (0, 0, 0))
+            self.assertFalse(list(work.glob('*.png')))
+
+    def test_detail_reuses_visual_boundary_and_propagates_writer_failures(self):
+        images = [Image.new('RGB', (12, 8)) for _ in range(2)]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('moss.restore_faces', side_effect=lambda image, _: image) as faces, \
+             mock.patch('moss.cached_network'), mock.patch.object(studio, 'emit'), \
+             mock.patch.object(studio, 'video_filter', side_effect=lambda image, *_: image), \
+             mock.patch.object(studio, 'save_frame', side_effect=OSError('full')):
+            work = Path(tmp)
+            with self.assertRaisesRegex(OSError, 'full'):
+                studio.detail({'portrait': False}, work, None, images, 0, b'anchor')
+            self.assertEqual(faces.call_count, 1)
+            self.assertEqual((work/'detail'/'00000000.png').read_bytes(), b'anchor')
 
     def test_audio_features(self):
         tone = np.sin(np.arange(16000) * 2 * np.pi * 440 / 16000).astype('<f4')

@@ -42,7 +42,11 @@ def configure(model, name, context, draft, kv, loop, work):
             raise FileNotFoundError(adapter)
         args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
     if swift:
-        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
+        # Reuse complete turns and common system prompts across agent roles.
+        # The existing automatic conversation RAM budget still applies. No disk spill.
+        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1",
+                 "--conversation-cache-slots", "10", "--conversation-cache-min-tokens", "512",
+                 "--shared-prefix-mib", "768", "--radix-prefix"]
         env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
                    STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
     config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),

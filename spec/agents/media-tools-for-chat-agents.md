@@ -195,3 +195,7 @@ Implemented for desktop shortcuts and voice conversation. Recheck live availabil
 ### Alternative online services (Windows fork)
 
 The per-device service selection is separate from the local, automatic and online-only routing modes. The alternate music path sends just the prompt to Kilo and a validated score to a hosted MIDI renderer. The alternative photo path offers text-guided editing or blending with InstructPix2Pix, or a choice of single-image filters and foreground transfer to a second background. The alternate image-to-video path interpolates two crops on a remote FILM worker. It creates camera motion only. Text-to-video keeps LTX. None of the alternatives invokes local inference. Public services require no sign-in and can queue or fail. The [Windows guide](../../docs/feravolt.md#сервисы-без-zerogpu) records the live checks and known limitations.
+
+## Windows fork on Nekko 0.12.1020
+
+Keep at most one segment of raw LightVAE frames (up to 37) in memory. Overlap final frame writes with detailing while preserving order. Reuse the detailed boundary frame on continuation without speech animation. Preserve MP4 output, duration and quality settings. Publish large outputs with a hard link where possible, copying across filesystems. Audio-only requests should start without importing image inference libraries. Synthetic frame comparisons check byte equality before video encoding.

@@ -2,18 +2,22 @@ import { execFileSync } from 'node:child_process';
 
 /**
  * Release installers keep their stamped version. A local build reports the
- * newest release its checkout contains, as a plain `x.xx.xxxx` with no
- * development suffix (Philip, 2026-12-04).
+ * newest reachable fork revision, falling back to legacy release tags.
  */
 export function desktopVersion({ isPackaged, version, appPath }: { isPackaged: boolean; version: string; appPath: string }): string {
   if (isPackaged) return version;
   try {
     // Ignore nightlies, evidence tags and prereleases. Only tags reachable from
     // this checkout describe its release line, not a newer unrelated branch.
-    const tags = execFileSync('git', ['tag', '--merged', 'HEAD'], {
+    const reachable = execFileSync('git', ['tag', '--merged', 'HEAD'], {
       cwd: appPath, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 5000,
-    }).trim().split('\n')
-      .filter(tag => /^v\d+\.\d+(?:\.\d+)?$/.test(tag))
+    }).trim().split('\n');
+    const revisions = reachable.filter(t => /^v\d+\.\d+\.\d+-feravolt\.[1-9]\d{0,4}$/.test(t)
+      && Number(t.split('-feravolt.')[1]) <= 65535);
+    if (revisions.length) {
+      return revisions.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0].slice(1);
+    }
+    const tags = reachable.filter(tag => /^v\d+\.\d+(?:\.\d+)?$/.test(tag))
       .sort((a, b) => {
         const left = a.slice(1).split('.').map(Number);
         const right = b.slice(1).split('.').map(Number);

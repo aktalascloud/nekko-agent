@@ -15,6 +15,21 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5956 iPhone: Agents and New chat over 4,500 chats (2026-12-27)
+Area: iPhone app, main thread
+Result: improvement
+Conditions: Apple Silicon Mac under heavy other load, Release build of the Swift package, three synthetic computers with 1,500 chats each, medians. Not measured on an iPhone, where each number is larger. `NEKKO_COST=1 swift test -c release -Xswiftc -enable-testing -Xswiftc -DDEBUG --filter NewChatCostTests` in `apps/ios/Protocol`.
+
+| Work, each time it is asked for | Before | After |
+|---|---:|---:|
+| Finding the chats that need you (once per redraw of Agents; this part landed first in #5961) | 3,600 ms | 0.8 ms |
+| Every chat's computer (each grouping by computer) | 1,174 ms | 0.4 ms |
+| Grouping by computer | 1,245 ms | 3.6 ms |
+| Every computer's chats as one list | 3.3 ms | under 0.001 ms |
+| Every computer's activity | 0.76 ms | under 0.001 ms |
+
+Why: Agents stays under the open composer and redraws when any chat on any computer changes. For each chat it rebuilt the state of every chat, so the time grew with the square of the list and typing waited for it. #5961 stopped that for the chats that need you; looking up each chat's computer did the same and is fixed here. "Before" is the app without either change. The combined list, activity and each chat's computer are now worked out once per change. The groups (3 to 13 ms) and a provider's model list (29 ms for 400 models, on each effort step) are also kept until something in them changes. Saving a draft with two photos (9 ms) moved off the main thread.
+
 ### #5856 Fleet's map with 2,401 computers (2026-12-25)
 Area: renderer
 Result: new surface, first measurement
@@ -89,6 +104,52 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1020-feravolt.1
+
+Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 XT 12 GiB. Compared the installed 0.12.1028 helpers with the staged [fork revision](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.1). These are component timings.
+
+[Frame path test](../scripts/bench-frame-path.py) ran twice in ABBA order in fresh packaged Python processes. Medians of four runs with fixed synthetic tensors. The combined SHA-256 of the 13 RGB frames and the tile matched across all eight runs.
+
+| Operation | Previous | New |
+|---|---:|---:|
+| Import studio and plan an audio effect | 456.8 ms | 40.2 ms |
+| Transfer 13 simulated decoder frames at 832 × 480 | 612.15 ms | 88.64 ms |
+| Intermediate PNG bytes for this transfer | 16439758 | 0 |
+| Convert a 2944 × 1472 float tile to RGB | 78.0 ms | 53.35 ms |
+
+Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
+
+A local end-to-end smoke test produced one second of silent H.264 video in 56.5 s while the frontend build and checks were running. Wan 2.2 TI2V, LightVAE Pro, the detail and upscale stages and RIFE produced a 465009-byte MP4. FFmpeg decoded 24 frames at 1280 × 720. There is no matching previous run for comparison.
+
+#### Atomic worker
+
+[Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
+
+| Prompt processing | First five, ms | Return, ms | Tokens reused on each return |
+|---|---|---|---:|
+| Previous | 1354.7, 1352.0, 1261.6, 1262.2, 1251.4 | 1264.9, 1263.4, 1274.8, 1249.7, 1237.7 | 0 |
+| Previous, repeat | 1282.4, 1269.7, 1266.8, 1262.5, 1252.1 | 1294.5, 1268.0, 1249.5, 1245.6, 1233.5 | 0 |
+| Ten slots alone | 3512.1, 1453.2, 1399.7, 1368.3, 1343.6 | 1302.9, 1273.0, 1294.0, 1293.6, 1276.9 | 0 |
+| Ten slots and shared prefix | 1601.5, 1592.2, 1510.5, 1460.0, 1462.0 | 298.2, 300.7, 283.9, 275.0, 271.6 | 868 |
+
+Every answer was 42. With the previous profile the first-run median went from 1262.2 ms to 1510.5 ms on cold requests and from 1263.4 ms to 283.9 ms on returns. Saving the shared prefix adds work and up to 768 MiB of RAM alongside the existing adaptive conversation cache. An exploratory run with only the shared prefix, during compilation, also missed all five returns (3286.2, 3195.6, 6377.8, 6527.7, 4438.3 ms). A separate two-chat control with long largely identical requests reused 2492 tokens on both profiles. The benefit depends on the working set and the prefix. These are direct engine measurements, excluding UI, tool calls and network latency.
+
+#### Model comparison
+
+Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Decode tokens/s per complete pass, excluding prompt processing. Repeated token sequences differed even with the same seed. Cache warmup and background load vary. The window sweep gives no reason to change the default of three.
+
+| Build and model | Decode tokens/s |
+|---|---|
+| Previous Swift | 45.137, 60.564 and 56.953, 64.296 |
+| New Swift | 58.158, 65.172, 65.014 and 58.361, 62.586 |
+| New Heretic v3, same GSQ-RCO-IQ3_S format and Swift adapter | 53.466, 65.178, 66.05 |
+| Swift, MTP 2 | 58.467, 63.242 |
+| Swift, MTP 4 | 48.515, 61.848 |
+| Ten slots alone, Heretic v3 | 53.364, 63.368, 65.987 |
+| Ten slots alone, Swift | 48.36, 59.602, 42.755 |
+
+With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup
@@ -160,6 +221,33 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
+Area: iOS, Agents list
+Result: improvement in one list calculation, not a tap-to-screen measurement
+Conditions: Apple M1 Max, macOS 27.2.1, optimized Swift tests (-enable-testing -DDEBUG for test fixtures). Temporary FleetTests probe against ac909d605: three fake online computers with 500 distinct chats each, one running and one needing attention. Same preloaded summaries, project grouping, no search. ContinuousClock on the main actor, old then new per pair, one warm-up then five pairs; identical results asserted.
+
+| Needs you filter | Before (seconds) | After (seconds) |
+|---|---:|---:|
+| Median | 0.372149625 | 0.000415333 |
+| Worst | 0.440226083 | 0.0004155 |
+
+Why: the old filter called `activity(on: nil)` once per chat. The new list snapshot reads it once, then filters by ID. This excludes SwiftUI, the rest of navigation and the composer. Check Back then New chat on a busy physical phone separately.
+
+### #5857 One organization of 5,000 people and computers (2026-12-25)
+Area: Nekko Cloud API, renderer
+Result: improvement (heartbeats after a restart), and first numbers at the new limit
+Conditions: Apple M1 Max, macOS, Node 26.8.1, `npm run probe:orgs`: the real API on loopback over in-memory Postgres (PGlite) in the same process, 5,000 members with one computer each, every computer beating once per 30 s, the whole Computers list read every 5 s. Before: 2 runs; after: 3 runs. Not production Postgres: no network round trips, one statement at a time.
+
+| Metric | Before | After |
+|---|---|---|
+| First beat of each computer, median | 12.0, 7.3 ms | 6.3, 6.1, 6.0 ms |
+| First beat of each computer, p99 | 1,638, 558 ms | 125, 148, 100 ms |
+| First beat of each computer, worst | 4,138, 927 ms | 423, 422, 389 ms |
+| Later beats, p99 | 95, 84 ms | 72, 70, 142 ms |
+| Whole list (5 pages, 1.24 MB) during first beats, median | 725, 605 ms | 483, 468, 461 ms |
+
+Why: a beat with the full checks took the organization's exclusive lock and about eight round trips, so computers coming back after a restart went through one at a time. It now shares the lock and checks everything in one statement. Later beats don't touch the database, before or after; their numbers vary with the list reads. Settings (hidden window, 1200 and 390 px wide): finding one computer among 5,000 took 15 and 5 ms, showing 100 more rows 35 and 34 ms (one sample each).
+
 ### #5906 Cold chat paint with dependency controls (2026-12-26)
 Area: renderer, cold chat switch
 Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
