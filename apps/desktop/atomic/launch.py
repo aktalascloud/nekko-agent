@@ -43,7 +43,8 @@ def neo_weights(model):
     if not selector.is_file():
         return model
     selected = selector.read_text(encoding="utf-8-sig").strip()
-    if selected not in ("NeoHorse-EO.gguf", "NeoHorse-Fit.gguf", "NeoHorse-Fast.gguf", "NeoHorse-Hybrid.gguf"):
+    allowed = ("EO", "Fit", "Fast", "Hybrid", "Sprint")
+    if selected not in {f"NeoHorse-{variant}.gguf" for variant in allowed}:
         raise ValueError("Invalid NeoHorse-active.txt, remove it to use the original")
     candidate = companion / selected
     if not candidate.is_file() or candidate.resolve().parent != companion.resolve():
@@ -51,8 +52,16 @@ def neo_weights(model):
     return candidate
 
 
-def command(model, name, port, context, draft, kv):
+def fast_profile(weights):
+    return (weights.name == "NeoHorse-Fast.gguf" and os.getenv("NEKKO_NEO_PROFILE") != "baseline"
+            and os.getenv("NEKKO_DISABLE_FAST_TUNING") != "1")
+
+
+def command(model, name, port, context, draft, kv, weights=None):
     neo = model.name.casefold() == NEO.casefold()
+    if weights is None:
+        weights = neo_weights(model) if neo else model
+    tuned = neo and fast_profile(weights)
     mini = model.name.lower() == MINI.lower()
     if mini and draft == "mtp":
         draft = "none"
@@ -75,15 +84,15 @@ def command(model, name, port, context, draft, kv):
     if neo:
         # 1024-row microbatches regress at high KV occupancy on the 8 GiB card.
         batch, ubatch = "1024", "512"
-    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", neo_weights(model) if neo else model,
+    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", weights,
             "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
-            "-t", "12", "-b", batch, "-ub", ubatch, "--device", "Vulkan0", "-kvu",
+            "-t", "4" if tuned else "12", "-b", batch, "-ub", ubatch, "--device", "Vulkan0", "-kvu",
             "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
     # Explicit for older engines too. The Windows reader falls back on unsupported volumes.
     if os.getenv("NEKKO_DISABLE_DIRECT_IO") != "1":
         args += ["--load-mode", "dio"]
     if neo:
-        if os.getenv("NEKKO_DISABLE_BACKEND_SAMPLING") != "1" and os.getenv("NEKKO_NEO_PROFILE") != "baseline":
+        if not tuned and os.getenv("NEKKO_DISABLE_BACKEND_SAMPLING") != "1" and os.getenv("NEKKO_NEO_PROFILE") != "baseline":
             args.append("--backend-sampling")
         projector = model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf")
         if not projector.is_file():
@@ -127,13 +136,17 @@ def configure_moe(model, draft, kv):
             os.environ["GGML_VK_POLARIS_MOE4"] = "1"
 
 
-def configure_neo(model):
+def configure_neo(model, weights=None):
     for key in ("GGML_VK_VALIGHT", "NEKKO_GDN", "GGML_VK_VALIGHT_GDN_LANES",
                 "NEKKO_T4_PREFILL", "NEKKO_T4_DECODE", "NEKKO_IQ3S", "LLAMA_KV_ROWS_DISABLE",
                 "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
                 "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
         os.environ.pop(key, None)
     if model.name.casefold() == NEO.casefold():
+        tuned = fast_profile(weights if weights is not None else neo_weights(model))
+        if tuned:
+            os.environ.pop("GGML_VK_SINGLE_SYNC", None)
+            os.environ.update(GGML_VK_MAX_NODES_PER_SUBMIT="1024", NEKKO_SPARSE_PENALTIES="1")
         os.environ["GGML_VK_IQ3_ROWS"] = "8"
         # Generated epilogues can consume reordered weights with the original layout.
         # Disable them only for this profile, before Vulkan initializes.
@@ -147,9 +160,8 @@ def configure_neo(model):
             if os.getenv("NEKKO_DISABLE_WAVE64") != "1":
                 # Keep the last two cache snapshots close to long prompt suffixes.
                 os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32", GGML_VK_IQ3_ROWS="4")
-                # Four waves and the earlier GEMM crossover changed short answers.
-                # Keep the reference reductions even for the old "peak" alias.
-                os.environ.update(POL_MV="0", POL_W4="8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
+                # Only Fast uses four waves for Q4_K. Other weights retain the reference reduction.
+                os.environ.update(POL_MV="0", POL_W4="4" if tuned else "8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
                 if os.getenv("NEKKO_NEO_PROFILE") != "baseline":
                     if os.getenv("NEKKO_DISABLE_IQ3S") != "1":
                         os.environ["NEKKO_IQ3S"] = "1"
@@ -184,8 +196,9 @@ def main():
     os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
                       GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
                       GGML_VK_MAX_NODES_PER_SUBMIT="512")
-    configure_neo(opts.model)
-    return subprocess.call(command(**vars(opts)), creationflags=subprocess.CREATE_NO_WINDOW)
+    weights = neo_weights(opts.model) if opts.model.name.casefold() == NEO.casefold() else opts.model
+    configure_neo(opts.model, weights)
+    return subprocess.call(command(**vars(opts), weights=weights), creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 if __name__ == "__main__":

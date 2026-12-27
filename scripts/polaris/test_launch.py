@@ -206,6 +206,33 @@ class PolarisTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.launch()
 
+    @patch.dict(os.environ, {"GGML_VK_SINGLE_SYNC":"1"}, clear=True)
+    def test_fast_profile(self):
+        self.model = self.model.with_name(NEO)
+        self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
+        folder = self.model.parent / ".companions"
+        folder.mkdir()
+        (folder / "NeoHorse-Fast.gguf").touch()
+        (folder / "NeoHorse-active.txt").write_text("NeoHorse-Fast.gguf", encoding="utf8")
+        with patch("launch.ROOT", self.model.parent):
+            shaders = self.model.parent / "valight"
+            shaders.mkdir()
+            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k"):
+                (shaders / f"valight_{part}.spv").touch()
+            with patch.dict(os.environ, NEKKO_DISABLE_FAST_TUNING="1"):
+                configure_neo(self.model)
+                self.assertEqual(os.environ["POL_W4"], "8")
+                self.assertIn("--backend-sampling", self.launch())
+            configure_neo(self.model)
+            args = self.launch()
+            self.assertEqual(args[args.index("-t")+1], "4")
+            self.assertNotIn("--backend-sampling", args)
+            self.assertEqual(os.environ["POL_W4"], "4")
+            self.assertEqual(os.environ["POL_W6"], "8")
+            self.assertEqual(os.environ["NEKKO_SPARSE_PENALTIES"], "1")
+            self.assertEqual(os.environ["GGML_VK_MAX_NODES_PER_SUBMIT"], "1024")
+            self.assertNotIn("GGML_VK_SINGLE_SYNC", os.environ)
+
     def test_q8_and_other_models(self):
         self.model = self.model.with_name("other.gguf")
         args = self.launch("mtp")

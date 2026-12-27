@@ -1,5 +1,5 @@
 """Test aligned and tail reads, top-k pruning with monotonically decreasing penalties.
-Usage: python -B numeric.py <llama tree> <sd tree>. Requires MinGW g++ on PATH."""
+Usage: python -B scripts/polaris/test-direct.py <llama tree> <sd tree>. Requires MinGW g++ on PATH."""
 from pathlib import Path
 import sys,tempfile,subprocess
 llama,sd=map(Path,sys.argv[1:])

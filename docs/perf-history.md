@@ -89,6 +89,23 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### Polaris local inference and calibrated NeoHorse (2026-12-28)
+
+Area: Windows llama.cpp Vulkan on RX 580 2048SP, 8192 MiB, Xeon E5-2696 v3
+Result: the combined local profile passed 30 tokens/s on short answers. A 512-token generation stayed just below 30.
+Conditions: one slot, Turbo4 K/V, 131072 positions, no MTP, CPU Q8 projector. Six Russian answers of 72 tokens each, excluding the first token from timed decode. Prompt rate is the median of three uncached 2330-token requests. Exact answer totals reuse 69 questions with multiple seeds. Additional tests contain 24, 24 and 80 greedy answers.
+
+| Local configuration | Decode tokens/s | 512 tokens/s | Prompt tokens/s | Exact /174 | Additional /128 |
+|---|---:|---:|---:|---:|---:|
+| Earlier engine and original GGUF | 26.018 | — | 179.22 | — | — |
+| Updated engine, original GGUF | 27.342 | 27.27 | 178.27 | 86 | 33 |
+| Calibrated Fast, original launch settings | 29.282 | 29.04 | 191.79 | 102 | 40 |
+| Calibrated Fast, four Q4_K waves, four threads, CPU sampler | 30.102 | 29.94 | 193.74 | 100 | 40 |
+
+Why: the Windows path requests direct weight reads and the original profile uses backend sampling. The optional Fast companion has fewer weight bytes to read on the GPU and uses a different combination of kernels and sampling. Two exact answers were lost against the same Fast weights with the original settings. The Fast weights come from Dingdust Heretic, which may differ from the source of the original abenzerps GGUF. These numbers describe the combination on one device. Direct I/O and quantization alone cannot be credited with the combined change. Quality on new tasks remains uncertain.
+
+With 131008 uncached prompt tokens and 64 generated tokens, Fast retrieved all three markers in order. Prompt processing measured 73.50 tokens/s and generation 18.39 tokens/s. Peak sampled adapter usage was 6782 MiB including the desktop, sampled about every eight seconds. With a 1024-token microbatch on the original weights the full-window run dropped to 3.20 tokens/s. Keep 512. Direct and buffered diffusion reads matched on the repeat (29.52 and 25.13 seconds respectively). A prior buffered run produced a white frame. The cause of intermittent read differences is unresolved. No diffusion speedup is claimed.
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup
