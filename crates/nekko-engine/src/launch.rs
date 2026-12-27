@@ -60,6 +60,7 @@ pub fn atomic_args(
 ) -> Result<Vec<String>, String> {
     let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
     let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
+    let muse = is_muse(file);
     let swift =
         file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
     let draft = match settings["atomicDraft"].as_str() {
@@ -74,7 +75,7 @@ pub fn atomic_args(
     let context = params["contextTokens"]
         .as_f64()
         .filter(|n| *n > 0.0)
-        .unwrap_or(if swift { 131072.0 } else { 8192.0 })
+        .unwrap_or(if swift || muse { 131072.0 } else { 8192.0 })
         .clamp(512.0, 131072.0) as u64;
     let mut args: Vec<String> = vec![
         "-I".into(),
@@ -1034,6 +1035,19 @@ fn photo_style(prompt: &str) -> bool {
         && ["фото", "портрет", "реалистич", "photo", "portrait", "realistic", "dslr", "film still"]
             .iter()
             .any(|key| s.contains(key))
+}
+
+pub fn is_muse(value: &str) -> bool {
+    let file = value.rsplit(['/', '\\']).next().unwrap_or(value);
+    let stem = file.strip_suffix(".gguf").unwrap_or(file);
+    [
+        "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
+        "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
+        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
+        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
+    ]
+    .iter()
+    .any(|name| stem.eq_ignore_ascii_case(name))
 }
 
 pub fn is_moss_qizhen(id: &str) -> bool {

@@ -1,10 +1,23 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useState } from 'react';
 import type { ChatCodeModeSavings, LimitWindow, ProviderConfig, SubscriptionLimits } from '@nekko-agent/shared';
 import { formatUSD, isLocalProvider, limitsKeyFor } from '@nekko-agent/shared';
 import { afterPaint } from '../afterPaint.js';
 
+function shortTimeRu(ms: number) {
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return sec + ' с';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return min + ' мин';
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return hours + ' ч' + (min % 60 ? ' ' + (min % 60) + ' мин' : '');
+  const days = Math.floor(hours / 24);
+  return days < 30 ? days + ' дн.' : Math.floor(days / 30) + ' мес.';
+}
+
 /** Relative time from now to a future timestamp, in compact words. */
 function timeUntil(ms: number): string {
+  if (russian) return !Number.isFinite(ms) || ms < 1000 ? 'скоро' : 'через ' + shortTimeRu(ms);
   if (!Number.isFinite(ms) || ms <= 0) return 'soon';
   const s = Math.round(ms / 1000);
   if (s < 60) return `in ${s}s`;
@@ -20,6 +33,11 @@ function timeUntil(ms: number): string {
 
 function resetTime(resetAt: number, now: number): string {
   const relative = timeUntil(resetAt - now);
+  if (russian) {
+    if (!Number.isFinite(resetAt) || resetAt <= now) return 'скоро';
+    const when = new Intl.DateTimeFormat('ru-RU', {weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(resetAt));
+    return relative + ' (' + when + ')';
+  }
   if (!Number.isFinite(resetAt) || resetAt <= now) return 'resets soon';
   const date = new Intl.DateTimeFormat(undefined, {
     weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true,
@@ -28,6 +46,7 @@ function resetTime(resetAt: number, now: number): string {
 }
 
 function relTime(ms: number): string {
+  if (russian) return !Number.isFinite(ms) || ms < 1000 ? 'только что' : shortTimeRu(ms) + ' назад';
   if (ms < 1000) return 'just now';
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s}s ago`;
@@ -137,10 +156,11 @@ export function UsageLimitsChip({
    * windows are in the popover.
    */
   const chipText = () => {
-    if (local) return 'Free';
+    if (local) return russian ? 'Бесплатно' : 'Free';
     const estimate = unpriced && cost + turnCost === 0
-      ? 'No estimate'
+      ? (russian ? 'Нет оценки' : 'No estimate')
       : `${formatUSD(cost + (liveTurn ? turnCost : 0))}${unpriced ? '+' : ''}`;
+    if (russian && subscription) return 'Подписка (' + estimate + ')';
     return subscription ? `Subscription (${estimate})` : estimate;
   };
 
@@ -154,6 +174,13 @@ export function UsageLimitsChip({
   };
 
   const chipTitle = () => {
+    if (russian) {
+      if (local) return 'Модель работает на этом ПК бесплатно.';
+      if (unpriced) return 'Не все цены опубликованы. Оценка неполная. Подписка по-прежнему покрывает использование в рамках тарифа.';
+      if (!subscription) return 'Примерная стоимость чата по опубликованным тарифам. Сумма в счёте может отличаться.';
+      const usage = binding ? ` · ${binding.label} · использовано ${Math.round(binding.usedPercent)}%, сброс ${resetTime(binding.resetAt, now)}` : '';
+      return 'Оценка по тарифам API. Чат входит в подписку.' + usage;
+    }
     if (local) return 'Local models run on this machine and cost nothing';
     const limit = subscription && binding
       ? ` · ${binding.label} window ${Math.round(binding.usedPercent)}% used, resets ${resetTime(binding.resetAt, now)}`
@@ -317,6 +344,12 @@ export function CodeModeTotal({ savings }: { savings: ChatCodeModeSavings }) {
  * which one it is.
  */
 function creditsLabel(limits: SubscriptionLimits | null): string {
+  if (russian) {
+    if (!limits) return 'ещё не проверено';
+    if (limits.creditsState === 'unlimited') return 'без ограничений';
+    if (limits.creditsState === 'disabled') return 'сверх лимита нельзя';
+    return limits.creditsBalance === undefined ? 'нет данных' : formatUSD(limits.creditsBalance);
+  }
   if (!limits) return 'not read yet';
   switch (limits.creditsState) {
     case 'balance':

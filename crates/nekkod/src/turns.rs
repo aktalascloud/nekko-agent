@@ -2436,7 +2436,7 @@ impl Turns {
             || config.managed_cache_prompt != Some(true)
             || facts.get("thinking") != Some(&json!(false));
         let local_vision = local_pictures
-            && turn_model.is_some_and(|model| model.starts_with("swift/"))
+            && turn_model.is_some_and(|model| model.starts_with("swift/") || nekko_engine::launch::is_muse(model))
             && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
         let measure = cfg!(any(target_os = "windows", target_os = "linux"))
             && matches!(

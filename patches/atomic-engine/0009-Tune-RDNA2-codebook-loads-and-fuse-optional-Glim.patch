@@ -1,0 +1,498 @@
+From 12ee84e11fb6eb255d7263abc49bfe3d1e251901 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Sun, 27 Dec 2026 21:59:04 +0600
+Subject: [PATCH] Tune RDNA2 codebook loads and fuse optional Glimmer
+ projections
+
+
+diff --git a/engine/src/glimmer/glimmer_model.hpp b/engine/src/glimmer/glimmer_model.hpp
+index 938123d79..c5a3f60fc 100644
+--- a/engine/src/glimmer/glimmer_model.hpp
++++ b/engine/src/glimmer/glimmer_model.hpp
+@@ -122,6 +122,7 @@ struct HostFfnLayer {
+ struct GlimmerLayerWeights {
+     int device = 0;
+     GpuVec attn_norm, post_attn_norm, ffn_norm, post_ffw_norm;
++    GpuVec attn_direction, ffn_direction;
+     GpuVec q_norm, k_norm;
+     GpuMatrix wq, wk, wv, wkv, wgate, wo; // wkv owns memory when Q8_0 K+V stacked; wk/wv are views
+     GpuMatrix wffn_gate, wffn_up, wffn_down;
+@@ -797,6 +798,16 @@ public:
+         }
+         const int tail_dev = (num_gpus == 1) ? 0 : 1;
+ 
++        const uint32_t projection = gm.get_u32("muse-glimmer.residual_projection_version", 0);
++        if (projection != 0) {
++#if defined(__HIPCC__) || defined(__HIP_PLATFORM_AMD__)
++            if (projection != 1 || cfg.n_embd != 6656 || cfg.n_layers != 52)
++                throw std::runtime_error("Unsupported Glimmer residual projection");
++            std::fprintf(stderr, "[glimmer] residual_projection=v1 rank=1 writers=%d\n", 2 * cfg.n_layers);
++#else
++            throw std::runtime_error("Glimmer residual projection needs the HIP worker");
++#endif
++        }
+         layers.resize(static_cast<size_t>(cfg.n_layers));
+         const int q_dim = cfg.n_head * cfg.head_dim;
+         const int kv_dim = cfg.n_kv * cfg.head_dim;
+@@ -806,6 +817,18 @@ public:
+             auto& lw = layers[l];
+             lw.device = dev;
+             const std::string p = "blk." + std::to_string(l) + ".";
++            if (projection == 1) {
++                auto read_direction = [&](const char* suffix) {
++                    const auto name = p + suffix;
++                    const auto* t = gm.find_tensor(name);
++                    if (!t || static_cast<int>(t->qtype) != 0 || t->dims.size() != 1 ||
++                        t->dims[0] != static_cast<uint64_t>(cfg.n_embd))
++                        throw std::runtime_error("Missing or malformed residual projection vector " + name);
++                    return load_vec(gm, name, dev);
++                };
++                lw.attn_direction = read_direction("attn_rank1.direction");
++                lw.ffn_direction = read_direction("ffn_rank1.direction");
++            }
+             lw.attn_norm      = load_vec(gm, p + "attn_norm.weight", dev);
+             lw.post_attn_norm = load_vec(gm, p + "post_attention_norm.weight", dev);
+             lw.ffn_norm       = load_vec(gm, p + "ffn_norm.weight", dev);
+diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+index c0aea212d..07b71f405 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+@@ -2477,13 +2477,13 @@ struct GlimmerEngine::Impl {
+                 kernels::launch_residual_rmsnorm_q8_1(
+                     w.res, w.branch, lw.post_ffw_norm.d_ptr, next_w, w.x_norm,
+                     reinterpret_cast<kernels::Q81BlockRaw*>(w.q8_1),
+-                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.ffn_direction.d_ptr);
+                 w.q8_1_valid = true;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             } else {
+                 kernels::launch_residual_rmsnorm(
+                     w.res, w.branch, lw.post_ffw_norm.d_ptr, next_w, w.x_norm,
+-                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.ffn_direction.d_ptr);
+                 w.q8_1_valid = false;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             }
+@@ -2567,13 +2567,13 @@ struct GlimmerEngine::Impl {
+             kernels::launch_residual_rmsnorm_q8_1(
+                 w.res, branch_ptr, lw.post_ffw_norm.d_ptr, next_w, w.x_norm,
+                 reinterpret_cast<kernels::Q81BlockRaw*>(w.q8_1),
+-                T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.ffn_direction.d_ptr);
+             w.q8_1_valid = true;
+             w.x_f16_fmt = ActBufFormat::Invalid;
+         } else {
+             kernels::launch_residual_rmsnorm(
+                 w.res, branch_ptr, lw.post_ffw_norm.d_ptr, next_w, w.x_norm,
+-                T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.ffn_direction.d_ptr);
+             w.q8_1_valid = false;
+             w.x_f16_fmt = ActBufFormat::Invalid;
+         }
+@@ -3116,13 +3116,13 @@ struct GlimmerEngine::Impl {
+                 kernels::launch_residual_rmsnorm_q8_1(
+                     w.res, w.branch, lw.post_attn_norm.d_ptr, lw.ffn_norm.d_ptr, w.x_norm,
+                     reinterpret_cast<kernels::Q81BlockRaw*>(w.q8_1),
+-                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.attn_direction.d_ptr);
+                 w.q8_1_valid = true;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             } else {
+                 kernels::launch_residual_rmsnorm(
+                     w.res, w.branch, lw.post_attn_norm.d_ptr, lw.ffn_norm.d_ptr, w.x_norm,
+-                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    T, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.attn_direction.d_ptr);
+                 w.q8_1_valid = false;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             }
+@@ -4084,13 +4084,13 @@ struct GlimmerEngine::Impl {
+                 kernels::launch_residual_rmsnorm_q8_1(
+                     w.res, w.branch, lw.post_attn_norm.d_ptr, lw.ffn_norm.d_ptr, w.x_norm,
+                     reinterpret_cast<kernels::Q81BlockRaw*>(w.q8_1),
+-                    B, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    B, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.attn_direction.d_ptr);
+                 w.q8_1_valid = true;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             } else {
+                 kernels::launch_residual_rmsnorm(
+                     w.res, w.branch, lw.post_attn_norm.d_ptr, lw.ffn_norm.d_ptr, w.x_norm,
+-                    B, H, cfg.post_norm_eps, cfg.rms_eps, w.stream);
++                    B, H, cfg.post_norm_eps, cfg.rms_eps, w.stream, lw.attn_direction.d_ptr);
+                 w.q8_1_valid = false;
+                 w.x_f16_fmt = ActBufFormat::Invalid;
+             }
+diff --git a/engine/src/glimmer/hip/glimmer_hip_kernels.cuh b/engine/src/glimmer/hip/glimmer_hip_kernels.cuh
+index 570a00868..836e472f6 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_kernels.cuh
++++ b/engine/src/glimmer/hip/glimmer_hip_kernels.cuh
+@@ -4,6 +4,7 @@
+ #include "glimmer_hip_compat.hpp"
+ #include <cstdint>
+ #include <cstring>
++#include <stdexcept>
+ #include "../glimmer_pdl.cuh"
+ 
+ namespace strata::glimmer::kernels {
+@@ -201,12 +202,59 @@ __global__ void __launch_bounds__(kBlock) k_rmsnorm_vec(
+     }
+ }
+ 
++// OpenUncensored Muse applies a unit rank-one projector before each post norm.
++// Do this directly on the branch in registers, never on quantized weights.
++template <int kBlock, int kMaxV4>
++__device__ __forceinline__ float project_writer(float4 (&reg)[kMaxV4], const float* direction, int n4) {
++    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
++    constexpr int warps = kBlock >> 5;
++    __shared__ float parts[warps];
++    __shared__ float dot;
++    const float4* vec = reinterpret_cast<const float4*>(direction);
++    float4 dir[kMaxV4];
++    float partial = 0.0f;
++#pragma unroll
++    for (int k = 0; k < kMaxV4; ++k) {
++        const int idx = tid + k * kBlock;
++        if (idx < n4) {
++            const float4 v = __ldg(vec + idx);
++            dir[k] = v;
++            const float4 x = reg[k];
++            partial = fmaf(x.x, v.x, fmaf(x.y, v.y, fmaf(x.z, v.z, fmaf(x.w, v.w, partial))));
++        }
++    }
++#pragma unroll
++    for (int d = 16; d > 0; d >>= 1) partial += __shfl_xor_sync(0xffffffffu, partial, d);
++    if (lane == 0) parts[warp] = partial;
++    __syncthreads();
++    if (warp == 0) {
++        float total = lane < warps ? parts[lane] : 0.0f;
++#pragma unroll
++        for (int d = warps >> 1; d > 0; d >>= 1) total += __shfl_xor_sync(0xffffffffu, total, d);
++        if (lane == 0) dot = total;
++    }
++    __syncthreads();
++    const float alpha = -dot;
++    float sum = 0.0f;
++#pragma unroll
++    for (int k = 0; k < kMaxV4; ++k) {
++        if (tid + k * kBlock < n4) {
++            const float4 v = dir[k], x = reg[k];
++            const float4 u = make_float4(fmaf(alpha, v.x, x.x), fmaf(alpha, v.y, x.y),
++                                         fmaf(alpha, v.z, x.z), fmaf(alpha, v.w, x.w));
++            reg[k] = u;
++            sum = fmaf(u.x, u.x, fmaf(u.y, u.y, fmaf(u.z, u.z, fmaf(u.w, u.w, sum))));
++        }
++    }
++    return sum;
++}
++
+ template <int kBlock, int kMaxV4>
+ __global__ void __launch_bounds__(kBlock) k_residual_rmsnorm_vec(
+     float* __restrict__ res, const float* __restrict__ branch,
+     const float* __restrict__ post_w, const float* __restrict__ next_w,
+     float* __restrict__ out_norm, int n_embd,
+-    float post_eps, float pre_eps) {
++    float post_eps, float pre_eps, const float* direction) {
+     const int row = blockIdx.x;
+     const int tid = threadIdx.x;
+     const int lane = tid & 31;
+@@ -234,6 +282,7 @@ __global__ void __launch_bounds__(kBlock) k_residual_rmsnorm_vec(
+             bsum = fmaf(v.x, v.x, fmaf(v.y, v.y, fmaf(v.z, v.z, fmaf(v.w, v.w, bsum))));
+         }
+     }
++    if (direction) bsum = project_writer<kBlock, kMaxV4>(reg, direction, n4);
+ #pragma unroll
+     for (int d = 16; d > 0; d >>= 1) bsum += __shfl_xor_sync(0xffffffffu, bsum, d);
+     if (lane == 0) warp_sum_b[warp] = bsum;
+@@ -315,20 +364,21 @@ inline void launch_rmsnorm(const float* x, const float* w, float* y, int T, int
+ // pre_eps (1e-5f) for input_layernorm / pre_feedforward_layernorm / output_norm.
+ inline void launch_residual_rmsnorm(float* res, const float* branch, const float* post_w, const float* next_w,
+                                     float* out_norm, int T, int n_embd,
+-                                    float post_eps, float pre_eps, cudaStream_t s) {
++                                    float post_eps, float pre_eps, cudaStream_t s, const float* direction = nullptr) {
+     const uintptr_t align = reinterpret_cast<uintptr_t>(res) | reinterpret_cast<uintptr_t>(branch) |
+                             reinterpret_cast<uintptr_t>(post_w) | reinterpret_cast<uintptr_t>(next_w) |
+                             reinterpret_cast<uintptr_t>(out_norm);
+     if ((n_embd & 3) == 0 && (align & 15u) == 0 && (n_embd >> 2) <= 2048) {
+         if (T <= 32) {
+             k_residual_rmsnorm_vec<1024, 2><<<T, 1024, 0, s>>>(
+-                res, branch, post_w, next_w, out_norm, n_embd, post_eps, pre_eps);
++                res, branch, post_w, next_w, out_norm, n_embd, post_eps, pre_eps, direction);
+         } else {
+             k_residual_rmsnorm_vec<512, 4><<<T, 512, 0, s>>>(
+-                res, branch, post_w, next_w, out_norm, n_embd, post_eps, pre_eps);
++                res, branch, post_w, next_w, out_norm, n_embd, post_eps, pre_eps, direction);
+         }
+         return;
+     }
++    if (direction) throw std::runtime_error("Unaligned Glimmer residual projection");
+     k_residual_rmsnorm<<<T, 256, 0, s>>>(
+         res, branch, post_w, next_w, out_norm, n_embd, post_eps, pre_eps);
+ }
+@@ -7800,7 +7850,7 @@ __global__ void __launch_bounds__(kBlock) k_residual_rmsnorm_q8_1_vec4(
+     Q81BlockRaw* GLIMMER_PDL_RESTRICT out_q8_1,
+     int n_embd,
+     float post_eps,
+-    float pre_eps) {
++    float pre_eps, const float* direction) {
+     constexpr int kWarps = kBlock >> 5;
+     const int row = static_cast<int>(blockIdx.x);
+     const int tid = static_cast<int>(threadIdx.x);
+@@ -7834,6 +7884,7 @@ __global__ void __launch_bounds__(kBlock) k_residual_rmsnorm_q8_1_vec4(
+             bsum = fmaf(b.x, b.x, fmaf(b.y, b.y, fmaf(b.z, b.z, fmaf(b.w, b.w, bsum))));
+         }
+     }
++    if (direction) bsum = project_writer<kBlock, kMaxV4>(reg, direction, n4);
+ #pragma unroll
+     for (int d = 16; d > 0; d >>= 1) bsum += __shfl_xor_sync(0xffffffffu, bsum, d);
+     if (lane == 0) warp_sum_b[warp] = bsum;
+@@ -8102,7 +8153,7 @@ inline void launch_residual_rmsnorm_q8_1(
+     float* res, const float* branch,
+     const float* post_w, const float* next_w,
+     float* out_norm, Q81BlockRaw* out_q8_1,
+-    int T, int n_embd, float post_eps, float pre_eps, cudaStream_t s) {
++    int T, int n_embd, float post_eps, float pre_eps, cudaStream_t s, const float* direction = nullptr) {
+     if (T <= 0 || n_embd <= 0) return;
+     const bool a16 = ((n_embd & 127) == 0) &&
+                      ((reinterpret_cast<uintptr_t>(res) & 15u) == 0u) &&
+@@ -8112,9 +8163,10 @@ inline void launch_residual_rmsnorm_q8_1(
+                      (out_norm == nullptr || ((reinterpret_cast<uintptr_t>(out_norm) & 15u) == 0u));
+     if (a16 && n_embd <= 8192) {
+         pdl::launch(k_residual_rmsnorm_q8_1_vec4<1024, 2>, dim3(static_cast<unsigned>(T)),
+-                    dim3(1024), 0, s, res, branch, post_w, next_w, out_norm, out_q8_1, n_embd, post_eps, pre_eps);
++                    dim3(1024), 0, s, res, branch, post_w, next_w, out_norm, out_q8_1, n_embd, post_eps, pre_eps, direction);
+         return;
+     }
++    if (direction) throw std::runtime_error("Unaligned Glimmer residual projection");
+     pdl::launch(k_residual_rmsnorm_q8_1, dim3(static_cast<unsigned>(T)),
+                 dim3(512), 0, s, res, branch, post_w, next_w, out_norm, out_q8_1, n_embd, post_eps, pre_eps);
+ }
+diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+index f7b4c7c6f..451e0e3a1 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_quant.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+@@ -1855,15 +1855,15 @@ __device__ __forceinline__ void q81_dot_q2k(const uint8_t* const (&wr)[R], int n
+         #pragma unroll
+         for (int r = 0; r < R; ++r) {
+             const uint8_t* p = wr[r] + (size_t)84u * (ok ? sb : 0);
+-            const uint32_t dm_src = (ok && ib32 == 0) ? pdl::ld_cs_u32(p + 80u) : 0u;
+-            const uint32_t dm_u = __shfl_sync(0xFFFFFFFFu, dm_src, grp0);
++            const uint32_t dm_u = ok ? pdl::ld_cs_u32(p + 80u) : 0u;
+             d[r]    = __half2float(__ushort_as_half(static_cast<uint16_t>(dm_u & 0xFFFFu)));
+             dmin[r] = __half2float(__ushort_as_half(static_cast<uint16_t>(dm_u >> 16)));
+-            const uint32_t sc_pair = ok ? static_cast<uint32_t>(pdl::ld_cs_u16(p + (size_t)ib32 * 2u)) : 0u;
+-            #pragma unroll
+-            for (int s = 0; s < 4; ++s) {
+-                sc_s[r][s] = __shfl_sync(0xFFFFFFFFu, sc_pair, ngrp + s);
+-            }
++            const uint32_t sc_lo = ok ? pdl::ld_cs_u32(p + 8*n) : 0u;
++            const uint32_t sc_hi = ok ? pdl::ld_cs_u32(p + 8*n + 4) : 0u;
++            sc_s[r][0] = sc_lo & 65535u;
++            sc_s[r][1] = sc_lo >> 16;
++            sc_s[r][2] = sc_hi & 65535u;
++            sc_s[r][3] = sc_hi >> 16;
+             qs_lo[r] = ok ? pdl::ld_cs_u32(p + 16u + (size_t)(32 * n + 4 * q4)) : 0u;
+             qs_hi[r] = ok ? pdl::ld_cs_u32(p + 32u + (size_t)(32 * n + 4 * q4)) : 0u;
+         }
+@@ -2152,7 +2152,7 @@ template <int NC, int R, bool USE_SMEM = false>
+ __device__ __forceinline__ void q81_dot_iq2xs(const uint8_t* const (&wr)[R], int nsb,
+                                               const Q81Block* xq, int nb32, int nc, int lane,
+                                               int k_start, int k_step,
+-                                              const IqSmemLayout<NcQuantType::IQ2_XS>* sm,
++                                              const uint2* sm,
+                                               float (&acc)[R][NC]) {
+     (void)sm;
+     const int sbl = lane >> 3;
+@@ -2192,7 +2192,7 @@ __device__ __forceinline__ void q81_dot_iq2xs(const uint8_t* const (&wr)[R], int
+                         const uint32_t q16 = ((l < 2) ? (q01[r] >> (16 * l)) : (q23[r] >> (16 * (l - 2)))) & 0xFFFFu;
+                         const uint32_t idx = q16 & 511u;
+                         const uint32_t sg = kq_ksigns_iq2xs(q16 >> 9);
+-                        const uint2 gv = __ldg(reinterpret_cast<const uint2*>(&iq::c_iq2xs_grid[idx]));
++                        const uint2 gv = USE_SMEM ? sm[idx] : __ldg(reinterpret_cast<const uint2*>(&iq::c_iq2xs_grid[idx]));
+                         const int w_lo = iq_pack4_signed(gv.x, sg & 0xFu);
+                         const int w_hi = iq_pack4_signed(gv.y, sg >> 4);
+                         if (l < 2) {
+@@ -2255,7 +2255,7 @@ template <int NC, int R, bool USE_SMEM = false>
+ __device__ __forceinline__ void q81_dot_iq2s(const uint8_t* const (&wr)[R], int nsb,
+                                              const Q81Block* xq, int nb32, int nc, int lane,
+                                              int k_start, int k_step,
+-                                             const IqSmemLayout<NcQuantType::IQ2_S>* sm,
++                                             const uint2* sm,
+                                              float (&acc)[R][NC]) {
+     (void)sm;
+     const int sbl = lane >> 3;
+@@ -2295,7 +2295,7 @@ __device__ __forceinline__ void q81_dot_iq2s(const uint8_t* const (&wr)[R], int
+                     for (int l = 0; l < 4; ++l) {
+                         const uint32_t idx = ((qr >> (8 * l)) & 0xFFu) | (((qhr >> (2 * l)) & 3u) << 8);
+                         const uint32_t sb8 = (sr >> (8 * l)) & 0xFFu;
+-                        const uint2 gv = __ldg(reinterpret_cast<const uint2*>(&iq::c_iq2s_grid[idx]));
++                        const uint2 gv = USE_SMEM ? sm[idx] : __ldg(reinterpret_cast<const uint2*>(&iq::c_iq2s_grid[idx]));
+                         const int w_lo = iq_pack4_signed(gv.x, sb8 & 0xFu);
+                         const int w_hi = iq_pack4_signed(gv.y, sb8 >> 4);
+                         if (l < 2) {
+@@ -2593,7 +2593,7 @@ template <int NC, int R, bool USE_SMEM = false>
+ __device__ __forceinline__ void q81_dot_iq1s(const uint8_t* const (&wr)[R], int nsb,
+                                              const Q81Block* xq, int nb32, int nc, int lane,
+                                              int k_start, int k_step,
+-                                             const IqSmemLayout<NcQuantType::IQ1_S>* sm,
++                                             const uint2* sm,
+                                              float (&acc)[R][NC]) {
+     (void)sm;
+     const int sbl = lane >> 3;
+@@ -2609,8 +2609,7 @@ __device__ __forceinline__ void q81_dot_iq1s(const uint8_t* const (&wr)[R], int
+         #pragma unroll
+         for (int r = 0; r < R; ++r) {
+             const uint8_t* p = wr[r] + (size_t)50u * (ok ? sb : 0);
+-            const float d_src = (ok && ib32 == 0) ? pdl::ld_cs_f16_f32(p) : 0.0f;
+-            d[r] = __shfl_sync(0xFFFFFFFFu, d_src, grp0);
++            d[r] = ok ? pdl::ld_cs_f16_f32(p) : 0.0f;
+             if (ok) {
+                 q4[r]  = pdl::ld_cs_u32_a2(p + 2u + (size_t)ib32 * 4u);
+                 qhv[r] = pdl::ld_cs_u16(p + 34u + (size_t)ib32 * 2u);
+@@ -2637,7 +2636,7 @@ __device__ __forceinline__ void q81_dot_iq1s(const uint8_t* const (&wr)[R], int
+                     #pragma unroll
+                     for (int l = 0; l < 4; ++l) {
+                         const uint32_t gidx = ((qr >> (8 * l)) & 0xFFu) | (((qh >> (3 * l)) & 7u) << 8);
+-                        const uint2 gv = iq::c_iq1s_grid.load_u2(gidx);
++                        const uint2 gv = USE_SMEM ? sm[gidx] : iq::c_iq1s_grid.load_u2(gidx);
+                         isum = GLIMMER_DP4A(static_cast<int>(gv.x), a[2 * l], isum);
+                         isum = GLIMMER_DP4A(static_cast<int>(gv.y), a[2 * l + 1], isum);
+                     }
+@@ -2655,7 +2654,7 @@ __device__ __forceinline__ void q81_dot_iq1s(const uint8_t* const (&wr)[R], int
+                     #pragma unroll
+                     for (int l = 0; l < 4; ++l) {
+                         const uint32_t gidx = ((qr >> (8 * l)) & 0xFFu) | (((qh >> (3 * l)) & 7u) << 8);
+-                        const uint2 gv = iq::c_iq1s_grid.load_u2(gidx);
++                        const uint2 gv = USE_SMEM ? sm[gidx] : iq::c_iq1s_grid.load_u2(gidx);
+                         const int w_lo = static_cast<int>(gv.x);
+                         const int w_hi = static_cast<int>(gv.y);
+                         #pragma unroll
+@@ -2689,7 +2688,7 @@ template <int NC, int R, bool USE_SMEM = false>
+ __device__ __forceinline__ void q81_dot_iq1m(const uint8_t* const (&wr)[R], int nsb,
+                                              const Q81Block* xq, int nb32, int nc, int lane,
+                                              int k_start, int k_step,
+-                                             const IqSmemLayout<NcQuantType::IQ1_M>* sm,
++                                             const uint2* sm,
+                                              float (&acc)[R][NC]) {
+     (void)sm;
+     const int sbl = lane >> 3;
+@@ -2705,10 +2704,8 @@ __device__ __forceinline__ void q81_dot_iq1m(const uint8_t* const (&wr)[R], int
+         #pragma unroll
+         for (int r = 0; r < R; ++r) {
+             const uint8_t* p = wr[r] + (size_t)56u * (ok ? sb : 0);
+-            const uint32_t s01_src = (ok && ib == 0) ? pdl::ld_cs_u32(p + 48u) : 0u;
+-            const uint32_t s23_src = (ok && ib == 0) ? pdl::ld_cs_u32(p + 52u) : 0u;
+-            const uint32_t s01 = __shfl_sync(0xFFFFFFFFu, s01_src, grp0);
+-            const uint32_t s23 = __shfl_sync(0xFFFFFFFFu, s23_src, grp0);
++            const uint32_t s01 = ok ? pdl::ld_cs_u32(p + 48u) : 0u;
++            const uint32_t s23 = ok ? pdl::ld_cs_u32(p + 52u) : 0u;
+             if (ok) {
+                 const uint32_t sc0 = s01 & 0xFFFFu, sc1 = s01 >> 16;
+                 const uint32_t sc2 = s23 & 0xFFFFu, sc3 = s23 >> 16;
+@@ -2745,10 +2742,10 @@ __device__ __forceinline__ void q81_dot_iq1m(const uint8_t* const (&wr)[R], int
+                     const uint32_t i1 = ((qr >> 8) & 0xFFu) | ((qhb0 << 4) & 0x700u);
+                     const uint32_t i2 = ((qr >> 16) & 0xFFu) | ((qhb1 << 8) & 0x700u);
+                     const uint32_t i3 = (qr >> 24) | ((qhb1 << 4) & 0x700u);
+-                    const uint2 g0 = iq::c_iq1s_grid.load_u2(i0);
+-                    const uint2 g1 = iq::c_iq1s_grid.load_u2(i1);
+-                    const uint2 g2 = iq::c_iq1s_grid.load_u2(i2);
+-                    const uint2 g3 = iq::c_iq1s_grid.load_u2(i3);
++                    const uint2 g0 = USE_SMEM ? sm[i0] : iq::c_iq1s_grid.load_u2(i0);
++                    const uint2 g1 = USE_SMEM ? sm[i1] : iq::c_iq1s_grid.load_u2(i1);
++                    const uint2 g2 = USE_SMEM ? sm[i2] : iq::c_iq1s_grid.load_u2(i2);
++                    const uint2 g3 = USE_SMEM ? sm[i3] : iq::c_iq1s_grid.load_u2(i3);
+                     int isum0 = GLIMMER_DP4A(static_cast<int>(g0.x), a[0], 0);
+                     isum0 = GLIMMER_DP4A(static_cast<int>(g0.y), a[1], isum0);
+                     isum0 = GLIMMER_DP4A(static_cast<int>(g1.x), a[2], isum0);
+@@ -3330,15 +3327,15 @@ __device__ __forceinline__ void q81_dot_dispatch(const uint8_t* const (&wr)[R],
+     else if constexpr (QT == NcQuantType::Q3_K)      { (void)s_iq; q81_dot_q3k<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::Q2_K)      { (void)s_iq; q81_dot_q2k<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::IQ2_XXS)   { q81_dot_iq2xxs<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, s_iq, acc); }
+-    else if constexpr (QT == NcQuantType::IQ2_XS)    { q81_dot_iq2xs<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, &s_iq, acc); }
+-    else if constexpr (QT == NcQuantType::IQ2_S)     { q81_dot_iq2s<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, &s_iq, acc); }
++    else if constexpr (QT == NcQuantType::IQ2_XS)    { q81_dot_iq2xs<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, nullptr, acc); }
++    else if constexpr (QT == NcQuantType::IQ2_S)     { q81_dot_iq2s<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, nullptr, acc); }
+     else if constexpr (QT == NcQuantType::IQ3_XXS)   { q81_dot_iq3xxs<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, s_iq, acc); }
+     else if constexpr (QT == NcQuantType::IQ3_S)     { q81_dot_iq3s<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, s_iq, acc); }
+     else if constexpr (QT == NcQuantType::IQ4_NL)    { (void)s_iq; q81_dot_iq4nl<NC, R>(wr, K >> 5, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::MXFP4_BLK) { (void)s_iq; q81_dot_mxfp4<NC, R>(wr, K >> 5, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::IQ4_XS)    { (void)s_iq; q81_dot_iq4xs<NC, R>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, acc); }
+-    else if constexpr (QT == NcQuantType::IQ1_S)     { q81_dot_iq1s<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, &s_iq, acc); }
+-    else if constexpr (QT == NcQuantType::IQ1_M)     { q81_dot_iq1m<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, &s_iq, acc); }
++    else if constexpr (QT == NcQuantType::IQ1_S)     { q81_dot_iq1s<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, nullptr, acc); }
++    else if constexpr (QT == NcQuantType::IQ1_M)     { q81_dot_iq1m<NC, R, false>(wr, K >> 8, xq, nb32, nc, lane, k_start, k_step, nullptr, acc); }
+     else if constexpr (QT == NcQuantType::Q4_0)      { (void)s_iq; q81_dot_q4_0<NC, R>(wr, K >> 5, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::Q4_1)      { (void)s_iq; q81_dot_q4_1<NC, R>(wr, K >> 5, xq, nb32, nc, lane, k_start, k_step, acc); }
+     else if constexpr (QT == NcQuantType::Q5_0)      { (void)s_iq; q81_dot_q5_0<NC, R>(wr, K >> 5, xq, nb32, nc, lane, k_start, k_step, acc); }
+@@ -3583,7 +3580,7 @@ k_glimmer_gemv_triple_homo_q8_1(const uint8_t* __restrict__ W_q,
+ 
+ // Standard large/medium-N direct Q8_1 GEMV (SWIGLU_UP=false) and specialized mixed-QT SwiGLU up pass
+ // (SWIGLU_UP=true: reads gate g from Y, writes SiLU(g) * up back to Y). Zero megakernel, 0 spills!
+-template <NcQuantType QT, int NC, int R, int WPB = 4, bool SWIGLU_UP = false, int FixedK=0>
++template <NcQuantType QT, int NC, int R, int WPB = 4, bool SWIGLU_UP = false, int FixedK=0, bool Stage=false>
+ __global__ void __launch_bounds__(WPB * 32, 2)
+ k_glimmer_gemv_q8_1(const uint8_t* __restrict__ W,
+                     const Q81Block* X,
+@@ -3591,6 +3588,15 @@ k_glimmer_gemv_q8_1(const uint8_t* __restrict__ W,
+                     int T, int N, int input_k) {
+     const int K=FixedK ? FixedK : input_k;
+     __shared__ IqSmemLayout<QT> s_iq;
++    constexpr bool iq1 = QT == NcQuantType::IQ1_S || QT == NcQuantType::IQ1_M;
++    constexpr int entries = iq1 ? 2048 : QT == NcQuantType::IQ2_S ? 1024 : 512;
++    __shared__ uint2 lookup[Stage ? entries : 1];
++    if constexpr (Stage) {
++        const auto* src = QT == NcQuantType::IQ2_S ? iq::c_iq2s_grid : iq::c_iq2xs_grid;
++        for (int i = threadIdx.x; i < entries; i += WPB * 32)
++            lookup[i] = iq1 ? iq::c_iq1s_grid.load_u2(i) : __ldg(reinterpret_cast<const uint2*>(src + i));
++        __syncthreads();
++    }
+     iq_stage_smem<QT>(s_iq, static_cast<int>(threadIdx.x), WPB * 32);
+     pdl::wait();
+     pdl::trigger();
+@@ -3614,7 +3620,15 @@ k_glimmer_gemv_q8_1(const uint8_t* __restrict__ W,
+         #pragma unroll
+         for (int j = 0; j < NC; ++j) acc[r][j] = 0.0f;
+ 
+-    q81_dot_dispatch<QT, NC, R>(wr, K, X, T, lane, 0, 1, s_iq, acc);
++    if constexpr (Stage && QT == NcQuantType::IQ1_S)
++        q81_dot_iq1s<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
++    else if constexpr (Stage && QT == NcQuantType::IQ1_M)
++        q81_dot_iq1m<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
++    else if constexpr (Stage && QT == NcQuantType::IQ2_S)
++        q81_dot_iq2s<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
++    else if constexpr (Stage && QT == NcQuantType::IQ2_XS)
++        q81_dot_iq2xs<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
++    else q81_dot_dispatch<QT, NC, R>(wr, K, X, T, lane, 0, 1, s_iq, acc);
+ 
+     #pragma unroll
+     for (int r = 0; r < R; ++r) {
+@@ -3869,6 +3883,31 @@ void launch_glimmer_gemv_q8_1_t(const uint8_t* W, const Q81Block* X, float* Y,
+     static const int wave_rows=[](){const char* x=std::getenv("GLIMMER_ROW_GROUP");return x ? std::atoi(x) : 8;}();
+     if (one_row && T==1 && N>1024 && K>=4096) {
+         static const int spec=[](){ const char* e=std::getenv("GLIMMER_FIXED_K"); return e?std::atoi(e):0; }();
++        static const int lds=[](){const char* x=std::getenv("GLIMMER_RDNA_LDS");return x ? std::atoi(x):0;}();
++        if constexpr (QT==NcQuantType::IQ2_S || QT==NcQuantType::IQ2_XS || QT==NcQuantType::IQ1_S || QT==NcQuantType::IQ1_M) {
++            if (lds & (QT==NcQuantType::IQ2_S ? 1: QT==NcQuantType::IQ2_XS ? 2:16)) {
++                if (K==6656) {
++                    pdl::launch(k_glimmer_gemv_q8_1<QT,1,1,8,SWIGLU_UP,6656,true>,dim3((N+7)/8),dim3(256),0,stream,W,X,Y,1,N,K);
++                    return;
++                }
++                if (K==19968) {
++                    pdl::launch(k_glimmer_gemv_q8_1<QT,1,1,8,SWIGLU_UP,19968,true>,dim3((N+7)/8),dim3(256),0,stream,W,X,Y,1,N,K);
++                    return;
++                }
++            }
++        }
++        if constexpr (QT==NcQuantType::IQ2_S || QT==NcQuantType::IQ2_XS || QT==NcQuantType::IQ2_XXS || QT==NcQuantType::IQ3_XXS) {
++            if ((lds & 4) && K==19968) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT,1,1,8,SWIGLU_UP,19968>,dim3((N+7)/8),dim3(256),0,stream,W,X,Y,1,N,K);
++                return;
++            }
++        }
++        if constexpr (QT==NcQuantType::Q3_K || QT==NcQuantType::Q2_K || QT==NcQuantType::IQ1_S || QT==NcQuantType::IQ1_M) {
++            if ((lds & 8) && K==6656) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT,1,1,8,SWIGLU_UP,6656>,dim3((N+7)/8),dim3(256),0,stream,W,X,Y,1,N,K);
++                return;
++            }
++        }
+         if constexpr (QT==NcQuantType::IQ2_S || QT==NcQuantType::IQ2_XS || QT==NcQuantType::IQ2_XXS || QT==NcQuantType::IQ3_XXS || QT==NcQuantType::IQ3_S){
+             if((spec&1) && K==6656) {
+                 pdl::launch(k_glimmer_gemv_q8_1<QT,1,1,8,SWIGLU_UP,6656>,dim3((N+7)/8),dim3(256),0,stream,W,X,Y,1,N,K);

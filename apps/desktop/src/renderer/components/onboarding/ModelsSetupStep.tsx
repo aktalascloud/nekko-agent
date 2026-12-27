@@ -40,6 +40,15 @@ const NEKKO_ENGINE = 'nekko-engine';
 /** Under the title while setting up: what is happening now, in one line (design v8 `setupLine`). */
 export function setupLine(c: Chosen): string {
   const mix = mixOf(c);
+  if (russian) {
+    if (mix === 'cloud') return 'Войдите в аккаунт, чтобы начать.';
+    const status = c.picks.length
+      ? 'Скачиваю ' + [...new Set(c.picks.map(p => p.name))].join(', ')
+      : c.found.length ? 'Подключаю модели из ' + groupFound(c.found).map(g => g.app).join(', ')
+      : 'Подключаюсь к локальному серверу';
+    if (mix === 'local') return status + (c.picks.length ? '. Скачать модели нужно только один раз.' : '.');
+    return status + '. Пока можно войти в ' + c.cloud.map(cloudShort).join(', ') + '.';
+  }
   const local = c.picks.length
     ? `Downloading ${joinNames([...new Set(c.picks.map((p) => p.name))])}`
     : c.found.length
@@ -52,16 +61,23 @@ export function setupLine(c: Chosen): string {
 
 /** The first local model's name: what new chats would run on this computer. */
 export function localShort(c: Chosen): string {
-  return c.picks[0]?.name ?? c.found[0]?.name ?? c.servers[0]?.label ?? 'your local model';
+  return c.picks[0]?.name ?? c.found[0]?.name ?? c.servers[0]?.label ?? (russian ? 'локальная модель' : 'your local model');
 }
 
 export function firstCloudName(c: Chosen): string {
   const id = c.cloud[0] ?? c.connected[0];
-  return id ? cloudShort(id) : 'the cloud';
+  return id ? cloudShort(id) : russian ? 'облако' : 'the cloud';
 }
 
 /** Under "Ready to run" (design v8 `readySub`). */
 export function readySub(c: Chosen): string {
+  if (russian) {
+    if (!localCount(c) && !c.connected.length) return 'Пока нет подключений. Добавьте модель в разделе «Модели».';
+    const here = localShort(c) + ' работает на этом ПК.';
+    if (mixOf(c) === 'both') return here + ' Сложные задачи можно отправить в ' + firstCloudName(c) + '.';
+    return mixOf(c) === 'local' ? here + ' Запросы остаются здесь. Можно работать без интернета.'
+      : 'Подключено облако ' + firstCloudName(c) + '. Локальную модель можно добавить в разделе «Модели».';
+  }
   if (!localCount(c) && !c.connected.length) return 'Nothing is set up yet. Add a model any time in Models.';
   const m = mixOf(c);
   if (m === 'both') return `${localShort(c)} runs on this computer, so what you send it stays here. ${firstCloudName(c)} takes the bigger jobs.`;

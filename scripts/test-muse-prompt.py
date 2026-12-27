@@ -1,0 +1,50 @@
+"""Validate the six additional RDNA2 prompt formats on local Muse weights."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+engine = root / "vendor/atomic-engine"
+sys.path[:0] = [str(engine/"muse/terminal/tools"), str(root/"target/release/atomic/packages")]
+from gguf_reader import GGUFFile
+
+
+def check(model):
+    # Reuse the MSVC environment from build-gfx1031.ps1.
+    sdk = Path(os.environ["NEKKO_BUILD_TOOLS"]) / "hip/Scripts/python.exe"
+    rocm = Path(subprocess.check_output([sdk, "-m", "rocm_sdk", "path", "--root"], text=True).strip())
+    llvm = rocm / "lib/llvm"
+    bin_dir = root / "target/release/atomic/bin"
+    env = os.environ.copy()
+    env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
+    gguf = GGUFFile(model)
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        sample = work/"blocks.bin"
+        with sample.open("wb") as out, model.open("rb") as src:
+            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72)):
+                tensor = next((t for t in gguf.tensors if t.type_id == code), None)
+                if tensor is None:
+                    raise ValueError(f"Model has no type {code}. Use the reference GSQ IQ2_S.")
+                src.seek(gguf.data_start + tensor.offset)
+                out.write(src.read(128 * stride))
+        exe = work/"test.exe"
+        subprocess.run([
+            llvm/"bin/clang++.exe", f"--rocm-path={rocm.as_posix()}",
+            f"--rocm-device-lib-path={llvm.as_posix()}/amdgcn/bitcode",
+            "--offload-arch=gfx1031", "-std=c++20", "-O3", "-march=haswell", "-mtune=haswell",
+            "-fuse-ld=lld", "-D_DLL", "-D_MT", "-DSTRATA_USE_HIP=1", "-DSTRATA_GLIMMER_HIP=1",
+            "-D__HIP_PLATFORM_AMD__=1", "-Xclang", "--dependent-lib=msvcrt",
+            "-I", engine/"engine/third_party/strata-ggml/ggml/include",
+            "-I", engine/"engine/src/glimmer", "-I", engine/"engine/include",
+            "-I", engine/"engine/third_party/stb", Path(__file__).with_suffix(".hip").resolve(),
+            engine/"build/hip-gfx1031/ggml/src/ggml-base.lib",
+            "-L", rocm/"lib", "-lamdhip64", "-o", exe,
+        ], cwd=work, env=env, check=True)
+        subprocess.run([exe, sample], cwd=work, env=env, check=True)
+
+
+if __name__ == "__main__":
+    check(Path(sys.argv[1]))

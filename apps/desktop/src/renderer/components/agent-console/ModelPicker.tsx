@@ -2,6 +2,7 @@ import { KILO, kiloRank } from '../../../atomic/kilo.js';
 import { engineText } from '../../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { composerMenuAnchor } from '../composerMenu.js';
 import { pickerPlacement } from './pickerPlacement.js';
 import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, nextFavoriteModels, pickerListsProvider, pickerModels, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
 import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
@@ -180,7 +181,10 @@ export function ModelPicker({
   useLayoutEffect(() => {
     if (!open || expanded) return;
     const position = () => {
-      if (ref.current) setPlacement(pickerPlacement(ref.current.getBoundingClientRect(), window.innerWidth, window.innerHeight, popoverWidth, MIN_ANCHORED_PICKER_HEIGHT));
+      if (!ref.current) return;
+      const anchor = composerMenuAnchor(ref.current);
+      setPlacement(pickerPlacement(anchor, window.innerWidth, window.innerHeight, popoverWidth,
+        ref.current.closest('[data-unified-composer]') ? 112 : MIN_ANCHORED_PICKER_HEIGHT));
     };
     position();
     window.addEventListener('resize', position);
@@ -190,7 +194,7 @@ export function ModelPicker({
     };
     document.addEventListener('scroll', onScroll, true);
     const observer = new ResizeObserver(position);
-    if (ref.current) observer.observe(ref.current);
+    if (ref.current) observer.observe(ref.current.closest('[data-unified-composer]') ?? ref.current);
     return () => {
       window.removeEventListener('resize', position);
       document.removeEventListener('scroll', onScroll, true);

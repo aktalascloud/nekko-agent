@@ -37,10 +37,17 @@ for sub in ("terminal/serve", "terminal/tools", "terminal/strata_control", "term
     shutil.copytree(src / sub, dest / sub, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("test_*", "tests", "__pycache__", ".git", "*.gguf", "*.safetensors", "*.exe", "*.bin"))
 shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
-                ignore=shutil.ignore_patterns("*test.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
+                ignore=shutil.ignore_patterns("*test.exe", "*tests.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
 shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
 stream = build / ("_fast_stream" + sysconfig.get_config_var("EXT_SUFFIX"))
 shutil.copy2(stream, dest / "terminal/serve")
 shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 shutil.copy2(src / "LICENSE", dest)
-(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
+# Keep Glimmer's chat grammar and tokenizer isolated from the Swift worker.
+shutil.copytree(src / "muse/terminal", dest / "muse/terminal", dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+shutil.copy2(src / "LICENSE.Strata", dest / "muse")
+shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
+if not (dest / "bin/strata-glimmer.exe").is_file():
+    sys.exit("Missing Atomic Muse worker")
+(dest / "version.txt").write_text("7927c244c-gfx1031.6\n", encoding="ascii")

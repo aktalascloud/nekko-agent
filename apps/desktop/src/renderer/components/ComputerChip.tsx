@@ -1,5 +1,6 @@
 import { computerColor, computerIdOf, type ComputerIcon, type ComputerStatus } from '@nekko-agent/shared';
 import { COMPUTER_ICON_GLYPHS } from '../icons.js';
+import { engineText, russian } from '../russian.js';
 import { useStore } from '../store.js';
 import type { ChipComputer } from '../syncedComputers.js';
 
@@ -12,6 +13,13 @@ export function useComputerOf(id: string | null | undefined): ComputerStatus | n
 /** Why a chat on another computer can't take a message right now, or null when it can. */
 export function computerBlock(c: ComputerStatus | null): string | null {
   if (!c) return null;
+  if (russian) {
+    if (c.state === 'online') return c.change ? null : 'На «' + c.name + '» доступен только просмотр.';
+    if (c.state === 'connecting') return 'Подключение к «' + c.name + '»…';
+    if (c.state === 'denied') return 'На «' + c.name + '» отозван доступ. Подключитесь заново в настройках.';
+    if (c.state === 'update') return 'Обновите Nekko Agent на «' + c.name + '».';
+    return '«' + c.name + '» сейчас не в сети.';
+  }
   if (c.state === 'online') return c.change ? null : `${c.name} allows watching only`;
   if (c.state === 'connecting') return `Connecting to ${c.name}`;
   if (c.state === 'denied') return `${c.name} removed this computer. Connect it again in Settings.`;
@@ -27,7 +35,7 @@ export function ComputerGlyph({ icon, className = 'h-3 w-3 shrink-0' }: { icon?:
 
 /** What this computer is called beside the ones connected to it. */
 export function thisComputerName(): string {
-  return navigator.platform.startsWith('Mac') ? 'This Mac' : navigator.platform.startsWith('Win') ? 'This PC' : 'This computer';
+  return engineText(navigator.platform.startsWith('Mac') ? 'This Mac' : navigator.platform.startsWith('Win') ? 'This PC' : 'This computer');
 }
 
 /**

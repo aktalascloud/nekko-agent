@@ -116,6 +116,23 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
+
+RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.
+
+| Workload | Earlier | Updated |
+|---|---:|---:|
+| Three Russian prompts, 448 output tokens each, temperature 1 | 29.067 tokens/s | 31.867 tokens/s |
+| Six Russian prompts, direct greedy replies, 192 output tokens each | 29.606 tokens/s | 33.216 tokens/s |
+| Prefill of 1142 tokens | 4511.2 ms | 2663.5 ms |
+| Prefill of 4292 tokens | 19152.4 ms | 11768.3 ms |
+| Prefill of 130043 tokens | 756144.7 ms | 522697.6 ms |
+| 192 tokens after that full prompt | 25.230 tokens/s | 27.061 tokens/s |
+
+The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
+
+The longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
+
 ### FeraVolt Windows 0.12.1020-feravolt.1
 
 Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 XT 12 GiB. Compared the installed 0.12.1028 helpers with the staged [fork revision](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.1). These are component timings.

@@ -1,0 +1,8 @@
+*
+!.gitignore
+!*.py
+!*.cpp
+!*.ps1
+!README.md
+!bf16-manifest.json
+!bf16-corpus.txt

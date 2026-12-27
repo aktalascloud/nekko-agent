@@ -214,7 +214,7 @@ fn kept_resident(c: &Child) -> bool {
 
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
     (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && other.starts_with("swift/"))
+        || (crate::launch::is_moss_qizhen(target) && (other.starts_with("swift/") || crate::launch::is_muse(other)))
 }
 
 #[derive(Clone, Debug)]
@@ -1846,7 +1846,7 @@ impl ModelServer {
                 let Some((name, child)) = state
                     .children
                     .iter()
-                    .find(|(name, _)| name.starts_with("swift/") || crate::launch::is_moss_qizhen(name))
+                    .find(|(name, _)| name.starts_with("swift/") || crate::launch::is_muse(name) || crate::launch::is_moss_qizhen(name))
                 else {
                     return Ok(guard);
                 };
@@ -2271,6 +2271,7 @@ mod tests {
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
         let moss = crate::launch::MOSS_QIZHEN;
+        assert!(conflicts_on_radeon(moss, false, "text/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S"));
         assert!(conflicts_on_radeon(moss, false, "swift/model"));
         assert!(conflicts_on_radeon("swift/model", true, moss));
         assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
