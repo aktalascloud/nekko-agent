@@ -1,8 +1,8 @@
 diff --git a/.gitattributes b/.gitattributes
-index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224cf9776b2b 100644
+index 8af8680620f603f111002b9c83524d5863acd211..c45b8f6e5a107e9b65fc5fee057d8873ca176e02 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -12,3 +12,16 @@
+@@ -12,3 +12,18 @@
  # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
  # a Windows checkout must not turn their LF into CRLF.
  /plugins/** -text
@@ -19,6 +19,8 @@ index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224c
 +/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
 +/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
 +/apps/desktop/electron-builder.yml text eol=lf
++/scripts/muse/bf16-corpus.txt text eol=lf
++/scripts/muse/bf16-manifest.json text eol=lf
 diff --git a/.github/workflows/decision-models.yml b/.github/workflows/decision-models.yml
 index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b416cc7f131 100644
 --- a/.github/workflows/decision-models.yml
@@ -117,19 +119,28 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..89a27ea7497e4d430a81ebb80646f9b8
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..36009a6c217be9c470febaaa2e55fbd83fc4c3cb
+index 0000000000000000000000000000000000000000..44fe62f6e8d8324bc18c53082033eca0bcd25609
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,79 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64, версия 0.12.1021. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-+2. Сверьте названия и папки с [перечнем 45 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++2. Сверьте названия и папки с [перечнем 48 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 +3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 +
 +Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
++
++## Muse Glimmer
++
++Для новых чатов установите два файла в `text\Muse-Glimmer-1.5`. Первый содержит модель, второй позволяет ей читать изображения. Сохраните имена файлов. Неко найдёт папку при запуске. Выбранная ранее модель сохранится. Для смены откройте «Настройки → Основные → Новые чаты».
++
++- [Muse Glimmer 1.5 30B · GSQ-RCO IQ2_S](https://huggingface.co/Abiray/Muse-Glimmer-1.5-30B-GSQ-RCO-Uncensored-abliterated-GGUF/resolve/3de5cb57d6fb522daac554b738b898a65dd9864f/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf)
++- [Проектор INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
++
++Atomic сначала пробует прямое чтение (DIO). Если оно недоступно, движок открывает файл через mmap. Для ручного выбора задайте переменную `NEKKO_MUSE_LOAD_MODE` со значением `dio` или `mmap` перед запуском. Контекст растёт с 4096 до 131 072 токенов. Кэш Q8_0, один запрос за раз, зрение работает на ЦП. Черновая модель не нужна. Swift остаётся доступной, если установлены её файлы.
 +
 +## Swift-Qwen4
 +
@@ -193,10 +204,10 @@ index 0000000000000000000000000000000000000000..36009a6c217be9c470febaaa2e55fbd8
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..ffde96d983ea7adef710ad56fbcd72eb1dd7b9e4
+index 0000000000000000000000000000000000000000..7d6bba3ec96dc5d705773e2025318d9c536fa33e
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,48 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -243,6 +254,8 @@ index 0000000000000000000000000000000000000000..ffde96d983ea7adef710ad56fbcd72eb
 +e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156  vae/wan22-vae-FP16-original-2026-11-17.safetensors
 +b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  detailers/matting/modnet.onnx
++7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827  text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
++57ed64ed5e718c3b5d2395b802d84fc25dbf389dc672d1bdb80c1828bad43d6f  text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf
 diff --git a/docs/brand/feravolt.svg b/docs/brand/feravolt.svg
 new file mode 100644
 index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9b529b95f
@@ -263,10 +276,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0c0542262b1bb690cad10cdde217861ebe6e8a2
+index 0000000000000000000000000000000000000000..0502b320d7d085bfaef11ed8736ba1b87b26e1a9
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,272 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -324,7 +337,9 @@ index 0000000000000000000000000000000000000000..a0c0542262b1bb690cad10cdde217861
 +
 +### Основная модель
 +
-+В «Настройки → Основные → Новые чаты» выберите Swift или одну из семи моделей Kilo Free. Для текущего разговора откройте «Рой → Основная модель». Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
++Для роя включите обработку на ПК или Kilo. При автовыборе Laya получает локально до 4096 символов текущего вопроса. Она выбирает ведущую роль. Неко добавляет помощника из отмеченных участников. Один отмеченный участник работает напрямую. Отключите автовыбор, чтобы задействовать всех отмеченных. Если Laya недоступна, сохраняется ручной состав. Laya не включает облако и не запускает инструменты.
++
++В «Настройки → Основные → Новые чаты» выберите Muse, Swift или одну из семи моделей Kilo Free. Для текущего разговора откройте «Рой → Основная модель». Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
 +
 +Основной чат и рой берут параметры из [профилей Kilo](../apps/desktop/src/atomic/kilo-sampling.json) по идентификатору модели. Явно заданная температура имеет приоритет. У новых моделей без профиля сохраняются настройки провайдера.
 +
@@ -339,9 +354,15 @@ index 0000000000000000000000000000000000000000..a0c0542262b1bb690cad10cdde217861
 +| [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) | Температура 1, top_p 0,95. |
 +| [LFM3](https://huggingface.co/LiquidAI/LFM3-1.7B) | Температура 0,1, top_k 50 и штраф за повторения 1,1. |
 +
++## Окно чата
++
++В новом профиле включена тема Nord. Изменить её можно в настройках оформления. В обычном чате кнопки расположены под текстом в один ряд. В узком окне часть подписей заменяют значки с подсказками. «Рой» и выбор модели объединены в одну группу с двумя кнопками. В раскрытом меню видны роли и состав команды. В режиме «На ПК» одна модель выполняет роли последовательно. «Kilo Free» показывает имена облачных моделей и их роли. При автовыборе Laya число отмеченных моделей показывает доступный состав команды.
++
 +## Локальный запуск
 +
-+По умолчанию выбран Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S, если обе части GGUF находятся в C:\AI\MODELS\text\Swift-Qwen4 и ранее модель не выбрана. Рядом нужен draft-vocab-cyrillic.bin. Для Loop положите адаптер в default_t2 рядом с моделью или в %LOCALAPPDATA%\Nekko Agent\atomic\adapters\default_t2. Веса в релиз не входят. После смены параметров выгрузите модель и загрузите снова.
++В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
++
++Если Muse нет, Неко выберет Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S, если обе части GGUF находятся в C:\AI\MODELS\text\Swift-Qwen4 и ранее модель не выбрана. Рядом нужен draft-vocab-cyrillic.bin. Для Loop положите адаптер в default_t2 рядом с моделью или в %LOCALAPPDATA%\Nekko Agent\atomic\adapters\default_t2. Веса в релиз не входят. После смены параметров выгрузите модель и загрузите снова.
 +
 +Профиль использует контекст до 131072, MTP с окном 3, Loop T2, Q8_0 KV, пакет 2048, 8 потоков и резерв 660 МиБ. Для HybridSpec и DFlash 2 нужны совместимые файлы драфтера. Экспериментальный tq4 реализует блочное квантизование MSE с вращением Адамара для HIP Qwen4. При восстановлении данные распаковываются. Это не означает расхода четыре бита на каждый элемент рабочего кэша GPU или поддержки всех методов TurboQuant.
 +
@@ -357,7 +378,7 @@ index 0000000000000000000000000000000000000000..a0c0542262b1bb690cad10cdde217861
 +- «Напиши песню на русском со словами «Я вижу твой свет»». Для точной реплики в видео используйте речь. ACE-Step 1.5 Turbo Q8 получает текст и язык пения напрямую. Для русского текста Whisper проверяет первые 45 секунд. При слабом совпадении Неко делает ещё один дубль и выбирает лучший по совпадению слов. Повторы и расхождения возможны. При отсутствии Whisper Неко помечает вокал как непроверенный.
 +- «Сгенерируй звук прибоя на 5 секунд» или «Generate a sound effect of footsteps on gravel».
 +
-+Локальная Swift разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Реплику длиной от 60 до 75 секунд Неко ускоряет. Более длинную нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Музыка и короткие видео входят в историю. Для обычного чата ролики больше 12 МиБ остаются в папке studio-films профиля. В переписке сохраняется только идентификатор. Такой ролик доступен на этом ПК, а при удалении чата файл нужно удалить отдельно. Временные чаты эту папку не используют. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
++Локальная модель разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Реплику длиной от 60 до 75 секунд Неко ускоряет. Более длинную нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Музыка и короткие видео входят в историю. Для обычного чата ролики больше 12 МиБ остаются в папке studio-films профиля. В переписке сохраняется только идентификатор. Такой ролик доступен на этом ПК, а при удалении чата файл нужно удалить отдельно. Временные чаты эту папку не используют. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
 +
 +Видео занимает 1–60 с (обычно 4), музыка 4–300 с (24), шумы 1–20 с (5). Укажите длительность словами, в секундах или в формате 2:30. Длинное видео собирается из последовательных фрагментов до 3 секунд с общим граничным кадром и состоянием декодера. Wan заново кодирует последний кадр в исходном разрешении. Для продолжения Неко ограничивает рост контраста по первому фрагменту. На переходах возможны изменения деталей. Промежуточные кадры одного фрагмента занимают место во временной папке Windows. Видео с быстрым движением и сложными лицами стоит проверить перед использованием.
 +
@@ -469,12 +490,12 @@ index 0000000000000000000000000000000000000000..a0c0542262b1bb690cad10cdde217861
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1020-feravolt.1 взяты Nekko `897f02217`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `f8259eadb` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1020-feravolt.2 взяты Nekko `b3c988dfd`, Atomic Engine `7927c244c` с 11 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.1 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.2 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -545,10 +566,10 @@ index 7f673efccf6a58b32dc558c6202381bdf9f740cc..94f20b4fbcfad86d11ce961571f2e7f0
  
  1. Open the chat's model picker. Under the Cloud and Local models is the **Fusion** row; turn its switch on.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index 5740dd7fc3dd662b2de9718848bb625de809ff27..4fc302fa232e685a095420432bf562e078263547 100644
+index bc75cfd0e3f36767b60e6b61760ca53e57599661..c1d5f2bc4eddde4bc83d818aa29af7fa717fe4bc 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -35,6 +35,12 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -36,6 +36,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
@@ -562,7 +583,7 @@ index 5740dd7fc3dd662b2de9718848bb625de809ff27..4fc302fa232e685a095420432bf562e0
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 13d142145df51ec100809ee58b645fab8441638d..1eb1443791ccdfaeaf3f69b9649d50be40865265 100644
+index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f5385aa41 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -85,7 +85,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -584,13 +605,30 @@ index 13d142145df51ec100809ee58b645fab8441638d..1eb1443791ccdfaeaf3f69b9649d50be
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..5f92e698da412686351b0c4f3b9215d295832127 100644
+index a8abea260a86a8e9addfb58c0465709f2f57f224..424a02b69192e7d90bc41bdb714d9d11634bac76 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -104,6 +104,123 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -116,6 +116,140 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
++
++RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.
++
++| Workload | Earlier | Updated |
++|---|---:|---:|
++| Three Russian prompts, 448 output tokens each, temperature 1 | 29.067 tokens/s | 31.867 tokens/s |
++| Six Russian prompts, direct greedy replies, 192 output tokens each | 29.606 tokens/s | 33.216 tokens/s |
++| Prefill of 1142 tokens | 4511.2 ms | 2663.5 ms |
++| Prefill of 4292 tokens | 19152.4 ms | 11768.3 ms |
++| Prefill of 130043 tokens | 756144.7 ms | 522697.6 ms |
++| 192 tokens after that full prompt | 25.230 tokens/s | 27.061 tokens/s |
++
++The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
++
++The longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
++
 +### FeraVolt Windows 0.12.1020-feravolt.1
 +
 +Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 XT 12 GiB. Compared the installed 0.12.1028 helpers with the staged [fork revision](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.1). These are component timings.
@@ -711,7 +749,7 @@ index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..5f92e698da412686351b0c4f3b9215d2
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3205,3 +3322,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3218,3 +3352,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -725,7 +763,7 @@ index e74e86be33adbc98677ae3dcf0079ccd25bca6d9..5f92e698da412686351b0c4f3b9215d2
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a475bc4e3301df1714c785e709196b7a8eb8ce5
+index 0000000000000000000000000000000000000000..520b9abbbe8ecda1901f2515afe068a38da33b8c
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -742,7 +780,7 @@ index 0000000000000000000000000000000000000000..4a475bc4e3301df1714c785e709196b7
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "f8259eadb-r9"}
++names = {"atomic-engine": "7927c244c-r6", "stable-diffusion.cpp": "400a53052-r10"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1088,7 +1126,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..3d386c23163e6443fc952d4ac53be52f5ddb21f4
+index 0000000000000000000000000000000000000000..f10b82f64a1e15c4ce142fab31c0c870459ede74
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,171 @@
@@ -1127,7 +1165,7 @@ index 0000000000000000000000000000000000000000..3d386c23163e6443fc952d4ac53be52f
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-+$sdPin='f8259eadbe58147143cc48914585ba7b1e2e0f82'
++$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
 +    $reviewed=Get-UpstreamSnapshot
@@ -1157,8 +1195,8 @@ index 0000000000000000000000000000000000000000..3d386c23163e6443fc952d4ac53be52f
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '1451da42a1a78a8681b738f2e005ea3b3e29b2f7'){throw 'Check the diffusion checkout'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'f6fcdc404e048dc16685f9fe1d531d439e183a53'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5b91115e0339a11c227eb15cf6cd56e1dcb7a24f'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -1425,6 +1463,1538 @@ index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafed
 +    throw
 +}
 +Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
+diff --git a/scripts/muse/.gitignore b/scripts/muse/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..a266358a8c92c5a52c1046573b098cfd3ba80fdc
+--- /dev/null
++++ b/scripts/muse/.gitignore
+@@ -0,0 +1,8 @@
++*
++!.gitignore
++!*.py
++!*.cpp
++!*.ps1
++!README.md
++!bf16-manifest.json
++!bf16-corpus.txt
+diff --git a/scripts/muse/README.md b/scripts/muse/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e4453f50cae7181598e48248343c97098ef4c61
+--- /dev/null
++++ b/scripts/muse/README.md
+@@ -0,0 +1,40 @@
++# Muse Glimmer 1.5 OpenUncensored с калибровкой на русском языке для RX 6700 XT
++
++Выходной файл `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` рассчитан на текстовый движок Atomic. Для изображений по-прежнему нужен совместимый внешний проектор. Сценарии ничего не устанавливают и не заменяют рабочую модель. Собранный файл и исходные веса следует хранить локально.
++
++## Источник
++
++Берутся все 12 шардов [OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored](https://huggingface.co/OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored/tree/efcdce88c6f18667ce7e03fc3b03a910c06586ef). В папке весов сохраняются исходные LICENSE, USAGE_POLICY.md, конфигурация, токенизатор и остальные сопутствующие файлы. SHA-256 каждого большого файла сопоставляется с LFS-манифестом, остальные файлы проверяются по Git blob ID. Полное соответствие индекса именам, смещениям и размерам тензоров проверяется после загрузки. Манифест содержит 25 файлов общим объёмом 59 588 813 526 байт.
++
++В сборку входят тензоры языковой модели и выходного словаря. Исходный чекпойнт уже содержит правку автора. Файл `abliteration_edit.safetensors` был опубликован вместе с ним, но не применяется повторно. Исполняемый код от авторов весов не загружается. Для калибровки используются подготовленные примеры. Тексты из личных диалогов и документов не читались.
++
++## Как считается квант
++
++Квантизатор читает BF16 и записывает смешанный IQ2_S. Готовые кванты в сборке не участвуют. Обучение сеток методом [GSQ](https://github.com/IST-DASLab/GSQ) и глобальная оптимизация [RCO](https://github.com/IST-DASLab/RCO) здесь не выполняются.
++
++- Преобразование норм и порядка элементов Q/K следует `third_party/strata-gguf-py/converter/conversion/muse_glimmer.py` из Atomic Engine. Входные эмбеддинги сохранены в BF16. Веса 208 послойных норм переводятся в FP32 со сдвигом на единицу. Финальная норма сохраняется без сдвига. Для каждой пары Q/K создаются два вектора FP32 со значениями 3,87 и 1.
++- 24 коротких диалога на русском и английском дают 2123 обучающих токена. Шесть других диалогов дают 445 контрольных токенов. Каждый диалог имеет собственную причинную маску внимания. Проход по всем 52 слоям выполняется на центральном процессоре с накоплением FP32. Набор мал, он не измеряет интеллект или работу с длинным контекстом.
++- Для четырёх групп входов каждого слоя вычисляются диагональные веса каналов и приближение матрицы вторых моментов ранга 96. Вклад каждого обучающего диалога ограничивается на уровне отдельных токенов с чрезмерной нормой. При обработке блоков по 256 координат часть ошибки уже закодированных весов компенсируется на оставшихся координатах. Кодовые слова выбирает штатный CPU-код GGML из дерева Atomic. Для фиксированных кодов дополнительно уточняется общий масштаб блока методом взвешенных наименьших квадратов.
++- На выборке строк сравниваются обычное взвешенное кодирование и вариант с компенсацией. Выбор учитывает ошибку проекций на обучающей части, отклонение самих весов, бюджет размера слоя и измеренную пропускную способность ядер HIP RX 6700 XT. Контрольные ответы в отборе не участвуют. Веса K и V сохраняются в Q8_0. Кандидаты остальных матриц и статистика записываются рядом с GGUF в JSON.
++- Контроль на CPU воспроизводит прямой проход по шести отложенным диалогам. На позициях ответов сравниваются распределения следующего токена исходной и квантованной моделей при одинаковом входном тексте. В отчёт входят средняя отрицательная логарифмическая вероятность, доля совпадений наиболее вероятного токена и дивергенция Кульбака — Лейблера. Скорость авторегрессионной генерации проверяется отдельно на HIP.
++
++## Воспроизведение в отдельной папке
++
++Понадобятся готовые `ggml-base.lib` от Atomic, исходники его движка, совместимый набор Clang и MSVC, Python с локальными библиотеками NumPy и regex из Atomic. Переменная `ATOMIC_DIR` указывает на папку с `packages` и `muse/terminal/tools`. Для пути к исходным весам предусмотрена переменная `MUSE_BF16`. Начните с пустой папки для промежуточных файлов. Для возобновления той же сборки повторите команды с теми же входными данными и версиями программ.
++
++```powershell
++$env:MUSE_BF16 = 'C:\AI\MODELS\sources\Muse-Glimmer-1.5-30B-OpenUncensored-BF16'
++$env:ATOMIC_DIR = "$env:LOCALAPPDATA\Programs\@nekko-agentdesktop\resources\bin\atomic"
++$py = "$env:ATOMIC_DIR\python\python.exe"
++(Get-Process -Id $PID).PriorityClass = 'BelowNormal'
++& $py -B -I -X utf8 fetch_bf16.py
++& $py -B -I -X utf8 export_bf16_meta.py --source $env:MUSE_BF16
++pwsh -File .\compile-bf16.ps1 -Engine '<каталог engine>' -Build '<каталог сборки Atomic>' -Tools '<каталог инструментов>'
++& $py -B -I -X utf8 verify_bf16.py --smoke
++& $py -B -I -X utf8 build_bf16.py
++& $py -B -I -X utf8 verify_bf16.py
++```
++
++Сценарий загрузки `fetch_bf16.py` использует `bf16-manifest.json` и продолжает частично загруженные файлы. Параметр `--wait` у `build_bf16.py` позволяет запускать сборку одновременно с загрузкой после получения токенизатора, индекса и метаданных. Каждый шард становится доступным для сборки только после полной проверки SHA-256. Временные выходы по слоям записываются в `bf16-parts`. Для запуска с другими настройками используйте отдельный каталог. Готовый GGUF не перезаписывается.
++
++Точные значения ошибок относятся только к данному набору текстов и конкретной сборке. Параллельная арифметика BLAS и компилятор могут повлиять на округление при пересборке. Проверка сверяет реальные контрольные суммы каждого полученного файла.
+diff --git a/scripts/muse/bf16-corpus.txt b/scripts/muse/bf16-corpus.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..9710250bdec3403ede36291b89e255b07036fcfa
+--- /dev/null
++++ b/scripts/muse/bf16-corpus.txt
+@@ -0,0 +1,108 @@
++Как быстро пересказать длинную статью и не упустить главное?
++Сначала найдите утверждение, которое автор пытается доказать. Затем выпишите два или три наблюдения в его поддержку. Сохраните имена, даты и оговорки, без которых меняется смысл. Сравните готовое резюме с выводом статьи и удалите сведения, которых в ней нет.
++
++В бак налили 45 литров воды. Во вторник потратили пятую часть, а в среду долили половину остатка. Сколько воды стало?
++За вторник ушло 45 ÷ 5 = 9 литров. Осталось 36 литров. В среду добавили ещё 18 литров, поэтому в баке стало 54 литра. Половину нужно брать от остатка в 36 литров.
++
++Напишите на Python функцию, которая удаляет повторы из списка строк с сохранением порядка.
++Для хешируемых значений подойдёт словарь. В Python 3.7 и новее ключи сохраняют порядок вставки.
++```python
++def unique(items: list[str]) -> list[str]:
++    return list(dict.fromkeys(items))
++assert unique(['май', 'май', 'июнь']) == ['май', 'июнь']
++assert unique([]) == []
++```
++
++Переформулируйте объявление об изменении часов работы городской библиотеки.
++С первого октября библиотека открыта по будням с 10 до 20 часов, по субботам с 11 до 18 часов. Воскресенье остаётся выходным днём. Книги можно вернуть через ящик у главного входа даже после закрытия. Записаться на экскурсию можно в читальном зале.
++
++Объясните разницу между оперативной памятью компьютера и накопителем простыми словами.
++Оперативная память похожа на рабочий стол. На ней лежат открытые документы и данные запущенных программ. При выключении питания они пропадают. Накопитель хранит файлы и после выключения. Если оперативной памяти мало, система временно переносит часть данных на диск. Это медленнее.
++
++Расскажите, откуда берётся эхо в горах.
++Звуковая волна расходится от источника, доходит до скалы и отражается от неё. Если путь туда и обратно достаточно длинный, мы слышим повтор отдельно от голоса. Задержка в две секунды при скорости звука 340 м/с соответствует расстоянию около 340 метров до скалы.
++
++Нужно распланировать поездку на два дня. Как подготовиться, если возможен дождь?
++Проверьте прогноз перед выездом. На первый день запланируйте прогулку рядом с центром, чтобы при дожде можно было зайти в музей. На второй день оставьте дальний маршрут. Скачайте офлайн-карту, возьмите лёгкую куртку и проверьте расписание последнего автобуса.
++
++На сервере после обновления пропал доступ к очереди задач. С чего начать диагностику?
++Посмотрите журнал сервиса и время последнего успешного запроса. Сравните адрес очереди, порт и имя пользователя с предыдущей конфигурацией. Проверьте подключение из того же контейнера, в котором запущено приложение. Не выводите пароли и токены в журнал. Если нужна отмена обновления, сначала сохраните состояние.
++
++Чем отличается среднее время ответа от медианы?
++Для значений 2, 3, 4, 5 и 56 секунд среднее равно 14 секундам. Медиана равна четырём секундам, поскольку это центральное значение упорядоченного ряда. Один медленный запрос заметно изменил среднее. Чтобы понять задержки у самых медленных запросов, полезно дополнительно измерить 95-й процентиль.
++
++Какие настройки лучше выбрать для фотографии города на закате?
++Снимайте в RAW, чтобы сохранить возможность скорректировать баланс белого. Если камера стоит на штативе, начните с ISO 100 и диафрагмы f/8. Подберите выдержку так, чтобы не потерять яркие участки неба. При съёмке с рук проверьте резкость на крупном плане.
++
++Три коробки имеют надписи «яблоки», «груши» и «смесь». Все надписи неверны. Из какой взять один фрукт, чтобы узнать содержимое каждой?
++Возьмите фрукт из коробки с надписью «смесь». В ней только один вид фруктов. Если это яблоко, в коробке «груши» находится смесь, а в коробке «яблоки» лежат груши. Для груши рассуждение симметрично.
++
++Как перевести на английский «Отправлю отчёт к пятнице» и «Отправлю отчёт в пятницу»?
++В первом случае уместно “I’ll send the report by Friday.” Здесь указан крайний срок. Во втором случае скажите “I’ll send the report on Friday.” Эта фраза указывает на сам день отправки.
++
++Проверьте функцию JavaScript, она сортирует номера 1, 12, 2 в неожиданном порядке.
++По умолчанию Array.prototype.sort сравнивает строки. Для числовой сортировки передайте функцию сравнения. Если исходный массив нужен дальше, создайте копию.
++```js
++const sorted = [...numbers].sort((a, b) => a - b)
++console.log(sorted)
++```
++Для входа [1, 12, 2] результат равен [1, 2, 12].
++
++Почему по утрам на траве видны капли воды, хотя дождя ночью не было?
++Листья ночью теряют тепло и иногда остывают ниже точки росы. Тогда водяной пар из воздуха конденсируется на поверхности травы. Особенно заметно это явление после ясной и безветренной ночи. Когда солнце прогревает землю, капли испаряются.
++
++По условию a + b = 17 и a − b = 5. Найдите обе переменные и проверьте решение.
++Складываем равенства. Получается 2a = 22, откуда a = 11. Подставляем это число в первое равенство и получаем b = 6. Проверка даёт 11 + 6 = 17 и 11 − 6 = 5.
++
++Подготовьте короткое письмо коллеге о переносе встречи на полчаса.
++Здравствуйте, Анна! Можно перенести завтрашнюю встречу с 14:00 на 14:30? Мне нужно закончить проверку расчётов перед обсуждением. Если это время неудобно, я свободна после 16:00. Спасибо!
++
++Как выбрать между двумя реализациями алгоритма поиска?
++Сначала убедитесь, что обе версии возвращают одинаковый результат на пустых данных, повторах и отсутствующем элементе. Затем измерьте время на наборах разного размера. Отдельно учтите стоимость подготовки индекса и потребление памяти. При одном запросе линейный поиск иногда выигрывает у более сложного варианта.
++
++Write a SQL query to count completed orders per customer. Include customers with no orders.
++Use a left join and keep the status predicate in the join condition. Count a non-null column from the orders table.
++```sql
++SELECT c.id, COUNT(o.id) AS completed
++FROM customers AS c
++LEFT JOIN orders AS o
++  ON o.customer_id = c.id AND o.status = 'completed'
++GROUP BY c.id
++ORDER BY c.id
++```
++
++Как работает сжатие изображений без потерь?
++Часто соседние пиксели почти одинаковы. Кодировщик предсказывает значение по уже известным соседям и сохраняет только разницу. Частые значения получают короткие коды. Декодер повторяет предсказание и прибавляет разницу, получая исходный пиксель точно. Итоговый размер зависит от содержимого изображения.
++
++Сравните 7/12 и 5/9 без десятичного приближения.
++Приведём дроби к знаменателю 36. Получаем 21/36 и 20/36. Первая дробь больше на 1/36. Можно также сравнить произведения числителя одной дроби со знаменателем другой. Получатся 63 и 60.
++
++Какие действия нужны для проверки исправления в системе сборки?
++Запустите тест, который воспроизводил сбой. Затем повторите сборку с чистым кэшем и с уже заполненным кэшем. Проверьте код завершения, список артефактов и версию в манифесте. Если сборка зависит от окружения, сохраните номера версий компилятора и библиотек для следующей проверки.
++
++How can I tell if two JSON objects represent the same data despite the different order of keys?
++Parse both strings and compare the resulting objects recursively. Object member order does not matter for this comparison, but array order usually does. Decide explicitly how to compare numbers, null values and duplicate keys. For test failures, print the path to the first mismatch and the two differing values.
++
++Объясните подростку, что такое инерция.
++Когда автобус резко тормозит, ноги замедляются вместе с полом, а верхняя часть тела по инерции движется вперёд. Чтобы изменить скорость тела, на него должна подействовать сила. Чем больше масса тела, тем труднее изменить его скорость за одно и то же время.
++
++Составьте описание короткого ролика о зимнем рассвете.
++Камера медленно движется вдоль замёрзшего озера. На переднем плане видны тонкие ветки в инее, вдали над лесом появляется солнце. Свет постепенно меняется с холодного голубого на тёплый золотистый. Слышны шаги по снегу, лёгкий ветер и редкий стук дятла.
++===
++В классе двадцать восемь учеников. В четверг отсутствовала четверть класса, а в пятницу вернулись трое из отсутствовавших. Сколько учеников пришло в пятницу?
++В четверг не пришли семь человек. На следующий день по-прежнему отсутствовали четверо. Следовательно, в пятницу на уроках были 24 ученика.
++
++Как проверить, не сломан ли поиск после добавления нового языка в приложение?
++Введите слова с разным регистром, буквой ё, составными символами и пробелами. Сравните результаты с ожидаемым списком. Убедитесь, что смена языка не сбрасывает поисковый запрос и уже установленные фильтры. Повторите проверку на пустом списке.
++
++Отредактируйте фразу «В рамках реализации мероприятий по благоустройству было осуществлено обновление скамеек».
++Можно написать «В парке обновили скамейки», если место известно. Когда место не указано, достаточно «Скамейки обновили». Оба варианта сохраняют основное действие и убирают лишние отглагольные существительные.
++
++Зачем на железнодорожных путях оставляют зазоры?
++При нагревании металл расширяется. Зазоры между короткими рельсами дают им немного места для удлинения. На бесстыковых путях используют другие методы, в частности предварительное натяжение рельсов и надёжное крепление к шпалам.
++
++A process sometimes times out while writing to a file. What should I measure first?
++Record the start and end of each write and flush separately. Track file size, queue depth, free space and concurrent writers. Check whether the delay is limited to one filesystem. Compare the same operation with a small test file, and avoid logging private content.
++
++В саду распустились тюльпаны. Опишите эту сцену в двух спокойных предложениях.
++Красные тюльпаны наклоняются к узкой дорожке между клумбами. На гладких зелёных листьях ещё блестят капли утренней росы.
+diff --git a/scripts/muse/bf16-manifest.json b/scripts/muse/bf16-manifest.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7718019ff69a4582e6ec1aa5ab84c34dfa7317d
+--- /dev/null
++++ b/scripts/muse/bf16-manifest.json
+@@ -0,0 +1,201 @@
++{
++  "repo": "OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored",
++  "sha": "efcdce88c6f18667ce7e03fc3b03a910c06586ef",
++  "files": [
++    {
++      "rfilename": ".gitattributes",
++      "blobId": "52373fe24473b1aa44333d318f578ae6bf04b49b",
++      "size": 1570
++    },
++    {
++      "rfilename": "GETTING_STARTED.md",
++      "blobId": "ce716bde177fd002d98aec5babc882dafa51464c",
++      "size": 7707
++    },
++    {
++      "rfilename": "LICENSE",
++      "blobId": "d645695673349e3947e8e5ae42332d0ac3164cd7",
++      "size": 11358
++    },
++    {
++      "rfilename": "README.md",
++      "blobId": "12cfda8051d0d5ea6a1135a90075de7a8b1ed684",
++      "size": 5707
++    },
++    {
++      "rfilename": "USAGE_POLICY.md",
++      "blobId": "10bbe6ff834157c48f0edfefa68ce29a50a95e88",
++      "size": 5238
++    },
++    {
++      "rfilename": "abliteration_edit.safetensors",
++      "blobId": "37c98af7ea316eb87e31568d8afb2eba42c09228",
++      "size": 6983184,
++      "lfs": {
++        "sha256": "75909a1e314cd9b379fbf9a9a6973b78fcfb25455551cf2d1df31442dc670888",
++        "size": 6983184,
++        "pointerSize": 132
++      }
++    },
++    {
++      "rfilename": "chat_template.jinja",
++      "blobId": "57cf3bfd886ecc129d2a8e529c76fb7c83942915",
++      "size": 17034
++    },
++    {
++      "rfilename": "config.json",
++      "blobId": "1115488af63bc63522559286f82e36655ed01cbb",
++      "size": 5179
++    },
++    {
++      "rfilename": "generation_config.json",
++      "blobId": "6ab3d6ecf5717aa6b54ba392fdbf2b3cba78ea3f",
++      "size": 178
++    },
++    {
++      "rfilename": "model-00001-of-00012.safetensors",
++      "blobId": "05e83f83d8b75ad02fb319e83963fe6b6bd04835",
++      "size": 2689663104,
++      "lfs": {
++        "sha256": "92cbecd24438599fc8600ded73eb185ed89abc1dc4fb92d8613cbc9ae98bdcb9",
++        "size": 2689663104,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00002-of-00012.safetensors",
++      "blobId": "ef6b1fbd836c9a3972edf7b68cce49006a97b2c3",
++      "size": 5157085800,
++      "lfs": {
++        "sha256": "2216885ecc1811ab80b809897ebdf4e70f915b41964a0850d894d01027e0eae2",
++        "size": 5157085800,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00003-of-00012.safetensors",
++      "blobId": "1a490e3fc9a56045b6e1aaf1d63a86ec531f4718",
++      "size": 5275714584,
++      "lfs": {
++        "sha256": "c8209ffd57fbd403a92ab406328a670161be2ae1fe698ed893fe35d3955443f4",
++        "size": 5275714584,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00004-of-00012.safetensors",
++      "blobId": "96ee510e70906ec404385bfcc32debde46bbcd5f",
++      "size": 5105266576,
++      "lfs": {
++        "sha256": "18a4539f434bb82c3735bde41ad822eb80357058e05929364a4a9a45fbbab3da",
++        "size": 5105266576,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00005-of-00012.safetensors",
++      "blobId": "da81113239cbf4b443c7f874fbd0ed17f60c6fdd",
++      "size": 5105266600,
++      "lfs": {
++        "sha256": "fd434100be110810cc7490686d381f5de771d8e63daee1ad8af6a8aeadc1ea4d",
++        "size": 5105266600,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00006-of-00012.safetensors",
++      "blobId": "a11a021bfbe9c7d2c79b3fc13a8f44f767bab061",
++      "size": 5275714656,
++      "lfs": {
++        "sha256": "0a587a73e5705ead4d7aed008d22af8cc31484b92d171d445f74d05be4d7874b",
++        "size": 5275714656,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00007-of-00012.safetensors",
++      "blobId": "fcc54858fa6898bc2bfaa222f8dcb517276f1b26",
++      "size": 5105266600,
++      "lfs": {
++        "sha256": "062b0e8919ced84d8786f9d12ea2f910b2423e98ce7fc2fd040d8fd819a00eb8",
++        "size": 5105266600,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00008-of-00012.safetensors",
++      "blobId": "afcc36ee09a75d40f3523d3258fc8bfbf4f78365",
++      "size": 5105266600,
++      "lfs": {
++        "sha256": "0a9a98761a6745a1277e4040c54db2f22b7aa9b82baa334c81be94dbe4ded287",
++        "size": 5105266600,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00009-of-00012.safetensors",
++      "blobId": "11ea2729e9c4b4668958458aabccf9ba57c5a657",
++      "size": 5275714656,
++      "lfs": {
++        "sha256": "b7a8e8b1df9bb1c39fac72f237ce7124f36d9169dbbd521f9352a00824c72e63",
++        "size": 5275714656,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00010-of-00012.safetensors",
++      "blobId": "abf452ec68d45ad64347ef39b02c52641b98a383",
++      "size": 5105266600,
++      "lfs": {
++        "sha256": "3fc40680c3fc17ea6ce1f39b1e508f21266201602b2a2e32268a123363d7dea6",
++        "size": 5105266600,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00011-of-00012.safetensors",
++      "blobId": "19ead81990cba468d4ac2a4e438521d11e713d5c",
++      "size": 5105266600,
++      "lfs": {
++        "sha256": "6d3269918c1aaf981a09c66f686303e63bf1b5580bc53c8053ebbc895c334544",
++        "size": 5105266600,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model-00012-of-00012.safetensors",
++      "blobId": "cb3946b0737a12db736cfc82c42a1af61bcd2d20",
++      "size": 5247940376,
++      "lfs": {
++        "sha256": "020482ee512145ed8a239d238dae3db63f942ae2509c86b81759cd11e14ca415",
++        "size": 5247940376,
++        "pointerSize": 135
++      }
++    },
++    {
++      "rfilename": "model.safetensors.index.json",
++      "blobId": "c705e74bf742efe7c4f610056b7311da20cbc2bf",
++      "size": 132636
++    },
++    {
++      "rfilename": "processor_config.json",
++      "blobId": "07d1d8f85c3e7c4539bf8b4ac2f410a68aeaf48c",
++      "size": 1119
++    },
++    {
++      "rfilename": "tokenizer.json",
++      "blobId": "9489d8dc16cfee56aab409ad31c1796b71f81a13",
++      "size": 28129897,
++      "lfs": {
++        "sha256": "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d",
++        "size": 28129897,
++        "pointerSize": 133
++      }
++    },
++    {
++      "rfilename": "tokenizer_config.json",
++      "blobId": "1423a32f774322ffa8d7158c45783a7f3c2bc66a",
++      "size": 79967
++    }
++  ]
++}
+diff --git a/scripts/muse/bf16_source.py b/scripts/muse/bf16_source.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..94f90860cd69f8d3714b5c06c45e64d5fd0fe9c5
+--- /dev/null
++++ b/scripts/muse/bf16_source.py
+@@ -0,0 +1,150 @@
++"""Read the original OpenUncensored BF16 shards and implement Muse's text forward pass on CPU."""
++from pathlib import Path
++import os, sys, time, hashlib, struct, json
++D=Path(__file__).resolve().parent
++rt=Path(os.environ.get("ATOMIC_DIR",Path(os.environ['LOCALAPPDATA'])/'Programs/@nekko-agentdesktop/resources/bin/atomic'))
++sys.path[:0]=[str(D),str(rt/'packages'),str(rt/'muse/terminal/tools')]
++THREADS=int(os.environ.get('MUSE_THREADS','3'))
++if THREADS not in (1,2,3,4,5):raise ValueError('MUSE_THREADS must be 1..5')
++for var in ('MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','OMP_NUM_THREADS'):
++    os.environ[var]=str(THREADS)
++from fetch_bf16 import R, manifest
++import numpy as np
++from strata_tokenizer import Tokenizer
++H,A,K,DFF,V=6656,4096,256,19968,202048
++TITLE='Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
++PARTS=D/'bf16-parts'
++CONFIG=json.loads((R/'config.json').read_bytes())['text_config']
++INDEX=json.loads((R/'model.safetensors.index.json').read_bytes())['weight_map']
++SOURCES={item['rfilename']:item for item in manifest['files']}
++START=time.monotonic()
++def log(*args):
++    print(f'{time.monotonic()-START:8.1f}s',*args,flush=True)
++def check(ok,message):
++    if not ok:raise ValueError(message)
++def digest(path):
++    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
++def json_write(path,value):
++    tmp=path.with_suffix(path.suffix+'.tmp')
++    tmp.write_text(json.dumps(value,ensure_ascii=False,indent=1)+'\n','utf8')
++    tmp.replace(path)
++class Weights:
++    def __init__(self,wait=False):
++        self.shards={}
++        self.wait=wait
++    def load(self,name):
++        src=R/name
++        if not src.is_file() and self.wait:
++            log('Waiting for verified source',name)
++            while not src.is_file():time.sleep(5)
++        signature=(src.stat().st_size,src.stat().st_mtime_ns)
++        check(signature[0]==SOURCES[name]['size'],name)
++        checked=(PARTS/(name+'.verified.json'))
++        # A resume after the download restart must never consume an unverified partial.
++        if not checked.is_file() or json.loads(checked.read_text('utf8'))!=[str(src),*signature,SOURCES[name]['lfs']['sha256']]:
++            check(digest(src)==SOURCES[name]['lfs']['sha256'],name+' digest')
++            PARTS.mkdir(exist_ok=True)
++            json_write(checked,[str(src),*signature,SOURCES[name]['lfs']['sha256']])
++        with src.open('rb') as f:
++            length=struct.unpack('<Q',f.read(8))[0]
++            check(0<length<16<<20,name+' header')
++            table=json.loads(f.read(length))
++            table.pop('__metadata__',None)
++        check(set(table)=={k for k,v in INDEX.items() if v==name},name+' index')
++        self.shards[name]=(src,length+8,table)
++        log('Source verified',name)
++    def get(self,key):
++        name=INDEX[key]
++        if name not in self.shards:self.load(name)
++        path,start,index=self.shards[name]
++        entry=index[key]
++        offset,end=entry['data_offsets']
++        check(entry['dtype']=='BF16' and np.prod(entry['shape'])*2==end-offset,key+' dtype/shape')
++        return np.memmap(path,'<u2','r',offset=start+offset,shape=tuple(entry['shape']))
++def f32(value):
++    return np.left_shift(value.astype('<u4'),16,out=None).view('<f4')
++def rms(x,eps):
++    return x/np.sqrt(np.mean(x*x,axis=-1,keepdims=True)+eps)
++def final_norm(src):
++    return f32(src.get('model.language_model.norm.weight'))
++def records():
++    tok=Tokenizer.from_hf(R,pre='o200k')
++    raw=(D/'bf16-corpus.txt').read_text('utf-8-sig').strip().split('\n===\n')
++    check(len(raw)==2,'corpus split')
++    ids=[];segments=[];idx=0
++    for i,group in enumerate(raw):
++        for pair in group.split('\n\n'):
++            u,a=pair.split('\n',1)
++            text='<|start|>user<|message|>'+u+'<|eot|><|start|>assistant<|message|>'+a+'<|eot|>'
++            seq=[CONFIG['bos_token_id']]+tok.encode(text,parse_special=True)
++            check(seq[1]==200022 and seq[-1]==200008 and 16<len(seq)<256,'tokenizer')
++            ids.extend(seq)
++            segments.append(slice(idx,idx+len(seq)))
++            idx+=len(seq)
++        if i==0:train_end=idx
++    return np.array(ids,np.int32),segments,train_end
++NAMES={
++'attn_norm':'input_layernorm','post_attention_norm':'post_attention_layernorm',
++'ffn_norm':'pre_feedforward_layernorm','post_ffw_norm':'post_feedforward_layernorm',
++'attn_gate':'self_attn.gate_proj','attn_q':'self_attn.q_proj','attn_k':'self_attn.k_proj',
++'attn_v':'self_attn.v_proj','attn_output':'self_attn.o_proj',
++'ffn_up':'mlp.up_proj','ffn_gate':'mlp.gate_proj','ffn_down':'mlp.down_proj'}
++def read_weight(src,i,key):
++    # Match Atomic's converter: add 1 to the four learned RMS gains,
++    # fold qk_scale_factor into Q norm, and interleave HF rotary pairs.
++    if key in ('attn_q_norm','attn_k_norm'):
++        return np.full(128,CONFIG['qk_scale_factor'] if key=='attn_q_norm' else 1,dtype=np.float32)
++    value=f32(src.get(f'model.language_model.layers.{i}.{NAMES[key]}.weight'))
++    if value.ndim==1:
++        value+=1
++    elif key in ('attn_q','attn_k'):
++        value=value.reshape(-1,2,64,H).transpose(0,2,1,3).reshape(-1,H).copy(order='C')
++    return value
++def attend(q,k,v,g,masks,rope):
++    result=np.empty_like(q)
++    hd=128
++    for sl in masks:
++        t=sl.stop-sl.start
++        query=q[sl].reshape(t,32,hd)
++        key=k[sl].reshape(t,2,hd)
++        query=rms(query,CONFIG['rms_norm_eps'])*np.float32(CONFIG['qk_scale_factor'])
++        key=rms(key,CONFIG['rms_norm_eps'])
++        if rope:
++            freq=np.float32(500000.)**(-np.arange(64,dtype=np.float32)/64)
++            ang=np.arange(t,dtype=np.float32)[:,None,None]*freq
++            s,c=np.sin(ang),np.cos(ang)
++            for data in (query,key):
++                a=data[:,:,::2].copy();b=data[:,:,1::2].copy()
++                data[:,:,::2]=a*c-b*s
++                data[:,:,1::2]=a*s+b*c
++        # Two KV heads, each shared among sixteen query heads.
++        query=query.transpose(1,0,2).reshape(2,16*t,hd)
++        scores=(query@key.transpose(1,2,0)).reshape(32,t,t)*np.float32(1/np.sqrt(hd))
++        scores+=np.triu(np.full((t,t),-np.inf,np.float32),1)
++        np.subtract(scores,scores.max(axis=-1,keepdims=True),out=scores)
++        np.exp(scores,out=scores)
++        scores/=scores.sum(axis=-1,keepdims=True)
++        value=v[sl].reshape(t,2,hd).transpose(1,0,2)
++        heads=(scores.reshape(2,16*t,t)@value).reshape(32,t,hd).transpose(1,0,2)
++        result[sl]=heads.reshape(t,A)/(1+np.exp(np.clip(-g[sl],-80,80)))
++    return result
++def layer(src,i,x,segments,callback):
++    norm=lambda key:read_weight(src,i,key)
++    def project(key,x):
++        weight=norm(key)
++        return x@weight.T
++    attn=rms(x,CONFIG['rms_norm_eps'])*norm('attn_norm')
++    mixed=attend(project('attn_q',attn),project('attn_k',attn),project('attn_v',attn),project('attn_gate',attn),segments,CONFIG['layer_types'][i]=='sliding_attention')
++    x=x+rms(project('attn_output',mixed),CONFIG['post_norm_eps'])*norm('post_attention_norm')
++    ffn=rms(x,CONFIG['rms_norm_eps'])*norm('ffn_norm')
++    gate=project('ffn_gate',ffn)
++    gate/=1+np.exp(np.clip(-gate,-80,80))
++    gate*=project('ffn_up',ffn)
++    x=x+rms(project('ffn_down',gate),CONFIG['post_norm_eps'])*norm('post_ffw_norm')
++    check(np.isfinite(x).all(),f'nonfinite layer {i}')
++    callback(i,{'attn':attn,'mixed':mixed,'ffn':ffn,'intermediate':gate})
++    return x
++if __name__=='__main__':
++    ids,seg,cut=records()
++    print('train',cut,'held out',len(ids)-cut,'segments',len(seg))
++    print('sha256 token IDs',hashlib.sha256(ids.tobytes()).hexdigest())
+diff --git a/scripts/muse/build_bf16.py b/scripts/muse/build_bf16.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfece4edcadc
+--- /dev/null
++++ b/scripts/muse/build_bf16.py
+@@ -0,0 +1,213 @@
++"""Build the standalone Atomic Muse text model from pinned, verified BF16 tensors."""
++import sys, argparse, shutil
++from pathlib import Path
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from quant_bf16 import *
++from bf16_source import *
++
++MODEL=D/(TITLE+'.gguf')
++RECIPE='bf16-ru-cov96-v1'
++# Relative reconstruction importance. Tuned for a dense gated FFN and the
++# narrow KV bottleneck. Use measured throughput only for the RX tie breaker.
++PRIORITY={'attn_q':.60,'attn_gate':.26,'attn_output':.88,'ffn_gate':1.0,
++          'ffn_up':1.00,'ffn_down':1.76,'attn_k':1.,'attn_v':1.}
++def plan(i,scores):
++    # Fixed upper bound on each block prevents early layers spending the full
++    # model budget. Reserve additional precision at either end of the stack.
++    budget=168930304-(4*H+256)*4
++    if i<4 or i>=48:budget+=6230016
++    best=None
++    for choices in itertools.product(*[list(group) for group in scores.values()]):
++        picked={k:scores[k][q] for k,q in zip(scores,choices)}
++        size=sum(p['size'] for p in picked.values())
++        if size>budget:continue
++        cost=sum(PRIORITY[k]*p['loss'] for k,p in picked.items())
++        ns=sum(p['ns'] for p in picked.values())
++        score=cost*(ns/530000.)**.55
++        rank=(score,ns,size)
++        if best is None or rank<best[0]:
++            best=(rank,dict(zip(scores,choices)))
++    check(best is not None,'no layer plan')
++    return best[1]
++
++def save_tensor(key,array,q,shape):
++    name=key+'.weight'
++    tmp=PARTS/(name+'.tmp')
++    dst=PARTS/(name+'.bin')
++    contiguous=np.ascontiguousarray(array)
++    blocksize={0:1024,30:512,**SIZE}
++    expected=math.prod(shape)*blocksize[q]//256
++    check(contiguous.nbytes==expected,key+' byte size')
++    with tmp.open('wb') as sink:
++        contiguous.tofile(sink)
++    check(tmp.stat().st_size==expected,name)
++    tmp.replace(dst)
++    return dict(name=name,shape=shape,q=q,bytes=int(expected),
++                sha256=hashlib.sha256(contiguous).hexdigest())
++
++def quant_layer(src,i,inputs,cut):
++    prefix=f'blk.{i}.'
++    output=[]
++    scores={}
++    info={}
++    for key in NORM_KEYS:
++        value=read_weight(src,i,key)
++        output.append(save_tensor(prefix+key,value,0,[value.size]))
++    group={g:Covariance(x,cut) for g,x in inputs.items()}
++    for g,keys in GROUPS.items():
++        for k in keys:
++            w=read_weight(src,i,k)
++            scores[k]=probe(w,k,prefix+k,group[g])
++            del w
++    selected=plan(i,scores)
++    log('Layer plan',i,selected)
++    for g,keys in GROUPS.items():
++        for k in keys:
++            t=time.perf_counter()
++            w=read_weight(src,i,k)
++            q=selected[k]
++            fit=scores[k][q]['feedback']
++            raw,decoded=encode(w,q,group[g],fit)
++            sub=sample_rows(w,prefix+k)
++            performance=compare(w[sub],decoded[sub],group[g])
++            target=scores[k][q]['fitted' if fit else 'plain']
++            check(abs(performance['train']-target['train'])<.0005,'sample consistency '+k)
++            metrics=save_tensor(prefix+k,raw,q,list(reversed(w.shape)))
++            output.append(metrics)
++            info[k]=dict(q=q,feedback=fit,stats=performance,seconds=round(time.perf_counter()-t,3))
++            del w,raw,decoded
++    elapsed=sum(p['seconds'] for p in info.values())
++    log('Encoded layer',i,'quantization seconds',round(elapsed,2),
++        'bytes',sum(t['bytes'] for t in output))
++    return dict(tensors=output,scores=scores,choices=info)
++
++def head(src,state,cut):
++    weight=src.get('lm_head.weight')
++    check(weight.shape==(V,H),'output shape')
++    final=final_norm(src)
++    x=rms(state,CONFIG['rms_norm_eps'])*final
++    cov=Covariance(x,cut)
++    rows=sample_rows(weight,'output')
++    sample=f32(weight[rows])
++    scores=probe(sample,'output','output',cov)
++    q=min(scores,key=lambda q:scores[q]['loss']*(scores[q]['ns']**.55))
++    fit=scores[q]['feedback']
++    log('Output plan',q,fit,scores)
++    tmp=PARTS/'output.weight.tmp'
++    h=hashlib.sha256()
++    with tmp.open('wb') as f:
++        for offset in range(0,V,8192):
++            w=f32(weight[offset:offset+8192])
++            raw,_=encode(w,q,cov,fit)
++            h.update(raw);raw.tofile(f)
++            if offset%65536==0:log('Output rows',offset+len(w))
++    size=H*V//256*SIZE[q]
++    check(tmp.stat().st_size==size,'head length')
++    tmp.replace(PARTS/'output.weight.bin')
++    payload=[dict(name='output.weight',q=q,shape=[H,V],bytes=size,sha256=h.hexdigest()),
++             save_tensor('output_norm',final,0,[H])]
++    return dict(tensors=payload,choices={'q':q,'feedback':fit},scores=scores)
++
++def get_text(s):
++    data=s.encode('utf8')
++    return struct.pack('<Q',len(data))+data
++def assemble(src,parts):
++    check(not MODEL.exists(),'output already exists')
++    metadata=(D/'bf16-meta.bin').read_bytes()
++    check(hashlib.sha256(metadata).hexdigest()=='d6dbc4cc4376f079903c6464c1e9afc80863b6d807dfaa14b5e6dd47d2078c52','metadata digest')
++    embedding=src.get('model.language_model.embed_tokens.weight')
++    check(embedding.shape==(V,H),'embedding layout')
++    tables=[dict(name='token_embd.weight',q=30,shape=[H,V],bytes=embedding.nbytes,
++                 sha256=hashlib.sha256(embedding).hexdigest())]
++    for part in parts:tables.extend(part['tensors'])
++    check(len(tables)==len({t['name'] for t in tables})==731,'tensor directory')
++    header=b'GGUF'+struct.pack('<IQ',3,len(tables))+metadata
++    offset=0
++    for t in tables:
++        name=t['name'];dims=t['shape']
++        check(offset%32==0,name+' alignment')
++        header+=get_text(name)+struct.pack('<I'+'Q'*len(dims)+'IQ',len(dims),*dims,t['q'],offset)
++        offset+=t['bytes']
++    header+=bytes((-len(header))%32)
++    temp=MODEL.with_suffix('.gguf.staging')
++    digest_total=hashlib.sha256()
++    with temp.open('wb') as f:
++        f.write(header);digest_total.update(header)
++        for t in tables:
++            if t['q']==30:
++                embedding.tofile(f)
++                digest_total.update(embedding)
++            else:
++                path=PARTS/(t['name']+'.bin')
++                check(path.stat().st_size==t['bytes'],str(path))
++                test=hashlib.sha256()
++                with path.open('rb') as r:
++                    for data in iter(lambda:r.read(4<<20),b''):
++                        f.write(data);digest_total.update(data);test.update(data)
++                check(test.hexdigest()==t['sha256'],'fragment checksum '+t['name'])
++        f.flush();os.fsync(f.fileno())
++    check(temp.stat().st_size==len(header)+offset and digest(temp)==digest_total.hexdigest(),'GGUF checksum')
++    manifest_path=R/'verified.json'
++    check(manifest_path.exists(),'Complete BF16 source verification first')
++    source=json.loads(manifest_path.read_bytes())
++    check(source['shards']==12 and source['revision']==manifest['sha'],'BF16 provenance')
++    for item in SOURCES.values():
++        if 'lfs' in item:check(source['sha256'][item['rfilename']]==item['lfs']['sha256'],item['rfilename'])
++    summary=dict(model=TITLE,recipe=RECIPE,source=manifest['repo'],revision=manifest['sha'],
++                 sha256=digest_total.hexdigest(),file_size=temp.stat().st_size,
++                 gpu_tensor_bytes=offset-embedding.nbytes,metadata_sha256=hashlib.sha256(metadata).hexdigest(),
++                 tensor_count=len(tables),tensors=tables,corpus_sha256=digest(D/'bf16-corpus.txt'),
++                 training_tokens=2123,validation_tokens=445,rank=RANK,
++                 bandwidth=BANDWIDTH,priority=PRIORITY,calibration=[{k:v for k,v in p.items() if k in ('scores','choices')} for p in parts])
++    json_write(MODEL.with_suffix('.json'),summary)
++    shutil.copyfile(R/'chat_template.jinja',MODEL.with_suffix('.jinja'))
++    temp.rename(MODEL)
++    log('Built',MODEL,summary['sha256'],summary['gpu_tensor_bytes'])
++
++def run(wait,stop):
++    PARTS.mkdir(exist_ok=True)
++    src=Weights(wait)
++    ids,segments,cut=records()
++    check(hashlib.sha256(ids.tobytes()).hexdigest()=='2dacd039387920302121cffdc48f10b21d8d97b6b2f718cc012dd3e3ba75227b','calibration tokens')
++    log('Calibration',cut,'Validation',len(ids)-cut)
++    emb=src.get('model.language_model.embed_tokens.weight')
++    x=rms(f32(emb[ids]),CONFIG['rms_norm_eps'])
++    parts=[]
++    for i in range(52):
++        save=PARTS/f'layer-{i:02d}.json'
++        state=PARTS/f'layer-{i:02d}.npy'
++        if save.exists() and state.exists():
++            part=json.loads(save.read_bytes())
++            check(part['recipe']==RECIPE and part['state']==digest(state),'resume layer')
++            x=np.load(state,allow_pickle=False)
++            check(x.shape==(len(ids),H) and np.isfinite(x).all(),'resume state')
++            log('Resumed layer',i)
++        else:
++            buf=[]
++            tick=time.monotonic()
++            def callback(n,inputs):
++                log('BF16 forward',n,'seconds',round(time.monotonic()-tick,2))
++                buf.append(quant_layer(src,n,inputs,cut))
++            x=layer(src,i,x,segments,callback)
++            part=buf[0]
++            np.save(state,x,allow_pickle=False)
++            part.update(recipe=RECIPE,state=digest(state))
++            json_write(save,part)
++            log('Completed',i,'seconds',round(time.monotonic()-tick,2))
++        parts.append(part)
++        if i==stop:return
++    out=PARTS/'output.json'
++    if not out.is_file():
++        item=head(src,x,cut)
++        json_write(out,item)
++    else:item=json.loads(out.read_bytes())
++    parts.append(item)
++    if wait:
++        while not (R/'verified.json').exists():time.sleep(5)
++    assemble(src,parts)
++if __name__=='__main__':
++    parser=argparse.ArgumentParser()
++    parser.add_argument('--wait',action='store_true')
++    parser.add_argument('--stop-layer',type=int,default=-1)
++    args=parser.parse_args()
++    run(args.wait,args.stop_layer)
+diff --git a/scripts/muse/check_bf16_meta.py b/scripts/muse/check_bf16_meta.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a7ba74e85db5ce3bd3d9099389dd1d4ce487be1
+--- /dev/null
++++ b/scripts/muse/check_bf16_meta.py
+@@ -0,0 +1,106 @@
++"""Exercise the exported GGUF metadata through Atomic and the source HF tokenizer."""
++import argparse
++import json
++from pathlib import Path
++from struct import pack
++import sys
++from tempfile import TemporaryDirectory
++
++from_export = Path(__file__).resolve().parent
++sys.path.insert(0, str(from_export))
++from export_bf16_meta import SOURCE, require
++
++
++def run(args):
++    terminal = args.atomic / "muse/terminal"
++    sys.path[:0] = [str(terminal), str(terminal / "tools"), str(args.atomic / "packages")]
++    if args.tokenizers:
++        sys.path.append(str(args.tokenizers))
++    from tokenizers import Tokenizer as HF
++    from strata_tokenizer import Tokenizer
++    from gguf_reader import GGUFFile
++    from serve.frontend import ChatTemplate, openai_to_messages, use_family
++
++    use_family("muse")
++    with TemporaryDirectory(prefix="muse-metadata-") as folder:
++        raw = args.metadata.read_bytes()
++        test = Path(folder) / "metadata.gguf"
++        test.write_bytes(b"GGUF" + pack("<IQ", 3, 0) + raw + bytes(32))
++        md = GGUFFile(test).metadata
++        require(next(iter(md)) == "general.architecture", "metadata order")
++        require(not any("residual_projection" in k for k in md), "double projection")
++        require(md["tokenizer.chat_template"] == (args.source / "chat_template.jinja").read_bytes().decode("utf-8"), "template")
++        tokenizer = Tokenizer.from_gguf(test)
++        hf = HF.from_file(str(args.source / "tokenizer.json"))
++        require(hf.get_vocab_size() == len(tokenizer.tokens), "vocabulary size")
++        require(all(tokenizer.tokens[idx] == token for token, idx in hf.get_vocab().items()), "vocabulary")
++        if args.gguf:
++            real = GGUFFile(args.gguf).metadata
++            require(all(real.get(k) == v for k, v in md.items() if not k.startswith("general.")), "packed metadata")
++
++        jinja = Path(folder) / "chat_template.jinja"
++        jinja.write_text(md["tokenizer.chat_template"], encoding="utf-8", newline="\n")
++        chat = ChatTemplate(jinja)
++        corpus = [
++            "Сколько будет 17 + 25? Верните только число.",
++            "Сравните две таблицы. Сохраните результат в CSV, разделитель — запятая.",
++            "Сделай сводку по задачам, пожалуйста.",
++            "Ёжик, яблоко, чай, йод и е\u0308лка в лесу.",
++            "Включите диктовку. Скажите «Проверка связи».",
++            "Отчёт на 31.12.2026 в 22:00 по Москве.",
++            "г. Санкт-Петербург, наб. канала Грибоедова, д. 1",
++            "Коэффициент 3,14 в версии v0.12.1020-feravolt.2.",
++            "Москва → Казань   5 120 ₽, 16.7%;\n\tвторая строка.\r\n",
++            "Код Python: def f(x):\n    return x ** 2\n",
++            "function fetchOne() { return 'Готово'; }",
++            "[{\"role\":\"user\",\"content\":\"Где снимок?\"}]",
++            " Русские заглавные буквы БВГДЖ и многоточие…",
++            "👨‍💻 🚀 🇷🇺, 没有, Декабрь, Dec 26, 2026.",
++            "The user's task isn't finished; we'll check.",
++            "a0ar0a １２３, (123), 001000, 00000000000000000",
++            "<|begin_of_text|><|start|>assistant<|message|>Привет!<|eot|>",
++            "<|image_start|><|patch|><|image_end|><|eom|>",
++            "",
++        ]
++        def exchange(name, result, value):
++            return [
++                dict(role="user", content="Вызови " + name),
++                dict(role="assistant", content="", tool_calls=[
++                    dict(id="call_1", type="function", function=dict(name=name, arguments=value))]),
++                dict(role="tool", tool_call_id="call_1", content=result),
++            ]
++        for value in ({}, None, "", {"city":"Москва"}):
++            first = exchange("weather", "Ясно", value)
++            following = [dict(role="assistant", content="Ясно.")] + exchange("clock", "12:00", {})
++            before = chat.render(first, reasoning_effort="low", add_generation_prompt=False)
++            after = chat.render(first + following, reasoning_effort="low", add_generation_prompt=False)
++            require(after.startswith(before), "history unstable")
++            require('tool_output name="weather"' in before, "weather tool")
++            require('tool_output name="clock"' in after[len(before):], "clock tool")
++            require(first[1]["tool_calls"][0]["function"]["arguments"] == value, "modified source")
++            corpus += [before, after]
++        raw_calls = exchange("weather", "Ясно", json.dumps({"city":"Москва"}, ensure_ascii=False))
++        raw_calls += [dict(role="assistant", content="Ясно.")] + exchange("clock", "12:00", "{}")
++        normalized, tools, options = openai_to_messages({"messages":raw_calls, "reasoning_effort":"low"})
++        serialized = chat.render(normalized, tools=tools, add_generation_prompt=False, **options)
++        require("Москва" in serialized and 'tool_output name="clock"' in serialized
++                and 'tool_output name="weather"' in serialized, "OpenAI tool order")
++        corpus.append(serialized)
++        total = 0
++        for i, text in enumerate(corpus):
++            ids = tokenizer.encode(text, True)
++            expected = hf.encode(text, add_special_tokens=False).ids
++            require(ids == expected, f"token mismatch at text {i}")
++            require(tokenizer.decode(ids) == text, f"decode at text {i}")
++            total += len(ids)
++        print(len(md), "entries,", len(tokenizer.tokens), "vocabulary,", len(corpus), "texts,", total, "ids, 5 tool cases OK")
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser()
++    p.add_argument("--source", type=Path, default=SOURCE)
++    p.add_argument("--metadata", type=Path, default=from_export / "bf16-meta.bin")
++    p.add_argument("--atomic", type=Path, required=True)
++    p.add_argument("--tokenizers", type=Path, help="Optional site-packages with tokenizers")
++    p.add_argument("--gguf", type=Path, help="Also verify metadata of an assembled GGUF")
++    run(p.parse_args())
+diff --git a/scripts/muse/compile-bf16.ps1 b/scripts/muse/compile-bf16.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..26cc82dd20744df7083c08f41a025c64fd2f29d4
+--- /dev/null
++++ b/scripts/muse/compile-bf16.ps1
+@@ -0,0 +1,19 @@
++param(
++ [Parameter(Mandatory)][string]$Engine,
++ [Parameter(Mandatory)][string]$Build,
++ [string]$Tools=$env:NEKKO_BUILD_TOOLS
++)
++$ErrorActionPreference='Stop'
++$PSNativeCommandUseErrorActionPreference=$true
++if (-not $Tools) { throw "Pass -Tools or set NEKKO_BUILD_TOOLS" }
++$Engine=(Resolve-Path -LiteralPath $Engine).Path
++$Build=(Resolve-Path -LiteralPath $Build).Path
++Set-Location -LiteralPath $PSScriptRoot
++$vc="$Tools\msvc\Contents\VC\Tools\MSVC\14.44.35207"
++$sdk="$Tools\sdk\c"
++$inc="$sdk\Include\10.0.26100.0"
++$llvm="$Tools\hip\Lib\site-packages\_rocm_sdk_devel\lib\llvm\bin"
++$env:PATH="$llvm;$vc\bin\Hostx64\x64;$sdk\bin\10.0.26100.0\x64;$env:PATH"
++$env:LIB="$vc\lib\x64;$sdk\um\x64;$sdk\ucrt\x64"
++$env:INCLUDE="$vc\include;$inc\um;$inc\shared;$inc\ucrt;$inc\winrt;$inc\cppwinrt"
++& "$llvm\clang++.exe" -std=c++20 -O3 -march=haswell -mtune=haswell -flto=thin -fuse-ld=lld -D_DLL -D_MT -Xclang --dependent-lib=msvcrt -I "$Engine\third_party\strata-ggml\ggml\include" -I "$Engine\src\glimmer" -I "$Engine\include" -shared directquant.cpp "$Build\ggml\src\ggml-base.lib" -o directquant.dll -Xlinker /opt:lldltojobs=2
+diff --git a/scripts/muse/directquant.cpp b/scripts/muse/directquant.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..03cb4dad641e8580ff754cbf01c8b7df94df77db
+--- /dev/null
++++ b/scripts/muse/directquant.cpp
+@@ -0,0 +1,79 @@
++#include <cstdint>
++#include <cstring>
++#include <algorithm>
++#include <thread>
++#include <cmath>
++#include <atomic>
++#include <immintrin.h>
++#include "ggml.h"
++
++// Each independent batch contains a single type and one shared vector of
++// per-column weights. The full solve and ordering live in quant_bf16.py.
++extern "C" __declspec(dllexport) int pack_rows(
++    int q, int n, int k, int threads,
++    const float * input, uint8_t * out, float * decoded, const float * importance,
++    float refine) {
++    if (n < 1 || k < 256 || k%256 || threads < 1 || threads > 5) return 0;
++    if (q!=8 && q!=10 && q!=11 && q!=14 && q!=16 && q!=17 && q!=18 && q!=21 && q!=22 && q!=42) return 0;
++    const ggml_type type=ggml_type(q);
++    ggml_quantize_init(type);
++    const auto * tt=ggml_get_type_traits(type);
++    if (!tt || !tt->to_float) return 0;
++    const size_t stride=ggml_row_size(type,k), sub=ggml_row_size(type,256);
++    std::atomic<bool> ok(true);
++    auto worker=[&](int id) {
++        int a=n*id/threads, b=n*(id+1)/threads;
++        if (a>=b) return;
++        if (ggml_quantize_chunk(type,input+size_t(a)*k,out+size_t(a)*stride,0,b-a,k,importance)!=(b-a)*stride) {
++            ok.store(false);
++            return;
++        }
++        for (int i=a;i<b;i++) {
++            uint8_t * bytes=out+size_t(i)*stride;
++            float * row=decoded+size_t(i)*k;
++            tt->to_float(bytes,row,k);
++            if (refine<=0 || q==8 || q==10 || q==42) continue;
++            // For fixed codes, the weighted least-squares multiplier is <w,r>/<r,r>.
++            // Recompute using actual decoded half scales and clamp to avoid scale spikes.
++            for (int j=0;j<k;j+=256) {
++                const float* w=input+size_t(i)*k+j;
++                __m256 wx=_mm256_setzero_ps(), xx=_mm256_setzero_ps();
++                for(int z=0;z<256;z+=8){
++                    __m256 r=_mm256_loadu_ps(row+j+z);
++                    __m256 t=_mm256_mul_ps(r,_mm256_loadu_ps(importance+j+z));
++                    wx=_mm256_fmadd_ps(t,_mm256_loadu_ps(w+z),wx);
++                    xx=_mm256_fmadd_ps(t,r,xx);
++                }
++                alignas(32) float numer[8],denom[8];
++                _mm256_store_ps(numer,wx); _mm256_store_ps(denom,xx);
++                double f=0,g=0;
++                for (int z=0;z<8;z++) { f+=numer[z]; g+=denom[z]; }
++                if (!(g>1e-25 && f>0)) continue;
++                const float scale=1.0f+refine*std::clamp(float(f/g)-1.f,-0.125f,0.125f);
++                auto * p=bytes+size_t(j/256)*sub+((q==11 || q==14) ? sub-2 : 0);
++                uint16_t half;
++                std::memcpy(&half,p,2);
++                const auto old=_cvtsh_ss(half);
++                half=_cvtss_sh(old*scale,_MM_FROUND_TO_NEAREST_INT|_MM_FROUND_NO_EXC);
++                if (std::isfinite(_cvtsh_ss(half))) std::memcpy(p,&half,2);
++            }
++            tt->to_float(bytes,row,k);
++        }
++    };
++    std::thread helpers[4];
++    for (int i=1;i<threads;i++) helpers[i-1]=std::thread(worker,i);
++    worker(0);
++    for (int i=1;i<threads;i++) helpers[i-1].join();
++    return ok.load()?int(stride):0;
++}
++
++#include "glimmer_host_dequant.hpp"
++// Independent readback using the runtime's own decoder rather than GGML.
++extern "C" __declspec(dllexport) int atomic_decode(
++    int q, int n, int k, int stride, const uint8_t * bytes, float * dest) {
++    if (n<=0 || k<=0 || stride<=0) return 0;
++    for(int i=0;i<n;i++){
++        if (!strata::glimmer::dequant_row(q,bytes+size_t(i)*stride,dest+size_t(i)*k,k)) return 0;
++    }
++    return 1;
++}
+diff --git a/scripts/muse/export_bf16_meta.py b/scripts/muse/export_bf16_meta.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ad8feb84f0e2a9fadc180f179089eda8fb7d1ade
+--- /dev/null
++++ b/scripts/muse/export_bf16_meta.py
+@@ -0,0 +1,161 @@
++"""Export just the GGUF KV section from the original Muse Glimmer checkpoint.
++
++No model tensor or existing GGUF is read. A GGUF packer appends this blob
++after the magic, version and tensor count, before tensor descriptors.
++"""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++from struct import pack
++import sys
++import tempfile
++
++SOURCE = Path("C:/AI/MODELS/sources/Muse-Glimmer-1.5-30B-OpenUncensored-BF16")
++ARCH = "muse-glimmer"
++REVISION = "efcdce88c6f18667ce7e03fc3b03a910c06586ef"
++U32, I32, F32, BOOL, STRING, ARRAY = 4, 5, 6, 7, 8, 9
++O200K = (
++    r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
++    r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
++    r"|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+"
++)
++
++
++def require(test, name):
++    if not test:
++        raise ValueError(name)
++
++
++def string(value):
++    raw = value.encode("utf-8")
++    return pack("<Q", len(raw)) + raw
++
++
++def serialize(kind, value):
++    if kind == STRING:
++        return string(value)
++    if kind == ARRAY:
++        subtype, items = value
++        head = pack("<IQ", subtype, len(items))
++        if subtype == STRING:
++            return head + b"".join(map(string, items))
++        code = {I32: "i", BOOL: "?"}[subtype]
++        return head + pack(f"<{len(items)}{code}", *items)
++    return pack({U32: "<I", BOOL: "<?", F32: "<f"}[kind], value)
++
++
++def export(source, file_type, name):
++    def load(filename):
++        return json.loads((source / filename).read_bytes())
++    config = load("config.json")
++    cfg = config["text_config"]
++    generation = load("generation_config.json")
++    tokenizer = load("tokenizer.json")
++    tok_cfg = load("tokenizer_config.json")
++    template = (source / "chat_template.jinja").read_bytes().decode("utf-8")
++    model = tokenizer["model"]
++    require(cfg["model_type"] == "muse_glimmer_text", "text architecture")
++    require(cfg["hidden_activation"] == "silu" and not cfg["attention_bias"], "dense model")
++    n = cfg["num_hidden_layers"]
++    sw = [x == "sliding_attention" for x in cfg["layer_types"]]
++    theta = cfg["rope_parameters"]["rope_theta"]
++    require(n == len(sw) and set(cfg["layer_types"]) == {"sliding_attention", "full_attention"}, "SWA")
++    require(cfg["layer_rope_theta"] == [theta if window else 0 for window in sw], "RoPE")
++    require(model["type"] == "BPE" and tokenizer["normalizer"] is None, "expected raw BPE")
++    split, byte = tokenizer["pre_tokenizer"]["pretokenizers"]
++    require(split["pattern"]["Regex"] == O200K and split["behavior"] == "Isolated"
++            and not split["invert"], "pretokenization")
++    require(byte["type"] == "ByteLevel" and not byte["add_prefix_space"] and not byte["use_regex"], "byte BPE")
++    tokens = [None] * cfg["vocab_size"]
++    kinds = [1] * len(tokens)
++    for value, index in model["vocab"].items():
++        require(0 <= index < len(tokens) and tokens[index] is None, "BPE id collision")
++        tokens[index] = value
++    specials = {}
++    for item in tokenizer["added_tokens"]:
++        index, value = item["id"], item["content"]
++        require(item["special"] and not any(item[k] for k in ("lstrip", "rstrip", "normalized", "single_word")), "special flags")
++        require(0 <= index < len(tokens) and tokens[index] is None, "special id collision")
++        tokens[index], kinds[index] = value, 3
++        specials[value] = index
++    require(set(tok_cfg["extra_special_tokens"]) == set(specials), "special list")
++    require(None not in tokens and len(set(tokens)) == len(tokens), "incomplete vocabulary")
++    require(specials[tok_cfg["bos_token"]] == cfg["bos_token_id"] == generation["bos_token_id"], "BOS")
++    require(specials[tok_cfg["pad_token"]] == cfg["pad_token_id"] == generation["pad_token_id"], "PAD")
++    require(specials[tok_cfg["eos_token"]] == cfg["eos_token_id"], "EOS")
++    require(generation["eos_token_id"] == [cfg["eos_token_id"], specials["<|eot|>"]], "end ids")
++    merges = []
++    for left, right in model["merges"]:
++        require(left in model["vocab"] and right in model["vocab"] and left + right in model["vocab"], "bad merge")
++        merges.append(left + " " + right)
++    entries = {
++        "general.architecture": (STRING, ARCH),
++        "general.type": (STRING, "model"),
++        "general.name": (STRING, name),
++        "general.source.url": (STRING, "https://huggingface.co/OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored/tree/" + REVISION),
++        "general.license": (STRING, "apache-2.0"),
++        "general.file_type": (U32, file_type),
++        "general.quantization_version": (U32, 2),
++        "general.alignment": (U32, 32),
++    }
++    for dest, src in {
++        "block_count": "num_hidden_layers",
++        "context_length": "max_position_embeddings",
++        "embedding_length": "hidden_size",
++        "feed_forward_length": "intermediate_size",
++        "attention.head_count": "num_attention_heads",
++        "attention.head_count_kv": "num_key_value_heads",
++        "attention.key_length": "head_dim",
++        "attention.value_length": "head_dim",
++        "attention.sliding_window": "sliding_window",
++        "rope.dimension_count": "head_dim",
++        "vocab_size": "vocab_size",
++    }.items():
++        entries[ARCH + "." + dest] = (U32, cfg[src])
++    entries.update({
++        ARCH + ".attention.sliding_window_pattern": (ARRAY, (BOOL, sw)),
++        ARCH + ".attention.layer_norm_rms_epsilon": (F32, cfg["rms_norm_eps"]),
++        ARCH + ".attention.post_norm_eps": (F32, cfg["post_norm_eps"]),
++        ARCH + ".rope.freq_base": (F32, theta),
++        ARCH + ".final_logit_softcapping": (F32, cfg["final_logit_softcapping"]),
++        ARCH + ".logit_scale": (F32, cfg["output_multiplier"]),
++        "tokenizer.ggml.model": (STRING, "gpt2"),
++        "tokenizer.ggml.pre": (STRING, "o200k" if model["ignore_merges"] else "llama4"),
++        "tokenizer.ggml.tokens": (ARRAY, (STRING, tokens)),
++        "tokenizer.ggml.token_type": (ARRAY, (I32, kinds)),
++        "tokenizer.ggml.merges": (ARRAY, (STRING, merges)),
++        "tokenizer.ggml.bos_token_id": (U32, cfg["bos_token_id"]),
++        "tokenizer.ggml.eos_token_id": (U32, cfg["eos_token_id"]),
++        "tokenizer.ggml.eot_token_id": (U32, specials["<|eot|>"]),
++        "tokenizer.ggml.eom_token_id": (U32, specials["<|eom|>"]),
++        "tokenizer.ggml.padding_token_id": (U32, cfg["pad_token_id"]),
++        "tokenizer.ggml.add_bos_token": (BOOL, tokenizer["post_processor"]["single"][0]["SpecialToken"]["id"] == tok_cfg["bos_token"]),
++        "tokenizer.ggml.add_eos_token": (BOOL, False),
++        "tokenizer.chat_template": (STRING, template),
++    })
++    raw = b"".join(string(k) + pack("<I", kind) + serialize(kind, v)
++                   for k, (kind, v) in entries.items())
++    return pack("<Q", len(entries)) + raw
++
++
++def main():
++    p = argparse.ArgumentParser()
++    p.add_argument("--source", type=Path, default=SOURCE)
++    p.add_argument("--output", type=Path, default=Path(__file__).with_name("bf16-meta.bin"))
++    p.add_argument("--file-type", type=int, default=28)
++    p.add_argument("--name", default="Muse Glimmer 1.5 30B OpenUncensored IQ2_S")
++    args = p.parse_args()
++    raw = export(args.source, args.file_type, args.name)
++    with tempfile.NamedTemporaryFile(dir=args.output.parent, delete=False) as tmp:
++        tmp.write(raw)
++    try:
++        os.replace(tmp.name, args.output)
++    finally:
++        Path(tmp.name).unlink(missing_ok=True)
++    print(len(raw), hashlib.sha256(raw).hexdigest())
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/muse/fetch_bf16.py b/scripts/muse/fetch_bf16.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..24b8c35822939aa5657777e7b1e65348a05aa0f8
+--- /dev/null
++++ b/scripts/muse/fetch_bf16.py
+@@ -0,0 +1,106 @@
++"""Download OpenUncensored BF16 checkpoint by revision. No tokens or executable model code."""
++from concurrent.futures import ThreadPoolExecutor, as_completed
++from pathlib import Path
++from urllib.request import Request,urlopen
++from urllib.error import HTTPError
++from hashlib import sha1,sha256
++from time import sleep,time
++from math import prod
++from struct import unpack
++from collections import Counter
++import json,os,threading,sys
++D=Path(__file__).resolve().parent
++R=Path(os.environ.get("MUSE_BF16","C:/AI/MODELS/sources/Muse-Glimmer-1.5-30B-OpenUncensored-BF16"))
++manifest=json.loads((D/'bf16-manifest.json').read_text('utf-8-sig'))
++assert manifest['repo']=='OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored' and manifest['sha']=='efcdce88c6f18667ce7e03fc3b03a910c06586ef'
++URL='https://huggingface.co/{repo}/resolve/{sha}/'.format(**manifest)
++io_lock=threading.Lock()
++hash_lock=threading.Semaphore(2)
++clock=time()
++def report(*args):
++ with io_lock:print(round(time()-clock),*args,flush=True)
++def verify(item,path):
++ size=item['size']
++ if path.stat().st_size!=size:raise ValueError('size mismatch: '+path.name)
++ h=sha256()
++ hg=sha1(f'blob {size}\0'.encode()) if 'lfs' not in item else None
++ with hash_lock,path.open('rb') as f:
++  for block in iter(lambda:f.read(4<<20),b''):
++   h.update(block)
++   if hg:hg.update(block)
++ digest=h.hexdigest()
++ if hg and hg.hexdigest()!=item['blobId']:raise ValueError('git blob mismatch: '+path.name)
++ if not hg and digest!=item['lfs']['sha256']:raise ValueError('sha256 mismatch: '+path.name)
++ return digest
++def fetch(item):
++ name=item['rfilename']
++ if Path(name).name!=name or name in ('','.','..'):raise ValueError('unexpected name')
++ dst=R/name
++ part=R/(name+'.partial')
++ total=item['size']
++ if not dst.exists():
++  report('start',name)
++  for trial in range(45):
++   offset=part.stat().st_size if part.exists() else 0
++   if offset==total:break
++   if offset>total:raise ValueError('size '+name)
++   try:
++    headers={'Range':f'bytes={offset}-{total-1}'} if offset else {}
++    with urlopen(Request(URL+name,headers=headers),timeout=90) as response:
++     if response.status==206:
++      if response.headers['Content-Range']!=f'bytes {offset}-{total-1}/{total}':raise ValueError('range mismatch')
++     elif offset or response.status!=200:raise ValueError('range ignored')
++     if response.headers.get('Content-Length') and int(response.headers['Content-Length'])!=total-offset:raise ValueError('range length')
++     with part.open('ab') as f:
++      last=offset
++      while offset<total:
++       data=response.read(min(1<<20,total-offset))
++       if not data:break
++       f.write(data);offset+=len(data)
++       if offset-last>=512<<20:report('progress',name,offset,total);last=offset
++      f.flush();os.fsync(f.fileno())
++    if offset==total:break
++   except Exception as exc:
++    report('retry',name,trial+1,offset,type(exc).__name__,getattr(exc,'code',''))
++    sleep(min(60,2+trial*3))
++  digest=verify(item,part)
++  part.rename(dst)
++ else:digest=verify(item,dst)
++ report('verified',name,digest)
++ return name,digest
++def inspect():
++ weights=json.loads((R/'model.safetensors.index.json').read_text('utf8'))
++ got={};types=Counter();payload=0
++ for i in range(1,13):
++  f=R/f'model-{i:05d}-of-00012.safetensors'
++  with f.open('rb') as stream:
++   length=unpack('<Q',stream.read(8))[0]
++   if length>16<<20:raise ValueError('invalid header')
++   table=json.loads(stream.read(length));table.pop('__metadata__',None)
++  cursor=0
++  for k,v in sorted(table.items(),key=lambda x:x[1]['data_offsets'][0]):
++   if k in got:raise ValueError('duplicate '+k)
++   got[k]=f.name
++   start,end=v['data_offsets']
++   if start!=cursor or end-start!={'BF16':2,'F32':4,'F16':2,'I64':8}[v['dtype']]*prod(v['shape']):raise ValueError(k)
++   types[v['dtype']]+=1;cursor=end
++  if cursor+length+8!=f.stat().st_size:raise ValueError('shard EOF')
++  payload+=cursor
++ if got!=weights['weight_map']:raise ValueError('index mismatch')
++ if payload!=weights['metadata']['total_size']:raise ValueError('size mismatch')
++ return dict(payload=payload,tensors=len(got),types=types,shards=12)
++if __name__=='__main__':
++ R.mkdir(exist_ok=True,parents=True)
++ items=manifest['files']
++ def order(item):
++  name=item['rfilename']
++  if name in ['model.safetensors.index.json','config.json','tokenizer_config.json','LICENSE']:return 0
++  if name.startswith(('model-00001','model-00002','model-00012')):return 1
++  if not name.startswith('model-'):return 2
++  return 3
++ with ThreadPoolExecutor(6) as pool:
++  tasks=[pool.submit(fetch,item) for item in sorted(items,key=order)]
++  result=dict(task.result() for task in as_completed(tasks))
++ summary=inspect()
++ report('complete',summary)
++ (R/'verified.json').write_text(json.dumps(dict(revision=manifest['sha'],sha256=dict(sorted(result.items())),**summary),indent=2)+'\n','utf8')
+diff --git a/scripts/muse/quant_bf16.py b/scripts/muse/quant_bf16.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b23f2d672
+--- /dev/null
++++ b/scripts/muse/quant_bf16.py
+@@ -0,0 +1,127 @@
++"""CPU mixed IQ quantizer from full-precision inputs, with low-rank Hessian error feedback."""
++import sys, os, ctypes as ct, itertools, math, hashlib, struct, time
++from pathlib import Path
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from bf16_source import *
++SIZE={8:272,10:84,11:110,14:210,16:66,17:74,18:98,21:110,22:82,42:72}
++BANDWIDTH={8:210.1,10:252.8,11:335.9,14:323.0,16:276.4,17:284.2,18:338.4,21:363.6,22:309.1,42:284.4}
++NAMES_Q={8:'Q8_0',10:'Q2_K',11:'Q3_K',14:'Q6_K',16:'IQ2_XXS',17:'IQ2_XS',18:'IQ3_XXS',21:'IQ3_S',22:'IQ2_S',42:'Q2_0'}
++NORM_KEYS=['attn_norm','attn_q_norm','attn_k_norm','post_attention_norm','ffn_norm','post_ffw_norm']
++GROUPS={'attn':['attn_q','attn_gate','attn_k','attn_v'],'mixed':['attn_output'],'ffn':['ffn_gate','ffn_up'],'intermediate':['ffn_down']}
++QTYPES={'attn_q':[17,22,18,21],'attn_gate':[16,17,22,18],'attn_k':[8],'attn_v':[8],
++        'attn_output':[18,21],'ffn_gate':[17,22,18],'ffn_up':[17,22,18],'ffn_down':[22,18,21],'output':[11,21]}
++RANK=96
++SAMPLE=128
++
++dll=ct.CDLL(str(D/'directquant.dll'))
++IP=ct.c_void_p
++dll.pack_rows.argtypes=[ct.c_int]*4+[IP]*4+[ct.c_float]
++dll.pack_rows.restype=ct.c_int
++def pack(w,q,im,refine):
++    n,k=w.shape
++    check(w.dtype==im.dtype==np.float32 and im.shape==(k,) and w.flags.c_contiguous and im.flags.c_contiguous and k%256==0,'input buffer layout')
++    out=np.empty((n,k//256*SIZE[q]),np.uint8)
++    x=np.empty_like(w)
++    stride=dll.pack_rows(q,n,k,THREADS,w.ctypes.data,out.ctypes.data,x.ctypes.data,im.ctypes.data,refine)
++    check(stride==out.shape[1] and np.isfinite(x).all(),'packing '+str(q))
++    return out,x
++class Covariance:
++    """Approximate E[x x^T] = diag(d)+C^T C, C drawn only from calibration inputs."""
++    def __init__(self,x,cut):
++        t,k=x.shape
++        check(k%256==0 and 0<cut<t and np.isfinite(x).all(),'training layout')
++        self.x=x
++        self.cut=cut
++        train=x[:cut]
++        length=np.maximum(np.linalg.norm(train,axis=1),np.float32(1e-12))
++        weights=np.minimum(1,np.float32(4)*np.median(length)/length).astype('f4')
++        a=train*(weights/np.float32(np.sqrt(cut)))[:,None]
++        diag=np.sum(a*a,axis=0)
++        mean=float(np.mean(diag))
++        check(mean>0 and np.isfinite(mean),'activation energy')
++        # Preserve dominant correlations. A deterministic Gaussian range sketch
++        # and one power step avoid forming a 19968 x 19968 activation matrix.
++        random=np.random.default_rng(20261227)
++        y=a@random.standard_normal((k,RANK),dtype=np.float32)
++        z=np.linalg.qr(y,mode='reduced')[0]
++        y=a@(a.T@z)
++        z=np.linalg.qr(y,mode='reduced')[0]
++        c=np.ascontiguousarray((z.T@a)*np.float32(.925))
++        residual=diag-np.sum(c*c,axis=0)
++        ridge=np.maximum(residual,np.float32(.075)*diag)+np.float32(.04*mean)
++        im=np.ascontiguousarray((diag+np.float32(.04*mean))/np.float32(mean),dtype=np.float32)
++        self.im=im
++        # Solve from the last group to the first. For a previous projection
++        # residual e, e @ solve(I+C D^-1 C^T, C D^-1) is its ridge correction.
++        self.groups=[]
++        gram=np.eye(RANK,dtype=np.float64)
++        for j in reversed(range(0,k,256)):
++            s=slice(j,j+256)
++            part=np.ascontiguousarray(c[:,s],np.float64)
++            weighted=part/ridge[s]
++            gram+=weighted@part.T
++            projection=np.linalg.solve(gram,weighted).astype('f4')
++            self.groups.append((s,part.T.astype('f4',order='C'),projection))
++        self.groups.reverse()
++def encode(w,q,cov,feedback=True):
++    n,k=w.shape
++    check(w.dtype==np.float32 and w.flags.c_contiguous and np.isfinite(w).all(),'input matrix')
++    if q==8 or not feedback:
++        return pack(w,q,cov.im,0)
++    out=np.empty((n,k//256*SIZE[q]),np.uint8)
++    recon=np.empty_like(w)
++    err=np.zeros((n,RANK),np.float32)
++    for j,(s,c,p) in enumerate(cov.groups):
++        source=w[:,s]
++        corrected=source+err@p
++        payload,decoded=pack(corrected,q,cov.im[s],.80)
++        out[:,j*SIZE[q]:(j+1)*SIZE[q]]=payload
++        recon[:,s]=decoded
++        err+=(source-decoded)@c
++    return out,recon
++def compare(w,recon,cov):
++    err=w-recon
++    energy=np.sum(w*w,dtype=np.float64)
++    d=np.sum(err*err,dtype=np.float64)
++    pred=cov.x@w.T
++    delta=cov.x@err.T
++    def ratio(s):
++        return float(np.sum(delta[s]*delta[s],dtype=np.float64)/max(np.sum(pred[s]*pred[s],dtype=np.float64),1e-30))
++    return {'weight':float(d/max(energy,1e-30)),'train':ratio(slice(None,cov.cut)),'holdout':ratio(slice(cov.cut,None))}
++def sample_rows(w,key):
++    rng=np.random.default_rng(int.from_bytes(hashlib.sha256(key.encode()).digest()[:4],'little'))
++    return np.sort(rng.choice(w.shape[0],size=min(SAMPLE,w.shape[0]),replace=False))
++def probe(w,key,label,cov):
++    rows=sample_rows(w,label)
++    sample=np.ascontiguousarray(w[rows])
++    result={}
++    for q in QTYPES[key]:
++        _,rec=encode(sample,q,cov,False)
++        baseline=compare(sample,rec,cov)
++        if q!=8:
++            _,rec=encode(sample,q,cov,True)
++            fitted=compare(sample,rec,cov)
++        else:fitted=baseline
++        # Holdout is never part of the objective or the acceptance tests.
++        enable=q!=8 and fitted['train']<baseline['train'] and fitted['weight']<=baseline['weight']*1.08
++        used=fitted if enable else baseline
++        loss=used['train']*.75+used['weight']*.25
++        result[q]=dict(loss=loss,feedback=enable,plain=baseline,fitted=fitted,
++                      size=w.size//256*SIZE[q],ns=w.size//256*SIZE[q]/BANDWIDTH[q])
++    return result
++def smoke():
++    rnd=np.random.default_rng(33)
++    x=rnd.standard_normal((2568,H),dtype=np.float32)
++    x+=rnd.standard_normal((2568,24),dtype=np.float32)@rnd.standard_normal((24,H),dtype=np.float32)*np.float32(.15)
++    c=Covariance(x,2123)
++    log('covariance ready')
++    w=rnd.standard_normal((1536,H),dtype=np.float32)*np.float32(.01)
++    for q in (8,11,16,17,18,21,22):
++        p,r=encode(w[:12],q,c)
++        start=time.perf_counter()
++        p,r=encode(w,q,c)
++        dt=time.perf_counter()-start
++        base=compare(w[:128],encode(w[:128],q,c,False)[1],c)
++        fit=compare(w[:128],r[:128],c)
++        log('Smoke',q,'M/s',round(w.size/dt/1e6,2),'plain',base,'feedback',fit)
++if __name__=='__main__':smoke()
+diff --git a/scripts/muse/verify_bf16.py b/scripts/muse/verify_bf16.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f5a48359984a833c8c5cebd04d6170bcbc6a873
+--- /dev/null
++++ b/scripts/muse/verify_bf16.py
+@@ -0,0 +1,136 @@
++"""Independent tensor readback and local validation with the Atomic host decoder."""
++import sys, os, argparse
++from pathlib import Path
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from quant_bf16 import *
++import bf16_source as source
++from gguf_reader import GGUFFile
++dll.atomic_decode.argtypes=[ct.c_int]*4+[IP]*2
++dll.atomic_decode.restype=ct.c_int
++MODEL=D/(TITLE+'.gguf')
++def decode(q,k,payload):
++    n,stride=payload.shape
++    check(payload.dtype==np.uint8 and payload.flags.c_contiguous and SIZE[q]*k//256==stride,'decode buffer')
++    output=np.empty((n,k),np.float32)
++    ok=dll.atomic_decode(q,n,k,stride,payload.ctypes.data,output.ctypes.data)
++    check(ok and np.isfinite(output).all(),NAMES_Q[q])
++    return output
++def smoke():
++    rng=np.random.default_rng(73)
++    for q in (8,11,16,17,18,21,22):
++        w=rng.standard_normal((64,6656),dtype=np.float32)*np.float32(.01)
++        im=np.ones(w.shape[1],np.float32)
++        p,reference=pack(w,q,im,.80)
++        result=decode(q,w.shape[1],p)
++        d=np.max(np.abs(result-reference))
++        log('Atomic/GGML roundtrip',NAMES_Q[q],float(d))
++        check(np.allclose(result,reference,atol=1e-7,rtol=1e-5),'dequant mismatch')
++class Reader:
++    def __init__(self,model):
++        self.file=model
++        self.info=json.loads(model.with_suffix('.json').read_bytes())
++        info=self.info
++        check(model.stat().st_size==info['file_size'] and digest(model)==info['sha256'],'model checksum')
++        gg=GGUFFile(model)
++        self.start=gg.data_start
++        self.records={}
++        expected=0
++        check(len(gg.tensors)==len(info['tensors'])==731,'directory')
++        check(gg.metadata['general.architecture']=='muse-glimmer' and not any('residual_projection' in k for k in gg.metadata),'projection flags')
++        for entry,t in zip(info['tensors'],gg.tensors):
++            check(t.name==entry['name'] and t.offset==expected,t.name+' offset')
++            check(t.expected_bytes()==entry['bytes'] and tuple(t.shape)==tuple(entry['shape']),t.name+' shape')
++            check(t.type_id==entry['q'],t.name+' type')
++            self.records[t.name]=(entry,expected+self.start)
++            expected+=entry['bytes']
++        check(expected+self.start==model.stat().st_size,'EOF')
++    def value(self,name,start=None,stop=None):
++        entry,offset=self.records[name]
++        q=entry['q']
++        shape=tuple(reversed(entry['shape']))
++        if q==0:return np.memmap(self.file,'<f4','r',offset=offset,shape=shape)
++        if q==30:return np.memmap(self.file,'<u2','r',offset=offset,shape=shape)
++        n,k=shape
++        raw=np.memmap(self.file,np.uint8,'r',offset=offset,shape=(n,entry['bytes']//n))
++        return decode(q,k,raw[start:stop])
++    def check_source(self,src):
++        emb=src.get('model.language_model.embed_tokens.weight')
++        got=self.value('token_embd.weight')
++        check(got.shape==emb.shape and hashlib.sha256(got).digest()==hashlib.sha256(emb).digest(),'embedding bytes')
++        check(self.value('output_norm.weight').tobytes()==final_norm(src).tobytes(),'output norm')
++        for i in range(52):
++            for k in NORM_KEYS:
++                arr=self.value(f'blk.{i}.{k}.weight')
++                if k.endswith(('_q_norm','_k_norm')):
++                    expected=struct.pack('<f',3.87 if k=='attn_q_norm' else 1.0)*128
++                else:
++                    raw=src.get(f'model.language_model.layers.{i}.{NAMES[k]}.weight')
++                    original=np.empty((len(raw),2),np.uint16)
++                    original[:,0]=0;original[:,1]=raw
++                    expected=(original.view(np.float32)+1).tobytes()
++                check(arr.tobytes()==expected,'norm '+str(i)+' '+k)
++        log('Matched original BF16 embedding, 209 learned norms and 104 synthetic Q/K vectors')
++def validate(model):
++    src=Weights()
++    model.check_source(src)
++    ids,seg,cut=records()
++    val_ids=ids[cut:]
++    segments=[slice(sl.start-cut,sl.stop-cut) for sl in seg if sl.start>=cut]
++    x=rms(f32(model.value('token_embd.weight')[val_ids]),CONFIG['rms_norm_eps'])
++    # Reuse exact BF16 teacher states when they are present; otherwise run the teacher.
++    final=PARTS/'layer-51.npy'
++    stored=PARTS/'layer-51.json'
++    if final.exists() and stored.exists() and digest(final)==json.loads(stored.read_bytes())['state']:
++        teacher=np.load(final,allow_pickle=False)[cut:]
++    else:
++        teacher=x.copy()
++        for i in range(52):teacher=layer(src,i,teacher,segments,lambda *_:None)
++    def read_model(_,i,key):return model.value(f'blk.{i}.{key}.weight')
++    original=source.read_weight
++    try:
++        source.read_weight=read_model
++        for i in range(52):
++            x=layer(src,i,x,segments,lambda *_:None)
++            if i%10==0:log('Validation layer',i)
++    finally:source.read_weight=original
++    # Each dialogue is independent. Only evaluate next tokens of assistant messages.
++    starts=[]
++    for s in segments:
++        markers=np.flatnonzero(val_ids[s]==200023)
++        check(len(markers)==2,'chat messages')
++        starts.extend(range(s.start+int(markers[-1]),s.stop-1))
++    steps=np.asarray(starts,np.int32)
++    target=val_ids[steps+1]
++    def hidden(state):return rms(state[steps],CONFIG['rms_norm_eps'])*final_norm(src)
++    ref=hidden(teacher)
++    test=hidden(x)
++    w=src.get('lm_head.weight')
++    a=np.empty((len(steps),V),np.float32)
++    b=np.empty_like(a)
++    for j in range(0,V,8192):
++        stop=min(j+8192,V)
++        a[:,j:stop]=ref@f32(w[j:stop]).T
++        b[:,j:stop]=test@model.value('output.weight',j,stop).T
++    def log_probs(z):
++        scale=CONFIG['output_multiplier'];cap=CONFIG['final_logit_softcapping']
++        z=cap*np.tanh(z*(scale/cap))
++        z-=z.max(axis=1,keepdims=True)
++        return z-np.log(np.sum(np.exp(z),axis=1,keepdims=True))
++    la=log_probs(a);lb=log_probs(b)
++    index=np.arange(len(steps))
++    metrics={'dialogues':len(segments),'teacher_forced_steps':len(steps),
++             'bf16_nll':float(-la[index,target].mean()),
++             'quant_nll':float(-lb[index,target].mean()),
++             'argmax_agreement':float(np.mean(la.argmax(axis=1)==lb.argmax(axis=1))),
++             'kl_bf16_quant':float(np.mean(np.sum(np.exp(la)*(la-lb),axis=1))),
++             'hidden_cosine':float(np.mean(np.sum(ref*test,axis=1)/(np.linalg.norm(ref,axis=1)*np.linalg.norm(test,axis=1))))}
++    check(all(np.isfinite(list(metrics.values()))),'metrics')
++    log('Validation',metrics)
++    json_write(model.file.with_suffix('.validation.json'),metrics)
++if __name__=='__main__':
++    parser=argparse.ArgumentParser()
++    parser.add_argument('--smoke',action='store_true')
++    parser.add_argument('--model',type=Path,default=MODEL)
++    args=parser.parse_args()
++    if args.smoke:smoke()
++    else:validate(Reader(args.model))
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -1716,10 +3286,10 @@ index 0000000000000000000000000000000000000000..39235766eac3669b7a87272843722015
 +    main()
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d11b81ada6
+index 0000000000000000000000000000000000000000..90b00564c45601e8e18cc92d241e48ca105a6b56
 --- /dev/null
 +++ b/scripts/stage-atomic.py
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,53 @@
 +"""Stage the pinned Atomic Engine and isolated CPython runtime. No model files."""
 +from pathlib import Path
 +import shutil
@@ -1759,16 +3329,23 @@ index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d1
 +    shutil.copytree(src / sub, dest / sub, dirs_exist_ok=True,
 +                    ignore=shutil.ignore_patterns("test_*", "tests", "__pycache__", ".git", "*.gguf", "*.safetensors", "*.exe", "*.bin"))
 +shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
-+                ignore=shutil.ignore_patterns("*test.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
++                ignore=shutil.ignore_patterns("*test.exe", "*tests.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
 +shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
 +stream = build / ("_fast_stream" + sysconfig.get_config_var("EXT_SUFFIX"))
 +shutil.copy2(stream, dest / "terminal/serve")
 +shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 +shutil.copy2(src / "LICENSE", dest)
-+(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
++# Keep Glimmer's chat grammar and tokenizer isolated from the Swift worker.
++shutil.copytree(src / "muse/terminal", dest / "muse/terminal", dirs_exist_ok=True,
++                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
++shutil.copy2(src / "LICENSE.Strata", dest / "muse")
++shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
++if not (dest / "bin/strata-glimmer.exe").is_file():
++    sys.exit("Missing Atomic Muse worker")
++(dest / "version.txt").write_text("7927c244c-gfx1031.6\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3275bf8d7613355ab99233f526879de78b3e0fdc
+index 0000000000000000000000000000000000000000..1672f29970c0e8fd38be087123ef3eb42c5c756c
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -1829,13 +3406,13 @@ index 0000000000000000000000000000000000000000..3275bf8d7613355ab99233f526879de7
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("f8259eadb-gfx1031.9\n", encoding="ascii")
++(output / "version.txt").write_text("400a53052-gfx1031.10\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c8c8bb230744a9d72189ffda9e58f8fcec3d758b
+index 0000000000000000000000000000000000000000..b306189548309e94d7d94cd717d1c79c6c2e5128
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,206 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1954,7 +3531,7 @@ index 0000000000000000000000000000000000000000..c8c8bb230744a9d72189ffda9e58f8fc
 +        settings = api('settings:get')
 +        selected = settings.get('defaultModelId', '')
 +        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-+        assert 'Swift-Qwen4' in selected and settings['defaultProviderId'] == 'nekko-engine'
++        assert ('Muse-Glimmer' in selected or 'Swift-Qwen4' in selected) and settings['defaultProviderId'] == 'nekko-engine'
 +        ids = [m['id'] for m in api('engine:models')]
 +        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
 +        while elapsed() < 45000:
@@ -1967,7 +3544,7 @@ index 0000000000000000000000000000000000000000..c8c8bb230744a9d72189ffda9e58f8fc
 +        else:
 +            raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
 +        catalog = api('models:listStatus', 'nekko-engine')
-+        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see Swift'
++        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see the default model'
 +        assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
 +        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
 +        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
@@ -2012,6 +3589,7 @@ index 0000000000000000000000000000000000000000..c8c8bb230744a9d72189ffda9e58f8fc
 +            print('Laya', answer, flush=True)
 +            assert answer == expected
 +        if swift:
++            selected = next(i for i in ids if '/Swift-Qwen4-' in i)
 +            answer = post(port, 'v1/chat/completions', {
 +                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
 +                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
@@ -2300,6 +3878,203 @@ index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd56
 +
 +if __name__ == '__main__':
 +    main()
+diff --git a/scripts/test-muse-prompt.hip b/scripts/test-muse-prompt.hip
+new file mode 100644
+index 0000000000000000000000000000000000000000..707314d569b21889e8217e77ad49b0110db36273
+--- /dev/null
++++ b/scripts/test-muse-prompt.hip
+@@ -0,0 +1,80 @@
++// Compare one complete tile and a one-token tail to GGML on real packed weights.
++// The input is a private sample of 128 blocks per type. Never export the sample.
++#include "hip/glimmer_rdna2_i8.cuh"
++#include "ggml.h"
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <stdexcept>
++#include <vector>
++using namespace strata::glimmer::rdna2::prompt;
++
++static void check(hipError_t status) {
++    if (status != hipSuccess) throw std::runtime_error(hipGetErrorString(status));
++}
++int main(int argc, char** argv) {
++    if (argc != 2) return 2;
++    std::ifstream f(argv[1], std::ios::binary);
++    f.exceptions(std::ios::failbit | std::ios::badbit);
++    constexpr int K = 256, N = 128, T = 129;
++    std::vector<Q81Block> a(T * K / 32);
++    std::vector<float> out(N * T);
++    uint32_t seed = 41;
++    for (auto& b : a) {
++        b.ds = __floats2half2_rn(0.125f, 0.0f);
++        for (auto& x : b.qs) {
++            seed = seed * 1664525u + 1013904223u;
++            x = int(seed >> 24) - 128;
++        }
++    }
++    void *dx, *dw;
++    float *dy;
++    check(hipMalloc(&dx, a.size()*sizeof(a[0])));
++    check(hipMalloc(&dw, N * 272));
++    check(hipMalloc(&dy, out.size()*sizeof(float)));
++    check(hipMemcpy(dx, a.data(), a.size()*sizeof(a[0]), hipMemcpyHostToDevice));
++    int failures = 0;
++    for (int q : {8, 10, 14, 19, 29, 42}) {
++        const int bs = q == 42 ? 72 : q == 8 ? 272 : q == 10 ? 84 : q == 14 ? 210 : q == 19 ? 50 : 56;
++        std::vector<uint8_t> packed(N * bs);
++        f.read(reinterpret_cast<char*>(packed.data()), packed.size());
++        std::vector<float> weights(N*K);
++        if (q == 42) {
++            for (int j=0; j<N*K; ++j) {
++                auto p = &packed[j/64 * 18];
++                ggml_fp16_t d;
++                std::memcpy(&d, p, 2);
++                weights[j] = ggml_fp16_to_fp32(d) * (int((p[2+j%64/4] >> (2*(j%4))) & 3) - 1);
++            }
++        } else {
++            const auto* type = ggml_get_type_traits(static_cast<ggml_type>(q));
++            if (!type || !type->to_float) return 3;
++            type->to_float(packed.data(), weights.data(), N*K);
++        }
++        check(hipMemcpy(dw, packed.data(), packed.size(), hipMemcpyHostToDevice));
++        check(hipMemset(dy, 0xff, out.size()*sizeof(float)));
++        launch(q, dw, dx, dy, K, N, T, nullptr);
++        check(hipGetLastError());
++        check(hipMemcpy(out.data(), dy, out.size()*sizeof(float), hipMemcpyDeviceToHost));
++        double maxErr = 0;
++        int bad = 0;
++        for (int t=0; t<T; ++t) for (int n=0; n<N; ++n) {
++            double sum=0, absolute=0;
++            for (int k=0; k<K; ++k) {
++                const double v = weights[n*K+k] * 0.125 * a[(t*K+k)/32].qs[k%32];
++                sum += v;
++                absolute += std::abs(v);
++            }
++            const double err = std::abs(out[t*N+n]-sum)/std::max(absolute, 1e-14);
++            maxErr=std::max(maxErr,err);
++            if (!(err < 0.00001)) ++bad;
++        }
++        std::printf("q=%d pairs=%d failed=%d max_normalized_error=%.3g\n",q,N*T,bad,maxErr);
++        failures+=bad;
++    }
++    check(hipFree(dy));
++    check(hipFree(dw));
++    check(hipFree(dx));
++    return failures ? 1 : 0;
++}
+diff --git a/scripts/test-muse-prompt.py b/scripts/test-muse-prompt.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..be49e5260fe30fe477010b23ecf43ac2fa0a8bde
+--- /dev/null
++++ b/scripts/test-muse-prompt.py
+@@ -0,0 +1,50 @@
++"""Validate the six additional RDNA2 prompt formats on local Muse weights."""
++from pathlib import Path
++import os
++import subprocess
++import sys
++import tempfile
++
++root = Path(__file__).resolve().parents[1]
++engine = root / "vendor/atomic-engine"
++sys.path[:0] = [str(engine/"muse/terminal/tools"), str(root/"target/release/atomic/packages")]
++from gguf_reader import GGUFFile
++
++
++def check(model):
++    # Reuse the MSVC environment from build-gfx1031.ps1.
++    sdk = Path(os.environ["NEKKO_BUILD_TOOLS"]) / "hip/Scripts/python.exe"
++    rocm = Path(subprocess.check_output([sdk, "-m", "rocm_sdk", "path", "--root"], text=True).strip())
++    llvm = rocm / "lib/llvm"
++    bin_dir = root / "target/release/atomic/bin"
++    env = os.environ.copy()
++    env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
++    gguf = GGUFFile(model)
++    with tempfile.TemporaryDirectory() as directory:
++        work = Path(directory)
++        sample = work/"blocks.bin"
++        with sample.open("wb") as out, model.open("rb") as src:
++            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72)):
++                tensor = next((t for t in gguf.tensors if t.type_id == code), None)
++                if tensor is None:
++                    raise ValueError(f"Model has no type {code}. Use the reference GSQ IQ2_S.")
++                src.seek(gguf.data_start + tensor.offset)
++                out.write(src.read(128 * stride))
++        exe = work/"test.exe"
++        subprocess.run([
++            llvm/"bin/clang++.exe", f"--rocm-path={rocm.as_posix()}",
++            f"--rocm-device-lib-path={llvm.as_posix()}/amdgcn/bitcode",
++            "--offload-arch=gfx1031", "-std=c++20", "-O3", "-march=haswell", "-mtune=haswell",
++            "-fuse-ld=lld", "-D_DLL", "-D_MT", "-DSTRATA_USE_HIP=1", "-DSTRATA_GLIMMER_HIP=1",
++            "-D__HIP_PLATFORM_AMD__=1", "-Xclang", "--dependent-lib=msvcrt",
++            "-I", engine/"engine/third_party/strata-ggml/ggml/include",
++            "-I", engine/"engine/src/glimmer", "-I", engine/"engine/include",
++            "-I", engine/"engine/third_party/stb", Path(__file__).with_suffix(".hip").resolve(),
++            engine/"build/hip-gfx1031/ggml/src/ggml-base.lib",
++            "-L", rocm/"lib", "-lamdhip64", "-o", exe,
++        ], cwd=work, env=env, check=True)
++        subprocess.run([exe, sample], cwd=work, env=env, check=True)
++
++
++if __name__ == "__main__":
++    check(Path(sys.argv[1]))
+diff --git a/scripts/test-muse.py b/scripts/test-muse.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dba4855b64ddec15a7f877465b06caedd017465c
+--- /dev/null
++++ b/scripts/test-muse.py
+@@ -0,0 +1,49 @@
++"""Check Muse tool history with the local GGUF template, without exporting user data."""
++from pathlib import Path
++import importlib.util
++from unittest.mock import patch
++import sys
++import tempfile
++
++root = Path(__file__).resolve().parents[1]
++terminal = root / "vendor/atomic-engine/muse/terminal"
++sys.path[:0] = [str(terminal), str(terminal/"tools"), str(root/"target/release/atomic/packages")]
++from gguf_reader import GGUFFile
++from serve.frontend import ChatTemplate
++
++spec = importlib.util.spec_from_file_location("atomic_launcher", root/"apps/desktop/atomic/launch.py")
++launcher = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(launcher)
++model = Path(sys.argv[1])
++with tempfile.TemporaryDirectory() as temp:
++    path = Path(temp)
++    for requested, expected in (("dio", "dio"), ("mmap", "mmap"), ("", "auto")):
++        with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE=requested):
++            plan = launcher.configure(model, "muse", 131072, "mtp", "tq4", True, path)
++            assert plan["args"][plan["args"].index("--load-mode")+1] == expected
++    args = plan["args"]
++    assert plan["arch"] == "muse-glimmer" and args[args.index("--load-mode")+1] == "auto"
++    assert plan["env"]["GLIMMER_RDNA_LDS"] == "19"
++    assert plan["env"]["GLIMMER_RDNA2_PROMPT_TYPES"] == "31"
++    assert plan["env"]["GLIMMER_RDNA_GROUP16"] == "1"
++    assert "--draft" not in args and "--qwen4-mtp" not in args
++    assert args[args.index("--ctx")+1] == "131072"
++    assert args[args.index("--vision-mode")+1] == "cpu"
++    template = path / "chat_template.jinja"
++    template.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8")
++    chat = ChatTemplate(template)
++    def exchange(name, result, args):
++        return [dict(role="user", content=name),
++                dict(role="assistant", content="", tool_calls=[dict(id="call_1",type="function",
++                     function=dict(name=name, arguments=args))]),
++                dict(role="tool", tool_call_id="call_1", content=result)]
++    for args in ({}, None, ""):
++        first = exchange("weather", "ясно", args)
++        following = [dict(role="assistant", content="Ясно.")] + exchange("time", "12:00", {})
++        render = lambda rows: chat.render(rows, reasoning_effort="low", add_generation_prompt=False)
++        before = render(first)
++        after = render(first + following)
++        assert after.startswith(before) and 'tool_output name="weather"' in before
++        assert 'tool_output name="time"' in after[len(before):]
++        assert first[1]["tool_calls"][0]["function"]["arguments"] == args
++print("Muse launch, CPU vision and tool history OK")
 diff --git a/scripts/test-online-media.py b/scripts/test-online-media.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569ebac5d867b
@@ -2583,10 +4358,10 @@ index 0000000000000000000000000000000000000000..0b8ef10e5b0fd6693318d2dd1065aee0
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e01b648b34a0baf45f2c6801eaeeecd4b4366d4d
+index 0000000000000000000000000000000000000000..dc8c1043a8c907e444ae46313b1ccf30e47cb845
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,50 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -2594,7 +4369,7 @@ index 0000000000000000000000000000000000000000..e01b648b34a0baf45f2c6801eaeeecd4
 +
 +# FeraVolt Windows swarm
 +
-+Pick up to seven roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
++Pick up to seven roles per plain-text question. The selected local Muse or Swift worker executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
 +
 +The Windows local profile uses a concise bilingual [assistant prompt](../../crates/nekkod/src/local-assistant.txt) for local providers only. Project rules, user choices and tool restrictions remain effective. With the local server enabled, load Laya multilingual FP16 for classification and multilingual E5 small UINT8 for semantic retrieval on CPU when configured. Neither grants permissions. Keep semantic vectors within a session. Fall back to keyword retrieval on embedding failure. Keep personal notes out of the online swarm and respect disabled memory. The [smoke test](../../scripts/test-aio-cpu.py) checks a fresh profile, two cross-language matches, two classification requests and optional Swift inference.
 +
@@ -2625,6 +4400,18 @@ index 0000000000000000000000000000000000000000..e01b648b34a0baf45f2c6801eaeeecd4
 +## Windows fork on Nekko 0.12.1020
 +
 +Reuse matching Swift context in the local worker across short alternating chats. Allow ten conversation slots starting at 512 tokens within the automatic RAM budget and a 768 MiB shared prefix cache. Keep the cache in memory only. The seven free cloud routes still require user selection. The refresh checks a synthetic prompt without transmitting local conversations. Roster availability is only established at probe time.
++
++## Windows local dispatch and upgrades
++
++A new Windows profile discovers Muse Glimmer GSQ IQ2_S and Swift separately. Prefer Muse when installed. Keep a manual model selection, including Swift, across restarts. The Atomic bundle must ship the HIP Glimmer worker, its isolated tokenizer and chat adapter and notices without model weights or credentials. Default Muse to 131072 context tokens with elastic Q8_0 KV, automatic DIO with mmap fallback and CPU vision, without a draft model. Switching to media releases the local chat worker.
++
++The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
++
++## Desktop composer
++
++Fresh Windows profiles in the Atomic bundle start with Nord. Existing choices persist. A regular desktop chat groups the model and swarm controls in one row with attachments, chat mode, permissions, context and voice. Keep the panel layout available. On a new chat or in a thread, position menus outside the whole composer when space allows. A shorter screen may require scrolling inside the menu. Keep individual actions keyboard accessible, including when a short label replaces the full model name.
++
++The local swarm shows the current worker. Cloud participants have names, ranks and role labels. Automatic routing shows “авто” on the trigger. The list count is the eligible pool. The activity view shows the actual participants. Opening a menu sends nothing to Kilo.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c8783d7feee 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
@@ -3041,7 +4828,7 @@ index 45b459d623740259d432d0c7affe0977b31ab954..c358b44d26973d30f98266a9146f799b
  
  **Status.** `[wired into the live setup flow 2026-12-18, replacing the Providers step: pages models, cloud and setup (Setting up, then Ready); the uses saved on You feed the For you picks; Cloud models keeps a Skip so nobody is stuck without a model; a setup saved on the old providers page resumes on Models; run end to end against a real engine and download in an isolated profile; not run against a real Claude or ChatGPT sign-in]`
 diff --git a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md b/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
-index a9a847a06810ccacde0a4bfe207ef8567bebeb86..312eff460caa87510072e4cf3389308d86dafdcb 100644
+index eeb85b3657dadc3f13177929c24ad81dd5e4b1a4..4ff96b928f4e957899da361491500e1432466e86 100644
 --- a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
 +++ b/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
 @@ -58,13 +58,11 @@ After sign-in on a computer that lacks keys for existing encrypted sync, desktop
