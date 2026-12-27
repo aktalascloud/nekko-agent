@@ -160,6 +160,33 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
+Area: iOS, Agents list
+Result: improvement in one list calculation, not a tap-to-screen measurement
+Conditions: Apple M1 Max, macOS 27.2.1, optimized Swift tests (-enable-testing -DDEBUG for test fixtures). Temporary FleetTests probe against ac909d605: three fake online computers with 500 distinct chats each, one running and one needing attention. Same preloaded summaries, project grouping, no search. ContinuousClock on the main actor, old then new per pair, one warm-up then five pairs; identical results asserted.
+
+| Needs you filter | Before (seconds) | After (seconds) |
+|---|---:|---:|
+| Median | 0.372149625 | 0.000415333 |
+| Worst | 0.440226083 | 0.0004155 |
+
+Why: the old filter called `activity(on: nil)` once per chat. The new list snapshot reads it once, then filters by ID. This excludes SwiftUI, the rest of navigation and the composer. Check Back then New chat on a busy physical phone separately.
+
+### #5857 One organization of 5,000 people and computers (2026-12-25)
+Area: Nekko Cloud API, renderer
+Result: improvement (heartbeats after a restart), and first numbers at the new limit
+Conditions: Apple M1 Max, macOS, Node 26.8.1, `npm run probe:orgs`: the real API on loopback over in-memory Postgres (PGlite) in the same process, 5,000 members with one computer each, every computer beating once per 30 s, the whole Computers list read every 5 s. Before: 2 runs; after: 3 runs. Not production Postgres: no network round trips, one statement at a time.
+
+| Metric | Before | After |
+|---|---|---|
+| First beat of each computer, median | 12.0, 7.3 ms | 6.3, 6.1, 6.0 ms |
+| First beat of each computer, p99 | 1,638, 558 ms | 125, 148, 100 ms |
+| First beat of each computer, worst | 4,138, 927 ms | 423, 422, 389 ms |
+| Later beats, p99 | 95, 84 ms | 72, 70, 142 ms |
+| Whole list (5 pages, 1.24 MB) during first beats, median | 725, 605 ms | 483, 468, 461 ms |
+
+Why: a beat with the full checks took the organization's exclusive lock and about eight round trips, so computers coming back after a restart went through one at a time. It now shares the lock and checks everything in one statement. Later beats don't touch the database, before or after; their numbers vary with the list reads. Settings (hidden window, 1200 and 390 px wide): finding one computer among 5,000 took 15 and 5 ms, showing 100 more rows 35 and 34 ms (one sample each).
+
 ### #5906 Cold chat paint with dependency controls (2026-12-26)
 Area: renderer, cold chat switch
 Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
