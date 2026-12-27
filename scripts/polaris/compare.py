@@ -73,6 +73,8 @@ def run(a):
             "--device","Vulkan0", "-kvu", "-fa", "on", "-np", "1", "-c", str(a.context),
             "-ctk", a.kv, "-ctv", a.kv, "--fit", "off", *a.extra]
     print(a.model.name, a.kv, a.ub, a.loop, a.wide, a.extra, flush=True)
+    if env.get("NEKKO_DISABLE_DIRECT_IO") != "1" and not {"--load-mode", "-lm"}.intersection(a.extra):
+        args += ["--load-mode", "dio"]
     with tempfile.TemporaryFile() as log:
         p = subprocess.Popen(args, env=env, stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
         try:

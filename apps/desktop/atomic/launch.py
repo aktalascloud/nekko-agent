@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
+NEO = "NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf"
 MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
 
 
@@ -33,7 +34,25 @@ def sparse_moe(model, draft, kv):
             and os.environ.get("NEKKO_DISABLE_POLARIS_MOE") != "1")
 
 
+def neo_weights(model):
+    """Keep the desktop model ID and the CPU projector next to the original."""
+    if os.getenv("NEKKO_NEO_ORIGINAL") == "1":
+        return model
+    companion = model.parent / ".companions"
+    selector = companion / "NeoHorse-active.txt"
+    if not selector.is_file():
+        return model
+    selected = selector.read_text(encoding="utf-8-sig").strip()
+    if selected not in ("NeoHorse-EO.gguf", "NeoHorse-Fit.gguf", "NeoHorse-Fast.gguf", "NeoHorse-Hybrid.gguf"):
+        raise ValueError("Invalid NeoHorse-active.txt, remove it to use the original")
+    candidate = companion / selected
+    if not candidate.is_file() or candidate.resolve().parent != companion.resolve():
+        raise FileNotFoundError(candidate)
+    return candidate
+
+
 def command(model, name, port, context, draft, kv):
+    neo = model.name.casefold() == NEO.casefold()
     mini = model.name.lower() == MINI.lower()
     if mini and draft == "mtp":
         draft = "none"
@@ -44,16 +63,35 @@ def command(model, name, port, context, draft, kv):
             kv = "turbo4"
         elif draft != "none" or kv != "turbo4":
             kv = "turbo3"
+    elif neo:
+        # Existing desktop daemons cap non-Mini models at 8192/q8.
+        context, kv = 131072, "turbo4"
     else:
         kv, draft = "q8_0", "none"
     limit = 131072 if kv in ("turbo3", "turbo4") else 8192
     fast = sparse_moe(model, draft, kv)
     batch = "1024" if fast and os.environ.get("NEKKO_SMALL_BATCH") != "1" else "512"
     ubatch = batch if fast else "128"
-    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", model,
+    if neo:
+        # 1024-row microbatches regress at high KV occupancy on the 8 GiB card.
+        batch, ubatch = "1024", "512"
+    args = [ROOT / "bin/llama-server.exe", "--no-webui", "--jinja", "-m", neo_weights(model) if neo else model,
             "-a", name, "--host", "127.0.0.1", "--port", str(port), "-ngl", "99",
             "-t", "12", "-b", batch, "-ub", ubatch, "--device", "Vulkan0", "-kvu",
             "-fa", "on", "-np", "1", "-c", str(min(limit, context)), "-ctk", kv, "-ctv", kv]
+    # Explicit for older engines too. The Windows reader falls back on unsupported volumes.
+    if os.getenv("NEKKO_DISABLE_DIRECT_IO") != "1":
+        args += ["--load-mode", "dio"]
+    if neo:
+        if os.getenv("NEKKO_DISABLE_BACKEND_SAMPLING") != "1" and os.getenv("NEKKO_NEO_PROFILE") != "baseline":
+            args.append("--backend-sampling")
+        projector = model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf")
+        if not projector.is_file():
+            raise FileNotFoundError(projector)
+        args += ["--fit", "off", "--mmproj", projector, "--no-mmproj-offload",
+                 "--cache-ram", "0",
+                 "--temp", "0.7", "--top-p", "0.8", "--top-k", "20",
+                 "--min-p", "0", "--presence-penalty", "1.5", "--repeat-penalty", "1.0"]
     if mini:
         # OpenBMB's general non-thinking preset. Thinking requests override it.
         args += ["--fit", "off", "--reasoning", "auto", "--temp", "0.7",
@@ -89,6 +127,43 @@ def configure_moe(model, draft, kv):
             os.environ["GGML_VK_POLARIS_MOE4"] = "1"
 
 
+def configure_neo(model):
+    for key in ("GGML_VK_VALIGHT", "NEKKO_GDN", "GGML_VK_VALIGHT_GDN_LANES",
+                "NEKKO_T4_PREFILL", "NEKKO_T4_DECODE", "NEKKO_IQ3S", "LLAMA_KV_ROWS_DISABLE",
+                "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
+                "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
+        os.environ.pop(key, None)
+    if model.name.casefold() == NEO.casefold():
+        os.environ["GGML_VK_IQ3_ROWS"] = "8"
+        # Generated epilogues can consume reordered weights with the original layout.
+        # Disable them only for this profile, before Vulkan initializes.
+        shaders = ROOT / "valight"
+        required = ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k")
+        if (os.getenv("NEKKO_DISABLE_VALIGHT") != "1"
+                and all((shaders / f"valight_{part}.spv").is_file() for part in required)):
+            os.environ.update(GGML_VK_VALIGHT=str(shaders), GGML_VK_DISABLE_CODEGEN="1",
+                              GGML_VK_VALIGHT_NO_IQ3="1", GGML_VK_VALIGHT_NO_MOE="1",
+                              GGML_VK_Q6_ROWS="4", GGML_VK_VALIGHT_NO_INT8="1")
+            if os.getenv("NEKKO_DISABLE_WAVE64") != "1":
+                # Keep the last two cache snapshots close to long prompt suffixes.
+                os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32", GGML_VK_IQ3_ROWS="4")
+                # Four waves and the earlier GEMM crossover changed short answers.
+                # Keep the reference reductions even for the old "peak" alias.
+                os.environ.update(POL_MV="0", POL_W4="8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
+                if os.getenv("NEKKO_NEO_PROFILE") != "baseline":
+                    if os.getenv("NEKKO_DISABLE_IQ3S") != "1":
+                        os.environ["NEKKO_IQ3S"] = "1"
+                    if (shaders / "valight_gdn_prep.spv").is_file() and os.getenv("NEKKO_DISABLE_GDN") != "1":
+                        os.environ.update(NEKKO_GDN="1", GGML_VK_VALIGHT_GDN_LANES="8")
+                    if os.getenv("NEKKO_DISABLE_T4_PREFILL") != "1":
+                        os.environ["NEKKO_T4_PREFILL"] = "1"
+                    if (shaders / "neo_t4_decode.spv").is_file() and os.getenv("NEKKO_DISABLE_T4_DECODE") != "1":
+                        os.environ["NEKKO_T4_DECODE"] = "1"
+                    # One local slot. The indexed layout bypasses both dense T4 paths.
+                    if "NEKKO_T4_DECODE" in os.environ or "NEKKO_T4_PREFILL" in os.environ:
+                        os.environ["LLAMA_KV_ROWS_DISABLE"] = "1"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, required=True)
@@ -109,6 +184,7 @@ def main():
     os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
                       GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
                       GGML_VK_MAX_NODES_PER_SUBMIT="512")
+    configure_neo(opts.model)
     return subprocess.call(command(**vars(opts)), creationflags=subprocess.CREATE_NO_WINDOW)
 
 

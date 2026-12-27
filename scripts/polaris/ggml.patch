@@ -12,10 +12,33 @@ index debe312..6349d10 100644
          ZeroMemory(&t, sizeof(t));
          t.Version     = THREAD_POWER_THROTTLING_CURRENT_VERSION;
 diff --git a/src/ggml-vulkan/ggml-vulkan.cpp b/src/ggml-vulkan/ggml-vulkan.cpp
-index 9b9d16e..b55b707 100644
+index 6d89be9..6c1f835 100644
 --- a/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -4599,11 +4599,20 @@ vk_device ggml_vk_get_device(size_t idx) {
+@@ -2964,8 +2964,21 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+             sg_create({GGML_TYPE_F16, GGML_TYPE_F32, false, false}, tc_mm, "matmul_f16_f32", matmul_f16_f32_fp32_len, matmul_f16_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
+             sg_create({GGML_TYPE_BF16, GGML_TYPE_BF16, false, false}, tc_mm, "matmul_bf16",  matmul_bf16_fp32_len,    matmul_bf16_fp32_data,    sizeof(vk_mat_mat_push_constants), 3);
+ 
++            // RX 580 2048SP: 4 Wave64s, 32 accumulators per lane. 64x128
++            // reuses Q8 weights across twice as many image tokens as 64x64
++            // while keeping both padded K=32 panels inside 32 KiB of LDS.
++            auto polaris_q8 = tc_mmq;
++            if (device->architecture == AMD_GCN && device->vendor_id == VK_VENDOR_ID_AMD &&
++                device->driver_id == vk::DriverId::eAmdProprietary && device->subgroup_size == 64 &&
++                (device->properties.deviceID == 0x67df || device->properties.deviceID == 0x6fdf) &&
++                !getenv("GGML_VK_DISABLE_POLARIS_Q8") && tc_mmq.size() == 3) {
++                const std::vector<uint32_t> tile = {256,64,128,32,32,64,2,4,4,1,64};
++                if (ggml_vk_matmul_shmem_support(device, tile, false, GGML_TYPE_Q8_0)) {
++                    polaris_q8[2] = polaris_q8[1] = {tile, {64,128,1}, m_align};
++                }
++            }
+             for (const auto type : non_lut_quant_types) {
+-                sg_create_quant({type, GGML_TYPE_F32, false, false}, tc_mmq, "matmul_quant_f32", matmul_quant_f32_fp32_len, matmul_quant_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
++                sg_create_quant({type, GGML_TYPE_F32, false, false}, (type == GGML_TYPE_Q8_0 ? polaris_q8 : tc_mmq), "matmul_quant_f32", matmul_quant_f32_fp32_len, matmul_quant_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
+             }
+     #define X_SG_FP32(TYPE, tstr) \
+             sg_create({TYPE, GGML_TYPE_F32, false, false}, tc_mmq, "matmul_" #tstr "_f32", matmul_##tstr##_f32_fp32_len, matmul_##tstr##_f32_fp32_data, sizeof(vk_mat_mat_push_constants), 3);
+@@ -4600,11 +4613,20 @@ vk_device ggml_vk_get_device(size_t idx) {
          // Allow overriding avoiding the graphics queue because it can increase performance on RADV
          const bool allow_graphics_queue = (getenv("GGML_VK_ALLOW_GRAPHICS_QUEUE") != nullptr);
          const vk::QueueFlagBits graphics_flag = allow_graphics_queue ? (vk::QueueFlagBits)0 : vk::QueueFlagBits::eGraphics;

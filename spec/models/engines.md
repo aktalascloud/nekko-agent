@@ -126,3 +126,9 @@ An engine is the program that runs a model. Until this, which engine ran a model
 - An image or audio model, an external engine, or a check that could not run never blocks a model or starts an engine update.
 
 Design record: [decision 0146](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0146-engine-as-authority-probe-on-model-install.md).
+
+## Windows Polaris distribution
+
+People using the local Polaris runtime can reuse a saved NeoHorse chat with a calibrated local GGUF. The launcher keeps the existing model ID. It accepts only a named companion with an explicit local selector, never downloads weights, keeps the original available and rejects a missing or unknown selection. Removing the selector or setting `NEKKO_NEO_ORIGINAL=1` restores the original on reload.
+
+The NeoHorse profile uses one 131072-token slot, Turbo4 K/V, Vulkan sampling, a 512-token microbatch and the Q8 image projector on CPU. Drafting is off. The bundled Windows readers request direct I/O for conventional local GGUF, projector and diffusion tensor reads, with a buffered fallback and an opt-out. This does not govern unrelated readers or voice models. All inference stays on loopback. See the [build notes](../../scripts/polaris/README.md) for flags and tests. Launcher selection is unit-tested. Throughput and full-window checks are hardware-specific.

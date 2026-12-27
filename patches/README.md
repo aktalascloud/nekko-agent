@@ -5,7 +5,7 @@ See [Polaris build instructions](../scripts/polaris/README.md) for the Windows V
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
 | Nekko | [1fbec694f](https://github.com/nekko-labs/nekko-agent/commit/1fbec694f6f0d8068ba499598ee5410dba719f7c) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| llama.cpp | [9835ebd03](https://github.com/ggml-org/llama.cpp/commit/9835ebd03ce75497e8c6ab04397d1ef4a5c47ebe) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2 |
+| llama.cpp | [9835ebd03](https://github.com/ggml-org/llama.cpp/commit/9835ebd03ce75497e8c6ab04397d1ef4a5c47ebe) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2, NeoHorse · Valight Q4_K/Q6_K, GDN, IQ3_S, Turbo4 GQA, Windows DIO for weights and mtmd, bounded top-k |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [bebb0a450](https://github.com/leejet/stable-diffusion.cpp/commit/bebb0a4509292fc20014e7a8d1a980a65f442a07) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
@@ -25,7 +25,7 @@ python -B patches/export.py --check
 3. Update [base-commit](base-commit) and commit the application changes. Run `python -B patches/export.py --write`. Export reads committed content. Review and commit the refreshed diffs and series. Run `python -B patches/export.py --check` with both engine checkouts present. Expect three successful replay messages. Replay uses temporary Git indexes.
 4. Run the application, hardware and model checks in the [guide](../docs/feravolt.md). An ordinary build refreshes the Kilo roster. Pin only when reproducing a known release. Verify hashes of the uploaded assets against the staged files.
 
-A clean replay proves the source trees match. Each new base still needs runtime tests. The [release channel](https://github.com/feravolt/nekko-agent/releases) belongs to FeraVolt.
+A clean replay proves the source trees match. Each new base still needs runtime tests. The [release channel](https://github.com/aktalascloud/nekko-agent/releases) belongs to FeraVolt.
 
 The local Vulkan patch adapts narrow MoE tiles from [llama.cpp #35757](https://github.com/ggml-org/llama.cpp/pull/35757)
 and initialization of tile selection from [#35902](https://github.com/ggml-org/llama.cpp/pull/35902).

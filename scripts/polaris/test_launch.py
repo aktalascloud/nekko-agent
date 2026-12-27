@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/desktop/atomic"))
-from launch import configure_moe, MINI, DSPARK, T2_IQ3, command, loop_path
+from launch import configure_neo, NEO, configure_moe, MINI, DSPARK, T2_IQ3, command, loop_path
 
 
 class PolarisTests(unittest.TestCase):
@@ -100,10 +100,118 @@ class PolarisTests(unittest.TestCase):
             loop_path(model, "t2-dspark")
         self.assertIsNone(loop_path(model, "none"))
 
+    @patch.dict(os.environ, {}, clear=True)
+    def test_wave64(self):
+        with patch("launch.ROOT", self.model.parent):
+            shaders = self.model.parent / "valight"
+            shaders.mkdir()
+            model = self.model.with_name(NEO)
+            configure_neo(model)
+            self.assertNotIn("POL_TILE", os.environ)
+            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k", "gdn_prep"):
+                (shaders / f"valight_{part}.spv").touch()
+            with patch.dict(os.environ, NEKKO_DISABLE_WAVE64="1"):
+                configure_neo(model)
+                self.assertNotIn("POL_TILE", os.environ)
+            with patch.dict(os.environ, NEKKO_NEO_PROFILE="peak"):
+                configure_neo(model)
+                self.assertEqual(os.environ["NEKKO_GDN"], "1")
+                self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "4")
+                self.assertEqual(os.environ["GGML_VK_VALIGHT_MM_MIN"], "48")
+                self.assertEqual(os.environ["POL_W4"], "8")
+                self.assertEqual(os.environ["POL_W6"], "8")
+            configure_neo(model)
+            self.assertEqual(os.environ["NEKKO_CHECKPOINT_TAIL"], "32")
+            self.assertEqual(os.environ["POL_TILE"], "4")
+            self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "4")
+            self.assertEqual(os.environ["GGML_VK_DISABLE_CODEGEN"], "1")
+            self.assertEqual(os.environ["NEKKO_GDN"], "1")
+            self.assertEqual(os.environ["GGML_VK_VALIGHT_GDN_LANES"], "8")
+            self.assertEqual(os.environ["NEKKO_T4_PREFILL"], "1")
+            self.assertNotIn("NEKKO_T4_DECODE", os.environ)
+            (shaders / "neo_t4_decode.spv").touch()
+            configure_neo(model)
+            self.assertEqual(os.environ["NEKKO_T4_DECODE"], "1")
+            self.assertEqual(os.environ["LLAMA_KV_ROWS_DISABLE"], "1")
+            self.assertEqual(os.environ["NEKKO_IQ3S"], "1")
+            with patch.dict(os.environ, NEKKO_NEO_PROFILE="baseline"):
+                configure_neo(model)
+                self.assertNotIn("NEKKO_GDN", os.environ)
+                self.assertNotIn("NEKKO_T4_PREFILL", os.environ)
+                self.assertNotIn("NEKKO_T4_DECODE", os.environ)
+                self.assertNotIn("LLAMA_KV_ROWS_DISABLE", os.environ)
+                self.assertNotIn("NEKKO_IQ3S", os.environ)
+            (shaders / "valight_gdn_prep.spv").unlink()
+            configure_neo(model)
+            self.assertNotIn("NEKKO_GDN", os.environ)
+            configure_neo(self.model.parent / "another.gguf")
+            self.assertNotIn("NEKKO_T4_PREFILL", os.environ)
+            self.assertNotIn("POL_W6", os.environ)
+
+    def test_neo_legacy_daemon(self):
+        model = self.model.with_name("NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf")
+        with self.assertRaises(FileNotFoundError):
+            command(model, "test", 10101, 8192, "none", "q8_0")
+        model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
+        args = command(model, "test", 10101, 8192, "none", "q8_0")
+        self.assertIn("--no-mmproj-offload", args)
+        self.assertIn("--backend-sampling", args)
+        with patch.dict(os.environ, NEKKO_DISABLE_BACKEND_SAMPLING="1"):
+            self.assertNotIn("--backend-sampling", command(model, "test", 10101, 8192, "none", "q8_0"))
+        self.assertEqual(args[args.index("--load-mode") + 1], "dio")
+        with patch.dict(os.environ, NEKKO_DISABLE_DIRECT_IO="1"):
+            self.assertNotIn("--load-mode", command(model, "test", 10101, 8192, "none", "q8_0"))
+        self.assertEqual(args.count("turbo4"), 2)
+        self.assertNotIn("draft-mtp", args)
+        self.assertEqual(args[args.index("-c") + 1], "131072")
+        self.assertEqual(args[args.index("-ub") + 1], "512")
+        self.assertNotIn("-md", args)
+        self.assertNotIn("--spec-type", command(model, "test", 10101, 8192, "mtp", "q8_0"))
+
+    def test_dio_is_default_for_every_profile(self):
+        folder = self.model.parent / "MiniCPM5-Polaris"
+        folder.mkdir()
+        (folder / DSPARK).touch()
+        for draft in ("none", "mtp", "dspark", "t2", "t2-dspark"):
+            with self.subTest(draft=draft):
+                args = self.launch(draft)
+                self.assertEqual(args.count("--load-mode"), 1)
+                self.assertEqual(args[args.index("--load-mode") + 1], "dio")
+                with patch.dict(os.environ, NEKKO_DISABLE_DIRECT_IO="1"):
+                    self.assertNotIn("--load-mode", self.launch(draft))
+
+    @patch.dict(os.environ, NEKKO_NEO_ORIGINAL="0")
+    def test_calibrated_neo(self):
+        self.model = self.model.with_name(NEO)
+        proj = self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf")
+        proj.touch()
+        folder = self.model.parent / ".companions"
+        folder.mkdir()
+        choice = folder / "NeoHorse-active.txt"
+        candidate = folder / "NeoHorse-EO.gguf"
+        candidate.touch()
+        original = self.launch()
+        self.assertEqual(original[original.index("-m")+1], self.model)
+        choice.write_text(candidate.name, encoding="utf-8-sig")
+        loaded = self.launch()
+        self.assertEqual(loaded[loaded.index("-m")+1], candidate)
+        self.assertEqual(loaded[loaded.index("--mmproj")+1], proj)
+        self.assertEqual(loaded[loaded.index("-c")+1], "131072")
+        with patch.dict(os.environ, NEKKO_NEO_ORIGINAL="1"):
+            self.assertEqual(self.launch(), original)
+        choice.write_text("../NeoHorse-EO.gguf", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.launch()
+        choice.write_text("NeoHorse-Fit.gguf", encoding="utf-8")
+        with self.assertRaises(FileNotFoundError):
+            self.launch()
+
     def test_q8_and_other_models(self):
         self.model = self.model.with_name("other.gguf")
         args = self.launch("mtp")
         self.assertIn("8192", args)
+        self.assertEqual(args[args.index("--load-mode") + 1], "dio")
+        self.assertNotIn("--backend-sampling", args)
         self.assertNotIn("draft-mtp", args)
         self.assertNotIn("turbo3", args)
 

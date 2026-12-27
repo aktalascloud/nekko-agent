@@ -21,6 +21,10 @@ if($Prepare){
         if(Test-Path $path){Remove-Item -LiteralPath $path -Force}
     }
     New-Item -ItemType Directory -Path "$atomic/bin" | Out-Null
+    if (Test-Path "$Polaris/valight") {
+        New-Item -ItemType Directory "$atomic/valight" -Force | Out-Null
+        Copy-Item "$Polaris/valight/*" "$atomic/valight" -Force
+    }
     Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
     if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
     Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force

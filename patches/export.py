@@ -57,6 +57,13 @@ for name, files in sorted(topics.items()):
 series = sorted(topics)
 emit("series", "".join(n + "\n" for n in series).encode())
 replay(ROOT, BASE, [PATCHES / p for p in series], [exclude])
+llama = Path(os.environ.get("NEKKO_LLAMA_SOURCE", ROOT / "vendor/llama.cpp"))
+if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
+    directory = PATCHES / "llama.cpp"
+    ordered = (directory / "series").read_text(encoding="utf8").splitlines()
+    replay(llama, (directory / "base-commit").read_text().strip(), [directory / name for name in ordered],
+           expected_tree="8860b53427aa7b7ef5c8e5353a866f93879daa73")
+    print("llama.cpp Polaris replay OK")
 engine = ROOT / "vendor/atomic-engine"
 atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
 emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
