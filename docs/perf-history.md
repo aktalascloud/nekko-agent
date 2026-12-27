@@ -119,6 +119,35 @@ Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 X
 
 Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
 
+#### Atomic worker
+
+[Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
+
+| Prompt processing | First five, ms | Return, ms | Tokens reused on each return |
+|---|---|---|---:|
+| Previous | 1354.7, 1352.0, 1261.6, 1262.2, 1251.4 | 1264.9, 1263.4, 1274.8, 1249.7, 1237.7 | 0 |
+| Previous, repeat | 1282.4, 1269.7, 1266.8, 1262.5, 1252.1 | 1294.5, 1268.0, 1249.5, 1245.6, 1233.5 | 0 |
+| Ten slots alone | 3512.1, 1453.2, 1399.7, 1368.3, 1343.6 | 1302.9, 1273.0, 1294.0, 1293.6, 1276.9 | 0 |
+| Ten slots and shared prefix | 1601.5, 1592.2, 1510.5, 1460.0, 1462.0 | 298.2, 300.7, 283.9, 275.0, 271.6 | 868 |
+
+Every answer was 42. With the previous profile the first-run median went from 1262.2 ms to 1510.5 ms on cold requests and from 1263.4 ms to 283.9 ms on returns. Saving the shared prefix adds work and up to 768 MiB of RAM alongside the existing adaptive conversation cache. An exploratory run with only the shared prefix, during compilation, also missed all five returns (3286.2, 3195.6, 6377.8, 6527.7, 4438.3 ms). A separate two-chat control with long largely identical requests reused 2492 tokens on both profiles. The benefit depends on the working set and the prefix. These are direct engine measurements, excluding UI, tool calls and network latency.
+
+#### Model comparison
+
+Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Decode tokens/s per complete pass, excluding prompt processing. Repeated token sequences differed even with the same seed. Cache warmup and background load vary. The window sweep gives no reason to change the default of three.
+
+| Build and model | Decode tokens/s |
+|---|---|
+| Previous Swift | 45.137, 60.564 and 56.953, 64.296 |
+| New Swift | 58.158, 65.172, 65.014 and 58.361, 62.586 |
+| New Heretic v3, same GSQ-RCO-IQ3_S format and Swift adapter | 53.466, 65.178, 66.05 |
+| Swift, MTP 2 | 58.467, 63.242 |
+| Swift, MTP 4 | 48.515, 61.848 |
+| Ten slots alone, Heretic v3 | 53.364, 63.368, 65.987 |
+| Ten slots alone, Swift | 48.36, 59.602, 42.755 |
+
+With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup

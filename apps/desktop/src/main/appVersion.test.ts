@@ -40,6 +40,14 @@ describe('desktop build identity', () => {
     git('commit', '--allow-empty', '-m', 'new code');
     expect(read()).toBe('0.9.10');
   });
+  it('keeps the Windows fork on its own revision sequence', () => {
+    const { git, read } = repo();
+    for (const tag of ['v0.12.1028', 'v0.12.1020-feravolt.9', 'v0.12.1020-feravolt.10',
+      'v0.12.1021-feravolt.00', 'v0.12.1021-feravolt.65536']) git('tag', tag);
+    expect(read()).toBe('0.12.1020-feravolt.10');
+    git('tag', 'v0.12.1021-feravolt.1');
+    expect(read()).toBe('0.12.1021-feravolt.1');
+  });
   it('expands short release tags to the line release', () => {
     const { git, read } = repo();
     git('tag', 'v0.9');
