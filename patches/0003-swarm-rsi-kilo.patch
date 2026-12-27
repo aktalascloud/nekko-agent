@@ -2236,10 +2236,10 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441cb04eaa95 100644
+index 8e8ec796b09339332eb37c0e4dda63c66f87f5bb..8d87bfbd576f8d411691ed43f5c9b02b1d0a766d 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
-@@ -1931,6 +1931,7 @@ impl Turns {
+@@ -1937,6 +1937,7 @@ impl Turns {
              "allowBrowserControl": spec.get("allowBrowserControl").cloned().unwrap_or(json!(false)),
              "mcpTools": mcp_tools,
              "decide": !sandbox && facts.get("decide") == Some(&Value::Bool(true)),
@@ -2247,7 +2247,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
              "noTools": js::truthy(opts.get("noTools")),
          });
          let mut tools = turn::turn_tools(&tool_input);
-@@ -2014,8 +2015,17 @@ impl Turns {
+@@ -2020,8 +2021,17 @@ impl Turns {
          // cache (#4764). Ordered before the split too: `run_code`'s index
          // follows the order of the tools it wraps.
          turn::plan::cache_order(&mut tools);
@@ -2266,7 +2266,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
              tools = nekko_codemode::offer(direct, &wrapped);
              turn::plan::cache_order(&mut tools);
              (!wrapped.is_empty()).then(|| {
-@@ -2157,8 +2167,17 @@ impl Turns {
+@@ -2163,8 +2173,17 @@ impl Turns {
              "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
              "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
          }));
@@ -2285,7 +2285,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
          }
          let role_guard = role.as_ref().map(|role| (role.worker, role.projected_children.clone()));
          let dynamic_role = role.map(|role| {
-@@ -2191,6 +2210,27 @@ impl Turns {
+@@ -2197,6 +2216,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -2313,7 +2313,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2389,6 +2429,9 @@ impl Turns {
+@@ -2395,6 +2435,9 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
@@ -2323,7 +2323,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
          let measure = cfg!(any(target_os = "windows", target_os = "linux"))
              && matches!(
                  config.kind,
-@@ -2399,7 +2442,7 @@ impl Turns {
+@@ -2405,7 +2448,7 @@ impl Turns {
                  .is_some_and(|u| matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")));
          let provider = create_provider(config);
          // An Anthropic API key's own rate limits, read off each response.
@@ -2332,7 +2332,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2410,6 +2453,7 @@ impl Turns {
+@@ -2416,6 +2459,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -2340,7 +2340,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5090,7 +5134,9 @@ impl TurnTools {
+@@ -5096,7 +5140,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
@@ -2352,7 +2352,7 @@ index f24a012ad1e7c9b37c5dada742125b45f4b3c845..e9fa54234bb9d8b9a93c79765d7c441c
              let cloud = (!local_only && self.turns.dispatch_for(&self.shared.session_id).is_some())
                  .then_some(&side as &dyn crate::media_tools::CloudSide);
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index e20883cd94e047866d78e2e2d1271c78a7d0e5c4..16c97dae9f3ffba7a36234a76ac7976700d3629e 100644
+index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a6232ee02 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
 @@ -484,6 +484,7 @@ export interface VoicePackStatus {
@@ -2391,7 +2391,7 @@ index e20883cd94e047866d78e2e2d1271c78a7d0e5c4..16c97dae9f3ffba7a36234a76ac79767
    sessionId: string;
    prompt: string;
    params: ImageChatParams & { modelId: string };
-@@ -1595,6 +1603,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -1621,6 +1629,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {

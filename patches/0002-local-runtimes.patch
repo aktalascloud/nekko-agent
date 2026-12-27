@@ -63,10 +63,10 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391ad1348bc9 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..d373c18ae7d814aa5f2bb802b239cac25957f284 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,74 +1,126 @@
+@@ -1,91 +1,130 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -83,14 +83,14 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
--[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1028/NekkoAgent-Setup-0.12.1028-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1028/SHA256SUMS.txt)
+-[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/NekkoAgent-Setup-0.12.1020-feravolt.1-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
  
 -## Highlights
-+## From a photo to a film
++**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/NekkoAgent-Setup-0.12.1020-feravolt.1-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.1` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -99,32 +99,39 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 -- **Automate repeat work.** Schedule tasks or run them on supported triggers, with run history and output.
 -- **Delegate and follow progress.** Split independent jobs into sub-agents. Connect GitHub, Linear, Slack, Discord, Gmail and Drive.
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
--- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. See [CLI and MCP](docs/CLI.md).
+-- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
++## From a photo to a film
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
++Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
+ 
+-## Install
 +| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
 +|:--:|:--:|:--:|:--:|
 +| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
--## Install
+-Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
 +[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
  
--Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
+-### Install from npm
 +For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
  
--## Run from source
+-For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
 +## Что добавлено в форке
  
--### Prerequisites
+-```bash
+-npm install --global nekko-agent
+-nekko-agent status
+-```
 +В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
  
--- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
--- [Rust through rustup](https://rustup.rs) (includes Cargo)
+-For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
 +### Чат, агенты и память
  
--Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
+-```bash
+-npx nekko-agent-local-web-ui
+-```
 +| Возможность | Что изменилось |
 +|---|---|
 +| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
@@ -135,15 +142,13 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +| Память RSI | Swift разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
 +| Решения | Laya FP16 на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
  
--```bash
--node --version       # 22.12.0 or newer
--npm --version
--rustc --version
--cargo --version
--```
+-More in [Install from npm](https://nekkoagent.com/docs/npm).
++Swift держит в памяти контекст до десяти диалогов. При возврате к пяти чередующимся чатам в [локальном тесте](docs/perf-history.md#feravolt-windows-0121020-feravolt1) медиана обработки запроса сократилась с 1263 до 284 мс. Первое обращение стало медленнее. Кеш не записывается на диск.
+ 
+-## Run from source
 +### Медиа и голос прямо в чате
  
--### Build and launch
+-### Prerequisites
 +| Возможность | Что изменилось |
 +|---|---|
 +| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
@@ -156,15 +161,11 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
 +| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
  
--```bash
--git clone https://github.com/nekko-labs/nekko-agent
--cd nekko-agent
--npm install
--npm run local        # build the desktop app and launch it
--```
+-- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
+-- [Rust through rustup](https://rustup.rs) (includes Cargo)
 +### Движки, установка и доступ
  
--Or run the Local Web UI at `http://localhost:1440`:
+-Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
 +| Возможность | Что изменилось |
 +|---|---|
 +| Текст и зрение | [Atomic Engine](patches/atomic-engine) с профилем Swift-Qwen4 35B A3B IQ3_S, контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
@@ -174,20 +175,25 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
  
 -```bash
--npm run build:nekkod # build the engine on a fresh checkout
--npm run web
+-node --version       # 22.12.0 or newer
+-npm --version
+-rustc --version
+-cargo --version
 -```
 +**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
  
--Or with Docker:
+-### Build and launch
 +## What runs locally
  
 -```bash
--docker compose up    # same, in a container
+-git clone https://github.com/nekko-labs/nekko-agent
+-cd nekko-agent
+-npm install
+-npm run local        # build the desktop app and launch it
 -```
 +Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
  
--See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
+-Or run the Local Web UI at `http://localhost:1440`:
 +| When | Model | Job |
 +|---|---|---|
 +| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
@@ -200,16 +206,25 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
 +| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
 +| Music and sound | ACE-Step 1.5 Turbo Q8, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
-+
+ 
+-```bash
+-npm run build:nekkod # build the engine on a fresh checkout
+-npm run web
+-```
 +Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
-+
+ 
+-Or with Docker:
 +## Run it locally
-+
+ 
+-```bash
+-docker compose up    # same, in a container
+-```
 +1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
 +2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
 +3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
 +4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
-+
+ 
+-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
 +Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
 +
 +## What this fork adds
@@ -235,7 +250,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..76107c7279c52205cd082bd3cf2b391a
 +
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1028) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.1) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -255,10 +270,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd5c4153f83d150ad77e26e689c694ebd1c3c401
+index 0000000000000000000000000000000000000000..ba20a95b2dba04b09b06c08418d91fafba7ef78f
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,110 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import json
@@ -303,7 +318,11 @@ index 0000000000000000000000000000000000000000..cd5c4153f83d150ad77e26e689c694eb
 +            raise FileNotFoundError(adapter)
 +        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
 +    if swift:
-+        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
++        # Reuse complete turns and common system prompts across agent roles.
++        # The existing automatic conversation RAM budget still applies. No disk spill.
++        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1",
++                 "--conversation-cache-slots", "10", "--conversation-cache-min-tokens", "512",
++                 "--shared-prefix-mib", "768", "--radix-prefix"]
 +        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
 +                   STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
 +    config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),
@@ -1124,10 +1143,10 @@ index e3bb4bd5b83b3a10b1b8abaf4b53465c36afbafb..4077257b71928397934408d3cd838449
      Goto NekkoKeepData
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bccee5a2b18
+index 0000000000000000000000000000000000000000..a3c93845607ed825e43fc70f7307859e57b9362e
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,384 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -1261,7 +1280,12 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +
 +
 +def as_image(rgb):
-+    return Image.fromarray(np.rint(rgb.clip(0, 255)).astype(np.uint8))
++    # All callers pass a fresh arithmetic result. Round in place and hand PIL
++    # a packed RGB buffer instead of copying a strided array through tobytes().
++    np.clip(rgb, 0, 255, out=rgb)
++    if rgb.dtype.kind == 'f':
++        np.rint(rgb, out=rgb)
++    return Image.fromarray(rgb.astype(np.uint8, order="C"))
 +
 +
 +def cached_network(path, stats):
@@ -1291,7 +1315,9 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +        tensor = np.asarray(crop, dtype=np.float32) / 127.5 - 1
 +        output = gpen(tensor)[0][0].transpose(1, 2, 0)
 +        # GPEN BFR has only an image input. Fidelity 1 uses its full prediction.
-+        restored = Image.blend(crop, as_image((output + 1) * 127.5), FIDELITY)
++        restored = as_image((output + 1) * 127.5)
++        if FIDELITY != 1:
++            restored = Image.blend(crop, restored, FIDELITY)
 +        inverse = np.linalg.inv(matrix)
 +        overlay = warp(restored, image.size, inverse)
 +        blended = Image.blend(image, overlay, VISIBILITY)
@@ -1961,10 +1987,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf15216656e
+index 0000000000000000000000000000000000000000..08ecd9b9cbc11d9b89d33ca9d4242aeadf7f9cc2
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,559 @@
+@@ -0,0 +1,595 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -1983,8 +2009,8 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +HERE = Path(__file__).resolve().parent
 +sys.path.insert(0, str(HERE))
-+import moss
-+from moss import Image, ImageOps, np, ort, ROOT
++# Audio-only jobs do not need the image stack or a DirectML runtime.
++ROOT = Path('C:/AI/MODELS')
 +
 +RUNTIME = HERE / "media"
 +SPEECH = ROOT / "audio/tts/kokoro-ru-v2"
@@ -2227,6 +2253,7 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def wan(p, work, photo):
++    from moss import Image, ImageOps
 +    emit(stage='Wan 2.2 TI2V · 480p')
 +    width, height = (480, 832) if p['portrait'] else (832, 480)
 +    frames = p['seconds'] * BASE_FPS + 1
@@ -2277,6 +2304,7 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def session(path):
++    from moss import ort
 +    opts = ort.SessionOptions()
 +    opts.enable_mem_pattern = False
 +    opts.intra_op_num_threads = 4
@@ -2285,6 +2313,7 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def limit_drift(latent, ceiling):
++    from moss import np
 +    # Conditioned extensions can accumulate excess contrast. Use the first
 +    # shot's range as a ceiling for later groups, without amplifying quiet shots.
 +    # Group zero is a single still and has a different variance.
@@ -2297,18 +2326,18 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def decode(work, frames, previous):
++    import moss
++    from moss import np
 +    latent = np.load(work / 'raw.npy')
 +    if not np.isfinite(latent).all():
 +        raise FloatingPointError('Wan')
 +    ceiling = limit_drift(latent, previous[2] if previous else None)
 +    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
 +    step = session(model('vae/lightvae-pro-*/step.onnx'))
-+    state, count = [], 0
-+    if previous:
-+        state, png, _ = previous
-+        (work / '0.png').write_bytes(png)
-+        count = 1
-+    for i in range(count, latent.shape[2]):
++    # At most one segment (37 RGB frames) stays in memory. A continuation
++    # shares its unmodified first frame and the matching decoder state.
++    state, images = (previous[0], [previous[1]]) if previous else ([], [])
++    for i in range(len(images), latent.shape[2]):
 +        emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
 +        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
 +        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
@@ -2316,14 +2345,14 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +        if not np.isfinite(pixels).all():
 +            raise FloatingPointError('LightVAE')
 +        for rgb in pixels[0].transpose(1, 2, 3, 0):
-+            moss.as_image((rgb+1)*127.5).save(work / f'{count}.png', compress_level=1)
-+            count += 1
-+    if count != frames:
++            images.append(moss.as_image((rgb+1)*127.5))
++    if len(images) != frames:
 +        raise RuntimeError('LightVAE вернул неполную последовательность.')
-+    return state, (work / f'{frames-1}.png').read_bytes(), ceiling
++    return images, (state, images[-1], ceiling)
 +
 +
 +def mel(work, voice):
++    from moss import np
 +    data = ff(work, '-i', voice, '-ar', 16000, '-ac', 1, '-f', 'f32le', 'pipe:1', capture=True)
 +    signal = np.frombuffer(data, dtype='<f4')
 +    samples = np.pad(np.r_[signal[0], signal[1:] - .97 * signal[:-1]], 400, mode='reflect')
@@ -2341,6 +2370,8 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def lipsync(net, image, face, mel_chunk):
++    import moss
++    from moss import Image, np
 +    x, y, w, h = face[1]
 +    box = (max(0, round(x)), max(0, round(y)), min(image.width, round(x+w)), min(image.height, round(y+h*1.10)))
 +    crop = image.crop(box)
@@ -2357,6 +2388,8 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +
 +
 +def video_filter(image, network, scale):
++    import moss
++    from moss import Image, np
 +    # All tiles use the same padded shape. Two halves eliminate redundant border work.
 +    w, h = image.size
 +    tw, th = (w // 2, h) if w > h else (w, h // 2)
@@ -2372,7 +2405,16 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +    return dest
 +
 +
-+def detail(p, work, voice, frames, offset):
++def save_frame(image, size, path):
++    from moss import Image, ImageOps
++    ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(path, compress_level=1)
++
++
++def detail(p, work, voice, images, offset, anchor=None):
++    import moss
++    from moss import np
++    from concurrent.futures import ThreadPoolExecutor
++
 +    audio = mel(work, voice) if voice and p['lips'] else None
 +    net = session(model('detailers/lipsync/wav2lip_gan_96*.onnx')) if audio is not None else None
 +    stats = {'providers': {}, '_models': {}}
@@ -2380,21 +2422,31 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +    matched = 0
 +    dest = work / 'detail'
 +    dest.mkdir()
-+    for i in range(frames):
-+        emit(stage=f'Детализация и увеличение · {i+1}/{frames}')
-+        with Image.open(work / f'{i}.png') as src:
-+            image = src.convert('RGB')
-+        image = moss.restore_faces(image, stats)
-+        image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
-+        idx = offset * 80 + int(i * 80 / BASE_FPS)
-+        if net and idx < audio.shape[1]:
-+            faces = moss.detect(image, stats, speaker=True)
-+            if len(faces) == 1:
-+                part = audio[:, idx:idx+16]
-+                lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
-+                matched += 1
-+        image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
-+        ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(dest / f'{i:08d}.png', compress_level=1)
++    # Resize and write one result while the GPU works on the next frame.
++    # Never submit unbounded 4x images or share a DirectML session across threads.
++    pending = None
++    with ThreadPoolExecutor(max_workers=1) as writer:
++        for i, image in enumerate(images):
++            emit(stage=f'Детализация и увеличение · {i+1}/{len(images)}')
++            target = dest / f'{i:08d}.png'
++            if i == 0 and anchor is not None and audio is None:
++                target.write_bytes(anchor)
++                continue
++            image = moss.restore_faces(image, stats)
++            image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
++            idx = offset * 80 + int(i * 80 / BASE_FPS)
++            if net and idx < audio.shape[1]:
++                faces = moss.detect(image, stats, speaker=True)
++                if len(faces) == 1:
++                    part = audio[:, idx:idx+16]
++                    lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
++                    matched += 1
++            image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
++            if pending is not None:
++                pending.result()
++            pending = writer.submit(save_frame, image, size, target)
++        if pending is not None:
++            pending.result()
 +    return matched
 +
 +
@@ -2402,14 +2454,17 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +    for attempt in range(2):
 +        frames = wan(dict(p, seed=(p['seed'] + attempt * 104729) % 2147483647), work, photo)
 +        try:
-+            state = decode(work, frames, previous)
++            images, state = decode(work, frames, previous)
 +            break
 +        except FloatingPointError as err:
 +            if attempt:
 +                raise
 +            emit(stage=f'{err} · повторяю фрагмент из-за ошибки вычисления')
 +    gc.collect()
-+    matched = detail(p, work, voice, frames, offset)
++    matched = detail(p, work, voice, images, offset, previous[3] if previous else None)
++    del images
++    # If lips can move, always re-evaluate the boundary at its audio offset.
++    anchor = None if voice and p['lips'] else (work / 'detail' / f'{frames-1:08d}.png').read_bytes()
 +    gc.collect()
 +    emit(stage='RIFE · интерполяция до 24 кадров/с')
 +    dest = work / 'smooth'
@@ -2427,7 +2482,9 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +    ff(work, *args, '-frames:v', count-1, '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
 +       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
 +       '-color_trc', 'bt709', output_file)
-+    return matched, state[1], state
++    boundary = io.BytesIO()
++    state[1].save(boundary, 'PNG', compress_level=1)
++    return matched, boundary.getvalue(), (*state, anchor)
 +
 +
 +def movie(p, work, photo, voice, tracks):
@@ -2499,9 +2556,14 @@ index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf1
 +        directory = Path(library)
 +        directory.mkdir(parents=True, exist_ok=True)
 +        name = secrets.token_hex(32)
-+        with (directory / (name + '.mp4')).open('xb') as stream:
-+            with out.open('rb') as src:
-+                import shutil
++        destination = directory / (name + '.mp4')
++        try:
++            # The temporary segment directory is removed after the response.
++            # A link publishes the complete file without copying its payload.
++            os.link(out, destination)
++        except OSError:
++            import shutil
++            with out.open('rb') as src, destination.open('xb') as stream:
 +                shutil.copyfileobj(src, stream, length=2**20)
 +        url = 'nekko-film:' + name
 +    else:
@@ -2538,7 +2600,7 @@ index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4
    return (
      <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-ink">
 diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
-index 782f66963e4cc6653800dcd1ade9998a91efa058..1c6da03980753f3047bbdb3f316118b4b3b7cf32 100644
+index 782f66963e4cc6653800dcd1ade9998a91efa058..c7c78303cdb401b636537e43c4baba14c48aadd5 100644
 --- a/apps/desktop/electron-builder.yml
 +++ b/apps/desktop/electron-builder.yml
 @@ -1,5 +1,5 @@
@@ -2548,19 +2610,20 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..1c6da03980753f3047bbdb3f316118b4
  # electron-builder 26 derives this from the npm package name (@nekko-agent/desktop
  # → "@nekko-agentdesktop") and then rejects the @ as unsafe, so pin it. Spelled
  # without the space in "Nekko Agent" on purpose: this is the on-disk binary
-@@ -42,9 +42,10 @@ protocols:
+@@ -42,9 +42,11 @@ protocols:
        - nekko-agent
  publish:
    provider: github
 -  owner: nekko-labs
 +  owner: feravolt
    repo: nekko-agent
++  channel: latest
  win:
 +  icon: build/feravolt.ico
    target:
      - nsis
    artifactName: NekkoAgent-${version}-${arch}.${ext}
-@@ -56,14 +57,14 @@ nsis:
+@@ -56,14 +58,14 @@ nsis:
    oneClick: true
    perMachine: false
    runAfterFinish: true
@@ -2580,7 +2643,7 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..1c6da03980753f3047bbdb3f316118b4
    # it up automatically (its customUnInstall macro offers to remove user data).
    # installerSidebar.bmp / installerHeader.bmp in build/ are only shown by the
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index f9836990caa3e305dc4cb6f08b18c00d55fa618c..88e1c5a50ae44e6ac320c9cac7137856df66077e 100644
+index dbc55f01f02e4d392a196480f4d86837acfe79b2..a7d39357f7e6be4453ffce87bdf3b45ba05de530 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -16,7 +16,7 @@
@@ -2607,10 +2670,10 @@ index aa841135340d96bc055662e0f6b06193a7f1aa66..26f53a3c6fb33fa8e654992c8019e9ed
    fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="light"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; connect-src \'none\'"><link rel="stylesheet" href="styled.css"></head><body><div id="root"></div><script src="fixture.js"></script></body></html>');
 diff --git a/apps/desktop/scripts/agents-sandbox.cjs b/apps/desktop/scripts/agents-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ab2d5730f0370a6a90be9dad2712bc664cb91d2f
+index 0000000000000000000000000000000000000000..0756b1c956f47d754bb40583deb269f4810a75aa
 --- /dev/null
 +++ b/apps/desktop/scripts/agents-sandbox.cjs
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,74 @@
 +// Run with NEKKO_LAYOUT_SANDBOX=agents-sandbox.cjs and layout-evidence-integration.cjs.
 +const { app, BrowserWindow, session } = require('electron');
 +const fs = require('node:fs');
@@ -2653,6 +2716,20 @@ index 0000000000000000000000000000000000000000..ab2d5730f0370a6a90be9dad2712bc66
 +        f.store.setState({ providers:[local,kilo], providersLoaded:true, activeProviderId:local.id, activeModelId:model.id });
 +      })()`);
 +    await sleep(1000);
++    for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
++      win.setContentSize(width, height);
++      await sleep(450);
++      const visible = await run(`[document.querySelector('[data-atomic-controls] button'),
++          document.querySelector('[data-model-chip-name]')].every(el => {
++        const box = el?.getBoundingClientRect();
++        return box?.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0
++          && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
++      })`);
++      if (!visible) throw Error('Chat controls out of view at ' + width + 'x' + height);
++      report.checks.push('chat ' + width + 'x' + height);
++    }
++    win.setContentSize(1280, 900);
++    await sleep(450);
 +    await click('[data-atomic-controls] button');
 +    await shot('swarm');
 +      if (!await run("!!document.querySelector('[data-atomic-panel] [data-primary-model]')")) throw Error('Missing swarm popup');
@@ -3009,6 +3086,57 @@ index 586f0f7165c7db19bfad8fe9b3283c570fc550ce..3e1185e2e949c797dd1fe30b37f3a5c9
 +    relaunchDisplayName: localIcon ? 'Nekko Agent' : 'FeraVolt AIO',
    };
  }
+diff --git a/apps/desktop/src/main/appVersion.test.ts b/apps/desktop/src/main/appVersion.test.ts
+index 2a43c215d4bf3da8cb9cf77c35954293ba30e8ea..04fe064aa731329b4d04bd8b76c70dfff763009c 100644
+--- a/apps/desktop/src/main/appVersion.test.ts
++++ b/apps/desktop/src/main/appVersion.test.ts
+@@ -40,6 +40,14 @@ describe('desktop build identity', () => {
+     git('commit', '--allow-empty', '-m', 'new code');
+     expect(read()).toBe('0.9.10');
+   });
++  it('keeps the Windows fork on its own revision sequence', () => {
++    const { git, read } = repo();
++    for (const tag of ['v0.12.1028', 'v0.12.1020-feravolt.9', 'v0.12.1020-feravolt.10',
++      'v0.12.1021-feravolt.00', 'v0.12.1021-feravolt.65536']) git('tag', tag);
++    expect(read()).toBe('0.12.1020-feravolt.10');
++    git('tag', 'v0.12.1021-feravolt.1');
++    expect(read()).toBe('0.12.1021-feravolt.1');
++  });
+   it('expands short release tags to the line release', () => {
+     const { git, read } = repo();
+     git('tag', 'v0.9');
+diff --git a/apps/desktop/src/main/appVersion.ts b/apps/desktop/src/main/appVersion.ts
+index 773e4eb057fbbf40ed977f8767561d57d64fc69f..c84c1ceda2e8a8851e33ffb7770382ffa7c93a94 100644
+--- a/apps/desktop/src/main/appVersion.ts
++++ b/apps/desktop/src/main/appVersion.ts
+@@ -2,18 +2,22 @@ import { execFileSync } from 'node:child_process';
+ 
+ /**
+  * Release installers keep their stamped version. A local build reports the
+- * newest release its checkout contains, as a plain `x.xx.xxxx` with no
+- * development suffix (Philip, 2026-12-04).
++ * newest reachable fork revision, falling back to legacy release tags.
+  */
+ export function desktopVersion({ isPackaged, version, appPath }: { isPackaged: boolean; version: string; appPath: string }): string {
+   if (isPackaged) return version;
+   try {
+     // Ignore nightlies, evidence tags and prereleases. Only tags reachable from
+     // this checkout describe its release line, not a newer unrelated branch.
+-    const tags = execFileSync('git', ['tag', '--merged', 'HEAD'], {
++    const reachable = execFileSync('git', ['tag', '--merged', 'HEAD'], {
+       cwd: appPath, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 5000,
+-    }).trim().split('\n')
+-      .filter(tag => /^v\d+\.\d+(?:\.\d+)?$/.test(tag))
++    }).trim().split('\n');
++    const revisions = reachable.filter(t => /^v\d+\.\d+\.\d+-feravolt\.[1-9]\d{0,4}$/.test(t)
++      && Number(t.split('-feravolt.')[1]) <= 65535);
++    if (revisions.length) {
++      return revisions.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0].slice(1);
++    }
++    const tags = reachable.filter(tag => /^v\d+\.\d+(?:\.\d+)?$/.test(tag))
+       .sort((a, b) => {
+         const left = a.slice(1).split('.').map(Number);
+         const right = b.slice(1).split('.').map(Number);
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
 index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874d0008630 100644
 --- a/apps/desktop/src/main/engine-process.ts
@@ -3722,7 +3850,7 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..67b5e0c7dd37802c8cf3334283e9d92f
    platform: string;
    titleBarHeight: number;
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 8b6b1487bf7a3aba6cba0509017898e808858d2c..1abec22768d73190148b7b3bac67b7b4d3ca6008 100644
+index e988cca9fb4b3e0c23edf0dc59f9e80cc8ff19c0..65d2ba8367c2855a10c07627cf55e3e09be663e8 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
 @@ -372,7 +372,6 @@
@@ -3749,7 +3877,7 @@ index 8b6b1487bf7a3aba6cba0509017898e808858d2c..1abec22768d73190148b7b3bac67b7b4
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -707,5 +704,6 @@
+@@ -709,5 +706,6 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -6822,7 +6950,7 @@ index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index b309f088a6bb5dfe9ad7a899a383e75411a88221..77fb3199002df9b245955a096a62153c867bf8e5 100644
+index f453ed78004e98d37e8874758e7f378791d2d0c4..0a54b025a924af70ffdb2afc3b8e98dd7a56eb2e 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -6847,7 +6975,7 @@ index b309f088a6bb5dfe9ad7a899a383e75411a88221..77fb3199002df9b245955a096a62153c
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -6855,7 +6983,7 @@ index b309f088a6bb5dfe9ad7a899a383e75411a88221..77fb3199002df9b245955a096a62153c
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -6865,7 +6993,7 @@ index b309f088a6bb5dfe9ad7a899a383e75411a88221..77fb3199002df9b245955a096a62153c
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 4ce49fe7d0317fff15f4c0300e0536698b6ab992..b49d06f4f2abe086a84644e312977eda9946ac1c 100644
+index cde26069fdd2514202d80d85e8025ea9837409c1..374775ed4f61569f1c41330c712357737ccfe722 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -6890,7 +7018,7 @@ index 4ce49fe7d0317fff15f4c0300e0536698b6ab992..b49d06f4f2abe086a84644e312977eda
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -6898,7 +7026,7 @@ index 4ce49fe7d0317fff15f4c0300e0536698b6ab992..b49d06f4f2abe086a84644e312977eda
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -6908,7 +7036,7 @@ index 4ce49fe7d0317fff15f4c0300e0536698b6ab992..b49d06f4f2abe086a84644e312977eda
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 31d947d395220c3d81eb84e392cf93089d22b68d..df083319d08b6d1c79439dd341c867d6f8810c32 100644
+index 9c8a813a0d8106ae52ee6356e5f8129ba5399664..780cd58343de2b7bc41ef291e3db5cceb4c73cad 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -6933,7 +7061,7 @@ index 31d947d395220c3d81eb84e392cf93089d22b68d..df083319d08b6d1c79439dd341c867d6
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -6941,7 +7069,7 @@ index 31d947d395220c3d81eb84e392cf93089d22b68d..df083319d08b6d1c79439dd341c867d6
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -6951,7 +7079,7 @@ index 31d947d395220c3d81eb84e392cf93089d22b68d..df083319d08b6d1c79439dd341c867d6
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 7daef6c1244c919e5e9083eab67f014ac38f064f..832d38d68f435fce9b8c4234ed376987949f036d 100644
+index 0935182465408d26b402bb6f35c8d8940e3bc561..bdf33284e592bc104e2811486dc5bf6a78642b46 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -6976,7 +7104,7 @@ index 7daef6c1244c919e5e9083eab67f014ac38f064f..832d38d68f435fce9b8c4234ed376987
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -6984,7 +7112,7 @@ index 7daef6c1244c919e5e9083eab67f014ac38f064f..832d38d68f435fce9b8c4234ed376987
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -6994,7 +7122,7 @@ index 7daef6c1244c919e5e9083eab67f014ac38f064f..832d38d68f435fce9b8c4234ed376987
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 458300badf258877c51684cbdc39f2ea396ca9f1..d470640a477f9256858dba632e8342c1378bc368 100644
+index faa5ef24f5fe59423a6771edd04a4923dbf7114f..aecc9e452a337977e10365dd893b7c474b0e23e1 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -7019,7 +7147,7 @@ index 458300badf258877c51684cbdc39f2ea396ca9f1..d470640a477f9256858dba632e8342c1
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -7027,7 +7155,7 @@ index 458300badf258877c51684cbdc39f2ea396ca9f1..d470640a477f9256858dba632e8342c1
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -7037,7 +7165,7 @@ index 458300badf258877c51684cbdc39f2ea396ca9f1..d470640a477f9256858dba632e8342c1
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 05e8b9de3e9914bda5fa6194cc25ae497be677c0..c3c0e31a10039ad29d2c0561a6487df9113ba7e2 100644
+index 9588e0e3b7bc6b97ed275a37174e67659f8c1aff..71ec32c0162388356d452451ee470917ae3ffbce 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -7062,7 +7190,7 @@ index 05e8b9de3e9914bda5fa6194cc25ae497be677c0..c3c0e31a10039ad29d2c0561a6487df9
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -891,6 +908,7 @@
+@@ -892,6 +909,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -7070,7 +7198,7 @@ index 05e8b9de3e9914bda5fa6194cc25ae497be677c0..c3c0e31a10039ad29d2c0561a6487df9
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3958,7 +3976,7 @@
+@@ -3962,7 +3980,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -7250,19 +7378,19 @@ index 0000000000000000000000000000000000000000..6e5fb27605589f93dea3ce7069f91f9a
 +export const productName = localArt ? 'Nekko Agent' : 'FeraVolt AIO';
 +export const mascotHead = localArt?.face ?? 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
 diff --git a/apps/desktop/src/renderer/settingsIndex.ts b/apps/desktop/src/renderer/settingsIndex.ts
-index 9e1edaac85310f28f2e8532b8dc0fadbe054a84b..e0873a0cbb658c9cba75173d5acf1e12391130d3 100644
+index b660b9540dca099d25d46c6821efa0e171c114b0..e0ad11116114003753f99bf1ac406cc6065af9c6 100644
 --- a/apps/desktop/src/renderer/settingsIndex.ts
 +++ b/apps/desktop/src/renderer/settingsIndex.ts
-@@ -82,7 +82,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
+@@ -83,7 +83,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
  
  /** Each Settings group with the sections it holds, so searching "hooks" or "guardrails" can jump there. */
  export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: string }> = [
--  { group: 'usage', label: 'Usage and limits', keywords: 'spending budget electricity savings admin billing' },
-+  { group: 'usage', label: 'Usage and limits', keywords: 'spending budget electricity savings admin billing расходы бюджет электричество экономия лимиты' },
+-  { group: 'usage', label: msg('Usage and limits'), keywords: 'spending budget electricity savings admin billing' },
++  { group: 'usage', label: msg('Usage and limits'), keywords: 'spending budget electricity savings admin billing расходы бюджет электричество экономия лимиты' },
    { group: 'account', label: 'Account', keywords: 'membership plan sign in sign out milestones achievements member since' },
    { group: 'plan', label: 'Plan and billing', keywords: 'subscription pro enterprise trial invoices payment card upgrade cancel' },
    { group: 'profile', label: 'Profiles and about you', keywords: 'about you name email what you do role work profile account me' },
-@@ -92,7 +92,7 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
+@@ -93,7 +93,7 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
    { group: 'hosting', label: 'Nekko Cloud or your own server', keywords: 'nekko cloud self host self-host own server relay switch' },
    { group: 'storage', label: 'Storage', keywords: 'disk space cleanup caches chat history size nekko cloud storage' },
    { group: 'data', label: 'Privacy and data', keywords: 'account download export email preferences signed-in devices close delete account display name' },
@@ -7347,7 +7475,7 @@ index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 0d4e53feabfe09843e1125136034fb9a5b880da9..ea13962cb7c6b4be305315b7b05085472025ffd6 100644
+index 214b10fa664022d0a3424ec0d2d04ac7443e0c08..2c4fd14df24d226a5eaad0390356259e3412d46e 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
 @@ -5039,7 +5039,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
@@ -7632,24 +7760,6 @@ index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1
      expect(title).toContain('width="28"');
      expect(title).toContain('class="titlebar-heading');
      expect(title.indexOf('>Agents</h1>')).toBeLessThan(title.indexOf('data-version'));
-diff --git a/apps/desktop/src/renderer/views/CommandCenterView.tsx b/apps/desktop/src/renderer/views/CommandCenterView.tsx
-index 6ecaae043ade99bab3d2adb66247ced009e236d6..63c40c7027d41271d452858af838222a619e7425 100644
---- a/apps/desktop/src/renderer/views/CommandCenterView.tsx
-+++ b/apps/desktop/src/renderer/views/CommandCenterView.tsx
-@@ -1,3 +1,4 @@
-+import { russian } from '../russian.js';
- import { budgetAlerts } from '../budgetAlerts.js';
- import { calmly } from '../typingNow.js';
- import { useCalmSessions } from '../useCalmSessions.js';
-@@ -121,7 +122,7 @@ export function CommandCenterView() {
-     for (const row of [{ provider: 'All providers', alertPercent: m.alertPercent }, ...(m.providers ?? [])]) {
-       const profile = useStore.getState().settings?.activeProfileId ?? 'p_personal';
-       if (!announce(profile, m.month, row.provider, row.alertPercent)) continue;
--      useStore.getState().pushToast('info', row.provider + ': reached ' + row.alertPercent + '% of the monthly spending limit.');
-+      useStore.getState().pushToast('info', russian ? `${row.provider === 'All providers' ? 'Все провайдеры' : row.provider} · израсходовано ${row.alertPercent}% месячного лимита.` : row.provider + ': reached ' + row.alertPercent + '% of the monthly spending limit.');
-     }
-   }, [usage, announce]);
-   // Read after every tool result and turn of every agent, and usually unchanged:
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -7808,87 +7918,6 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
          </p>
          <button className="btn btn-ghost py-1 text-xs" onClick={resetToDefaults} disabled={changedCount === 0 && settings.guardrails.length === DEFAULT_GUARDRAILS.length}>
            Reset to defaults
-diff --git a/apps/desktop/src/renderer/views/UsageSettings.tsx b/apps/desktop/src/renderer/views/UsageSettings.tsx
-index 41d7110394ca9eab9823076c6af3a49d53233e1c..c9602ac2222f4f020a476df4f6f148a8fbf82d23 100644
---- a/apps/desktop/src/renderer/views/UsageSettings.tsx
-+++ b/apps/desktop/src/renderer/views/UsageSettings.tsx
-@@ -1,3 +1,4 @@
-+import { russian } from '../russian.js';
- import React, { useEffect, useRef, useState } from 'react';
- import { limitsKeyFor, type AppSettings, type UsageSummary } from '@nekko-agent/shared';
- import { SettingRow, SettingsSection } from '../components/SettingsSection.js';
-@@ -5,12 +6,12 @@ import { Toggle } from '../components/primitives/Toggle.js';
- import { saveSettings } from '../settingsIndex.js';
- import { useProviderLimitsPortfolio } from '../useLimits.js';
- 
--const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
-+const money = new Intl.NumberFormat(russian ? 'ru-RU' : undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
- const usd = (value: number) => money.format(value);
- 
- function Amount({ label, value, save }: { label: string; value?: number | null; save: (amount?: number) => void }) {
-   return <input key={value ?? 'none'} type="number" aria-label={label} defaultValue={value ?? ''} min={0} max={1e9} step="any"
--    className="quiet-field w-28 tabular-nums" placeholder="Not set" onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-+    className="quiet-field w-28 tabular-nums" placeholder={russian ? '—' : 'Not set'} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-     onBlur={({ currentTarget: input }) => {
-       if (!input.reportValidity()) return;
-       const next = input.value === '' ? undefined : input.valueAsNumber;
-@@ -40,11 +41,11 @@ function Billing({ provider }: { provider: 'openai' | 'anthropic' }) {
-   }
-   const name = provider === 'openai' ? 'OpenAI' : 'Claude';
-   return <details className="py-2" onToggle={e => { if (e.currentTarget.open) void run('refresh'); }}>
--    <summary className="cursor-pointer">{name} organization billing</summary>
-+    <summary className="cursor-pointer">{russian ? `Расходы организации · ${name}` : `${name} organization billing`}</summary>
-     {error && <p role="alert">Could not update billing. Check the admin key and organization access.</p>}
--    {report && <SettingRow title={usd(report.organizationUsd)} detail={'Through ' + new Date(report.endExclusiveMs).toLocaleString()} />}
-+    {report && <SettingRow title={usd(report.organizationUsd)} detail={(russian ? 'До ' : 'Through ') + new Date(report.endExclusiveMs).toLocaleString(russian ? 'ru-RU' : undefined)} />}
-     <form className="flex flex-wrap gap-3 py-2" onSubmit={e => { e.preventDefault(); void run('connect'); }}>
--      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={name + ' admin key'} aria-label={name + ' admin key'} />
-+      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={russian ? 'Ключ администратора ' + name : name + ' admin key'} aria-label={russian ? 'Ключ администратора ' + name : name + ' admin key'} />
-       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="submit">{report ? 'Replace key' : 'Connect'}</button>
-       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="button" onClick={() => void run('refresh')}>Refresh</button>
-       {(report || error) && <button className="btn btn-ghost py-1 text-xs" type="button" disabled={busy} onClick={() => void run('disconnect')}>Disconnect</button>}
-@@ -80,11 +81,11 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
-       {error && <p role="alert">Current spending is unavailable.</p>}
-       {!error && !data && <p>Reading usage…</p>}
-       {data && paid != null && <>
--        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && ' of ' + usd(cap)}</div>
-+        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && (russian ? ' из ' : ' of ') + usd(cap)}</div>
-         {cap != null && cap > 0 && <div className="my-2 h-1 overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }} role="progressbar" aria-label="Monthly spending" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(paid / cap * 100))}>
-           <div className="h-full rounded-full" style={{ width: Math.min(100, paid / cap * 100) + '%', background: paid >= cap ? 'var(--danger)' : paid >= cap * 0.8 ? 'var(--warning)' : 'var(--ink-soft)', transition: 'width var(--dur-slow) var(--ease-out)' }} />
-         </div>}
--        {data.alertPercent && <p role="alert">Monthly spending reached the {data.alertPercent}% threshold.</p>}
-+        {data.alertPercent && <p role="alert">{russian ? `Израсходовано ${data.alertPercent}% месячного лимита.` : `Monthly spending reached the ${data.alertPercent}% threshold.`}</p>}
-         {data.peerUsd != null && <SettingRow title="Other computers" detail="Last synced paid usage" control={usd(data.peerUsd)} />}
-         <SettingRow title="Reported charges" control={usd(data.reportedUsd)} />
-         <SettingRow title="Estimated charges" control={usd(data.estimatedUsd)} />
-@@ -93,13 +94,13 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
-     </SettingsSection>
-     {credentials.length > 0 && <SettingsSection title="Spending by API key" help="Included in the monthly total. Only calls matched to a key on this computer are shown.">
-       {credentials.map(({ provider, spentUsd }, index) => <SettingRow key={provider.id}
--        title={provider.label || 'API key ' + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
-+        title={provider.label || (russian ? 'Ключ API ' : 'API key ') + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
-     </SettingsSection>}
-     <SettingsSection title="Estimated savings" help="Compared with ordinary input prices. These amounts are not billing credits.">
-       {data && <>
-         <SettingRow title="Prompt caching" detail="Includes cache write costs" control={usd(data.cacheNetUsd)} />
--        <SettingRow title="Code mode" detail={data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
--        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? 'Not counted' : usd(data.gpuElectricityUsd)} />
-+        <SettingRow title="Code mode" detail={russian ? 'Разница в токенах — ' + data.codeModeNetTokens.toLocaleString('ru-RU') : data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
-+        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : russian ? data.gpuKwh.toFixed(5).replace('.', ',') + ' кВт·ч · только GPU' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? (russian ? 'Не учтено' : 'Not counted') : usd(data.gpuElectricityUsd)} />
-       </>}
-       <SettingRow title="Electricity rate" detail="USD per kWh" control={<Amount label="Electricity rate" value={settings.electricityUsdPerKwh} save={electricityUsdPerKwh => void saveSettings({ electricityUsdPerKwh: electricityUsdPerKwh ?? null })} />} />
-     </SettingsSection>
-@@ -120,8 +121,8 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
-           <option value="pauseBackground">Pause paid background work</option>
-           <option value="stopPaid">Stop new paid replies</option>
-         </select>} />
--      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? ' · ' + alertPercent + '% threshold reached' : '')}
--        control={<Amount label={provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
-+      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? russian ? ' · достигнут порог ' + alertPercent + '%' : ' · ' + alertPercent + '% threshold reached' : '')}
-+        control={<Amount label={russian ? 'Лимит · ' + provider : provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
-           const limits = { ...settings.providerBudgetsUsd };
-           if (v == null) delete limits[provider]; else limits[provider] = v;
-           void saveSettings({providerBudgetsUsd: limits});
 diff --git a/apps/desktop/src/renderer/voiceActions.ts b/apps/desktop/src/renderer/voiceActions.ts
 index d3ec2dddcba647605b6b6dc1666090eba4d70b99..d11c63595492708ea6cd5392abaf331bf74d2feb 100644
 --- a/apps/desktop/src/renderer/voiceActions.ts
@@ -8233,7 +8262,7 @@ index cd4fb70faf81487a6aa1d22646fb7eadc4df633f..3d4975ce4f384f0815ac2e2a89e8f729
 -export default defineConfig({ test: localWorkers });
 +export default defineConfig({ test: { ...localWorkers, setupFiles: ['./scripts/test-locale.mjs'] } });
 diff --git a/apps/website/index.html b/apps/website/index.html
-index 3c6324e8565143a7d33f3060f5e91357c2c0ca3f..6e3cf8eea42b10b29090d2eaf81dc0badc1244c0 100644
+index cc3884a50226c76b227484ec992e1e0add22b35e..1d917f1ea10430d6a865dccc63465be1e05aac08 100644
 --- a/apps/website/index.html
 +++ b/apps/website/index.html
 @@ -206,7 +206,7 @@
@@ -8483,10 +8512,10 @@ index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 97d90a8a8214d500ab7f84fbfde830a1045fa823..780f75f70b772c2338fedd9564d127d90a45eedf 100644
+index d8cc3b1eaf650781d9ddafc690fea3a3960d0498..cd3d60e9fcae886754bcd067c2ce251cac98486d 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -987,7 +987,7 @@ impl Cloud {
+@@ -1008,7 +1008,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
@@ -8698,7 +8727,7 @@ index bd68e079e53725c36cb5cf48568ea0b28cd0d1e0..69c8e04152f615a852b97823da0e3793
  pub use recall::{MemoryIndex, core_notes, render_recalled};
  pub use rules::{Guidance, ProjectGuidance, collect_rules, project_guidance};
 diff --git a/crates/nekko-context/src/prompt.rs b/crates/nekko-context/src/prompt.rs
-index f5494e889b63f78b5b303313d5f0e39edab4d775..4ad619d4a32c5a5e05b8d7de530d6b0aced6c1dd 100644
+index ea9f647b3092c5ce6d3ee9a25dd3ac2dc6eec0fe..0f2563bc2001ecf68230d23f9efeca6ae819a09b 100644
 --- a/crates/nekko-context/src/prompt.rs
 +++ b/crates/nekko-context/src/prompt.rs
 @@ -451,6 +451,39 @@ pub fn optimized_intro() -> String {
@@ -9665,6 +9694,74 @@ index 26d08488917a75c8ccbfd97d3e8c9f7524509a41..e2196e1b8bdeb9679e8e93d3f037b059
      match decisions.decide(body).await {
          Ok(v) => axum::Json(v).into_response(),
          Err((status, message)) => {
+diff --git a/crates/nekko-native/src/update.rs b/crates/nekko-native/src/update.rs
+index 1b67ec652dec4c41a324d587930e403dc5c706af..2d6a93c4fdb8c0c8e3757daa54db69956615398e 100644
+--- a/crates/nekko-native/src/update.rs
++++ b/crates/nekko-native/src/update.rs
+@@ -266,12 +266,18 @@ pub fn pick_stable_tag(releases: &Value) -> Option<String> {
+     pick_tag(releases, false)
+ }
+ 
+-/// Whether a tag is an app release's: `vMAJOR.MINOR.PATCH`.
++/// Accept numbered FeraVolt builds and legacy three-part releases only.
+ pub fn is_version_tag(t: &str) -> bool {
+     let Some(rest) = t.strip_prefix('v') else { return false };
+-    let mut parts = rest.split('.');
+-    (0..3).all(|_| parts.next().is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())))
+-        && parts.next().is_none()
++    let base = if let Some((base, revision)) = rest.split_once("-feravolt.") {
++        if revision.starts_with('0') || !revision.bytes().all(|c| c.is_ascii_digit()) || revision.parse::<u16>().is_err() {
++            return false;
++        }
++        base
++    } else {
++        rest
++    };
++    base.bytes().all(|c| c.is_ascii_digit() || c == b'.') && crate::semver::parse(base).is_some()
+ }
+ 
+ fn pick_tag(releases: &Value, prereleases: bool) -> Option<String> {
+@@ -283,7 +289,13 @@ fn pick_tag(releases: &Value, prereleases: bool) -> Option<String> {
+         .filter_map(|r| r.get("tag_name").and_then(Value::as_str))
+         .filter(|t| is_version_tag(t))
+         .filter_map(|t| crate::semver::parse(&t[1..]).map(|v| (v, t)))
+-        .max_by(|a, b| crate::semver::compare(&a.0, &b.0))
++        // Legacy builds incremented the upstream patch number independently.
++        // Once the fork has its own line, those older tags must not win.
++        .max_by(|a, b| {
++            a.1.contains("-feravolt.")
++                .cmp(&b.1.contains("-feravolt."))
++                .then_with(|| crate::semver::compare(&a.0, &b.0))
++        })
+         .map(|(_, t)| t.to_string())
+ }
+ 
+@@ -957,6 +969,25 @@ mod tests {
+         assert!(!is_version_tag("v1.2"));
+     }
+ 
++    #[test]
++    fn fork_revisions_ignore_legacy_numbering_and_respect_the_channel() {
++        let list = json!([
++            { "tag_name": "v0.12.1028" },
++            { "tag_name": "v0.12.1020-feravolt.2" },
++            { "tag_name": "v0.12.1020-feravolt.10" },
++            { "tag_name": "v0.12.1021-feravolt.1", "prerelease": true },
++            { "tag_name": "v0.12.1021-feravolt.2", "draft": true },
++        ]);
++        assert_eq!(pick_stable_tag(&list).as_deref(), Some("v0.12.1020-feravolt.10"));
++        assert_eq!(pick_release_tag(&list).as_deref(), Some("v0.12.1021-feravolt.1"));
++        for bad in ["0", "01", "", "1.1", "65536", "3/evil", "2+dev"] {
++            assert!(!is_version_tag(&format!("v0.12.1020-feravolt.{bad}")));
++        }
++        let version = crate::semver::parse("0.12.1020-feravolt.2").unwrap();
++        assert!(crate::semver::is_update_available(&version, "0.12.1020-feravolt.10").unwrap());
++        assert!(!crate::semver::is_update_available(&version, "0.12.1020-feravolt.1").unwrap());
++    }
++
+     #[test]
+     fn the_channel_setting_defaults_to_stable() {
+         assert_eq!(Channel::from_setting(None), Channel::Stable);
 diff --git a/crates/nekko-plugins/src/manifest.rs b/crates/nekko-plugins/src/manifest.rs
 index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1cb21dcb62 100644
 --- a/crates/nekko-plugins/src/manifest.rs
@@ -9865,10 +9962,10 @@ index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..0394936d642336b2c7f7aa8a8e15d0d4
                  // The machine's keys as saved now, then this profile's own.
                  let mut view = (*part).clone();
 diff --git a/crates/nekko-setup/build.rs b/crates/nekko-setup/build.rs
-index 04f39fc5fd4df88f45a5e8d612445964c07b4101..bd77037354d600d81850be10c68a5432235bef56 100644
+index 04f39fc5fd4df88f45a5e8d612445964c07b4101..85f8ef866ca0c318e1ddbaf5a5646735419cf780 100644
 --- a/crates/nekko-setup/build.rs
 +++ b/crates/nekko-setup/build.rs
-@@ -1,10 +1,13 @@
+@@ -1,13 +1,23 @@
  fn main() {
 +    println!("cargo:rerun-if-env-changed=NEKKO_SETUP_VERSION");
      println!("cargo:rerun-if-changed=windows/nekko-setup.rc");
@@ -9878,12 +9975,25 @@ index 04f39fc5fd4df88f45a5e8d612445964c07b4101..bd77037354d600d81850be10c68a5432
      #[cfg(windows)]
      {
 -        let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();
+-        let mut parts: Vec<u32> = version.split(['.', '-', '+']).filter_map(|p| p.parse().ok()).take(3).collect();
+-        parts.resize(4, 0);
+-        let numeric = format!("SETUP_VERSION={}", parts.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
 +        let version = std::env::var("NEKKO_SETUP_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_owned());
-+        assert!(version.split('.').count() == 3 && version.split('.').all(|n| n.parse::<u16>().is_ok()));
++        let (base, revision) = match version.split_once("-feravolt.") {
++            Some((base, n)) => {
++                assert!(!n.starts_with('0') && n.bytes().all(|c| c.is_ascii_digit()));
++                (base, n.parse::<u16>().expect("invalid FeraVolt revision"))
++            }
++            None => (version.as_str(), 0),
++        };
++        assert!(base.split('.').count() == 3 && base.split('.').all(|n| n.parse::<u16>().is_ok()));
 +        println!("cargo:rustc-env=NEKKO_SETUP_VERSION={version}");
-         let mut parts: Vec<u32> = version.split(['.', '-', '+']).filter_map(|p| p.parse().ok()).take(3).collect();
-         parts.resize(4, 0);
-         let numeric = format!("SETUP_VERSION={}", parts.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
++        let mut parts: Vec<u16> = base.split('.').map(|p| p.parse().unwrap()).collect();
++        parts.push(revision);
++        let numeric = format!("SETUP_VERSION={}", parts.iter().map(u16::to_string).collect::<Vec<_>>().join(","));
+         let text = format!("SETUP_VERSION_STR=\"{version}\"");
+         embed_resource::compile("windows/nekko-setup.rc", [numeric.as_str(), text.as_str()])
+             .manifest_required()
 diff --git a/crates/nekko-setup/src/install.rs b/crates/nekko-setup/src/install.rs
 index 6c5bfd566648483a37d18a7c561d6f4e663d55b8..ca00cbb96fb8c25fd57223322eee0affaa695a12 100644
 --- a/crates/nekko-setup/src/install.rs
@@ -11140,10 +11250,10 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index a0e15a1cb0895d96d112eb381b423b0b0d943027..8313f2e5f778d8d8fceecf73a55b77c41c5b0a51 100644
+index 6bc94b049821465247505a89323ecd4bebe08ecf..ee4d49921a1546f1eeea1986f310aff79a366b5c 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -92,10 +92,12 @@ mod mcp;
+@@ -93,10 +93,12 @@ mod mcp;
  mod mdns;
  mod media_configurations;
  mod media_tools;
@@ -11810,7 +11920,7 @@ index 0000000000000000000000000000000000000000..0cb29b7fba52f67cd5e9084069af379c
 +    }
 +}
 diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
-index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81236d03c6 100644
+index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..196531b327c8c6a91b2d76b2684c8bb5831e91a3 100644
 --- a/crates/nekkod/src/native.rs
 +++ b/crates/nekkod/src/native.rs
 @@ -37,7 +37,7 @@ pub const CHANNELS: &[&str] = &[
@@ -11822,6 +11932,19 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81
  /// Wait before the first automatic check, as main waited.
  const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
  
+@@ -287,7 +287,11 @@ impl Native {
+             let (info, file, feed_url) = self.latest(ctx).await?;
+             self.fetch_claude_policy(ctx, &feed_url).await;
+             self.fetch_model_feed(ctx, &feed_url).await;
+-            let available = semver::is_update_available(&current, &info.version)?;
++            // A legacy tag like 0.12.1028 predates 0.12.1020-feravolt.1.
++            // Never offer an older, unqualified build to a versioned fork.
++            let available = semver::is_update_available(&current, &info.version)?
++                && (!self.version.contains("-feravolt.")
++                    || (info.version.contains("-feravolt.") && update::is_version_tag(&format!("v{}", info.version))));
+             Ok::<_, String>((info, file, available))
+         }
+         .await;
 diff --git a/crates/nekkod/src/online_media.rs b/crates/nekkod/src/online_media.rs
 new file mode 100644
 index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba5a4f0a6e
@@ -12095,10 +12218,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..36bd7cd34a11a8674d332af37be2cc25
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 06e325b17831576eb9135db9a933721d76f8af2a..2334e846a866c2c39af807dc7e8b6990c1c9a16e 100644
+index 54591b6c09a9fed1f0ced8fe9543aa9edf14f942..e70e7bb8796c167228040153ffeb22e010ae0639 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -577,6 +577,7 @@ pub const MACHINE: &[&str] = &[
+@@ -579,6 +579,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -12106,7 +12229,7 @@ index 06e325b17831576eb9135db9a933721d76f8af2a..2334e846a866c2c39af807dc7e8b6990
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -775,6 +776,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -777,6 +778,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
@@ -12115,10 +12238,10 @@ index 06e325b17831576eb9135db9a933721d76f8af2a..2334e846a866c2c39af807dc7e8b6990
      ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
      // The chat itself.
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
-index 7a5799138b7575adb61969e57af54e94d22313eb..7ba780723779d29ac7711269b0f68f409c0cd60a 100644
+index a24cc9066d3bf755fb6ba33230cc9fefebbbb328..f6f778d66b14a5aefdeacd700743ec48c55ff112 100644
 --- a/crates/nekkod/src/workspace.rs
 +++ b/crates/nekkod/src/workspace.rs
-@@ -1155,6 +1155,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
+@@ -1177,6 +1177,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
      match channel {
          "skills:installed" => {
              skills::migrate_catalog_installs(dir)?;
