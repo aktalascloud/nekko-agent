@@ -3,12 +3,13 @@ import type { AppSettings, Session } from '@nekko-agent/shared';
 import { IpcChannels } from '@nekko-agent/shared';
 import { ipcMain } from 'electron';
 import type { EngineProcess } from './engine-process.js';
+import { routingRequest, localPeer } from '../atomic/dispatch.js';
 import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
 import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
-  if (!['local','cloud','review','embed'].includes(job.kind) || !Number.isInteger(job.role) ||
+  if (!['local','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
       !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
     throw new Error('Invalid peer request');
   }
@@ -19,6 +20,13 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
       (chat.privacy?.mode ?? settings.privacyMode ?? 'off') !== 'off' ||
       (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
     throw new Error('Режим приватности чата не разрешает этот запрос.');
+  }
+  if (job.kind === 'route') {
+    signal.throwIfAborted();
+    const request = routingRequest(job.input, job.candidates ?? []);
+    const result = await service.call<{answers?: {lead?: {choice?: string}}}>('decide:run', request);
+    signal.throwIfAborted();
+    return result?.answers?.lead?.choice ?? '';
   }
   if (job.kind === 'embed') {
     signal.throwIfAborted();
@@ -37,9 +45,9 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     model = peer.id;
   } else {
     const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
-    const swift = models.find(m => /[\\/]Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002\.gguf$/i.test(m.path));
-    if (!swift) throw new Error('Подключите папку Swift-Qwen4 в библиотеке моделей.');
-    model = swift.id;
+    const local = localPeer(models, job.localModel ?? settings.defaultModelId);
+    if (!local) throw new Error('Подключите Muse или Swift в библиотеке моделей.');
+    model = local.id;
     const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
     if (!server.running) await service.call('engine:start');
     const port = server.settings?.port ?? 11500;

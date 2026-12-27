@@ -11,7 +11,38 @@ TERMINAL = ROOT / "terminal"
 SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf"
 
 
+MUSE = {
+    "muse-glimmer-1.5-30b-uncensored-iq2_s-ru-rdna2.gguf",
+    "muse-glimmer-1.5-30b-uncensored-gsq-rco-iq2_s.gguf",
+    "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1.gguf",
+    "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1-rdna2.gguf",
+}
+
+
+def muse_config(model, name, context, work):
+    mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
+    args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
+            "--elastic", "1", "--kv-init", str(min(context, 4096)),
+            "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
+            "--prefill-chunk", "1024", "--suffix", "auto"]
+    mmproj = model.with_name("mmproj-Muse-Glimmer-1.5-30B-INT4.gguf")
+    if mmproj.is_file():
+        args += ["--mmproj", str(mmproj), "--vision-mode", "cpu", "--mmproj-ram", "1"]
+    env = {"OMP_NUM_THREADS": "8", "HIP_VISIBLE_DEVICES": "0", "GLIMMER_RDNA2_ROW1": "1",
+           "GLIMMER_RDNA2_PREFILL": "1", "GLIMMER_RDNA2_PROMPT_TYPES": "31",
+           "GLIMMER_RDNA_GROUP16": "1", "STRATA_GLIMMER_PA_RDNA2": "1",
+           "GLIMMER_FAST_TOPK": "1", "GLIMMER_RDNA_GU": "1", "GLIMMER_SPLIT_QKVG": "1", "GLIMMER_FIXED_K": "11", "GLIMMER_RDNA_LDS": "19"}
+    if "_xs-r1" in model.name.lower():
+        env["GLIMMER_IQ_REPACK"] = "0"
+    return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),
+                tokenizer=str(work / "tokenizer"), model_name=name, env=env,
+                arch="muse-glimmer", reasoning_effort="low",
+                sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
+
+
 def configure(model, name, context, draft, kv, loop, work):
+    if model.name.lower() in MUSE:
+        return muse_config(model, name, context, work)
     swift = model.name.lower() == SWIFT
     worker = ROOT / "bin" / "strata-poly.exe"
     args = ["--serve", "--model", str(model), "--max-context", str(context),
@@ -72,7 +103,11 @@ def main():
     a = ap.parse_args()
     if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
         ap.error("Atomic needs an absolute path to a local GGUF")
-    sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
+    muse = a.model.name.lower() in MUSE
+    terminal = ROOT / "muse/terminal" if muse else TERMINAL
+    if muse:
+        os.environ["PATH"] = str(ROOT / "bin") + os.pathsep + os.environ.get("PATH", "")
+    sys.path[:0] = [str(terminal), str(terminal / "tools"), str(ROOT / "packages")]
     # HTTP framing runs in the Python server, outside the strata-poly worker.
     os.environ.setdefault("STRATA_FAST_SSE_BATCH", "1")
     from serve import server
@@ -85,7 +120,7 @@ def main():
     key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
     cache = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "tokenizers"
     cache.mkdir(exist_ok=True, parents=True)
-    work = cache / key
+    work = cache / ("muse-v1-" + key if muse else key)
     if not work.exists():
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             export = Path(tmp) / "export"

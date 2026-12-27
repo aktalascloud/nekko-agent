@@ -116,7 +116,7 @@ def exercise(exe, profile, swift, photos=None, output=None):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert 'Swift-Qwen4' in selected and settings['defaultProviderId'] == 'nekko-engine'
+        assert ('Muse-Glimmer' in selected or 'Swift-Qwen4' in selected) and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
@@ -129,7 +129,7 @@ def exercise(exe, profile, swift, photos=None, output=None):
         else:
             raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
         catalog = api('models:listStatus', 'nekko-engine')
-        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see Swift'
+        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see the default model'
         assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
         assert not any(secret == p.get('apiKey') for p in api('providers:list'))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
@@ -174,6 +174,7 @@ def exercise(exe, profile, swift, photos=None, output=None):
             print('Laya', answer, flush=True)
             assert answer == expected
         if swift:
+            selected = next(i for i in ids if '/Swift-Qwen4-' in i)
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
                 'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}

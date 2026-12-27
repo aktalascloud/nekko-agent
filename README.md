@@ -9,11 +9,11 @@
 A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/NekkoAgent-Setup-0.12.1020-feravolt.1-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/SHA256SUMS.txt)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/NekkoAgent-Setup-0.12.1020-feravolt.2-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/SHA256SUMS.txt)
 
 </div>
 
-**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.1/NekkoAgent-Setup-0.12.1020-feravolt.1-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.1` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
+**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/NekkoAgent-Setup-0.12.1020-feravolt.2-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.2` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
 
 ## From a photo to a film
 
@@ -37,10 +37,11 @@ For small edits Swift estimates the area to redraw. The compositor restores the 
 |---|---|
 | Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
 | Правила | В **Настройки → Агенты → Ваши инструкции** можно изменить и восстановить [основные правила](crates/nekkod/src/local-assistant.txt), добавить свои пожелания, настроить [шаблон запроса](crates/nekkod/src/local-wrapper.txt) и посмотреть три размера системной инструкции. Навык Ponytail помогает ограничить правки задачей и проверить результат. |
-| Основная модель | В **Настройки → Основные → Новые чаты** доступны локальная Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). В меню чата видна одна Swift. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
+| Чат | Вложения, режим, доступ, рой, модель, контекст и голос собраны в одной строке. Меню открываются за пределами поля ввода. Тема нового профиля — Nord. |
+| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse, Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
 | Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Оставшиеся места занимают доступные модели без оценки. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в выпуске. |
-| Рой | На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Swift выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
-| Память RSI | Swift разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
+| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
+| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
 | Решения | Laya FP16 на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
 
 Swift держит в памяти контекст до десяти диалогов. При возврате к пяти чередующимся чатам в [локальном тесте](docs/perf-history.md#feravolt-windows-0121020-feravolt1) медиана обработки запроса сократилась с 1263 до 284 мс. Первое обращение стало медленнее. Кеш не записывается на диск.
@@ -63,7 +64,7 @@ Swift держит в памяти контекст до десяти диало
 
 | Возможность | Что изменилось |
 |---|---|
-| Текст и зрение | [Atomic Engine](patches/atomic-engine) с профилем Swift-Qwen4 35B A3B IQ3_S, контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
+| Текст и зрение | По умолчанию [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer) GSQ IQ2_S с контекстом 128К, автовыбором DIO или mmap и зрением на ЦП. [Atomic Engine](patches/atomic-engine) запускает Muse без MTP и DFlash. Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
 | Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
 | Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
 | Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
@@ -79,7 +80,7 @@ Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and a
 |---|---|---|
 | On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
 | On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
-| Chat and vision | Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The optional local swarm reuses Swift. Kilo uses online providers. |
+| Chat and vision | Muse Glimmer 1.5 30B GSQ IQ2_S by default when installed, 128K, CPU vision, no draft model. Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The optional local swarm reuses Swift. Kilo uses online providers. |
 | Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input. The selected chat model writes the answer. |
 | Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
 | Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
@@ -122,7 +123,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 
 ## Follow upstream
 
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.1) · [Verify your models](scripts/check-aio.py)
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.2) · [Verify your models](scripts/check-aio.py)
 
 The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 

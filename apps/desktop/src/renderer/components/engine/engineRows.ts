@@ -53,7 +53,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
     return {
       id: e.id,
       name: atomic ? "Atomic Engine" : e.name,
-      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
+      detail: atomic && usable ? "ROCm · gfx1031 · Muse / Swift" : usable ? e.detail : e.reason ?? e.detail,
       disabled: !usable,
       labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
       inUse: Boolean(e.inUse),

@@ -1,3 +1,4 @@
+import { composerMenuAnchor } from './composerMenu.js';
 import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChatMode, McpServerStatus, Session } from '@nekko-agent/shared';
@@ -466,7 +467,7 @@ export function ChatControls({
   useLayoutEffect(() => {
     if (!modeOpen) return;
     const position = () => {
-      const anchor = modeButton.current?.getBoundingClientRect();
+      const anchor = modeButton.current && composerMenuAnchor(modeButton.current);
       if (!anchor) return;
       const above = Math.max(0, anchor.top - 16);
       const below = Math.max(0, window.innerHeight - anchor.bottom - 16);

@@ -25,3 +25,5 @@
 /apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
 /apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
 /apps/desktop/electron-builder.yml text eol=lf
+/scripts/muse/bf16-corpus.txt text eol=lf
+/scripts/muse/bf16-manifest.json text eol=lf

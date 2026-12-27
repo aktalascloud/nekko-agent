@@ -2,6 +2,7 @@ import { russian } from '../russian.js';
 
 const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
 const sections = [
+  ['Muse Glimmer', 'muse-glimmer'],
   ['Swift-Qwen4', 'swift-qwen4'],
   ['E5 · Laya', 'e5--laya'],
   ['MOSS · LoRA · MODNet', 'moss'],

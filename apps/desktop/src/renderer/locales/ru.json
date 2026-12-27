@@ -4694,5 +4694,20 @@
   "Stored in the local keystore. Organization costs are shown separately. Claude reports completed UTC days.": "Ключ хранится на этом компьютере. Расходы организации показаны отдельно. Claude передаёт данные за полные сутки по UTC.",
   "Monthly spending reached the {percent}% threshold.": "Израсходовано {percent}% месячного лимита.",
   "Reached {percent}% of the monthly spending limit.": "Израсходовано {percent}% месячного лимита.",
-  "{provider}: reached {percent}% of the monthly spending limit.": "{provider} · израсходовано {percent}% месячного лимита."
+  "{provider}: reached {percent}% of the monthly spending limit.": "{provider} · израсходовано {percent}% месячного лимита.",
+  "Network access": "Доступ к сети",
+  "Windows will ask about network access": "Windows запросит доступ к сети",
+  "It asks once, after you continue. This is what it’s for:": "Когда Вы продолжите, появится один запрос. Для чего нужен доступ",
+  "It asks twice, after you continue. This is what each one is for:": "Когда Вы продолжите, появятся два запроса. Для чего они нужны",
+  "Lets your paired phone reach this computer over Wi-Fi or Tailscale.": "Подключать сопряжённый телефон к этому компьютеру по Wi-Fi или через Tailscale.",
+  "Lets your phones and computers on the same network find each other by name.": "Находить телефоны и компьютеры в одной сети по имени.",
+  "Lets other devices on your network use the agent server.": "Дать другим устройствам в Вашей сети доступ к серверу агентов.",
+  "Lets other devices on your network use your local models.": "Дать другим устройствам в Вашей сети доступ к локальным моделям.",
+  "Choose Allow to use this. Private networks are enough, unless Windows lists your Wi-Fi as public. Without it, everything else still works.": "Нажмите «Разрешить». Достаточно частных сетей, если Windows не считает Вашу сеть Wi-Fi общедоступной. Остальные функции работают и без разрешения.",
+  "Off for now: Windows has to ask about network access first.": "Пока отключено. Сначала Windows запросит доступ к сети.",
+  "Not started yet: Windows has to ask about network access first.": "Запуск отложен. Сначала Windows запросит доступ к сети.",
+  "macOS will ask about your local network": "macOS запросит доступ к локальной сети",
+  "Lets CI runners ask your router for its public address, so jobs can be kept away from it.": "Разрешить исполнителям CI узнать у маршрутизатора его внешний адрес, чтобы исключить доступ к нему из заданий.",
+  "Choose Allow to use this. Without it, everything else still works. You can change it later in System Settings › Privacy & Security › Local Network.": "Нажмите «Разрешить». Остальные функции работают и без разрешения. Позже его можно изменить в разделе «Системные настройки → Конфиденциальность и безопасность → Локальная сеть».",
+  "Off for now: macOS has to ask about your local network first.": "Пока отключено. Сначала macOS запросит доступ к локальной сети."
 }

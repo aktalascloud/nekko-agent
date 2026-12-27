@@ -489,21 +489,27 @@ impl Server {
                 }
             }
         } else if refs.len() > 1 {
-            return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
+            return Err("Swift Vision не смогла описать все фото. Проверьте локальную модель и файл mmproj.".into());
         }
         Ok(job)
     }
 
-    /// Planning stays on the local Swift endpoint. Only descriptions are used, never commands or paths.
+    /// Planning stays on the selected local vision endpoint. Only descriptions are used, never commands or paths.
     async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
         let models = self.library.list().await.ok()?;
-        let swift = models.iter().find(|m| {
-            m["id"]
-                .as_str()
-                .is_some_and(|id| id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002"))
+        let settings = self.library.settings();
+        let preferred = settings.get("defaultModelId").and_then(Value::as_str);
+        let vision = models.iter().filter(|m| {
+            m["id"].as_str().is_some_and(|id| {
+                nekko_engine::launch::is_muse(id)
+                    || id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002")
+            })
+        }).min_by_key(|m| {
+            let id = m["id"].as_str();
+            (id != preferred, !id.is_some_and(nekko_engine::launch::is_muse))
         })?;
-        let id = swift["id"].as_str()?;
-        let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
+        let id = vision["id"].as_str()?;
+        let preset = vision.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
         if self.load(id, preset).await["ok"] != true {
             return None;
         }
@@ -558,7 +564,7 @@ impl Server {
             return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
         }
         let _turn = self.media.lock().await;
-        progress("Swift разбирает описание");
+        progress("Модель разбирает описание");
         let frame = photo.map(Value::from);
         let plan = self.studio_plan(kind, prompt, frame.as_slice()).await;
         progress("Освобождаю видеопамять");

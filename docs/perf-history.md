@@ -15,6 +15,18 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5974 Nekko Cloud sync: a pulled page saves the state once (2026-12-27)
+Area: engine, sync
+Result: improvement
+Conditions: Windows 11 desktop (32 threads), release build, 3 pages of 200 chats (10 KB of text each) from a stub Nekko Cloud on loopback, into a computer that already knew 21,000 records (`state.json` 7.2 MB). After: two runs; before: one run of the same build with the hold switched off. `cargo test -p nekko-cloud --release --lib pull_speed -- --ignored --nocapture`.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Time per page | 4,947 ms | 249 and 266 ms |
+| Saves of `state.json`, 3 pages | 1,206 | 3 |
+
+Why: the state is one file for the whole account, and it was written after each record and again as the cursor moved. A page's records are now applied with the saves held, then saved once. In the case that led here (0.12.1018, first launch after an update, an 8.8 MB state), 72 pages took 267 s with a median 482 ms of that per page spent waiting for the server; the fix has not been timed on that account.
+
 ### #5956 iPhone: Agents and New chat over 4,500 chats (2026-12-27)
 Area: iPhone app, main thread
 Result: improvement
@@ -103,6 +115,25 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
+
+RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.
+
+| Workload | Earlier | Updated |
+|---|---:|---:|
+| Three Russian prompts, 448 output tokens each, temperature 1 | 29.067 tokens/s | 31.867 tokens/s |
+| Six Russian prompts, direct greedy replies, 192 output tokens each | 29.606 tokens/s | 33.216 tokens/s |
+| Prefill of 1142 tokens | 4511.2 ms | 2663.5 ms |
+| Prefill of 4292 tokens | 19152.4 ms | 11768.3 ms |
+| Prefill of 130043 tokens | 756144.7 ms | 522697.6 ms |
+| 192 tokens after that full prompt | 25.230 tokens/s | 27.061 tokens/s |
+
+The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
+
+A follow-up used 16-wave workgroups for more 4096- and 6656-wide projections and paired Q2_K iterations. In ABBA order, four Russian prompts with 320 generated tokens in each pass gave 31.731 tokens/s in the two control passes and 31.964 in the two candidate passes. All eight output strings matched their controls. Suffix sampling in ZE mode on four shorter prompts gave 31.568 vs 31.194 tokens/s with different completions. It remains off by default.
+
+Before that follow-up the longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
 
 ### FeraVolt Windows 0.12.1020-feravolt.1
 
@@ -3117,6 +3148,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 ## Unmeasured
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
+- iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.
 
 - Internal dependency pilots: explicit, default-off requests for verified npm snapshots and local Rust warming. Module-level checks exercise behavior and denial, not a speed comparison. Still unmeasured: first passing workload versus scoped warm npm or no wrapper, repeat edits, and four-chat foreground contention.
 

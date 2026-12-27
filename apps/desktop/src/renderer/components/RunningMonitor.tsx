@@ -367,6 +367,11 @@ function Usage({ bytes, cpu = 0, gpu, rate }: { bytes?: number; cpu?: number; gp
 const isVm = (name: string) => name.toLowerCase().startsWith('com.apple.virtualization.virtua');
 
 /** Only classify service helpers. A Git process in a chat is still that chat's work. */
+const processLabels: Record<string,string> = {
+  'Nekko engine': 'Движок Неко', 'Git manager': 'Управление Git', Connections: 'Подключения',
+  Terminals: 'Терминалы', 'CI runners': 'Исполнители CI', Hardware: 'Оборудование',
+  Shells: 'Командные оболочки', 'Other helpers': 'Другие процессы',
+};
 function helperKind(name: string) {
   const exe = name.toLowerCase().replace(/\.exe$/, '');
   if (/^(nekkod|nekko agent( service)?)$/.test(exe)) return 'Nekko engine';
@@ -417,7 +422,7 @@ function NekkoSection({ view }: { view: ProcessesState['view'] }) {
     {view.window && <div key="window" className="running-monitor__row running-monitor__item" data-running-core="window"><span className="running-monitor__name">App window</span><Usage {...view.window} /></div>}
     {['Nekko engine', 'Git manager', 'Connections', 'Terminals', 'CI runners', 'Hardware', 'Shells', 'Other helpers'].map((label) => {
       const items = groups.get(label);
-      return items && <CoreGroup key={label} label={label} items={items} />;
+      return items && <CoreGroup key={label} label={russian ? processLabels[label] : label} items={items} />;
     })}
   </Section>;
 }

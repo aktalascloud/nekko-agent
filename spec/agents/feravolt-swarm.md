@@ -5,7 +5,7 @@ area: agents
 
 # FeraVolt Windows swarm
 
-Pick up to seven roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
+Pick up to seven roles per plain-text question. The selected local Muse or Swift worker executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
 
 The Windows local profile uses a concise bilingual [assistant prompt](../../crates/nekkod/src/local-assistant.txt) for local providers only. Project rules, user choices and tool restrictions remain effective. With the local server enabled, load Laya multilingual FP16 for classification and multilingual E5 small UINT8 for semantic retrieval on CPU when configured. Neither grants permissions. Keep semantic vectors within a session. Fall back to keyword retrieval on embedding failure. Keep personal notes out of the online swarm and respect disabled memory. The [smoke test](../../scripts/test-aio-cpu.py) checks a fresh profile, two cross-language matches, two classification requests and optional Swift inference.
 
@@ -36,3 +36,15 @@ Opening Agents must render the swarm controls with the selected chat provider al
 ## Windows fork on Nekko 0.12.1020
 
 Reuse matching Swift context in the local worker across short alternating chats. Allow ten conversation slots starting at 512 tokens within the automatic RAM budget and a 768 MiB shared prefix cache. Keep the cache in memory only. The seven free cloud routes still require user selection. The refresh checks a synthetic prompt without transmitting local conversations. Roster availability is only established at probe time.
+
+## Windows local dispatch and upgrades
+
+A new Windows profile discovers Muse Glimmer GSQ IQ2_S and Swift separately. Prefer Muse when installed. Keep a manual model selection, including Swift, across restarts. The Atomic bundle must ship the HIP Glimmer worker, its isolated tokenizer and chat adapter and notices without model weights or credentials. Default Muse to 131072 context tokens with elastic Q8_0 KV, automatic DIO with mmap fallback and CPU vision, without a draft model. Switching to media releases the local chat worker.
+
+The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
+
+## Desktop composer
+
+Fresh Windows profiles in the Atomic bundle start with Nord. Existing choices persist. A regular desktop chat groups the model and swarm controls in one row with attachments, chat mode, permissions, context and voice. Keep the panel layout available. On a new chat or in a thread, position menus outside the whole composer when space allows. A shorter screen may require scrolling inside the menu. Keep individual actions keyboard accessible, including when a short label replaces the full model name.
+
+The local swarm shows the current worker. Cloud participants have names, ranks and role labels. Automatic routing shows “авто” on the trigger. The list count is the eligible pool. The activity view shows the actual participants. Opening a menu sends nothing to Kilo.

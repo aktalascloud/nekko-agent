@@ -108,6 +108,8 @@ import {
 import type { PendingApproval } from './agent-console/index.js';
 import { subagentModelPatch } from './SubagentModelControl.js';
 import { PrimaryModel } from './PrimaryModel.js';
+import './atomicComposer.css';
+import { placeAttachments } from './composerMenu.js';
 import { useAtomicPanel } from './AtomicPanel.js';
 import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
 import { replyIconState } from './agent-console/ReplyStatus.js';
@@ -986,7 +988,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
     <PrimaryModel providers={providers} provider={providerId} model={modelId}
       offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
-      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />);
+      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />, modelId);
   useEffect(() => {
     const changed = (event: Event) => {
       const { id, session: fresh } = (event as CustomEvent<{id: string; session: Session}>).detail;
@@ -1122,12 +1124,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     const place = () => {
       const panel = attachPanelRef.current;
       if (!panel) return;
+      const space = placeAttachments(panel);
       const { right, bottom } = panel.getBoundingClientRect();
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       // Flyout width (18rem), plus an edge gutter. Inside narrow windows,
       // expand inline instead of putting options off screen.
-      setAttachInline(right + 19 * rem > window.innerWidth);
-      panel.style.setProperty('--attach-space-above', `${Math.max(0, bottom - 8)}px`);
+      setAttachInline(right + 19 * rem > window.innerWidth || (space != null && space < 380));
+      panel.style.setProperty('--attach-space-above', `${space ?? Math.max(0, bottom - 8)}px`);
     };
     place();
     window.addEventListener('resize', place);
@@ -3360,9 +3363,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       : modelMediaSupport({ modelId: modelId ?? undefined, providerKind, model: activeModel }),
     [modelId, providerKind, activeModel],
   );
-  const modelLabel = activeModel?.name ?? modelId ?? 'This model';
-  const photoNotice = mediaSupportNotice('image', mediaSupport.image, modelLabel);
-  const videoNotice = mediaSupportNotice('video', mediaSupport.video, modelLabel);
+  const modelLabel = activeModel?.name ?? modelId ?? (russian ? 'Эта модель' : 'This model');
+  const photoNotice = russian && mediaSupport.image !== 'yes' ? (mediaSupport.image === 'no'
+    ? `${modelLabel} не принимает фото. Выберите модель с поддержкой изображений.`
+    : `Неизвестно, принимает ли ${modelLabel} фотографии.`) : mediaSupportNotice('image', mediaSupport.image, modelLabel);
+  const videoNotice = russian && mediaSupport.video !== 'yes' ? (mediaSupport.video === 'no'
+    ? `${modelLabel} не распознаёт видео. Ролики прикрепляются как файлы.`
+    : `Неизвестно, принимает ли ${modelLabel} видео.`) : mediaSupportNotice('video', mediaSupport.video, modelLabel);
   const mediaDisabled = mediaSupport.image === 'no' && mediaSupport.video === 'no';
 
   /** Attach paths to the chat (files on disk), remembering any notes about them. */
@@ -3898,8 +3905,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The nudge when a chat nears its window: what starting fresh would save.
   const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
-  const swift = providerId === 'nekko-engine' && modelId?.endsWith('/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002');
-  const contextWindow = swift ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
+  const atomic128 = providerId === 'nekko-engine' && (
+    modelId?.endsWith('/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002') ||
+    modelId?.endsWith('/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2') ||
+    modelId?.endsWith('/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S') ||
+    /\/Muse-Glimmer-1\.5-30B-GSQ-RCO-IQ2_XS-R1(?:-RDNA2)?$/.test(modelId ?? '')
+  );
+  const contextWindow = atomic128 ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
   const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
 
   // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
@@ -4063,7 +4075,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const pickerProviderId = primary?.providerId ?? providerId;
   const pickerModelId = primary?.modelId ?? modelId;
   const modelControls = (
-    <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
+    <div data-atomic-models className="flex min-w-0 shrink items-center gap-2 rounded-lg">
       {atomic.control}
     {(showModel || needsModel) && <ModelPicker
       providers={providers}
@@ -4105,6 +4117,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The message box as a panel: not on a new chat's greeting.
   const panel = panelWanted && !cleanStart;
+  const unified = !panel && !!window.nekkoChrome?.atomic;
+  const singleBar = unified && !imageMode && !videoMode && !voiceMode && !header && !wallWindow && surface === 'full';
   // The box's bottom row (Run on, folder, Configurations, the model, the context meter). Under the bar on the card; in the bar of a panel.
   // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
   const agentRow = !imageMode && !voiceMode;
@@ -4126,7 +4140,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                       onClick={() => void window.nekko.setSessionOptions(sessionId, { interpret: null }).then((s) => { if (s) { putCachedSession(s); setSession(s); } }).catch((e) => useStore.getState().pushToast('error', String(e)))}>{interpretLabel(session.interpret)} · {tx('Stop')}</button>}
                     {inChatPane && plusCarries && session?.incognito && <span className="ctl-toggle ctl-toggle-warning whitespace-nowrap" data-incognito-on data-on title={aboutIncognito(INCOGNITO_ON_HINT, isCloudModel)}><IncognitoIcon className="h-3.5 w-3.5" /> {tx('Incognito')}</span>}
                     {(wallWindow || inChatPane) && cache && !streaming && !hasLive && <CacheChip cache={cache} tokens={ctxUsed} auth={activeProvider?.auth} />}
-                    {(wallWindow || inChatPane) && usageGauge}
+                    {(wallWindow || inChatPane || (unified && cleanStart && agentRow)) && usageGauge}
                   </div>
                 </div>
               </>;
@@ -4546,7 +4560,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                 <DockSignIn key={activeProvider.id} provider={activeProvider} label={tx('Reconnect ChatGPT')} onSignedIn={notifyModelsChanged} />
               </div>
             )}
-            <div className="composer relative" data-composer-style={panel ? 'panel' : undefined} style={panel && panelState.height && !panelState.hidden && !panelState.maximised ? { height: panelState.height } : undefined} data-photo-setup-open={(cleanStart && imageMode && photoSetupShown) || undefined}>
+            <div className="composer relative" data-unified-composer={unified || undefined} data-single-bar={singleBar || undefined} data-composer-style={panel ? 'panel' : undefined} style={panel && panelState.height && !panelState.hidden && !panelState.maximised ? { height: panelState.height } : undefined} data-photo-setup-open={(cleanStart && imageMode && photoSetupShown) || undefined}>
             {panel && <ComposerPanelHead queued={queued.length} hidden={panelState.hidden} maximised={panelState.maximised} />}
             {cleanStart && imageMode && session && <div data-photo-setup-slot><PhotoModelSetup session={session} onReady={photoReady} onShown={setPhotoSetupShown} /></div>}
             {/* The resize grip is part of the box: a wide invisible hit area on
@@ -4952,7 +4966,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                         >
                           <PhotoIcon className="h-3.5 w-3.5 shrink-0" />
                           <span className="flex-1">{tx('Photo / Video')}</span>
-                          {!mediaDisabled && mediaSupport.video === 'no' && <span className="text-2xs text-ink-faint">{tx('videos as files')}</span>}
+                          {!mediaDisabled && mediaSupport.video === 'no' && (!russian || mediaSupport.image !== 'yes') && <span className="text-2xs text-ink-faint">{tx('videos as files')}</span>}
                         </button>
                         {(mediaDisabled || (mediaSupport.image !== 'yes' || mediaSupport.video !== 'yes')) && (
                           <p className="px-3 pb-1 text-2xs leading-snug text-ink-faint" role="note" data-composer-media-note>
@@ -5135,8 +5149,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                       {header && !wallWindow && <ChatControls session={session} isCloudModel={isCloudModel} onChange={setSession} draft={draft} toolsInWindow only="privacy" hidePrivacy={!showPrivacy} />}
                     </div>
                   )}
-                  {panel && footRow}
-                  <div className="flex-1" />
+                  {(panel || singleBar) && footRow}
+                  {!singleBar && <div className="flex-1" />}
                   <DictationButton key={sessionId} sessionId={sessionId} offerTalk={offerTalk}
                     onTalk={(text) => { voice.onText(text); return voice.onSend(); }}
                     onText={(text, sentence) => { voice.onText(text, sentence); composerRef.current?.focus(); }} onErase={voice.onErase} onEdit={voice.onEdit} onClear={voice.onClear} onSend={voice.onSend} lastWords={voice.lastWords} interpret={session?.interpret} onSession={(s) => { putCachedSession(s); setSession(s); }} />
@@ -5161,10 +5175,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                 </div>
               </div>
                 {panel && detailsRow}
+                {unified && <>{!singleBar && footRow}{detailsRow}</>}
             </div>
             {/* The box's bottom row (Run on, folder, Mode, the model, the context meter) and the
                 chat's details, in a drawer tucked under the card so the + / Send bar ends the card. */}
-            {!panel && <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>}
+            {!panel && !unified && <div className="composer-drawer" data-composer-drawer>{footRow}{detailsRow}</div>}
             {firstChat && (
               <>
                 <FirstChatStarters starters={firstChatStarters} picked={draft} onPick={(text) => { setDraft(text); composerRef.current?.focus(); }} />

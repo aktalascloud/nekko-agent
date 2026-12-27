@@ -14,6 +14,7 @@ import { AutoTasks, ConfigPanelFrame, PersonaAvatar } from './ConfigPanelFrame.j
 import { SavedConfigurations } from './SavedConfigurations.js';
 import { formatBytes } from '../runtimes/verdict.js';
 import { ensureRecommendedOffload } from './imageOffload.js';
+import { composerMenuAnchor } from '../composerMenu.js';
 import { pickerPlacement } from './pickerPlacement.js';
 import { russian } from '../../russian.js';
 import { isMoss, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
@@ -72,7 +73,7 @@ export function PhotoMenu({ trigger, label, role = 'listbox', width = 320, disab
 
   useLayoutEffect(() => {
     if (!open) return;
-    const position = () => { if (button.current) setPlace(pickerPlacement(button.current.getBoundingClientRect(), window.innerWidth, window.innerHeight, width)); };
+    const position = () => { if (button.current) setPlace(pickerPlacement(composerMenuAnchor(button.current), window.innerWidth, window.innerHeight, width, 112)); };
     position();
     window.addEventListener('resize', position);
     document.addEventListener('scroll', position, true);
