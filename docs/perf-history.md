@@ -15,6 +15,18 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5974 Nekko Cloud sync: a pulled page saves the state once (2026-12-27)
+Area: engine, sync
+Result: improvement
+Conditions: Windows 11 desktop (32 threads), release build, 3 pages of 200 chats (10 KB of text each) from a stub Nekko Cloud on loopback, into a computer that already knew 21,000 records (`state.json` 7.2 MB). After: two runs; before: one run of the same build with the hold switched off. `cargo test -p nekko-cloud --release --lib pull_speed -- --ignored --nocapture`.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Time per page | 4,947 ms | 249 and 266 ms |
+| Saves of `state.json`, 3 pages | 1,206 | 3 |
+
+Why: the state is one file for the whole account, and it was written after each record and again as the cursor moved. A page's records are now applied with the saves held, then saved once. In the case that led here (0.12.1018, first launch after an update, an 8.8 MB state), 72 pages took 267 s with a median 482 ms of that per page spent waiting for the server; the fix has not been timed on that account.
+
 ### #5956 iPhone: Agents and New chat over 4,500 chats (2026-12-27)
 Area: iPhone app, main thread
 Result: improvement
@@ -3117,6 +3129,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 ## Unmeasured
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
+- iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.
 
 - Internal dependency pilots: explicit, default-off requests for verified npm snapshots and local Rust warming. Module-level checks exercise behavior and denial, not a speed comparison. Still unmeasured: first passing workload versus scoped warm npm or no wrapper, repeat edits, and four-chat foreground contention.
 
