@@ -72,6 +72,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(60, studio.duration('видео на минуту', 4, 'film'))
         self.assertEqual(4, studio.duration('видео 9:16', 4, 'film'))
 
+    @mock.patch.object(studio, 'polaris_audio', lambda: False)
     def test_russian_vocals(self):
         self.assertEqual(1, studio.lyric_match('[Verse] Ёлка в лесу', 'Елка в лесу!'))
         self.assertEqual(0, studio.lyric_match('Я вижу свет', 'Something else'))
@@ -89,6 +90,27 @@ class StudioTests(unittest.TestCase):
             for key in ('ace_step.mem_saver=', 'ace_step.vae_tile_frames=', 'ace_step.vae_tile_overlap_frames='):
                 self.assertFalse(any(str(arg).startswith(key) for arg in args), key)
 
+    def test_ace_only_polaris_requests_vulkan_saver(self):
+        p = plan(dict(kind='music', text='Instrumental'))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
+                mock.patch.object(studio, 'RUNTIME', Path(tmp)/'diffusion/media'), \
+                mock.patch.object(studio, 'run') as run, mock.patch.object(studio, 'emit'):
+            studio.ACE.touch()
+            version = Path(tmp)/'atomic/version.txt'
+            self.assertFalse(studio.polaris_audio())
+            version.parent.mkdir()
+            version.write_text('FeraVolt HIP')
+            self.assertFalse(studio.polaris_audio())
+            version.write_text('b13743 Vulkan Polaris NeoHorse Precision')
+            (Path(tmp)/'engine.log').write_text('ErrorOutOfDeviceMemory')
+            run.side_effect = [RuntimeError(), None]
+            studio.music(p, Path(tmp))
+            first, retry = (call.args[0] for call in run.call_args_list)
+            self.assertEqual(first[-4:], ['--session-option', 'ace_step.mem_saver=true', '--backend', 'vulkan'])
+            self.assertEqual(retry, [*first[:-4], '--backend', 'cpu'])
+            self.assertFalse(any('vae_tile' in str(arg) for arg in first))
+
+    @mock.patch.object(studio, 'polaris_audio', lambda: False)
     def test_ace_retries_only_device_memory_failures(self):
         p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
