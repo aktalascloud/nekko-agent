@@ -16,6 +16,21 @@ class PolarisTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.model = Path(temp.name) / MINI
 
+    @patch.dict(os.environ, {}, clear=True)
+    @patch("launch.adapter_usage_mib", return_value=700)
+    def test_flat_precision(self, usage):
+        model = self.model.with_name("NeoHorse_Precision.gguf")
+        model.touch()
+        projector = model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf")
+        projector.touch()
+        configure_neo(model)
+        args = command(model, "test", 10101, 8192, "none", "q8_0")
+        for flag, value in {"-m": model, "--mmproj": projector, "--load-mode": "dio", "-c": "131072",
+                            "-ctk": "turbo4", "-ctv": "turbo4", "-t": "4"}.items():
+            self.assertEqual(args[args.index(flag) + 1], value)
+        self.assertIn("--no-mmproj-offload", args)
+        self.assertEqual(os.environ["NEKKO_PREFILL_ALLOW"].count(".prefill,"), 44)
+
     def launch(self, draft="none", kv="turbo3"):
         return command(self.model, "nekko-atomic", 10101, 131072, draft, kv)
 

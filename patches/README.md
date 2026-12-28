@@ -4,9 +4,9 @@ See [Polaris build instructions](../scripts/polaris/README.md) for the Windows V
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [a89a4a11c](https://github.com/nekko-labs/nekko-agent/commit/a89a4a11cfdf8b11f691aa133c5935353a99bb38) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [fb1a57b01](https://github.com/nekko-labs/nekko-agent/commit/fb1a57b010e9508857c373cfca3be59534c0c552) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | llama.cpp | [7635c1fd4](https://github.com/ggml-org/llama.cpp/commit/7635c1fd4ea1183536bbefe7bf1f2d5aafafdad9) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2, NeoHorse · Valight Q4_K/Q6_K, GDN, IQ3_S, Turbo4 GQA, Windows DIO for weights and mtmd, bounded top-k, optional mixed-precision prefill, head-wise FP32 Turbo4 staging |
-| Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [fourteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
+| Atomic Engine | [39ed679c9](https://github.com/AtomicBot-ai/atomic-engine/commit/39ed679c9c54e102c622bb73afbdf0fd3f011bdd) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
 ## Historical FeraVolt HIP build 0.12.1024

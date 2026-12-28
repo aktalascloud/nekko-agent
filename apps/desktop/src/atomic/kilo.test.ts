@@ -3,6 +3,8 @@ import { kiloAgents, kiloSampling } from './kilo.js';
 
 it('keeps sampling attached to model ids, independent of the leaderboard order', () => {
   expect(kiloAgents).toHaveLength(7);
+  expect(kiloAgents.filter(m => m.score == null && m.hle == null).map(m => m.slug)).toEqual(['intellect-4', 'flint-v1.1']);
+  expect(new Set(kiloAgents.map(m => m.slug)).size).toBe(7);
   for (const peer of kiloAgents) {
     expect(kiloSampling(peer.id)).toHaveProperty('temperature');
     expect(kiloSampling(peer.id)).not.toHaveProperty('visionTemperature');

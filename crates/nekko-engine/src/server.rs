@@ -2284,6 +2284,7 @@ mod tests {
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
         let moss = crate::launch::MOSS_QIZHEN;
+        assert!(conflicts_on_radeon(moss, false, "local/NeoHorse_Precision"));
         assert!(conflicts_on_radeon(moss, false, "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"));
         assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
         assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));

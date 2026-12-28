@@ -116,6 +116,8 @@ describe('automatic assignment', () => {
     const swift = {id:'sw', path:'Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf'};
     const muse = {id:'mu', path:'Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf'};
     const rows = [{id:'other', path:'mmproj-' + muse.path}, swift, muse];
+    const neo = {id:'neo', path:'NeoHorse_Precision.gguf'};
+    expect(localPeer([...rows, neo])).toEqual(neo);
     expect(localPeer(rows)).toEqual(muse);
     const ru = {id:'ru', path:'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf'};
     expect(localPeer([...rows,ru],'ru')).toEqual(ru);

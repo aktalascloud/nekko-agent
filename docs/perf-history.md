@@ -145,6 +145,32 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="muse-vision-r9"></a>
+
+### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
+
+Atomic Engine r9 packs each block of input rows once and lets all output tiles read it. For a layer with 8,960 output channels this removes 139 duplicate packs per block. Preprocessing now uses the same Haswell target as the release. The AVX2 kernels, FP32 accumulation order, INT4 weights and image grid are unchanged. No fast math or extra GPU memory is required.
+
+| Bundled PNG | Visual tokens | Previous, seconds | New, seconds | Median time saved |
+| --- | ---: | --- | --- | ---: |
+| icon-512.png, 512 × 512 | 361 | 13.12, 13.30, 13.42 | 9.76, 9.64, 9.95 | 26.6% |
+| background.png, 640 × 400 | 308 | 11.69, 11.64, 11.61 | 8.41, 8.43, 8.51 | 27.6% |
+
+Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555`, ROCm 10.2 Clang, O3, ThinLTO, no image cache. [Reproduction](../scripts/muse/README.md#проверка-проектора-и-префилла-r3) alternates the encoder before patch 0016 and the patched encoder in separate processes, with a three-second pause. The timer excludes loading the projector and generating the text reply. A different loop order in the screening run took 9.97 s against 9.98 s for the selected order, too close to justify another change. Earlier runs during compilation are excluded from this comparison.
+
+Every FP32 output byte matched in all six encodes per image. The SHA-256 digests were `c126244f19792929cb133a68f0151550f78f60f0c667a58971935aee70a6e4d4` for the icon and `494dd071129112ab47c8a553c0d6767da96da20057cfc8bb7362bcbfdb9b8b5d` for the background. Coverage is limited to these inputs. A separate RX 6700 XT test of the five R3 quantized prompt formats found 0 failures in 1,488,640 comparisons across 18 widths. All 38,195,200 global attention results matched bit for bit.
+
+A separate isolated desktop daemon run used Muse R3 with E5 and Laya resident. The same Russian question about the icon returned «Тёмно-фиолетовый» in 14.218 s on the first request and 3.161 s on the repeat, including text generation. The earlier run below recorded 17.747 s and 3.125 s. These are individual requests on different builds, so the 0.036 s increase on repeat is not a reliable change in cache latency. The E5 single-input median in the new run was 6.17 ms.
+
+<a id="local-voice-and-vision"></a>
+
+### FeraVolt · Local speech and CPU vision (2026-12-28)
+Area: desktop speech, Atomic Muse image input
+Result: lower first speech latency when preloaded, lower recognition latency and a modest AVX2 gain on this host.
+Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT, synthetic 16 kHz mono PCM, Whisper Large v3 Turbo Q8_0. The baseline launches the HIP CLI per clip. The new worker uses Vulkan with adaptive padding. The 3.425 s Russian utterance took 2.503 s before and 0.246 s with a warm worker (1.985 s startup), 0.265 and 0.244 s through the desktop handlers. On CPU it took 16.271 s before and 4.108 s warm (3.969 s startup). Both versions transcribed «тесты» as «тесто» on another clip. This is a small latency check without microphone, endpoint detection or playback, not a WER benchmark.
+Kokoro FP32: producing the first 3.725 s WAV took 13.753 s with eager startup, 6.786 s loading only the first voice, 0.636 s through the handler after background preload. A different warm Russian phrase took 0.516 s before and 0.680 s in one staged run. Preloading moves startup cost earlier and does not guarantee faster steady state.
+Muse R3, 131072 context, INT4 mmproj, AVX2, 512 × 512 app icon, 361 visual tokens. With the image cache disabled, 16 threads took 12.84, 13.04, 15.34 s, eight threads on separate physical cores took 11.95, 12.94, 12.05 s. Same eight greedy output tokens. One-off 10 and 12 thread runs took 12.69 and 13.04 s. Scheduling and background activity vary. The scoped change applies only to Haswell-EP 8C/16T. Through the local model API the tuned run took 17.747 s initially and 3.125 s on repeat, including text generation. Both replies named the same color.
+
 ### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 
 Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.

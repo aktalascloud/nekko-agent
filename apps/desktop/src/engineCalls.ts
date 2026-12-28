@@ -1,11 +1,10 @@
-import { KILO, kiloAgents } from './atomic/kilo.js';
+import { KILO, rankedKilo } from './atomic/kilo.js';
 import { IpcChannels, type NekkoApi } from '@nekko-agent/shared';
 
 /** The shared wire contract. Each transport supplies its own guarded call.
  * Keep the explicit argument lists: omitted options, null and {} are distinct on the wire. */
 export function engineCalls(call: (channel: string, ...args: unknown[]) => Promise<any>) {
   // A portable desktop update can refresh the verified roster before the next daemon build.
-  const kiloModels = () => kiloAgents.map(({ id, name, contextLength }) => ({ id, name, contextLength, providerId: KILO }));
   return {
     profilesList: () => call(IpcChannels.profilesList),
     profilesCreate: (draft, opts) => call(IpcChannels.profilesCreate, draft, opts ?? {}),
@@ -25,8 +24,14 @@ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promi
     testProvider: (id) => call(IpcChannels.providersTest, id),
     testProviderConfig: (cfg) => call(IpcChannels.providersTestConfig, cfg),
 
-    listModels: (providerId) => providerId === KILO ? Promise.resolve(kiloModels()) : call(IpcChannels.modelsList, providerId),
-    listModelsStatus: (providerId) => providerId === KILO ? Promise.resolve({ models: kiloModels() }) : call(IpcChannels.modelsListStatus, providerId),
+    listModels: async (providerId) => {
+      const rows: Awaited<ReturnType<NekkoApi['listModels']>> = await call(IpcChannels.modelsList, providerId);
+      return providerId === KILO ? rankedKilo(rows) : rows;
+    },
+    listModelsStatus: async (providerId) => {
+      const result = await call(IpcChannels.modelsListStatus, providerId);
+      return providerId === KILO ? { ...result, models: rankedKilo(result.models) } : result;
+    },
     pullModel: (providerId, model) => call(IpcChannels.modelPull, providerId, model),
     loadModel: (providerId, model) => call(IpcChannels.modelLoad, providerId, model),
     unloadModel: (providerId, model) => call(IpcChannels.modelUnload, providerId, model),

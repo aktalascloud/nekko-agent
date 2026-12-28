@@ -10,9 +10,14 @@ MANIFEST = Path(__file__).resolve().parents[1] / 'docs/aio-gpt.sha256'
 
 def files(root):
     seen = set()
+    flat = (root / 'text/NeoHorse_Precision.gguf').is_file()
+    flat_paths = {
+        'text/NeoHorse-Polaris/.companions/NeoHorse-Precision.gguf': 'text/NeoHorse_Precision.gguf',
+        'text/NeoHorse-Polaris/Qwen3.5-9B.mmproj-Q8_0.gguf': 'text/Qwen3.5-9B.mmproj-Q8_0.gguf',
+    }
     for row in MANIFEST.read_text(encoding='utf8').splitlines():
         expected, name = row.split('  ', 1)
-        path = (root / name).resolve()
+        path = (root / (flat_paths.get(name, name) if flat else name)).resolve()
         if not (re.fullmatch('[a-f0-9]{64}', expected) and path.is_relative_to(root) and path not in seen):
             raise ValueError('Некорректный список AIO GPT')
         seen.add(path)
@@ -49,7 +54,7 @@ def main():
                     continue
         ok += 1
     print(f'Совпало {ok} из {total}', 'по SHA-256' if args.sha256 else 'по имени')
-    if args.profile == 'precision':
+    if args.profile == 'precision' and not (args.root / 'text/NeoHorse_Precision.gguf').is_file():
         folder = args.root / 'text/NeoHorse-Polaris'
         selector = folder / '.companions/NeoHorse-active.txt'
         weights = folder / '.companions/NeoHorse-Precision.gguf'

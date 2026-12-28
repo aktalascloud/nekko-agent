@@ -40,7 +40,7 @@ def group(p):
     if any(s in p for s in ("russian", "ru.json", "ruEngine.json", "i18n.", "locale.ts", "texts.ts", "texts.test.ts", "onboardingMessages",
                             "firstPromptIntroGate", "CleanStartGreeting", "ChatMetrics.", "ComposerEffortPicker.test", "LanguagePicker", "WorkspaceCard.tsx", "agentPanelView.ts", "ModePanel.tsx", "electron.vite.")):
         return "0001-russian.patch"
-    if any(s in p for s in ("/atomic/", "atomicPeers", "AtomicPanel", "ChatPane.tsx", "turns.rs", "openai_compat", "preload/", "windowChrome", "global.d.ts", "main/index.ts", "shared/src/chat")) and not p.endswith("launch.py"):
+    if any(s in p for s in ("/atomic/", "atomicPeers", "AtomicPanel", "RsiMemory", "ChatPane.tsx", "turns.rs", "openai_compat", "preload/", "windowChrome", "global.d.ts", "main/index.ts", "shared/src/chat")) and not p.endswith("launch.py"):
         return "0003-swarm-rsi-kilo.patch"
     if p.startswith(("docs/", "scripts/", "AGENTS", ".git", "spec/")):
         return "0004-build-and-docs.patch"
@@ -69,7 +69,7 @@ atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
 emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
 if (engine / ".git").exists():
     replay(engine, (PATCHES / "atomic-engine/base-commit").read_text().strip(), atomic,
-           expected_tree="5206aff779d8b2dc38ebb06f1b20053483a796c9")
+           expected_tree="1c9010935c1c6c58c2eb7125b0147940be3895da")
     print("Atomic Engine replay OK")
 sd = ROOT / "vendor/stable-diffusion.cpp"
 diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))

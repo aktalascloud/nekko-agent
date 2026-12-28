@@ -8,7 +8,7 @@
 
 ## NeoHorse Precision
 
-Основная модель для RX 580 2048SP использует [веса и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). [Установка и привязка к существующим чатам](../scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp) требуют патчей llama.cpp Polaris. Windows запрашивает прямое чтение модели, проектора и весов диффузии с резервным буферизованным чтением. Для проекта используется один физический файл модели и второе имя для совместимости.
+Основная модель для RX 580 2048SP использует [веса и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). [Установка и привязка к существующим чатам](../scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp) требуют патчей llama.cpp Polaris. Windows запрашивает прямое чтение модели, проектора и весов диффузии с резервным буферизованным чтением. Для новой установки поместите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в папку `text`. Для старых установок сохраняется поддержка файла выбора.
 
 Команда `python -B scripts/check-aio.py --sha256` проверяет файлы Precision, привязку к ID чата и общие модели мультимедиа. Для архивного комплекта MiniCPM5 с адаптерами укажите `--profile minicpm5`. Для полного каталога, включая альтернативы RDNA2, укажите `--profile all`.
 
