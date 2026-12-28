@@ -243,3 +243,5 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
 ### Windows Polaris and local Wan recovery
 
 If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
+
+On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step starts without forced memory saver or VAE tile options and can retry once on CPU on a Vulkan allocation failure. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.

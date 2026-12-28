@@ -226,9 +226,7 @@ def music(p, work):
         emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
         dest = work / f'music{attempt}.wav'
         args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
-                '--model', ACE, '--session-option', 'ace_step.mem_saver=true',
-                '--session-option', 'ace_step.vae_tile_frames=128',
-                '--session-option', 'ace_step.vae_tile_overlap_frames=24',
+                '--model', ACE,
                 '--threads', 12, '--task-route', 'text2music',
                 '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
                 '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
@@ -337,7 +335,7 @@ fn main() {{
 }}
 '''
     (work / 'wan.dgl').write_text(script, encoding='utf8')
-    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--max-vram', '6.25', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
+    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
          '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
     return frames
 

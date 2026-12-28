@@ -310,7 +310,7 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3407a94125f0571b9772709dfa7164c00cae5169
+index 0000000000000000000000000000000000000000..51ef0b6b52c60f83e6942542a63042e384bef0a8
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,284 @@
@@ -322,9 +322,9 @@ index 0000000000000000000000000000000000000000..3407a94125f0571b9772709dfa7164c0
 +
 +### Профили R1
 +
-+В [руководстве по моделям](aio-gpt.md) есть ссылки на E5, Laya и профиль экспертов Swift. Чтобы загрузить новые файлы после замены, полностью закройте Неко и запустите снова. E5 и Laya работают на ЦП. Окно Swift и Muse остаётся равным 131 072 токенам. Для этих двух моделей ограничение в 8 ГиБ не задано.
++В [руководстве по моделям](aio-gpt.md) есть ссылки на E5, Laya и профиль экспертов Swift. Чтобы загрузить новые файлы после замены, полностью закройте Неко и запустите снова. E5 и Laya работают на ЦП. Окно Swift и Muse остаётся равным 131 072 токенам.
 +
-+Для MOSS часть весов хранится в оперативной памяти. Wan декодирует кадр тремя полосами с перекрытием и сохраняет историю каждого фрагмента отдельно. ACE-Step выгружает промежуточные данные и декодирует музыку блоками на Vulkan. Видеопамять проверялась на одной задаче за раз. Другие программы и более тяжёлые запросы могут увеличить расход. [Результаты и условия](perf-history.md#feravolt-r1--ruen-helpers-and-media-on-gfx1031-2026-12-28).
++Ориентир в 8 ГиБ использовался только при калибровке медиа. Неко запускает Wan без заданного бюджета видеопамяти. Для MOSS можно вручную включить хранение весов в оперативной памяти. В ACE-Step движок сам выбирает размер блоков декодирования. [Результаты и условия](perf-history.md#feravolt-r1--ruen-helpers-and-media-on-gfx1031-2026-12-28).
 +
 +### Язык интерфейса
 +
@@ -651,7 +651,7 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..46a54f29d5afae52755ad4d44a6b705121b1a451 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..b082d703b377336628ce4d0651aefce242f87875 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -145,6 +145,345 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -660,7 +660,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..46a54f29d5afae52755ad4d44a6b7051
  
 +### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 +
-+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
++Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.
 +
 +| Local case | Before | R1 | What changed |
 +|---|---|---|---|
@@ -7767,10 +7767,10 @@ index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569eb
 +            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..230790395c165fb366970be76ddb0442b0888d47
+index 0000000000000000000000000000000000000000..55c4f508be09dca0d3de7e7ede2e319177a25cd5
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,216 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -7814,6 +7814,7 @@ index 0000000000000000000000000000000000000000..230790395c165fb366970be76ddb0442
 +            script = (Path(tmp) / 'wan.dgl').read_text(encoding='utf8')
 +            self.assertNotIn('untrusted', script)
 +            self.assertIn('prompt='+malicious, run.call_args.args[0])
++            self.assertNotIn('--max-vram', run.call_args.args[0])
 +            self.assertIn('480, height = 832', script)
 +            self.assertIn('residual_diff_threshold = 0.04', script)
 +            self.assertIn('dit_to_vae_latents', script)
@@ -7856,13 +7857,10 @@ index 0000000000000000000000000000000000000000..230790395c165fb366970be76ddb0442
 +            self.assertEqual(2, run.call_count)
 +            args = run.call_args.args[0]
 +            self.assertEqual('vulkan', args[args.index('--backend') + 1])
-+            self.assertIn('ace_step.mem_saver=true', args)
 +            self.assertIn('language=ru', args)
-+            self.assertIn('use_cot_caption=false', run.call_args.args[0])
-+            args = run.call_args.args[0]
-+            self.assertIn('ace_step.mem_saver=true', args)
-+            self.assertIn('ace_step.vae_tile_frames=128', args)
-+            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
++            self.assertIn('use_cot_caption=false', args)
++            for key in ('ace_step.mem_saver=', 'ace_step.vae_tile_frames=', 'ace_step.vae_tile_overlap_frames='):
++                self.assertFalse(any(str(arg).startswith(key) for arg in args), key)
 +
 +    def test_ace_retries_only_device_memory_failures(self):
 +        p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
@@ -7991,7 +7989,7 @@ index 0000000000000000000000000000000000000000..230790395c165fb366970be76ddb0442
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e152f77d2b6e7251dc7b9a4da3ef35d259f96e2
+index 0000000000000000000000000000000000000000..ddd5794627310b00e531e0faf09bdafc27e330ec
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,66 @@
@@ -8060,7 +8058,7 @@ index 0000000000000000000000000000000000000000..3e152f77d2b6e7251dc7b9a4da3ef35d
 +
 +The E5 retrieval and Laya decision endpoints accept mixed precision vocabulary tables under the original ONNX filenames. The tokenizers, API names and CPU placement stay unchanged. Swift may seed its expert placement from a verified synthetic RU/EN profile. The engine updates only a per-model local cache. The public profile must never collect chat data or be replaced by the writable cache.
 +
-+Muse Glimmer and Swift Qwen4 have no 8 GiB budget. Other local pipelines target 8192 MiB on the RX 6700 XT. MOSS streams weights from host memory by default unless a preset explicitly chooses otherwise. Wan runs one LightVAE session at a time with independent overlapping strips and temporal state. ACE-Step uses bounded decoder tiles on Vulkan. A sample peak is not a device quota. Other apps, different inputs, long clips and concurrent workers can change memory use. Do not switch to a network service solely to meet this target.
++The 8 GiB figure describes a calibration experiment for media on the RX 6700 XT. It does not apply to Swift or Muse calibration. Do not impose that budget at runtime, import benchmark settings into user presets or route requests online based on it. MOSS honors the saved offload option. Wan leaves the SD memory budget unset and keeps the independent LightVAE strips and temporal state. ACE-Step uses the Vulkan backend with the engine's own memory and decoder defaults.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c8783d7feee 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
@@ -8603,7 +8601,7 @@ index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..790a059bbd1b78d2d70a31eaabaeab7f328a23b6 100644
+index 1f3593df8e038872290064bad9f9fbb40511a6fc..85cb4d6cac7eb229478b71c987a1c764de7199fd 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,16 @@ area: models
@@ -8623,7 +8621,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..790a059bbd1b78d2d70a31eaabaeab7f
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
-@@ -229,3 +239,7 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
+@@ -229,3 +239,9 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
  8. **Cloud image and video providers:** bring-your-own-key providers, privacy prompts under decision 0065. Planned together with the tools that let any chat's agent use these models, in [media tools for chat agents](../agents/media-tools-for-chat-agents.md) (#2973).
  9. **Phones:** the same menu, introductions and model choice on iOS and Android, driving the computer; a gaps row in [iOS and Android stay in step](../phone/ios-and-android-stay-in-step.md) for anything that lands on desktop first.
  10. **Docs:** a "Make pictures and videos" page on the docs site.
@@ -8631,6 +8629,8 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..790a059bbd1b78d2d70a31eaabaeab7f
 +### Windows Polaris and local Wan recovery
 +
 +If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
++
++On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step starts without forced memory saver or VAE tile options and can retry once on CPU on a Vulkan allocation failure. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
 index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md

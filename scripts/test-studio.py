@@ -41,6 +41,7 @@ class StudioTests(unittest.TestCase):
             script = (Path(tmp) / 'wan.dgl').read_text(encoding='utf8')
             self.assertNotIn('untrusted', script)
             self.assertIn('prompt='+malicious, run.call_args.args[0])
+            self.assertNotIn('--max-vram', run.call_args.args[0])
             self.assertIn('480, height = 832', script)
             self.assertIn('residual_diff_threshold = 0.04', script)
             self.assertIn('dit_to_vae_latents', script)
@@ -83,13 +84,10 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(2, run.call_count)
             args = run.call_args.args[0]
             self.assertEqual('vulkan', args[args.index('--backend') + 1])
-            self.assertIn('ace_step.mem_saver=true', args)
             self.assertIn('language=ru', args)
-            self.assertIn('use_cot_caption=false', run.call_args.args[0])
-            args = run.call_args.args[0]
-            self.assertIn('ace_step.mem_saver=true', args)
-            self.assertIn('ace_step.vae_tile_frames=128', args)
-            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
+            self.assertIn('use_cot_caption=false', args)
+            for key in ('ace_step.mem_saver=', 'ace_step.vae_tile_frames=', 'ace_step.vae_tile_overlap_frames='):
+                self.assertFalse(any(str(arg).startswith(key) for arg in args), key)
 
     def test_ace_retries_only_device_memory_failures(self):
         p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
