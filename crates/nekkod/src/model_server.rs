@@ -496,7 +496,9 @@ impl Server {
 
     /// Planning stays on the selected local vision endpoint. Only descriptions are used, never commands or paths.
     async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
-        if !images.is_empty() { return None; }
+        if !images.is_empty() {
+            return None;
+        }
         let models = self.library.list().await.ok()?;
         let settings = self.library.settings();
         let preferred = settings.get("defaultModelId").and_then(Value::as_str);

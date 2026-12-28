@@ -1139,7 +1139,8 @@ impl ModelServer {
             self.set_error(id, &message);
             return reply(false, message);
         };
-        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
+        let atomic =
+            runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
         if atomic && adapter_path.is_some() {
             return reject("The Polaris preset does not accept text LoRA adapters.".into());
         }
@@ -2286,7 +2287,11 @@ mod tests {
         assert!(conflicts_on_radeon(moss, false, "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"));
         assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
         assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));
-        assert!(!conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
+        assert!(!conflicts_on_radeon(
+            "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS",
+            true,
+            "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"
+        ));
         assert!(!conflicts_on_radeon(moss, false, moss));
         assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
     }
