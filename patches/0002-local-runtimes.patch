@@ -126,7 +126,7 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..cb02fea62f37191a9c4d38e02698a16610799271 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869393500dc 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,157 @@
@@ -149,7 +149,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..cb02fea62f37191a9c4d38e02698a166
 +## Текущая сборка
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. ACE-Step запускается без принудительных настроек экономии памяти и повторяет запрос на CPU при нехватке видеопамяти. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
++База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +## История версии 0.12.1029
@@ -2324,10 +2324,10 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..92f7f52a6f39cacdf9c590c71790a47b5d6a2597
+index 0000000000000000000000000000000000000000..848b541c5ae19ec1f200e5c47179cd0cd1ea0ea5
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,674 @@
+@@ -0,0 +1,685 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -2536,6 +2536,15 @@ index 0000000000000000000000000000000000000000..92f7f52a6f39cacdf9c590c71790a47b
 +    return hits / max(1, min(sum(target.values()), max(8, sum(actual.values()))))
 +
 +
++def polaris_audio():
++    # Only the packaged Polaris runtime needs the 8 GiB ACE-Step workaround.
++    try:
++        version = (RUNTIME.parent.parent / 'atomic/version.txt').read_text(encoding='utf-8-sig')
++    except (OSError, UnicodeError):
++        return False
++    return 'Vulkan Polaris' in version.splitlines()[0] if version else False
++
++
 +def music(p, work):
 +    lyrics = p['lyrics'].strip()
 +    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
@@ -2552,6 +2561,7 @@ index 0000000000000000000000000000000000000000..92f7f52a6f39cacdf9c590c71790a47b
 +        style += ', instrumental, no vocals'
 +    best, score = None, -1
 +    backend = 'vulkan'
++    saver = ['--session-option', 'ace_step.mem_saver=true'] if polaris_audio() else []
 +    for attempt in range(2):
 +        emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
 +        dest = work / f'music{attempt}.wav'
@@ -2562,7 +2572,8 @@ index 0000000000000000000000000000000000000000..92f7f52a6f39cacdf9c590c71790a47b
 +                '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
 +                '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
 +        try:
-+            run([*args, '--backend', backend], work, 'ACE-Step')
++            options = saver if backend == 'vulkan' else []
++            run([*args, *options, '--backend', backend], work, 'ACE-Step')
 +        except RuntimeError:
 +            # A busy desktop can leave too little room for the planner. Retry
 +            # the same request once, after the failed Vulkan process exits.

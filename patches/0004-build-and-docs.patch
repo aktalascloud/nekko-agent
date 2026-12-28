@@ -651,10 +651,10 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..b082d703b377336628ce4d0651aefce242f87875 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..718bc8b94cb2554889659b858124f42abea0929c 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -145,6 +145,345 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -145,6 +145,351 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -845,6 +845,12 @@ index a31448599d4b8989125f0616778f480e1771d5f6..b082d703b377336628ce4d0651aefce2
 +
 +With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
 +
++### Polaris ACE-Step Vulkan memory saver after FeraVolt 39 (2026-12-28)
++
++Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
++Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
++Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
++
 +### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
 +Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
 +Result: faster long prefill under a cap. No sustained 30 t/s at full context.
@@ -1000,7 +1006,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..b082d703b377336628ce4d0651aefce2
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3247,3 +3586,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3247,3 +3592,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -7767,10 +7773,10 @@ index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569eb
 +            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..55c4f508be09dca0d3de7e7ede2e319177a25cd5
+index 0000000000000000000000000000000000000000..f0c63af3c1fdcec2627e1fabb7ae0faee6ad85c5
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,238 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -7845,6 +7851,7 @@ index 0000000000000000000000000000000000000000..55c4f508be09dca0d3de7e7ede2e3191
 +        self.assertEqual(60, studio.duration('видео на минуту', 4, 'film'))
 +        self.assertEqual(4, studio.duration('видео 9:16', 4, 'film'))
 +
++    @mock.patch.object(studio, 'polaris_audio', lambda: False)
 +    def test_russian_vocals(self):
 +        self.assertEqual(1, studio.lyric_match('[Verse] Ёлка в лесу', 'Елка в лесу!'))
 +        self.assertEqual(0, studio.lyric_match('Я вижу свет', 'Something else'))
@@ -7862,6 +7869,27 @@ index 0000000000000000000000000000000000000000..55c4f508be09dca0d3de7e7ede2e3191
 +            for key in ('ace_step.mem_saver=', 'ace_step.vae_tile_frames=', 'ace_step.vae_tile_overlap_frames='):
 +                self.assertFalse(any(str(arg).startswith(key) for arg in args), key)
 +
++    def test_ace_only_polaris_requests_vulkan_saver(self):
++        p = plan(dict(kind='music', text='Instrumental'))
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
++                mock.patch.object(studio, 'RUNTIME', Path(tmp)/'diffusion/media'), \
++                mock.patch.object(studio, 'run') as run, mock.patch.object(studio, 'emit'):
++            studio.ACE.touch()
++            version = Path(tmp)/'atomic/version.txt'
++            self.assertFalse(studio.polaris_audio())
++            version.parent.mkdir()
++            version.write_text('FeraVolt HIP')
++            self.assertFalse(studio.polaris_audio())
++            version.write_text('b13743 Vulkan Polaris NeoHorse Precision')
++            (Path(tmp)/'engine.log').write_text('ErrorOutOfDeviceMemory')
++            run.side_effect = [RuntimeError(), None]
++            studio.music(p, Path(tmp))
++            first, retry = (call.args[0] for call in run.call_args_list)
++            self.assertEqual(first[-4:], ['--session-option', 'ace_step.mem_saver=true', '--backend', 'vulkan'])
++            self.assertEqual(retry, [*first[:-4], '--backend', 'cpu'])
++            self.assertFalse(any('vae_tile' in str(arg) for arg in first))
++
++    @mock.patch.object(studio, 'polaris_audio', lambda: False)
 +    def test_ace_retries_only_device_memory_failures(self):
 +        p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
 +        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
@@ -8601,7 +8629,7 @@ index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..85cb4d6cac7eb229478b71c987a1c764de7199fd 100644
+index 1f3593df8e038872290064bad9f9fbb40511a6fc..0082f31c5b39fe41262ddf0a8f0cc1e45f03e4b1 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,16 @@ area: models
@@ -8630,7 +8658,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..85cb4d6cac7eb229478b71c987a1c764
 +
 +If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
 +
-+On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step starts without forced memory saver or VAE tile options and can retry once on CPU on a Vulkan allocation failure. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.
++On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step leaves VAE tile options unset. Only a bundled runtime whose atomic/version.txt identifies Vulkan Polaris requests ace_step.mem_saver on Vulkan. On a Vulkan allocation failure it retries once on CPU without this option, preserving prompt, seed and duration. On RX 580 2048SP a short instrumental request failed twice without the saver and succeeded with it. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
 index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md
