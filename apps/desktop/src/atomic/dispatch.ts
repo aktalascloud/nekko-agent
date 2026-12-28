@@ -35,6 +35,9 @@ export function assignedRoles(choice: unknown, allowed: number[]) {
 }
 
 export function localPack(model: string) {
+  const leaf = model.replaceAll('\\', '/').split('/').at(-1)?.toLowerCase().replace(/\.gguf$/, '');
+  if (leaf === 'neohorse_1-9b-gsq-rco-iq4_xs' || leaf === 'neohorse-precision') return 'NeoHorse';
+  if (leaf === 'minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs') return 'MiniCPM5';
   if (/(?:^|[\\/])Muse-Glimmer-1\.5-30B-(?:Uncensored-(?:GSQ-RCO-IQ2_S|IQ2_S-RU-RDNA2(?:-R3)?)|GSQ-RCO-IQ2_XS-R1(?:-RDNA2)?)(?:\.gguf)?$/i.test(model)) return 'Muse';
   if (/(?:^|[\\/])Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002(?:\.gguf)?$/i.test(model)) return 'Swift';
   return undefined;
@@ -42,6 +45,8 @@ export function localPack(model: string) {
 
 export function localModelName(model: string) {
   const pack = localPack(model);
+  if (pack === 'NeoHorse') return 'NeoHorse 1 · 9B';
+  if (pack === 'MiniCPM5') return 'MiniCPM5 · 15B';
   if (pack === 'Swift') return 'Swift Qwen4';
   if (pack !== 'Muse') return undefined;
   if (model.includes('IQ2_S-RU-RDNA2-R3')) return 'Muse Glimmer 1.5 · RU RDNA2 R3';
@@ -52,5 +57,5 @@ export function localModelName(model: string) {
 
 export function localPeer(models: {id:string; path:string}[], preferred?: string | null) {
   const available = models.filter(m => localPack(m.path));
-  return available.find(m => m.id === preferred) ?? available.find(m => localPack(m.path) === 'Muse') ?? available[0];
+  return available.find(m => m.id === preferred) ?? available.find(m => localPack(m.path) === 'NeoHorse') ?? available.find(m => localPack(m.path) === 'MiniCPM5') ?? available.find(m => localPack(m.path) === 'Muse') ?? available[0];
 }

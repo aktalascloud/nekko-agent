@@ -22,7 +22,6 @@ def media_turns(api, photos, output):
     for name, prompt, attachments in [
         ('background', 'Объедини фото. Человек с первого, фон со второго.', frames),
         ('edit', 'Измени цвет шарфа на ярко-красный. Сохрани фон, позу и пальто.', frames[:1]),
-        ('combine', 'Объедини эти фото. Человек с первого фото держит вазу с подсолнухами со второго. Реалистичный портрет в саду.', frames),
         ('animate', 'Оживи последнее фото на 1 секунду без звука. Вертикальное видео, лёгкий ветер шевелит цветы.', []),
         ('generate', 'Создай фото кошки на подоконнике в утреннем свете.', []),
     ]:
@@ -53,8 +52,6 @@ def media_turns(api, photos, output):
             assert reply.get('images'), reply.get('content', '')[:250]
             stats = reply['generated']['moss']
             print(name, stats, flush=True)
-            if name == 'combine':
-                assert stats['combined'] == 2 and 'Swift Vision' in reply['content']
             if name == 'background':
                 assert stats['combined'] == 2 and stats['matte']
             if name == 'generate':
@@ -71,7 +68,7 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, swift, photos=None, output=None, muse=False):
+def exercise(exe, profile, mode, photos=None, output=None):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -116,17 +113,17 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert ('Muse-Glimmer' in selected or 'Swift-Qwen4' in selected) and settings['defaultProviderId'] == 'nekko-engine'
+        assert settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
+        neo = "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"
+        if mode == "NeoHorse" or (not mode and neo in ids):
+            assert selected == neo, selected
+            assert ids.count(neo) == 1
+            assert not any(".companions" in name or "NeoHorse-Precision" in name for name in ids)
+        else:
+            assert selected.startswith("local/MiniCPM5-"), selected
+            assert not any("neohorse" in name.lower() for name in ids)
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
-        # A side-by-side calibration shares the projector, never the API identity.
-        stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
-        muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
-        side_by_side = all((muse_dir / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
-        if side_by_side:
-            for name in (stem, stem + '-R3'):
-                assert ids.count('muse/' + name) == 1, name
-            print('Muse R2 and R3 registered separately', flush=True)
         while elapsed() < 45000:
             status = api('decide:status')
             if status.get('loaded') and status.get('embeddings') and api('engine:running'):
@@ -136,11 +133,15 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
             time.sleep(.1)
         else:
             raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
-        catalog = api('models:listStatus', 'nekko-engine')
-        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see the default model'
-        assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
         assert not any(secret == p.get('apiKey') for p in api('providers:list'))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
+        picker = api('models:listStatus', 'nekko-engine')
+        assert not picker.get('error'), picker.get('error')
+        chat_ids = [m['id'] for m in picker['models']]
+        assert selected in chat_ids, chat_ids
+        assert not any(any(tag in name for tag in ('moss/', 'DSpark-', 'MOSS-TE-', 'umt5-xxl-encoder-')) for name in chat_ids), chat_ids
+        assert selected in [m['id'] for m in api('models:list', 'nekko-engine')]
+        print('chat picker OK', selected, flush=True)
         assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
         assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'
         assert any('laya-multilingual' in m['dir'] for m in api('decisions:models'))
@@ -148,14 +149,6 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
                    'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
         body = {'model': 'multilingual-e5-small', 'input': strings}
         from urllib.error import HTTPError
-        if side_by_side:
-            try:
-                post(port, 'v1/chat/completions', dict(model='muse/' + stem + '-R3',
-                     messages=[dict(role='user', content='1+1')], max_tokens=1), scoped('muse/' + stem))
-                raise AssertionError('R3 accepted the key issued for R2')
-            except HTTPError as error:
-                assert error.code == 403, error.code
-            print('R3 rejected the R2 key', flush=True)
         for key, path, code in [(scoped(selected), 'v1/embeddings', 403),
                                 (scoped(body['model']) + 'bad', 'v1/embeddings', 401),
                                 (scoped(selected), 'v1/decisions', 403),
@@ -189,26 +182,14 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
             answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
             print('Laya', answer, flush=True)
             assert answer == expected
-        if muse:
-            assert selected == 'muse/' + stem + '-R3', selected
-            assert [m['id'] for m in catalog['models']].count(selected) == 1
-            reply = post(port, 'v1/chat/completions', {
-                'model': selected,
-                'messages': [{'role': 'user', 'content': 'Сколько будет 23 + 19? Ответь только числом.'}],
-                'max_tokens': 384, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
-            }, scoped(selected))
-            assert reply['choices'][0]['message']['content'].strip().strip('*.') == '42'
-            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('Muse R3 chat + CPU helpers OK')
-        if swift:
-            selected = next(i for i in ids if '/Swift-Qwen4-' in i)
+        if mode:
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
                 'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
             }, scoped(selected))
             assert answer['choices'][0]['message']['content'].strip()
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('Swift chat + CPU helpers OK')
+            print(mode, 'chat + CPU helpers OK', answer['choices'][0]['message']['content'][:80], flush=True)
         if photos:
             media_turns(api, photos, output)
     finally:
@@ -223,12 +204,13 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
-    parser.add_argument('--swift', action='store_true')
-    parser.add_argument('--muse', action='store_true', help='Check R3 as the default with the CPU helpers')
+    chat = parser.add_mutually_exclusive_group()
+    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
+    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
     args = parser.parse_args()
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output, args.muse)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.mode, args.media, args.output)

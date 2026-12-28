@@ -23,9 +23,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('C:/AI/MODELS'))
     parser.add_argument('--sha256', action='store_true', help='Read and hash every file')
+    parser.add_argument('--profile', choices=('precision', 'minicpm5', 'all'), default='precision',
+                        help='Check common media and one chat profile, or the entire manifest')
     args = parser.parse_args()
     ok = total = 0
     for name, path, expected in files(args.root.resolve()):
+        if args.profile != 'all':
+            if name.startswith('text/Muse-Glimmer-1.5/'):
+                continue
+            if args.profile == 'precision' and name.startswith('text/MiniCPM5-'):
+                continue
+            if args.profile == 'minicpm5' and name.startswith('text/NeoHorse-Polaris/'):
+                continue
+        if name.startswith("loras/DR34ML4Y_TI2V_5B") and not path.exists():
+            print("Wan без дополнительной LoRA ·", name)
+            continue
         total += 1
         if not path.is_file():
             print('Нет файла ·', name)
@@ -37,6 +49,17 @@ def main():
                     continue
         ok += 1
     print(f'Совпало {ok} из {total}', 'по SHA-256' if args.sha256 else 'по имени')
+    if args.profile == 'precision':
+        folder = args.root / 'text/NeoHorse-Polaris'
+        selector = folder / '.companions/NeoHorse-active.txt'
+        weights = folder / '.companions/NeoHorse-Precision.gguf'
+        alias = folder / 'NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf'
+        selected = selector.read_text(encoding='utf-8-sig').strip() if selector.is_file() else None
+        if not alias.is_file() or not weights.is_file() or (
+            selected != weights.name if selected is not None else not alias.samefile(weights)
+        ):
+            print('Проверьте привязку NeoHorse Precision к ID чата')
+            return 1
     return int(ok != total)
 
 

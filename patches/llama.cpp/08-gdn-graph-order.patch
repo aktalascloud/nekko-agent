@@ -1,0 +1,15 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index f904b1a..93a0e7d 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -21204,7 +21204,9 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph,
+         for (int idx = 9; idx < graph->n_nodes; ++idx) {
+             auto * g = graph->nodes[idx];
+             const ggml_tensor * prep[9];
+-            if (!valight_gdn_match(g, prep) || g->src[2]->ne[2] != 1 || g->src[6] || ggml_get_op_params_i32(g,0) > 1) continue;
++            // Keep the same node order for prompt, image and single-token graphs.
++            // Only the dispatch matcher below the scheduler may narrow this to decode.
++            if (!valight_gdn_match(g, prep) || g->src[6] || ggml_get_op_params_i32(g,0) > 1) continue;
+             int beg = idx;
+             bool valid = true;
+             for (auto * op : prep) {

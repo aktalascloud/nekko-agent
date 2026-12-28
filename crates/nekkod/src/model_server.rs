@@ -405,7 +405,7 @@ impl Server {
         result
     }
 
-    /// A single photo is encoded by SD. Multiple photos condition Swift's scene
+    /// A single photo is encoded by SD. Multiple photos condition MiniCPM5's scene
     /// description instead. Never silently drop them if the projector is missing.
     async fn moss_plan(&self, request: &Value) -> Result<Value, String> {
         let refs = match request.get("refImages") {
@@ -489,13 +489,14 @@ impl Server {
                 }
             }
         } else if refs.len() > 1 {
-            return Err("Swift Vision не смогла описать все фото. Проверьте локальную модель и файл mmproj.".into());
+            return Err("Не удалось описать все фото. Проверьте локальную модель и файл mmproj.".into());
         }
         Ok(job)
     }
 
     /// Planning stays on the selected local vision endpoint. Only descriptions are used, never commands or paths.
     async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
+        if !images.is_empty() { return None; }
         let models = self.library.list().await.ok()?;
         let settings = self.library.settings();
         let preferred = settings.get("defaultModelId").and_then(Value::as_str);
@@ -503,13 +504,15 @@ impl Server {
             .iter()
             .filter(|m| {
                 m["id"].as_str().is_some_and(|id| {
-                    nekko_engine::launch::is_muse(id)
+                    nekko_engine::launch::is_neohorse(id)
+                        || id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS")
+                        || nekko_engine::launch::is_muse(id)
                         || id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002")
                 })
             })
             .min_by_key(|m| {
                 let id = m["id"].as_str();
-                (id != preferred, !id.is_some_and(nekko_engine::launch::is_muse))
+                (id != preferred, !id.is_some_and(nekko_engine::launch::is_neohorse))
             })?;
         let id = vision["id"].as_str()?;
         let preset = vision.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));

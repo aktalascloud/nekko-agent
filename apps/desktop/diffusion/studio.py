@@ -45,6 +45,7 @@ def run(command, work, name, *, data=None, capture=False, timeout=1500):
         raise FileNotFoundError(f'Не найден {Path(command[0]).name}. Проверьте комплект локальных движков.')
     with (work / 'engine.log').open('wb') as log:
         result = subprocess.run(list(map(str, command)), cwd=work, input=data,
+                                env=dict(os.environ, NEKKO_DISABLE_DIRECT_IO="0"),
                                 stdout=subprocess.PIPE if capture else log, stderr=log,
                                 timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
@@ -59,8 +60,10 @@ def run(command, work, name, *, data=None, capture=False, timeout=1500):
     return result.stdout
 
 
-def model(pattern):
+def model(pattern, optional=False):
     paths = sorted(ROOT.glob(pattern))
+    if optional and not paths:
+        return None
     if len(paths) != 1 or not paths[0].is_file():
         raise FileNotFoundError(f'Нужен один файл {pattern} в C:\\AI\\MODELS.')
     return paths[0]
@@ -207,7 +210,7 @@ def music(p, work):
     lyrics = p['lyrics'].strip()
     ru = bool(re.search('[А-Яа-яЁё]', lyrics))
     if not ACE.is_file():
-        raise FileNotFoundError('Установите ACE-Step 1.5 Turbo Q8 или включите онлайн-музыку в настройках.')
+        raise FileNotFoundError(f"Установите ACE-Step 1.5 Turbo Q8 в {ACE}")
     language = 'ru' if ru else 'en'
     style = p['style']
     if lyrics:
@@ -218,14 +221,32 @@ def music(p, work):
     else:
         style += ', instrumental, no vocals'
     best, score = None, -1
+    backend = 'vulkan'
     for attempt in range(2):
         emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
         dest = work / f'music{attempt}.wav'
-        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
-             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
-             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
-             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
-             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
+        args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
+                '--model', ACE,
+                '--threads', 12, '--task-route', 'text2music',
+                '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
+                '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
+                '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
+        try:
+            run([*args, '--backend', backend], work, 'ACE-Step')
+        except RuntimeError:
+            # A busy desktop can leave too little room for the planner. Retry
+            # the same request once, after the failed Vulkan process exits.
+            log = work / 'engine.log'
+            if backend != 'vulkan' or not log.is_file():
+                raise
+            with log.open('rb') as stream:
+                stream.seek(max(0, log.stat().st_size - 8192))
+                tail = stream.read().lower()
+            if not any(token in tail for token in (b'outofdevicememory', b'failed to allocate', b'out of memory')):
+                raise
+            backend = 'cpu'
+            emit(stage='ACE-Step · мало видеопамяти, повторяю на ЦП')
+            run([*args, '--backend', backend], work, 'ACE-Step')
         if not ru:
             return 'ACE-Step Turbo Q8', dest
         try:
@@ -291,18 +312,22 @@ def wan(p, work, photo):
     base = tensor::replace_slice(init, first_latent, axis = 2, start = 0)
     video_mask = tensor::index_fill(mask_blank, axis = 2, indices = [0], value = 0)'''
         mask, base = ', base = base, denoise_mask = video_mask, mask_input = true', 'base'
+    style = model('loras/DR34ML4Y_TI2V_5B*.safetensors', optional=True)
+    apply_style = ''
+    if style:
+        apply_style = f'\n    loras = load_loras(["{style.as_posix()}"])\n    model = apply_loras(base_model, loras, weights = [1.0])'
+    else:
+        emit(stage='Wan · базовая модель без DR34ML4Y')
     t5 = model('text/umt5-xxl-encoder-*.gguf').as_posix()
     script = f'''var {{ prompt = "" }}
 fn main() {{
-    base_model = load_dit("{model('video/wan22-ti2v-5b-turbo-*.gguf').as_posix()}", family = "wan2_2_ti2v")
-    loras = load_loras(["{model('loras/DR34ML4Y_TI2V_5B*.safetensors').as_posix()}"])
-    model = apply_loras(base_model, loras, weights = [1.0])
+    base_model = load_dit("{model('video/wan22-ti2v-5b-turbo-*.gguf').as_posix()}", family = "wan2_2_ti2v"){apply_style}
     text = load_text_encoder("{t5}", family = "wan2_2_ti2v", t5_path = "{t5}")
     vae = load_vae("{model('vae/wan22-vae-*.safetensors').as_posix()}", family = "wan2_2_ti2v", params_backend = "cpu")
     rng = make_rng("cuda", seed = {p['seed']})
     init = tensor::zeros(latent_shape(vae, width = {width}, height = {height}, frames = {frames})){first}
     positive = encode_prompt(text, prompt, width = {width}, height = {height})
-    pos = predictor(model, positive)
+    pos = predictor({"model" if style else "base_model"}, positive)
     sigmas = make_sigmas(pos, latent = {base}, steps = 4, scheduler = "simple", flow_shift = 3.0)
     start = add_noise(pos, {base}, tensor::randn_like(init, rng = rng), sigma = sigmas[0])
     latent = sample(start, sigmas, predict = pos, method = "euler", rng = rng{mask}, cache = cache(mode = "cache_dit", residual_diff_threshold = 0.04, max_warmup_steps = 1, fn_compute_blocks = 16, bn_compute_blocks = 2))
@@ -631,7 +656,7 @@ def create(request, work):
         data = base64.b64encode(out.read_bytes()).decode('ascii')
         url = f'data:{mime};base64,{data}'
     if not p['planned']:
-        labels.append('без разбора Swift')
+        labels.append('без разбора MiniCPM5')
     return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 
 

@@ -1,148 +1,151 @@
-<div align="center">
+# Nekko Polaris · Radeon RX 580
 
-<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
+Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 
-# FeraVolt AIO
+Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
+[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Текущий [профиль NeoHorse Precision](scripts/polaris/README.md) для RX 580 2048SP работает с [llama.cpp Polaris b13743](patches/llama.cpp), контекстом 131072 и проектором Q8 на CPU. Скачайте [NeoHorse Precision и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) и [привяжите модель к профилю](scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp). Движок выбирает дополнительные матрицы Q6_K по свободной видеопамяти. Для MOSS используется [stable-diffusion.cpp 400a53052](patches/stable-diffusion.cpp).
+Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
+Веса и личный профиль в Git не входят.
 
-**All-in-one GPT agent for Windows · Local uncensored models and optional free online services**
+На установленном профиле с 8 дополнительными матрицами проверены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
 
-Code, files, voice, images, video and music in one chat.<br>
-Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
+## Текущая сборка
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Muse R3**](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [**All models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt)
+База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. ACE-Step запускается без принудительных настроек экономии памяти и повторяет запрос на CPU при нехватке видеопамяти. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
 
-</div>
+## История версии 0.12.1029
 
-**Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать Swift, одну из семи бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
+Встроены [PR 28](https://github.com/feravolt/nekko-agent/pull/28) и [PR 29](https://github.com/feravolt/nekko-agent/pull/29) FeraVolt.
+В библиотеке можно скрыть запись или отправить файл в корзину. Исправлен запуск агентов.
+В выборе модели чата скрыты вспомогательные энкодеры, MOSS и DSpark. Список Kilo сохраняет порядок рейтинга.
 
-## Muse on RX 6700 XT
+### MiniCPM5 на RX 580 2048SP 8 ГБ
 
-Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
+| Проверка | 0.12.1027 | 0.12.1029 |
+|---|---:|---:|
+| Вывод на трёх русских запросах | 37,09 ток/с | 41,13–41,43 ток/с |
+| Чтение 2076 токенов | 10,28 с | 9,68 с |
+| Точное совпадение на восьми коротких задачах | 3/8 | 3/8 |
 
-| Muse Glimmer 1.5 30B | Short reply, tokens/s | ~130K input, tokens/s | First prefill, s | Russian checks |
-|---|---:|---:|---:|---:|
-| **FeraVolt R3** | **33.38** | **29.02** | 499.55 | **92/96** |
-| FeraVolt R2 | 34.97 | 30.24 | 498.00 | 91/96 |
-| GSQ IQ2_S | 32.57 | 28.24 | 491.58 | 92/96 |
+Использовались один компьютер, Turbo4, контекст 131 072 и обычный режим без T2 и DSpark.
+В отдельной проверке с параметрами OpenBMB и seed 42, 777 и 123 на девяти русских заданиях все 27 текстовых ответов совпали между сборками. Правильных ответов 15/27 в обеих версиях.
+Для вывода указана суммарная скорость трёх ответов после прогрева с температурой 0.
+На новой сборке при отключении обработки четырёх строк скорость составила 37,12 ток/с.
+Для чтения указана медиана трёх прогонов без повторного использования запроса.
+Код заказа извлечён правильно во всех прогонах. Заполнение всех 128К не проверялось.
 
-Six streamed replies per run, including reasoning. All three retrieved five of six totals in the long document. R3 keeps 52 attention output matrices in Q6_K. It matched GSQ on these checks and was faster at generation. R2 decoded faster than both. At 130,880 input tokens and 192 output tokens R3 reached 29.04 tokens/s in a separate run. [Measurements and conditions](docs/perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28) · [Reproduce the tests](scripts/muse/README.md)
+Vulkan обрабатывает четыре строки эксперта за раз на Polaris Wave64. Размер пакета и микропакета
+для этого профиля увеличен до 1024. Для меньшего расхода видеопамяти задайте
+NEKKO_SMALL_BATCH=1 перед запуском. [Подробности сборки и тестов](scripts/polaris/README.md).
 
-**Переход со старой нумерации.** Если у Вас версия без суффикса, например 0.12.1028, один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/latest) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.4` число `0.12.1022` соответствует тегу Неко, а `4` — номер сборки форка. [Подробнее](docs/feravolt.md#версии-и-обновления).
+## Версия 0.12.1027
 
-## From a photo to a film
+Исправлено зависание меню моделей. При открытии Неко запрашивает каталог каждого доступного провайдера один раз. Повторное открытие обновляет список.
 
-Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
+## Версия 0.12.1026
 
-| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-|:--:|:--:|:--:|:--:|
-| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
+Ускорена обработка запросов MiniCPM5 на RX 580 2048SP. Для обычного режима с Turbo4
+размер микропакета увеличен со 128 до 512 токенов. Для разреженных слоёв MoE
+движок выбирает узкие блоки Vulkan с учётом числа строк на эксперта.
 
-[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
+| Вход | 0.12.1025 | 0.12.1026 | Скорость чтения |
+|---|---:|---:|---:|
+| 540 токенов | 4,73 с | 2,41 с | 114 → 224 ток/с |
+| 2076 токенов | 20,43 с | 11,17 с | 102 → 186 ток/с |
 
-For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
+Медианы трёх прогонов без повторного использования запроса, температура 0.
+Во всех прогонах модель нашла нужный код. На коротких русских заданиях вывод
+остался около 34–35 ток/с, точное совпадение в обеих версиях 3/8 при коротком лимите.
+Сервер запущен с окном 131 072 токена, заполнение всего окна не проверялось.
+[Как повторить тест](scripts/polaris/README.md).
 
-## Что добавлено в форке
+В версии 0.12.1026 в локальном чате, рое и разборе ответов использовалась MiniCPM5. Папка текстовых моделей
+получила префикс `local/`. Этот GGUF обрабатывает текст. Для редактирования фото доступен MOSS.
+Loop T2 и DSpark по умолчанию отключены. Сохранены семь вариантов Kilo Free.
+Включены обновления FeraVolt из [PR 26](https://github.com/feravolt/nekko-agent/pull/26)
+и [PR 27](https://github.com/feravolt/nekko-agent/pull/27).
+Онлайн-генерация медиа требует отдельной настройки и передаёт данные внешнему провайдеру.
+Обновлён stable-diffusion.cpp до bebb0a450. Для Wan 2.2 стилистическая LoRA DR34ML4Y необязательна.
 
-В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
+## MiniCPM5 FIT IQ3_XXS и Loop T2 после 0.12.1025
 
-### Чат, агенты и память
+В исходниках для режима T2 без DSpark включён Turbo4. Чтобы применить ослабленные
+поправки адаптера, выполните [подготовку T2](docs/aio-gpt.md#t2-для-fit-iq3_xxs).
+Установщик 0.12.1025 ещё содержит прежний профиль.
 
-| Возможность | Что изменилось |
+Контроль на RX 580 2048SP при одинаковых параметрах OpenBMB без рассуждения.
+Девять коротких задач на русском, три seed (42, 777, 123), до 32 токенов.
+Засчитывается точное совпадение без учёта регистра и внешних пробелов.
+
+| Кэш и размер окна | Без T2 | T2 SPSA v1 | T2 с поправками ×0,25 |
+|---|---:|---:|---:|
+| Turbo3, 131 072 | 6/27 | 3/27 | 6/27 |
+| Turbo4, 131 072 | 15/27 | 6/27 | 15/27 |
+| Turbo3, 4096 | 6/27 | 3/27 | — |
+| FP16, 4096 | 10/27 | 9/27 | — |
+
+На коротких задачах уменьшение окна Turbo3 не помогло. С Turbo4 и ослабленными
+поправками T2 вернулся к результату обычного режима. Ошибки различаются.
+Проверка не отделяет влияние IQ3 от изменений весов FIT и аблитерации.
+В отдельном прогоне на Turbo4 при temperature 0 обычный режим выдал 36,83 ток/с,
+обновлённый T2 — 29,28 ток/с. На восьми заданиях этого прогона результаты 3/8 и 4/8.
+Для скорости предпочтителен обычный режим. Полное окно не заполнялось.
+
+## Возможности и модели
+
+| Задача | Компоненты |
 |---|---|
-| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
-| Правила | В **Настройки → Агенты → Ваши инструкции** можно изменить и восстановить [основные правила](crates/nekkod/src/local-assistant.txt), добавить свои пожелания, настроить [шаблон запроса](crates/nekkod/src/local-wrapper.txt) и посмотреть три размера системной инструкции. Навык Ponytail помогает ограничить правки задачей и проверить результат. |
-| Чат | Вложения, режим, доступ, рой, модель, контекст и голос собраны в одной строке. Меню открываются за пределами поля ввода. Тема нового профиля — Nord. |
-| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse, Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
-| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Оставшиеся места занимают доступные модели без оценки. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в выпуске. |
-| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
-| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется [E5 Small R1](docs/aio-gpt.md#e5--laya) на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
-| Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
+| Чат и код | NeoHorse Precision, Turbo4 128К, Q8 на CPU |
+| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
+| Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
+| Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
+| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
+| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan с резервом на CPU, SA3 для эффектов |
 
-Swift держит в памяти контекст до десяти диалогов. При возврате к пяти чередующимся чатам в [локальном тесте](docs/perf-history.md#feravolt-windows-0121020-feravolt1) медиана обработки запроса сократилась с 1263 до 284 мс. Первое обращение стало медленнее. Кеш не записывается на диск.
+### Предыдущие проверки медиа
 
-### Медиа и голос прямо в чате
+Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
 
-| Возможность | Что изменилось |
-|---|---|
-| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
-| Фото | MOSS Qizhen V4 Q8, 8 шагов, 736 × 1104, Cache-DiT и пара LoRA для фотореализма. Поддерживаются генерация, правка по описанию, перенос деталей с нескольких фото и улучшение готового снимка. |
-| Сохранение деталей | Для локальных правок Swift Vision помогает выбрать область перерисовки. Вне границы маски возвращаются исходные пиксели. MODNet позволяет перенести человека на фон со второго снимка без перерисовки лица. При полной смене сцены сходство может снизиться. |
-| Восстановление и увеличение | YuNet находит лица, GPEN обрабатывает до двух, SFace проверяет сходство. Затем идут GaterV3 Restore 1× и ClearReality 4×. Для новых фото в чате увеличение включено, его можно отменить словами «без увеличения». |
-| Видео | Wan 2.2 TI2V 5B Turbo создаёт MP4 по тексту или фото. UMT5 XXL, LoRA DR34ML4Y, Cache-DiT, полный Wan VAE на входе, LightVAE Pro на выходе. Повышение разрешения с 480p до 720p, восстановление деталей и промежуточные кадры RIFE. До минуты по частям. |
-| Звук | ACE-Step 1.5 Turbo Q8 создаёт музыку до пяти минут. Доступны инструментальные треки и песни, качество русского вокала меняется от запуска к запуску. SA3 Small SFX создаёт эффекты длительностью до 20 секунд. К видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
-| Голос | Whisper Large v3 Turbo Q8 распознаёт речь, выбранная модель отвечает, Kokoro RU v2 читает ответ. Есть диктовка, выбор голоса, прослушивание примера и чтение сообщений вслух. [Скрипт подключения](scripts/connect-voice-packs.ps1) переносит уже загруженные дополнительные пакеты Kokoro, Transcribe, FFmpeg и OpenVoice в папку моделей. |
-| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
-| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
+- ACE-Step Turbo Q8_0 создал инструментальный MP3 длительностью 4 с. С загрузкой весов
+  на Vulkan понадобилось 58,7 с, на CPU — 58,2 с. По одному запуску нельзя выбрать победителя.
+  При занятой видеопамяти планировщику не хватило 136 799 808 байт. После закрытия Kobold
+  было доступно 7,19 ГиБ и генерация на GPU завершилась. При ошибке выделения памяти
+  приложение повторяет запрос на CPU с тем же seed.
+- MOSS Qizhen, Vulkan Wave64, текстовый энкодер на CPU. Тест sd-cli создал изображение
+  256 × 256 за 8 шагов. Выполнение графа заняло 39,22 с, из них 21,15 с на сэмплирование.
+- Wan 2.2 превратил это изображение в ролик H.264 длительностью 1 с.
+  С обработкой и интерполяцией RIFE до 1280 × 720, 24 кадр/с потребовалось 212,5 с.
+- В отдельном профиле проверены чат, Laya FP16 и E5 INT8 на CPU.
+  Запрос музыки через чат вернул 4 с MP3 за 45,5 с. Проверены обычный и потоковый ответы llama-server.
+  Ручная проверка всех экранов, длинных треков и синхронизации губ не проводилась.
 
-### Движки, установка и доступ
+Поддержка в коде не гарантирует, что любой размер кадра или длительность поместится в 8 ГБ.
+Для весов действуют лицензии их авторов. В частности, проверяйте ограничения Wav2Lip
+перед коммерческим использованием. При включении RSI локальные заметки сохраняются без шифрования.
 
-| Возможность | Что изменилось |
-|---|---|
-| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
-| Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
-| Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
-| Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
-| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
+## Установка и запуск
 
-**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
+Для NeoHorse Precision используйте [исходники и инструкции Polaris](scripts/polaris/README.md). Приведённые ниже архив и установщик 0.12.1029 выпущены для MiniCPM5 до добавления матриц Precision.
 
-## What runs locally
+[Скачать Nekko Polaris 0.12.1029 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1029/Nekko-Polaris-0.12.1029-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1029/SHA256SUMS.txt)
 
-Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
+Распакуйте ZIP в отдельную папку. Для установки в `%LOCALAPPDATA%\Programs\Nekko Polaris`
+запустите `Install-Polaris.cmd`. Появятся ярлыки на рабочем столе и в меню «Пуск».
+Для переносимого запуска используйте `Start-Polaris.cmd` прямо в распакованной папке.
+Если Windows блокирует неподписанный сценарий, после проверки SHA-256 разблокируйте доверенный
+ZIP в его свойствах и распакуйте повторно. Права администратора не нужны.
+Для обычной установки можно сразу запустить EXE из [релиза форка](https://github.com/aktalascloud/nekko-agent/releases/latest).
+Закройте приложение перед ручным обновлением. Канал проверки обновлений Windows использует
+`aktalascloud/nekko-agent` и `latest.yml`. Установщик без цифровой подписи устанавливает
+приложение в профиль Windows. Для переносимой версии обновляйте файлы из ZIP вручную.
 
-| When | Model | Job |
-|---|---|---|
-| On startup, when configured | Multilingual E5 Small R1 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
-| On startup, called on demand | Laya multilingual R1 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
-| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
-| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input on the CPU when GPU memory is tight. The selected chat model writes the answer. |
-| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
-| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
-| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
-| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
-| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
-| Music and sound | ACE-Step 1.5 Turbo Q8, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
+Семь моделей Kilo Free на 26.12.2026 — Solar Mini 4.5, Beam Contributor,
+Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni, INTELLECT-4 и Flint 1.1.
+Доступность и тарифы могут измениться.
 
-Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
+1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
+2. Проверьте комплект командой `python -X utf8 -B scripts/check-aio.py --sha256`.
+3. Профиль хранится в `profile` рядом с папкой `runtime`. При установке поверх текущей версии он сохраняется.
 
-## Run it locally
 
-1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Muse R3 and the optional INT4 vision projector. Swift requires its own draft vocabulary and T2 adapter. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
-3. **Restart** and choose **Только локально** for offline work. A fresh profile prefers Muse R3 when installed. Existing model choices are kept. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
-4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
-
-Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
-
-## What this fork adds
-
-Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
-
-| Area | FeraVolt additions |
-|---|---|
-| Agent | Russian defaults, editable [shared rules](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-| Text and vision | [Atomic Engine](patches/atomic-engine) with Muse Glimmer R3, CPU vision and 128K context. Swift-Qwen4 35B A3B IQ3_S supports MTP and Loop T2. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
-| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
-| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
-| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-| Collaboration | Local RSI memory, optional Kilo swarm with seven free routes checked at build time (unrated entries marked), and automatic local [prompt guidance](skills) for photo, motion and sound |
-| Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
-| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
-
-**Choose your chat model.** In Settings → General → New chats, pick Muse, Swift or any of seven free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE, with unrated routes last. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
-
-**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. One selector sets all eight tasks to local only (default), local with automatic online fallback, or online only. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
-
-**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected local Muse or Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
-
-## Follow upstream
-
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/latest) · [Verify your models](scripts/check-aio.py)
-
-The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
-
-## License
-
-MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
+[Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)

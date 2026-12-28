@@ -60,24 +60,35 @@ pub fn atomic_args(
 ) -> Result<Vec<String>, String> {
     let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
     let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
-    let muse = is_muse(file);
-    let swift =
-        file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
-    let draft = match settings["atomicDraft"].as_str() {
-        _ if !swift || params["speculative"] == false => "none",
-        Some(v @ ("dflash2" | "hybrid" | "none")) => v,
-        _ => "mtp",
+    let neo = is_neohorse(file);
+    let mini = file.to_ascii_lowercase().ends_with("minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs.gguf");
+    let draft = if mini {
+        match settings["miniMode"].as_str() {
+            Some("t2-dspark") if params["speculative"] != false => "t2-dspark",
+            Some("t2" | "t2-dspark") => "t2",
+            Some("dspark") if params["speculative"] != false => "dspark",
+            _ => "none",
+        }
+    } else {
+        "none"
     };
-    let kv = match settings["atomicKv"].as_str() {
-        Some(v @ ("iq4_nl" | "tq4")) if swift => v,
-        _ => "q8_0",
+    let kv = if neo || (mini && draft == "none" && settings["miniKv"] != "turbo3") {
+        "turbo4"
+    } else if mini {
+        "turbo3"
+    } else {
+        "q8_0"
+    };
+    let limit = match (kv, draft) {
+        ("turbo3" | "turbo4", _) => 131072.0,
+        _ => 8192.0,
     };
     let context = params["contextTokens"]
         .as_f64()
         .filter(|n| *n > 0.0)
-        .unwrap_or(if swift || muse { 131072.0 } else { 8192.0 })
-        .clamp(512.0, 131072.0) as u64;
-    let mut args: Vec<String> = vec![
+        .unwrap_or(limit)
+        .clamp(512.0, limit) as u64;
+    let args: Vec<String> = vec![
         "-I".into(),
         "-B".into(),
         "-u".into(),
@@ -95,9 +106,6 @@ pub fn atomic_args(
         "--kv".into(),
         kv.into(),
     ];
-    if !swift || settings["atomicLoop"] == false {
-        args.push("--no-loop".into());
-    }
     Ok(args)
 }
 
@@ -799,7 +807,7 @@ pub fn diffusion_args(
         paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
         paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
         if moss_photo_pair().is_some() {
-            args.extend(["--lora-model-dir".into(), MOSS_LORAS.into(), "--lora-apply-mode".into(), "forward".into()]);
+            args.extend(["--lora-model-dir".into(), moss_loras(), "--lora-apply-mode".into(), "forward".into()]);
         }
         let mut tokenizer = file.with_file_name("tokenizer.json");
         if !tokenizer.is_file()
@@ -1000,11 +1008,16 @@ const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or 
 
 pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 
-const MOSS_LORAS: &str = "C:/AI/MODELS/loras";
+fn moss_loras() -> String {
+    std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("C:/AI/MODELS"))
+        .join("loras").to_string_lossy().into_owned()
+}
 
 fn moss_photo_pair() -> Option<Value> {
-    let realism = format!("{MOSS_LORAS}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
-    let ultra = format!("{MOSS_LORAS}/ultra_real_moss_v3.safetensors");
+    let dir = moss_loras();
+    let realism = format!("{dir}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
+    let ultra = format!("{dir}/ultra_real_moss_v3.safetensors");
     (cfg!(windows) && std::path::Path::new(&realism).is_file() && std::path::Path::new(&ultra).is_file())
         .then(|| json!([{"path":realism, "multiplier":0.55}, {"path":ultra, "multiplier":0.4}]))
 }
@@ -1035,6 +1048,11 @@ fn photo_style(prompt: &str) -> bool {
         && ["фото", "портрет", "реалистич", "photo", "portrait", "realistic", "dslr", "film still"]
             .iter()
             .any(|key| s.contains(key))
+}
+
+pub fn is_neohorse(value: &str) -> bool {
+    let name = value.rsplit(['/', '\\']).next().unwrap_or(value);
+    name.trim_end_matches(".gguf").eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
 }
 
 pub fn is_muse(value: &str) -> bool {
@@ -1130,7 +1148,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
             native["lora"] = pair;
         }
         if refs.len() > 1 {
-            return Err("Для объединения снимков нужна локальная модель Swift Vision.".into());
+            return Err("Для объединения снимков нужна локальная модель с поддержкой изображений.".into());
         }
         if let Some(photo) = refs.first() {
             native["init_image"] = photo.clone();

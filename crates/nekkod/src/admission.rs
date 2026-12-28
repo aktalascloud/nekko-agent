@@ -790,6 +790,10 @@ async fn admit(
     {
         let model = ctx.library.find(model_id).await?.unwrap_or(Value::Null);
         thinking = effective_thinking(p, &model);
+        if model_id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+            thinking = model.pointer("/preset/thinking").and_then(Value::as_bool).unwrap_or(false);
+            facts.insert("temperature".into(), json!(if thinking { 1.0 } else { 0.7 }));
+        }
     }
     facts.insert("thinking".into(), json!(thinking));
     // The loaded window, for the loop to keep a long run inside (nekko-loop fit.rs).

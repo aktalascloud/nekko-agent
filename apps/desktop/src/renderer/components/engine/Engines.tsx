@@ -48,17 +48,26 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
         {tx('Engines')}
         <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
       </span>
-      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
+      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('llama.cpp Polaris ') ? 'llama.cpp Polaris' : using.name })}</span>}
     </summary>
     <div className="fold-panel-body">
       <AioModels categories />
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
-      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
+      {status?.install?.version?.startsWith('llama.cpp Polaris ') && <AtomicSettings settings={status.settings} changed={changed} />}
     </div>
   </details>;
 }
 
 function AtomicSettings({ settings, changed }: { settings: EngineSettings; changed: () => void }) {
+  const [neo, setNeo] = useState(false);
+  useEffect(() => {
+    if (!window.nekko.engineModels) return;
+    let active = true;
+    void window.nekko.engineModels().then(rows => {
+      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS')));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [saving, pending] = useState(false);
   const [info, notify] = useState('');
   async function save(update: Partial<EngineSettings>) {
@@ -75,30 +84,34 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     try {
       const result = await window.nekko.checkForUpdates();
       notify(result.state === 'error' ? result.message ?? 'Ошибка проверки обновлений' :
-        result.version ? 'Версия в канале FeraVolt · ' + result.version :
+        result.version ? 'Версия в канале Polaris · ' + result.version :
         result.state === 'none' ? 'Установлена последняя версия.' : 'Идёт проверка обновлений…');
     } catch (error) { notify(String(error)); }
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>Swift-Qwen4 · Atomic Engine</legend>
-    <label>Спекулятивная генерация
-      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
-        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
-        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
+    <legend>{neo ? 'NeoHorse' : 'MiniCPM5'} · Vulkan Polaris</legend>
+    {neo ? <p>128К · TurboQuant 4 · без MTP · проектор Q8 на CPU</p> : <>
+    <label>MiniCPM5 · режим после перезагрузки модели
+      <select className="quiet-field ml-2" value={settings.miniMode ?? 'none'}
+        onChange={e => void save({ miniMode:e.target.value as EngineSettings['miniMode'] })}>
+        <option value="none">Обычный</option>
+        <option value="dspark">DSpark · 130560</option>
+        <option value="t2">T2 · слои 12–17</option>
+        <option value="t2-dspark">T2 + DSpark</option>
       </select>
     </label>
-    <label>Кэш KV
-      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
-        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
-        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
-        <option value="iq4_nl">IQ4_NL</option>
+    <label>MiniCPM5 · кэш KV · 128К
+      <select className="quiet-field ml-2" value={settings.miniMode === 't2' ? 'turbo4' : settings.miniMode?.includes('dspark') ? 'turbo3' : settings.miniKv ?? 'turbo4'}
+        disabled={!!settings.miniMode && settings.miniMode !== 'none'}
+        onChange={e => void save({ miniKv:e.target.value as EngineSettings['miniKv'] })}>
+        <option value="turbo4">TurboQuant 4</option><option value="turbo3">TurboQuant 3</option>
       </select>
     </label>
-    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
-      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
-    <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
+    <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Эта сборка MiniCPM5 обрабатывает только текст.</p>
+    </>}
+
+    <p>llama.cpp и stable-diffusion.cpp обновляются вместе с Неко из aktalascloud/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
     <output aria-live="polite">{info}</output>
   </fieldset>;

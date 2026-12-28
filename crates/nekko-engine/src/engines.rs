@@ -315,8 +315,8 @@ pub fn list(m: &Machine, installs: &Value, chosen: Option<&str>) -> Value {
                 if let Some(install) = install_of(e, installs) {
                     o.insert("installed".into(), json!(true));
                     if e.id == "llama" && install["bundled"] == true {
-                        o.insert("name".into(), json!("Atomic Engine"));
-                        o.insert("detail".into(), json!("ROCm · gfx1031 · Swift-Qwen4"));
+                        o.insert("name".into(), json!("llama.cpp Polaris"));
+                        o.insert("detail".into(), json!("Vulkan · RX 580 · MiniCPM5"));
                     }
                     for k in ["version", "source"] {
                         if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {

@@ -1,0 +1,45 @@
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 6278ec2..14580a6 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -226,6 +226,7 @@ struct common_sampler * common_sampler_init(
+ 
+     std::vector<llama_sampler *> samplers;
+     llama_sampler * smpl_top_k = nullptr;
++    llama_sampler * smpl_penalties = nullptr;
+ 
+     const std::string & grammar_str = common_grammar_value(params.grammar);
+     if (grammar_str.compare(0, 11, "%llguidance") == 0) {
+@@ -399,6 +400,7 @@ struct common_sampler * common_sampler_init(
+                     break;
+                 case COMMON_SAMPLER_TYPE_PENALTIES:
+                     samplers.push_back(llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), params.penalty_last_n, params.penalty_repeat, params.penalty_freq, params.penalty_present));
++                    smpl_penalties = samplers.back();
+                     break;
+                 case COMMON_SAMPLER_TYPE_ADAPTIVE_P:
+                     // the `adaptive-p` sampler is like `dist` and `mirostat` in that it selects
+@@ -450,11 +452,23 @@ struct common_sampler * common_sampler_init(
+     // "?"-named samplers come from llama_sampler_init_empty and do not change the candidates
+     int32_t k_first = 0;
+     if (smpl_top_k && params.top_k > 0 && !params.backend_sampling) {
++        int32_t extra = 0;
+         for (const auto * smpl : samplers) {
+             if (smpl == smpl_top_k) {
+-                k_first = params.top_k;
++                k_first = params.top_k + extra;
+                 break;
+             }
++            // At most last_n *distinct* IDs are penalized. No candidate can
++            // increase. Each skipped logit had k + last_n predecessors >= it,
++            // so at least k still precede it after applying the penalties.
++            // Preserve order and let the actual chain handle ties and sorting.
++            if (smpl == smpl_penalties && params.penalty_last_n > 0 &&
++                params.penalty_last_n <= 128 - params.top_k &&
++                params.penalty_repeat >= 1.0f && params.penalty_freq >= 0.0f &&
++                params.penalty_present >= 0.0f && std::getenv("NEKKO_SPARSE_PENALTIES")) {
++                extra = params.penalty_last_n;
++                continue;
++            }
+             if (llama_sampler_name(smpl)[0] != '?') {
+                 break;
+             }

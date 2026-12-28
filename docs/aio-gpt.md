@@ -1,52 +1,68 @@
-# FeraVolt AIO · модели для Windows
-
-Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
+# Модели Nekko Polaris для RX 580
 
 1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-2. Сверьте названия и папки с [перечнем 49 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
-3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
+2. Сверьте названия и папки с [перечнем файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
+3. Перезапустите приложение. Проверьте нужную команду из [руководства](../README.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 
 Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
 
-## Калибровки R1 для RX 6700 XT
+## NeoHorse Precision
 
-При калибровке медиамоделей на RX 6700 XT ориентиром были 8 ГиБ видеопамяти. Для Swift Qwen4 и Muse Glimmer этот ориентир не использовался. При обычном запуске Неко не ограничивает объём видеопамяти по результатам калибровки.
+Основная модель для RX 580 2048SP использует [веса и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). [Установка и привязка к существующим чатам](../scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp) требуют патчей llama.cpp Polaris. Windows запрашивает прямое чтение модели, проектора и весов диффузии с резервным буферизованным чтением. Для проекта используется один физический файл модели и второе имя для совместимости.
 
-[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса, для Swift — профиль экспертов. Установщик .4 поддерживает замену E5 и Laya. Для профиля Swift нужен обновлённый загрузчик.
+Команда `python -B scripts/check-aio.py --sha256` проверяет файлы Precision, привязку к ID чата и общие модели мультимедиа. Для архивного комплекта MiniCPM5 с адаптерами укажите `--profile minicpm5`. Для полного каталога, включая альтернативы RDNA2, укажите `--profile all`.
 
-## Muse Glimmer
+## MiniCPM5
 
-Положите модель в `text\Muse-Glimmer-1.5`. Для чата достаточно первого файла. Для распознавания изображений добавьте в ту же папку проектор. Сохраните имена файлов.
+В `text` поместите [FIT-IQ3_XXS.gguf](https://huggingface.co/SC117/MiniCPM5-15B-A2.5B-abliterated-FIT-GGUF).
+Используйте исходные имена файлов из [списка SHA-256](aio-gpt.sha256).
+В `text/MiniCPM5-Polaris` можно добавить [DSpark adapt-130560](https://huggingface.co/oneiron-dev/MiniCPM5-15B-A2.5B-DSpark-GGUF)
+с полным словарём и [адаптер T2 12–18](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters).
+У этого текстового GGUF нет проектора для зрения.
 
-- [Скачать Muse Glimmer 1.5 30B · FeraVolt R3 · GGUF, 12,20 ГиБ](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF/resolve/146307bba0be46487432812736ea77c9387ae1ff/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf?download=true)
-- [Проектор INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
+[Параметры OpenBMB](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) для обычного чата —
+temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассуждением —
+1,0, 0,95, 0 и 0 соответственно. В обоих режимах min_p 0, repeat penalty 1.
 
-[Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
+### T2 для FIT IQ3_XXS
 
-Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Для Swift есть отдельный профиль экспертов. Веса E5 и Laya доступны в калибровке FeraVolt.
+Для сборки из текущих исходников с [оригинальным SPSA v1](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
+выполните в корне проекта
 
-После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Swift можно оставить рядом. Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
+```powershell
+$aux = 'C:/AI/MODELS/text/MiniCPM5-Polaris'
+python -B scripts/polaris/t2_iq3.py $aux quarter
+```
 
-Atomic выбирает способ чтения автоматически. Для ручного выбора задайте `NEKKO_MUSE_LOAD_MODE` равной `dio` или `mmap`. Контекст растёт с 4096 до 131 072 токенов. Кеш Q8_0, один запрос за раз, зрение работает на ЦП.
+Сценарий проверяет SHA-256 исходного адаптера и создаёт рядом
+`minicpm5_t2_iq3_quarter.loopbin`. Оба прохода слоёв 12–17 сохраняются.
+Входные коэффициенты ws.gs и ws.gm и поправка router.bias_delta умножены на 0,25.
+Веса модели, нормы, матрицы и LoopCD не меняются. Чтобы вернуться к исходному адаптеру,
+переместите новый файл из этой папки и перезагрузите модель. T2 + DSpark
+использует только оригинал и Turbo3.
 
-## Swift-Qwen4
+Для воспроизведения из корня при свободной видеопамяти
 
-Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
+```powershell
+$exe = 'runtime/resources/bin/atomic/bin/llama-server.exe'
+$model = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_loop_12_18_t2_spsa_v1.loopbin"
+python -X utf8 -B scripts/polaris/compare.py $exe $model --paired test --kv turbo4 --loop "$aux/minicpm5_t2_iq3_quarter.loopbin"
+```
 
-- [Профиль экспертов FeraVolt R1](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/resolve/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/feravolt-ru-en-r1.prof) положите рядом с GGUF под именем `feravolt-ru-en-r1.prof`. Это статистика выбора экспертов на 12 синтетических запросах. Загрузчик R1 проверяет файл и создаёт рабочую копию в локальном кеше. Файл с исходными счётчиками остаётся неизменным. Не публикуйте рабочую копию.
-- Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
-- Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
-- Для двух проходов Loop T2 сохраните [оба файла адаптера](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main/mlx/default_t2) в подпапку `default_t2`. Рядом с GGUF требуется `draft-vocab-cyrillic.bin`. Это локально подготовленный словарь. Его хеш есть в списке, отдельная ссылка на скачивание пока отсутствует.
-- Для экспериментов с HybridSpec и DFlash 2 [веса](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/model.safetensors) и [конфигурация](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/config.json). Стандартный профиль MTP не требует отдельного пакета DFlash.
+Для контроля замените `--kv turbo4` на `--kv turbo3`, `--kv turbo3 --context 4096`
+или `--kv f16 --context 4096`. Отдельная калибровка `--paired calibration --kv turbo3`
+использует 12 других вопросов и seed 9001. Без цикла получено 8/12, с исходным T2 — 7/12.
+Варианты entry, quarter и eighth дали по 8/12, router, half и zero — по 7/12.
+Для повторной проверки на основных вопросах выбран quarter.
 
 ## E5 · Laya
 
 Оба помощника работают на ЦП. При включённом автозапуске локального сервера Неко подготавливает их в фоне. Большие модели загружаются по запросу.
 
-- В `embeddings/multilingual-e5-small` сохраните [калибровку E5 R1](https://huggingface.co/FeraVolt/Multilingual-E5-Small-RU-EN-Q8-ONNX/resolve/1618e0603313512f507fe0f045760286fb2952f1/model_int8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
-- Сохраните [калибровку Laya R1](https://huggingface.co/FeraVolt/Laya-Multilingual-RU-EN-Q8-ONNX/resolve/3aa3ed0eba48fd0e3882f537293371998fec914b/model_fp16.onnx) в `decision/laya-multilingual` под именем `model_fp16.onnx`. Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте четыре файла с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
-
-В R1 квантизована таблица токенов. Для частых токенов оставлены точные значения. Остальные слои E5 используют FP32, Laya — FP16. Названия файлов сохранены для совместимости. Закройте Неко перед заменой весов и запустите снова. Для пересборки возьмите оригинальные файлы в отдельной папке, включая [E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) для сравнения и FP16 из релиза Laya. В папку результатов положите [E5 FP32](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model.onnx) под именем `e5-source.onnx`. Запустите `python -B scripts/calibrate-helpers.py RESULTS ORIGINALS e5 laya` с NumPy, ONNX, ONNX Runtime и Tokenizers. Для повторного запуска нужна чистая папка результатов.
+- В `embeddings/multilingual-e5-small` сохраните [веса E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
+- Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте пять файлов с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `model_fp16.onnx`, `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
 
 ## MOSS
 
@@ -73,13 +89,13 @@ Atomic выбирает способ чтения автоматически. Д
 
 - `video` · [Wan 2.2 TI2V 5B Turbo GGUF](https://huggingface.co/hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF/tree/main). В комплекте используется местная смешанная квантизация GSQ-RCO.
 - `text` · [UMT5 XXL GGUF](https://huggingface.co/city96/umt5-xxl-encoder-gguf/tree/main). Смешанная квантизация из перечня отличается.
-- `loras` · [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
+- `loras` · необязательная [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
 - `vae` · [Wan 2.2 VAE](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors) для входного изображения.
 - `vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17` · [LightVAE Pro](https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc). Нужен локальный потоковый экспорт с файлами `start.onnx`, `step.onnx` и общей `weights.bin`. Исходная контрольная точка сама по себе не запускается.
 - `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.
 - `detailers/lipsync` · [Wav2Lip GAN 96](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx) для синхронизации речи. Проверьте [ограничения автора](https://github.com/Rudrabha/Wav2Lip) до использования.
 
-## ACE-Step 1.5 Turbo
+## ACE-Step
 
 - Для музыки до 5 минут и русского вокала достаточно [ACE-Step 1.5 Turbo Q8_0 для audio.cpp](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf). Положите файл в `music/ace-step-1.5/turbo`. Для автоматической проверки слов установите Whisper.
 

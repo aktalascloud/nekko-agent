@@ -204,7 +204,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
           Kilo получит вопрос и общие правила RSI. Их могут использовать для обучения.
         </p>}
         {mode === 'local' && <p className="mt-2 text-xs leading-snug text-ink-soft">
-          {localName ? localName + ' выполняет роли по очереди.' : 'Выберите Muse или Swift основной моделью.'}
+          {localName ? localName + ' выполняет роли по очереди.' : 'Выберите локальную модель основной.'}
         </p>}
         {!chat.cloudOnly && <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs"
           title="Если Laya недоступна, ответят все отмеченные участники.">

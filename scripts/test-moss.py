@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from unittest import TestCase, main, mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'target/release/diffusion'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime/resources/bin/diffusion'))
 import moss
 from moss import Image, np
 
