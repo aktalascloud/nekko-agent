@@ -10028,10 +10028,10 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992ccfa7c517 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6b7955fb2 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
-@@ -49,6 +49,66 @@ fn truthy(m: &Value, k: &str) -> bool {
+@@ -49,6 +49,62 @@ fn truthy(m: &Value, k: &str) -> bool {
      nekko_js::truthy(m.get(k))
  }
  
@@ -10069,11 +10069,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
 +        ("turbo3" | "turbo4", _) => 131072.0,
 +        _ => 8192.0,
 +    };
-+    let context = params["contextTokens"]
-+        .as_f64()
-+        .filter(|n| *n > 0.0)
-+        .unwrap_or(limit)
-+        .clamp(512.0, limit) as u64;
++    let context = params["contextTokens"].as_f64().filter(|n| *n > 0.0).unwrap_or(limit).clamp(512.0, limit) as u64;
 +    let args: Vec<String> = vec![
 +        "-I".into(),
 +        "-B".into(),
@@ -10098,7 +10094,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -740,6 +800,40 @@ pub fn diffusion_args(
+@@ -740,6 +796,40 @@ pub fn diffusion_args(
              ));
          }
      }
@@ -10139,7 +10135,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -753,7 +847,7 @@ pub fn diffusion_args(
+@@ -753,7 +843,7 @@ pub fn diffusion_args(
      for a in family.as_ref().and_then(|f| f["launchArgs"].as_array()).into_iter().flatten() {
          args.push(text(Some(a)));
      }
@@ -10148,7 +10144,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
          args.push("--offload-to-cpu".into());
      }
      if truthy(&preset, "clipOnCpu") {
-@@ -912,11 +1006,93 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -912,11 +1002,96 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -10159,9 +10155,12 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
 +pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 +
 +fn moss_loras() -> String {
-+    std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
++    std::env::var_os("NEKKO_MODELS")
++        .map(std::path::PathBuf::from)
 +        .unwrap_or_else(|| std::path::PathBuf::from("C:/AI/MODELS"))
-+        .join("loras").to_string_lossy().into_owned()
++        .join("loras")
++        .to_string_lossy()
++        .into_owned()
 +}
 +
 +fn moss_photo_pair() -> Option<Value> {
@@ -10243,7 +10242,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1102,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1101,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -10254,7 +10253,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1131,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1130,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -10304,7 +10303,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..f16f718e46d60a1c5915ae28ec45992c
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1182,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1181,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -10362,7 +10361,7 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..3430efa62672e5e55e888430973a7105
      m
  }
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083c2fdbce7 100644
+index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..43c080d79d673e0412965f4a2c8956b10e5d1542 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -212,6 +212,15 @@ fn kept_resident(c: &Child) -> bool {
@@ -10381,18 +10380,19 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
  #[derive(Clone, Debug)]
  struct Child {
      params: Value,
-@@ -1130,6 +1139,10 @@ impl ModelServer {
+@@ -1130,6 +1139,11 @@ impl ModelServer {
              self.set_error(id, &message);
              return reply(false, message);
          };
-+        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
++        let atomic =
++            runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
 +        if atomic && adapter_path.is_some() {
 +            return reject("The Polaris preset does not accept text LoRA adapters.".into());
 +        }
          if !image && let Some(reason) = unsupported_load_reason(&model) {
              self.set_error(id, &reason);
              return reply(false, reason);
-@@ -1140,6 +1153,7 @@ impl ModelServer {
+@@ -1140,6 +1154,7 @@ impl ModelServer {
              && !mlx
              && !basalt
              && !prefer_bloomery
@@ -10400,7 +10400,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              && let Some(check) = load_check(&model, &in_use)
          {
              if check.level == Level::Blocked {
-@@ -1159,7 +1173,7 @@ impl ModelServer {
+@@ -1159,7 +1174,7 @@ impl ModelServer {
          if existing.is_some() {
              self.unload(id).await;
          }
@@ -10409,7 +10409,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              let copied = self.env.vc_runtime(&path::dirname(&bin));
              if !copied.is_empty() {
                  self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
-@@ -1168,6 +1182,37 @@ impl ModelServer {
+@@ -1168,6 +1183,37 @@ impl ModelServer {
  
          let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
          self.sync().await;
@@ -10447,7 +10447,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
          // Make room before spending minutes on a load that would push something
          // out anyway: under the resident limit, and (a llama.cpp model whose
          // size the planner knows, with a GPU probe that reads free memory)
-@@ -1175,7 +1220,7 @@ impl ModelServer {
+@@ -1175,7 +1221,7 @@ impl ModelServer {
          // or video model counts its companion files and sd.cpp's working
          // allowance. Idle models go first, least recently used first; a model
          // kept resident (its own TTL of 0) never goes.
@@ -10456,7 +10456,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              None
          } else if image {
              image_needed_bytes(&model, &params)
-@@ -1248,6 +1293,7 @@ impl ModelServer {
+@@ -1248,6 +1294,7 @@ impl ModelServer {
              && !basalt
              && !prefer_flyx
              && !prefer_bloomery
@@ -10464,7 +10464,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              && adapter_path.is_none()
              && draft_id.is_none()
          {
-@@ -1270,7 +1316,7 @@ impl ModelServer {
+@@ -1270,7 +1317,7 @@ impl ModelServer {
          }
  
          // Bloomery finds a vision projector or MTP draft beside the model by itself.
@@ -10473,7 +10473,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              Companions::default()
          } else {
              match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
-@@ -1297,7 +1343,10 @@ impl ModelServer {
+@@ -1297,7 +1344,10 @@ impl ModelServer {
  
          // A llama.cpp load always names its context.
          let context =
@@ -10485,7 +10485,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
                  params.get("contextTokens").cloned()
              } else {
                  Some(
-@@ -1352,7 +1401,9 @@ impl ModelServer {
+@@ -1352,7 +1402,9 @@ impl ModelServer {
          let mut capped_context: Option<f64> = None;
          let mut llama_placed = false;
          let mut launch_note: Option<String> = None;
@@ -10496,7 +10496,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
              Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
          } else if image {
              let mut m = model.clone();
-@@ -1519,6 +1570,9 @@ impl ModelServer {
+@@ -1519,6 +1571,9 @@ impl ModelServer {
                  let cur_path = std::env::var("PATH").unwrap_or_default();
                  spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
              }
@@ -10506,7 +10506,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -1545,6 +1599,11 @@ impl ModelServer {
+@@ -1545,6 +1600,11 @@ impl ModelServer {
              }
              spec.insert("healthExpect".into(), json!("\"ok\""));
          }
@@ -10518,7 +10518,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
          // Splitting a large model into layers the first time takes far longer than any other load.
          spec.insert("budgetSecs".into(), json!(if airllm { AIRLLM_LOAD_BUDGET_SECS } else { LOAD_BUDGET_SECS }));
          let spawned_at = self.env.now();
-@@ -1769,6 +1828,63 @@ impl ModelServer {
+@@ -1769,6 +1829,63 @@ impl ModelServer {
          }
      }
  
@@ -10582,7 +10582,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
      /// Stop one model's server (`unload`). A model kept resident goes only when asked.
      pub async fn unload(&self, id: &str) -> Value {
          if remove(&mut self.state.lock().unwrap().children, id).is_none() {
-@@ -2084,6 +2200,13 @@ pub fn drafter_of(
+@@ -2084,6 +2201,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -10596,7 +10596,7 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2157,6 +2280,17 @@ fn flyx_drafter(
+@@ -2157,6 +2281,21 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
@@ -10606,7 +10606,11 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..daa5a013fe12329647df18fbff365083
 +        assert!(conflicts_on_radeon(moss, false, "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"));
 +        assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
 +        assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));
-+        assert!(!conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
++        assert!(!conflicts_on_radeon(
++            "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS",
++            true,
++            "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"
++        ));
 +        assert!(!conflicts_on_radeon(moss, false, moss));
 +        assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
 +    }
@@ -10977,10 +10981,10 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140
  fn phone_image_matches_ts_golden() {
      let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..e593e415268bedcefecb12e898160bff7e1d0402 100644
+index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..fbedb284d8aafc53a000ec135ae21e20c9c91b1b 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -743,15 +743,124 @@ impl SettingsStore {
+@@ -743,15 +743,126 @@ impl SettingsStore {
          s
      }
  
@@ -10996,7 +11000,8 @@ index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..e593e415268bedcefecb12e898160bff
 +            return settings;
 +        }
 +        // Upgrade existing profiles too. A removed external folder must stay removed.
-+        let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
++        let root = std::env::var_os("NEKKO_MODELS")
++            .map(std::path::PathBuf::from)
 +            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
 +        let laya = root.join("decision").join("laya-multilingual");
 +        if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
@@ -11015,14 +11020,15 @@ index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..e593e415268bedcefecb12e898160bff
 +            && let Some(engine) = settings.get_mut("engine").and_then(Value::as_object_mut)
 +            && let Some(rows) = engine.get_mut("modelFolders").and_then(Value::as_array_mut)
 +            && !rows.iter().any(|r| r["id"] == "local")
-+            && let Some(row) = rows.iter_mut().find(|r| r["id"] == "neohorse"
-+                && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
++            && let Some(row) = rows
++                .iter_mut()
++                .find(|r| r["id"] == "neohorse" && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
 +        {
 +            row["id"] = json!("local");
 +            engine.remove("atomicDraft");
 +            engine.remove("atomicKv");
-+            if let Some(id) = settings.get("defaultModelId").and_then(Value::as_str)
-+                .and_then(|id| id.strip_prefix("neohorse/"))
++            if let Some(id) =
++                settings.get("defaultModelId").and_then(Value::as_str).and_then(|id| id.strip_prefix("neohorse/"))
 +            {
 +                let name = if id.starts_with("NeoHorse-") { mini } else { id };
 +                settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
@@ -12095,7 +12101,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..ff8c2d4b138ee3fd495049418c1b044b
      if !sandbox
          && let Some(text) = crate::prompt_profile::model_instructions(&settings, s(&provider, "id"), kind, model_id)
 diff --git a/crates/nekkod/src/boot.rs b/crates/nekkod/src/boot.rs
-index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..0d2d1286e604ef101098bbc2d15bdd462ee7faab 100644
+index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..a9fd264d4b25f9915f05c446731e6c95daeabb04 100644
 --- a/crates/nekkod/src/boot.rs
 +++ b/crates/nekkod/src/boot.rs
 @@ -168,6 +168,23 @@ fn interrupted_reply() -> Value {
@@ -12122,7 +12128,7 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..0d2d1286e604ef101098bbc2d15bdd46
      let base_url = format!("http://127.0.0.1:{}/v1", nekko_js::display(engine.get("port").unwrap_or(&json!(11500))));
      // Every profile's provider list gets the Model Server.
      for stores in ctx.profiles.each() {
-@@ -176,6 +193,36 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
+@@ -176,6 +193,37 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
      // Opt-in only, and never fatal: a port taken by something else leaves a
      // line in the engine's log for the Models tab, not a failed launch.
      if auto_start && nekko_js::truthy(engine.get("autoStart")) {
@@ -12132,8 +12138,9 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..0d2d1286e604ef101098bbc2d15bdd46
 +                .and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
 +                == Some(true)
 +        {
-+            let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
-+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
++            let root = std::env::var_os("NEKKO_MODELS")
++                .map(std::path::PathBuf::from)
++                .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
 +            let dir = root.join("decision").join("laya-multilingual").to_string_lossy().into_owned();
 +            if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir.as_str())) {
 +                let service = ctx.engine.decide.clone();
@@ -12569,7 +12576,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6dd71ddbc 100644
+index d8971389cf9a7707747f813be63808747497c1c2..84c416bb51dd47bad556f7ce4659ace1d107756f 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
 @@ -357,6 +357,24 @@ impl Server {
@@ -12597,7 +12604,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
          let release = SwapBack {
              model: self.model.clone(),
              media: self.media.clone(),
-@@ -364,16 +382,259 @@ impl Server {
+@@ -364,16 +382,261 @@ impl Server {
              id,
              armed: true,
          };
@@ -12717,7 +12724,9 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
 +
 +    /// Planning stays on the selected local vision endpoint. Only descriptions are used, never commands or paths.
 +    async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
-+        if !images.is_empty() { return None; }
++        if !images.is_empty() {
++            return None;
++        }
 +        let models = self.library.list().await.ok()?;
 +        let settings = self.library.settings();
 +        let preferred = settings.get("defaultModelId").and_then(Value::as_str);
@@ -12859,7 +12868,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
      /// Loading is the moment a user expects the engine up, so it starts it (`load`).
      pub async fn load(&self, id: &str, params: Value) -> Value {
          if !self.model.is_running() {
-@@ -465,8 +726,7 @@ impl Server {
+@@ -465,8 +728,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -12869,7 +12878,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +735,11 @@ impl Server {
+@@ -475,6 +737,11 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
@@ -12881,7 +12890,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +781,9 @@ impl Server {
+@@ -516,7 +783,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -12892,7 +12901,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
-@@ -540,6 +807,9 @@ impl Server {
+@@ -540,6 +809,9 @@ impl Server {
      /// for a model with no known set.
      pub async fn capabilities(&self, id: &str) -> Vec<String> {
          let Ok(Some(model)) = self.library.find(id).await else { return Vec::new() };
@@ -12902,7 +12911,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..bd835a72969fbce9acaec352bdb3f4b6
          acquire::image_companion_set_for(&model)
              .and_then(|s| s.get("capabilities").and_then(Value::as_array).cloned())
              .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
-@@ -751,7 +1021,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+@@ -751,7 +1023,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
  impl SwapBack {
      async fn finish(mut self) {
          self.armed = false;

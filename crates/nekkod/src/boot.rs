@@ -199,8 +199,9 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
                 .and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
                 == Some(true)
         {
-            let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
+            let root = std::env::var_os("NEKKO_MODELS")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
             let dir = root.join("decision").join("laya-multilingual").to_string_lossy().into_owned();
             if settings["decisionModelDirs"].as_array().is_some_and(|dirs| dirs.iter().any(|d| d == dir.as_str())) {
                 let service = ctx.engine.decide.clone();
