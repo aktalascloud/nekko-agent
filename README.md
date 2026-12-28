@@ -149,3 +149,9 @@ Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni, INTELLECT-4
 
 
 [Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)
+
+## Лицензия и символика
+
+Этот форк поддерживается независимо. Для кода действует [лицензия MIT](LICENSE). У Nekko Labs есть [отдельные условия для названий, логотипов, значка приложения и маскота](TRADEMARKS.md).
+
+> The MIT license covers the code, not our names and marks.

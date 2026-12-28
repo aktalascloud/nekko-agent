@@ -126,10 +126,10 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..8a39e5b4088057b3fbe1ec632a0402ffe3cdb88c 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..ccc66af9a2461246cc6b64f50a2b61c3d60574cf 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,94 +1,151 @@
+@@ -1,94 +1,157 @@
 -# Nekko Agent
 +# Nekko Polaris · Radeon RX 580
  
@@ -256,11 +256,21 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..8a39e5b4088057b3fbe1ec632a0402ff
 +## Возможности и модели
  
 -More in [Install from npm](https://nekkoagent.com/docs/npm).
--
++| Задача | Компоненты |
++|---|---|
++| Чат и код | NeoHorse Precision, Turbo4 128К, Q8 на CPU |
++| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
++| Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
++| Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
++| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
++| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan с резервом на CPU, SA3 для эффектов |
+ 
 -## Run from source
--
++### Предыдущие проверки медиа
+ 
 -### Prerequisites
--
++Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
+ 
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
 -
@@ -302,19 +312,6 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..8a39e5b4088057b3fbe1ec632a0402ff
 -MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 -
 -The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
-+| Задача | Компоненты |
-+|---|---|
-+| Чат и код | NeoHorse Precision, Turbo4 128К, Q8 на CPU |
-+| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
-+| Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
-+| Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
-+| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
-+| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan с резервом на CPU, SA3 для эффектов |
-+
-+### Предыдущие проверки медиа
-+
-+Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
-+
 +- ACE-Step Turbo Q8_0 создал инструментальный MP3 длительностью 4 с. С загрузкой весов
 +  на Vulkan понадобилось 58,7 с, на CPU — 58,2 с. По одному запуску нельзя выбрать победителя.
 +  При занятой видеопамяти планировщику не хватило 136 799 808 байт. После закрытия Kobold
@@ -358,6 +355,12 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..8a39e5b4088057b3fbe1ec632a0402ff
 +
 +
 +[Сборка и проверки](https://github.com/aktalascloud/nekko-agent/blob/main/scripts/polaris/README.md) · [лицензия](LICENSE) · [история исходной сборки](https://github.com/aktalascloud/nekko-agent/blob/main/docs/feravolt.md)
++
++## Лицензия и символика
++
++Этот форк поддерживается независимо. Для кода действует [лицензия MIT](LICENSE). У Nekko Labs есть [отдельные условия для названий, логотипов, значка приложения и маскота](TRADEMARKS.md).
++
++> The MIT license covers the code, not our names and marks.
 diff --git a/Start-Polaris.cmd b/Start-Polaris.cmd
 new file mode 100644
 index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331df9f307a6
