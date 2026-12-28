@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path('C:/AI/MODELS/audio/tts/kokoro-ru-v2')
+ROOT = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS')) / 'audio/tts/kokoro-ru-v2'
 GATEWAY = 'e74ce16e321d66ee039106fd965cd2f283f0f9efcc92857f67d5e2dfcf4f2b1b'
 
 

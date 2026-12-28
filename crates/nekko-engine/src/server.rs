@@ -212,9 +212,13 @@ fn kept_resident(c: &Child) -> bool {
     c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
 }
 
+fn is_polaris_text(id: &str) -> bool {
+    crate::launch::is_neohorse(id) || id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS")
+}
+
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
     (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && (other.starts_with("swift/") || crate::launch::is_muse(other)))
+        || (crate::launch::is_moss_qizhen(target) && is_polaris_text(other))
 }
 
 #[derive(Clone, Debug)]
@@ -1135,9 +1139,9 @@ impl ModelServer {
             self.set_error(id, &message);
             return reply(false, message);
         };
-        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("Atomic Engine "));
+        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("llama.cpp Polaris "));
         if atomic && adapter_path.is_some() {
-            return reject("Atomic Engine uses its own Loop adapter, not llama.cpp LoRA arguments.".into());
+            return reject("The Polaris preset does not accept text LoRA adapters.".into());
         }
         if !image && let Some(reason) = unsupported_load_reason(&model) {
             self.set_error(id, &reason);
@@ -1178,7 +1182,7 @@ impl ModelServer {
 
         let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
         self.sync().await;
-        // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
+        // On the single Polaris card the Atomic cache consumes the remaining VRAM.
         // Windows may report enough shared memory even when both models would page.
         // Never evict a running request or override a deliberate resident pin.
         if atomic || crate::launch::is_moss_qizhen(id) {
@@ -1339,7 +1343,10 @@ impl ModelServer {
 
         // A llama.cpp load always names its context.
         let context =
-            if image || mlx || basalt {
+            if atomic && id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+                let cap = 131072.0;
+                Some(num(params["contextTokens"].as_f64().filter(|n| *n > 0.0).unwrap_or(cap).clamp(512.0, cap)))
+            } else if image || mlx || basalt {
                 params.get("contextTokens").cloned()
             } else {
                 Some(
@@ -1592,6 +1599,11 @@ impl ModelServer {
             }
             spec.insert("healthExpect".into(), json!("\"ok\""));
         }
+        #[cfg(windows)]
+        if image || atomic {
+            let env = spec.entry("env").or_insert_with(|| json!({}));
+            env["NEKKO_DISABLE_DIRECT_IO"] = json!("0");
+        }
         // Splitting a large model into layers the first time takes far longer than any other load.
         spec.insert("budgetSecs".into(), json!(if airllm { AIRLLM_LOAD_BUDGET_SECS } else { LOAD_BUDGET_SECS }));
         let spawned_at = self.env.now();
@@ -1843,9 +1855,11 @@ impl ModelServer {
         loop {
             let next = {
                 let mut state = self.state.lock().unwrap();
-                let Some((name, child)) = state.children.iter().find(|(name, _)| {
-                    name.starts_with("swift/") || crate::launch::is_muse(name) || crate::launch::is_moss_qizhen(name)
-                }) else {
+                let Some((name, child)) = state
+                    .children
+                    .iter()
+                    .find(|(name, _)| is_polaris_text(name) || crate::launch::is_moss_qizhen(name))
+                else {
                     return Ok(guard);
                 };
                 if kept_resident(child) {
@@ -2269,10 +2283,10 @@ mod tests {
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
         let moss = crate::launch::MOSS_QIZHEN;
-        assert!(conflicts_on_radeon(moss, false, "text/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S"));
-        assert!(conflicts_on_radeon(moss, false, "swift/model"));
-        assert!(conflicts_on_radeon("swift/model", true, moss));
-        assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
+        assert!(conflicts_on_radeon(moss, false, "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"));
+        assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
+        assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));
+        assert!(!conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
         assert!(!conflicts_on_radeon(moss, false, moss));
         assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
     }

@@ -20,9 +20,9 @@ const tasks = [
   ['solver', 'Предложите независимое практическое решение.'],
   ['reviewer', 'Проверьте предпосылки, результат и крайние случаи.'],
   ['researcher', 'Укажите, каких данных не хватает и как проверить выводы.'],
-  ['tester', 'Найдите контрпример и предложите проверку.'],
   ['architect', 'Сравните варианты и объясните выбор с учётом ограничений.'],
-  ['engineer', 'Уточните реализацию, риски интеграции и способ проверки.'],
+  ['editor', 'Проверьте ясность и полноту ответа.'],
+  ['tester', 'Найдите контрпример и предложите проверку.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the
 // renderer type stable even if one whole JSON column currently contains null.

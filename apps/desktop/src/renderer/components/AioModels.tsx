@@ -1,12 +1,12 @@
 import { russian } from '../russian.js';
 
-const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
+const guide = 'https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md';
 const sections = [
-  ['Swift-Qwen4', 'swift-qwen4'],
+  ['MiniCPM5', 'minicpm5'],
   ['E5 · Laya', 'e5--laya'],
   ['MOSS · LoRA · MODNet', 'moss'],
   ['Wan 2.2', 'wan-22'],
-  ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
+  ['ACE-Step', 'ace-step'],
   ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 ];
 
@@ -26,7 +26,7 @@ export function AioModels({ categories = false }: { categories?: boolean }) {
     <summary className="cursor-pointer transition-colors hover:text-ink">{title}</summary>
     <div className="flex flex-wrap gap-x-5">
       <ModelLink title={russian ? 'Все файлы и SHA-256' : 'All files and SHA-256'} />
-      <ModelLink title="Muse Glimmer 1.5 · R3" url="https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF" />
+      <ModelLink title="NeoHorse Precision · RX 580" url="https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF" />
       {sections.map(([name, id]) => <ModelLink key={id} title={name} url={guide + '#' + id} />)}
     </div>
   </details>;

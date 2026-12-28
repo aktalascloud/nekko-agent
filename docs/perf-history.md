@@ -332,6 +332,87 @@ Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Dec
 
 With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
 
+### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
+Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
+Result: faster long prefill under a cap. No sustained 30 t/s at full context.
+Conditions: same 131008 uncached prompt tokens, 64 generated, K/V Turbo4, no speculation. CPU projector, DIO and one slot. Desktop load and selected matrices changed. The early part of the b13743 run overlapped a CPU build.
+
+| Configuration | Prompt t/s | Decode t/s | Minimum free MiB | Final free MiB |
+|---|---:|---:|---:|---:|
+| b13721, 32 projections, global 548 MiB cap | 48.36 | 17.67 | 464 | 594 |
+| b13721, 8 projections, global 896 MiB cap | 59.26 | 17.82 | 362 | 491 |
+| b13743, 44 projections, 320 MiB FP32 scratch | 61.35 | 17.95 | 468 | 503 |
+
+Why: a dedicated cap lets the worker expand two heads at 41472 positions and one at 82432, instead of reading packed values on every attention tile. Both paths retain full FP32 precision and the full token range per head. On a separate 6080-token input, forcing both transitions with 16 MiB gave the same generated text as 768 MiB and measured 184.93 versus 185.57 prompt t/s. All three long runs recovered three markers in order. In the b13743 run 34 of 1060 whole-adapter samples were below 500 MiB. The launcher now budgets another 48 MiB for transients. The full-window figures above predate that adjustment.
+
+| b13743, 426 timed tokens then a 512-token reply | Short t/s | Continuous t/s |
+|---|---:|---:|
+| 8 projections | 29.677 | 30.282 |
+| 8, vectorized GDN norms | 30.312 | 30.291 |
+| 8, vectorized norms and joint reduction | 30.296 | 30.268 |
+| 32 projections | 30.263 | 30.220 |
+| 44 projections | 30.303 | 30.264 |
+
+The vectorized version matched all seven replies. Joint reduction changed the long answer. Neither gave a clear sustained advantage. The 8-projection build scored 103/174, 41/128, 43/96, 26/35 and 35/36, with 190.69 t/s prompt processing. On cold workers the native counter from [FeraVolt #37](https://github.com/feravolt/nekko-agent/pull/37) measured 371.33, 376.58 and 348.75 ms versus 298.32, 287.65 and 282.56 ms for the CIM query on the development interpreter. Both APIs returned 7406 MiB on the paired read. Keep PDH as fallback only.
+
+The installed 32-projection run without a concurrent build reached 30.263 short, 30.363 sustained and 186.49 prompt t/s. It scored 100/174, 39/128, 41/96, 24/35 and 35/36. Both the 8- and 32-projection runs passed 8 vision checks, JSON and a function call. The 32-projection profile is no longer selected automatically.
+
+A 13-variant masked Turbo4 decode microbenchmark compared 4096 output floats by SHA-256. Pair lookup with four V iterations per group reduced the median of one 131072-position dispatch from 2.381 to 2.348 ms on retest. At 32768 positions the median moved from 0.773 to 0.785 ms, and at 2048 from 0.1645 to 0.17 ms. Kept the existing shader.
+
+The final installed 8-projection repeat at 2045 MiB initial adapter use and a 496 MiB cap reached 30.454 short and 30.387 continuous t/s. End-to-end on the 512-token reply was 29.444 t/s. The packaged daemon scored 26/35 and identified the red image. A second independent 6080-token hardware check matched all 64 output IDs and logged both head splits.
+
+### Polaris MOSS, SD 400a530 (2026-12-28)
+Area: Windows, Radeon RX 580 2048SP, Vulkan, CPU text encoder with eight threads
+Result: pixel match, no established speedup
+Conditions: 256 × 256, Euler, three steps, seed 31415. Total with model loading. Earlier direct reads on bebb0a4 took 234.75 s and 29.52 s. The new run took 34.30 s and matched the four-channel pixel SHA-256. All three files reported direct reads. Startup, storage and cache conditions were not isolated.
+
+### Polaris mixed-precision prompt processing (2026-12-28)
+
+Windows, RX 580 2048SP 8192 MiB, Xeon E5-2696 v3, llama.cpp 9835ebd03 with the Polaris patches. One slot, 131072 positions, Turbo4 K/V, 1024/512 batch, DIO, four CPU sampler threads, Q8 projector on CPU and no MTP. Single-card sequential tests, varying desktop load. Decode counts 426 timed tokens across six 72-token replies. Continuous is server timing on a 512-token answer. Prompt rate is the median of three uncached 2330-token requests.
+
+| Weights and setup | Decode t/s | Continuous t/s | Prompt t/s | Exact /174 | Additional /128 | Control /96 | Original table /35 | Shuffled tables /36 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fast, repeated baseline | 29.932 | 29.878 | 193.50 | 100 | 40 | 43 | 27 | 35 |
+| Static upgrade of 104 matrices | 29.636 | 29.634 | 191.15 | 104 | 39 | — | 31 | — |
+| Static FFN plus Q6_K output head | 28.108 | 28.229 | 188.79 | 89 | 44 | — | 30 | — |
+| 48 extra Q6_K projections, four rows | 30.016 | 29.811 | 184.72 | 105 | 41 | 43 | 27 | 35 |
+| 44 projections, four rows | 29.780 | 29.638 | 183.67 | 105 | 40 | 45 | 27 | 35 |
+| 44 projections, eight rows, uncapped | 29.821 | 30.346 | 181.94 | 105 | 40 | 45 | 27 | 35 |
+| 32 projections, eight rows, capped | 30.241 | 30.445 | 187.13 | 103 | 41 | 41 | 25 | 35 |
+| 8 projections, eight rows, 896 MiB limit | 30.200 | 30.224 | 189.85 | 103 | 41 | 41 | 26 | 35 |
+
+A repeat of the installed 32-projection configuration measured 29.811/29.818 tokens/s, prefill 184.27. Exact replies on six short requests and one long request were identical to the earlier run. Changing CPU threads, changing submission depth or disabling asynchronous operation did not sustain 30 tokens/s under the later desktop load. The two 28-projection candidates scored 98/174 and 101/174 and regressed on the 128 additional tasks to 35 and 38. Neither was selected. The 8-projection configuration gives back 420 MiB of weight memory versus 32 and can spend up to 348 MiB of that on longer FP32 attention staging.
+
+For Fast and the 48-projection experiment the control and shuffled tables were measured on separate loads. The main set repeats 69 prompts. Giving each prompt equal weight changed 56.522% to 58.696% for the capped 32-projection setup. It fixed five answers and lost two on the 174-run set. Short-task and retrieval results vary by set. Client throughput including prompt processing measured 29.453 tokens/s for the 512-token test. All eight color checks, JSON and the tool call passed. No general intelligence or sustained minimum rate follows from these samples.
+
+Q6_K affects multi-token batches. Generating one token at a time retains the Fast projections. The eight-row IQ3_XXS shader handles more output rows per workgroup and shares input loads. At 44 projections the eight-row repeat measured 30.286/30.401 tokens/s, while sixteen rows measured 28.668/28.578. The separate and concatenated gate/up experiments at 2048 nodes per submit measured 30.285 and 30.239 continuous. Joining the matrices did not help. A queue change regressed to 18.880. The local Q4_K shader variants gave nearly identical weighted times at four waves, 16.85852 ms for the installed shader and 16.84674 ms for the fastest tested variant. Neither experimental replacement was retained.
+
+| Uncached input 131008 + 64 generated | Prompt t/s | Decode t/s | Minimum free MiB |
+|---|---:|---:|---:|
+| 48 projections | 63.65 | 18.02 | 369 |
+| 44 projections | 60.28 | 17.61 | 122 |
+| 44 projections, 548 MiB buffer limit | 54.13 | 17.85 | 353 |
+| 32 projections, 548 MiB buffer limit | 48.36 | 17.67 | 464 |
+
+The input token digest matched the previous full-window test. All four runs recovered the three markers in order. Limiting both Vulkan allocation groups and individual buffers allows direct compressed reads once the FP32 temporary no longer fits. This slows long prompts. A buffer limit alone broke loading. Peak figures sample the whole adapter about every two seconds. Other windows were active and their use changed during the runs. The last test ended at 594 MiB free. 39 of 1344 samples were below 500 MiB. The [launcher selection](../scripts/polaris/README.md) estimates at startup and cannot reserve VRAM across processes.
+
+### Polaris local inference and calibrated NeoHorse (2026-12-28)
+
+Area: Windows llama.cpp Vulkan on RX 580 2048SP, 8192 MiB, Xeon E5-2696 v3
+Result: the combined local profile passed 30 tokens/s on short answers. A 512-token generation stayed just below 30.
+Conditions: one slot, Turbo4 K/V, 131072 positions, no MTP, CPU Q8 projector. Six Russian answers of 72 tokens each, excluding the first token from timed decode. Prompt rate is the median of three uncached 2330-token requests. Exact answer totals reuse 69 questions with multiple seeds. Additional tests contain 24, 24 and 80 greedy answers.
+
+| Local configuration | Decode tokens/s | 512 tokens/s | Prompt tokens/s | Exact /174 | Additional /128 |
+|---|---:|---:|---:|---:|---:|
+| Earlier engine and original GGUF | 26.018 | — | 179.22 | — | — |
+| Updated engine, original GGUF | 27.342 | 27.27 | 178.27 | 86 | 33 |
+| Calibrated Fast, original launch settings | 29.282 | 29.04 | 191.79 | 102 | 40 |
+| Calibrated Fast, four Q4_K waves, four threads, CPU sampler | 30.102 | 29.94 | 193.74 | 100 | 40 |
+
+Why: the Windows path requests direct weight reads and the original profile uses backend sampling. The optional Fast companion has fewer weight bytes to read on the GPU and uses a different combination of kernels and sampling. Two exact answers were lost against the same Fast weights with the original settings. The Fast weights come from Dingdust Heretic, which may differ from the source of the original abenzerps GGUF. These numbers describe the combination on one device. Direct I/O and quantization alone cannot be credited with the combined change. Quality on new tasks remains uncertain.
+
+With 131008 uncached prompt tokens and 64 generated tokens, Fast retrieved all three markers in order. Prompt processing measured 73.50 tokens/s and generation 18.39 tokens/s. Peak sampled adapter usage was 6782 MiB including the desktop, sampled about every eight seconds. With a 1024-token microbatch on the original weights the full-window run dropped to 3.20 tokens/s. Keep 512. Direct and buffered diffusion reads matched on the repeat (29.52 and 25.13 seconds respectively). A prior buffered run produced a white frame. The cause of intermittent read differences is unresolved. No diffusion speedup is claimed.
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup

@@ -124,9 +124,9 @@ describe('staged product identity', () => {
 
   it('carries the current brand through every packaged identity and filename', () => {
     const builder = readFileSync(join(root, 'electron-builder.yml'), 'utf8');
-    expect(builder).toContain('productName: FeraVolt AIO');
-    expect(builder).toContain('shortcutName: FeraVolt AIO');
-    expect(builder).toContain('uninstallDisplayName: FeraVolt AIO');
+    expect(builder).toContain('productName: Nekko Polaris');
+    expect(builder).toContain('shortcutName: Nekko Polaris');
+    expect(builder).toContain('uninstallDisplayName: Nekko Polaris');
     expect(builder).toContain('appId: dev.nekkolabs.nekkoagent');
     expect(builder).toContain('executableName: NekkoAgent');
     // macOS: "Nekko Agent.app", the name Finder and the DMG window show.

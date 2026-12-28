@@ -398,6 +398,8 @@ pub(crate) async fn list_saved(
     fresh: bool,
 ) -> Result<Vec<nekko_agent::ModelInfo>, String> {
     use nekko_agent::Provider;
+    // The picker must authenticate just like chat. Only the exact loopback
+    // endpoint served by this daemon receives its in-memory credential.
     let config = resolve(ctx, saved).await?;
     let cacheable = matches!(config.get("kind").and_then(Value::as_str), Some("anthropic" | "chatgpt"));
     let key = catalog_key(&config);
@@ -417,7 +419,13 @@ pub(crate) async fn list_saved(
             .iter()
             .filter_map(|row| {
                 let kind = row.get("modality")?.as_str()?;
-                (!matches!(kind, "chat" | "vision")).then(|| row.get("id")?.as_str()).flatten()
+                let id = row.get("id")?.as_str()?;
+                // Some GGUF headers identify standalone encoders and drafters as chat models.
+                let file = id.rsplit('/').next()?;
+                let auxiliary = file.starts_with("MiniCPM5-15B-A2.5B-DSpark-")
+                    || file.starts_with("Qwen3.5-9B-Heretic2.1-MOSS-TE-")
+                    || file.starts_with("umt5-xxl-encoder-");
+                (auxiliary || !matches!(kind, "chat" | "vision")).then_some(id)
             })
             .collect();
         models.retain(|m| !excluded.contains(m.id.as_str()));
@@ -531,6 +539,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
 /// with on this provider when the server reports one, else the id guess.
 /// Never blocks a turn for long, and never fails it.
 pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
+    if provider["id"] == "nekko-engine" && model_id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+        return 131_072;
+    }
     let guess = crate::context::guess_context_window(Some(model_id));
     let Some((windows, _)) = listing(ctx, provider).await else { return guess };
     windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
@@ -602,6 +613,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
 /// `knownContextWindow` (context-window.ts): the window a turn last found for
 /// `model_id` on this provider, without asking anyone; else the id's guess.
 pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {
+    if provider["id"] == "nekko-engine" && model_id.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
+        return 131_072;
+    }
     let guess = crate::context::guess_context_window(Some(model_id));
     let id = provider.get("id").and_then(Value::as_str).unwrap_or("");
     let cache = window_cache().lock().unwrap_or_else(|e| e.into_inner());

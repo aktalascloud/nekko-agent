@@ -755,7 +755,9 @@ impl SettingsStore {
             return settings;
         }
         // Upgrade existing profiles too. A removed external folder must stay removed.
-        let laya = std::path::Path::new(r"C:\AI\MODELS\decision\laya-multilingual");
+        let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
+        let laya = root.join("decision").join("laya-multilingual");
         if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
             && laya.join("model_fp16.onnx").is_file()
             && let Some(dirs) = settings.entry("decisionModelDirs").or_insert(json!([])).as_array_mut()
@@ -765,87 +767,30 @@ impl SettingsStore {
             }
             settings.insert("aioDecisionV1".into(), json!(true));
         }
-        // Register each pack once when the files arrive. Do not re-enable removed folders
-        // or replace a manual default on the next launch.
-        let root = std::path::Path::new(r"C:\AI\MODELS\text");
-        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
-        let muse = [
-            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
-            "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
-            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
-            "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
-            "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
-        ]
-        .into_iter()
-        .find(|id| root.join("Muse-Glimmer-1.5").join(format!("{id}.gguf")).is_file())
-        .unwrap_or("");
-        let first = settings.get("atomicDefaultsV1") != Some(&json!(true));
-        let mut installed = None;
-        for (folder, subdir, stem, marker) in
-            [("muse", "Muse-Glimmer-1.5", muse, "aioMuseV1"), ("swift", "Swift-Qwen4", swift, "aioSwiftV1")]
+        // Migrate the original bundled folder without changing custom folders or cloud defaults.
+        let mini = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS";
+        let dir = root.join("text");
+        if dir.join(format!("{mini}.gguf")).is_file()
+            && let Some(engine) = settings.get_mut("engine").and_then(Value::as_object_mut)
+            && let Some(rows) = engine.get_mut("modelFolders").and_then(Value::as_array_mut)
+            && !rows.iter().any(|r| r["id"] == "local")
+            && let Some(row) = rows.iter_mut().find(|r| r["id"] == "neohorse"
+                && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
         {
-            let dir = root.join(subdir);
-            if stem.is_empty()
-                || !dir.join(format!("{stem}.gguf")).is_file()
-                || (folder == "swift" && !dir.join(format!("{}.gguf", stem.replace("00001-", "00002-"))).is_file())
-                || settings.get(marker) == Some(&json!(true))
+            row["id"] = json!("local");
+            engine.remove("atomicDraft");
+            engine.remove("atomicKv");
+            if let Some(id) = settings.get("defaultModelId").and_then(Value::as_str)
+                .and_then(|id| id.strip_prefix("neohorse/"))
             {
-                continue;
-            }
-            settings.insert(marker.into(), json!(true));
-            if !first && folder == "swift" {
-                continue;
-            }
-            let Some(engine) = settings.entry("engine").or_insert(json!({})).as_object_mut() else { continue };
-            engine.entry("autoStart").or_insert(json!(true));
-            engine.entry("jitLoad").or_insert(json!(true));
-            engine.entry("maxLoaded").or_insert(json!(1));
-            let Some(rows) = engine.entry("modelFolders").or_insert(json!([])).as_array_mut() else { continue };
-            let prefix = if let Some(row) = rows.iter().find(|r| {
-                r["path"].as_str().is_some_and(|p| p.replace('/', "\\").eq_ignore_ascii_case(&dir.to_string_lossy()))
-            }) {
-                if row["enabled"] == false {
-                    continue;
-                }
-                let Some(id) = row["id"].as_str() else { continue };
-                id.to_owned()
-            } else {
-                let mut id = folder.to_string();
-                while rows.iter().any(|r| r["id"] == id) {
-                    id.push('1');
-                }
-                rows.push(json!({"id":id,"path":dir,"enabled":true,"custom":true}));
-                id
-            };
-            installed.get_or_insert_with(|| format!("{prefix}/{stem}"));
-            let images = std::path::Path::new(r"C:\AI\MODELS\images");
-            if first
-                && images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
-                && !rows
-                    .iter()
-                    .any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
-            {
-                rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
+                let name = if id.starts_with("NeoHorse-") { mini } else { id };
+                settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
             }
         }
-        if let Some(id) = installed
-            && settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty)
-            && settings
-                .get("defaultProviderId")
-                .and_then(Value::as_str)
-                .is_none_or(|v| v.is_empty() || v == "nekko-engine")
-        {
-            settings.insert("defaultProviderId".into(), json!("nekko-engine"));
-            settings.insert("defaultModelId".into(), json!(id));
-            if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {
-                options.entry("autoModel").or_insert(json!(false));
-                options.entry("autoProviderSwitch").or_insert(json!(false));
-            }
-        }
-        if settings.get("atomicDefaultsV1") == Some(&Value::Bool(true)) {
+        if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
             return settings;
         }
-        settings.insert("atomicDefaultsV1".into(), Value::Bool(true));
+        settings.insert("polarisDefaultsV1".into(), Value::Bool(true));
         settings.entry("language").or_insert(json!("ru"));
         if !self.files[0].path.exists() && !settings.contains_key("themePreset") {
             settings.insert("theme".into(), json!("dark"));
@@ -859,6 +804,47 @@ impl SettingsStore {
         {
             list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
                 "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
+        }
+        let neo = "NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS";
+        let preferred = if dir.join(format!("{neo}.gguf")).is_file() { neo } else { mini };
+        if dir.join(format!("{preferred}.gguf")).is_file() {
+            let engine = settings.entry("engine").or_insert(json!({}));
+            let mut prefix = String::from("local");
+            if let Some(engine) = engine.as_object_mut() {
+                engine.insert("autoStart".into(), json!(true));
+                engine.insert("jitLoad".into(), json!(true));
+                let folders = engine.entry("modelFolders").or_insert(json!([]));
+                if let Some(rows) = folders.as_array_mut() {
+                    if let Some(row) =
+                        rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
+                    {
+                        prefix = row["id"].as_str().unwrap_or("local").to_owned();
+                    } else {
+                        while rows.iter().any(|r| r["id"] == prefix) {
+                            prefix.push('1');
+                        }
+                        rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
+                    }
+                    let images = root.join("images");
+                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
+                        && !rows.iter().any(|r| {
+                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
+                        })
+                    {
+                        rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
+                    }
+                }
+            }
+            if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {
+                settings.insert("defaultProviderId".into(), json!("nekko-engine"));
+                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{preferred}")));
+                // Otherwise Fusion overrides the selected model at chat creation,
+                // even when the default provider points to the local runtime.
+                if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {
+                    options.entry("autoModel").or_insert(json!(false));
+                    options.entry("autoProviderSwitch").or_insert(json!(false));
+                }
+            }
         }
         settings
     }

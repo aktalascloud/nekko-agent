@@ -1,0 +1,119 @@
+diff --git a/src/model_loader.cpp b/src/model_loader.cpp
+index c5d2486985d6eafb05cdaaf11c64f3cb0a9ce7cc..9ec5ed5d74a6f0bfaa24e0c4b437ef5f2a570737 100644
+--- a/src/model_loader.cpp
++++ b/src/model_loader.cpp
+@@ -35,6 +35,84 @@
+ 
+ #include "name_conversion.h"
+ 
++#ifdef _WIN32
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#include <malloc.h>
++
++// Per-worker, read-only tensor payload reader. Keep the stream available for
++// unsupported Windows volumes. ZIP members and explicit mmap keep their loaders.
++namespace {
++class polaris_tensor_reader {
++    static constexpr size_t capacity = 4 * 1024 * 1024;
++    HANDLE h = INVALID_HANDLE_VALUE;
++    char * scratch = nullptr;
++    size_t alignment = 0;
++    bool reported = false;
++    void disable() {
++        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
++        h = INVALID_HANDLE_VALUE;
++    }
++public:
++    polaris_tensor_reader() = default;
++    polaris_tensor_reader(const polaris_tensor_reader &) = delete;
++    polaris_tensor_reader & operator=(const polaris_tensor_reader &) = delete;
++    ~polaris_tensor_reader() {
++        disable();
++        _aligned_free(scratch);
++    }
++    void open(const std::string & path) {
++        const auto * off = std::getenv("NEKKO_DISABLE_DIRECT_IO");
++        if (off && std::string(off) == "1") return;
++#if defined(NTDDI_VERSION) && defined(NTDDI_WIN8) && NTDDI_VERSION >= NTDDI_WIN8
++        h = CreateFileW(std::filesystem::u8path(path).c_str(), GENERIC_READ, FILE_SHARE_READ,
++                        nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
++        FILE_STORAGE_INFO info{};
++        if (h != INVALID_HANDLE_VALUE && GetFileInformationByHandleEx(h, FileStorageInfo, &info, sizeof(info))) {
++            alignment = (std::max)({info.LogicalBytesPerSector, info.PhysicalBytesPerSectorForPerformance,
++                                    info.PhysicalBytesPerSectorForAtomicity, info.FileSystemEffectivePhysicalBytesPerSectorForAtomicity});
++            if (alignment && alignment <= capacity && (alignment & (alignment-1)) == 0) {
++                scratch = static_cast<char *>(_aligned_malloc(capacity, alignment));
++                if (scratch) return;
++            }
++        }
++        disable();
++        LOG_WARN("Direct I/O unavailable, using buffered reads for %s", path.c_str());
++#endif
++    }
++    bool read_at(char * out, size_t len, uint64_t off, const std::string & path) {
++        if (h == INVALID_HANDLE_VALUE || !len) return false;
++        size_t skip = off % alignment;
++        LARGE_INTEGER pos{};
++        pos.QuadPart = off - skip;
++        if (SetFilePointerEx(h, pos, nullptr, FILE_BEGIN)) {
++            while (len) {
++                const size_t take = (std::min)(len, capacity - skip);
++                const DWORD need = static_cast<DWORD>((take + skip + alignment - 1) & ~(alignment - 1));
++                DWORD got = 0;
++                if (!ReadFile(h, scratch, need, &got, nullptr) || got < skip + take) break;
++                std::memcpy(out, scratch + skip, take);
++                out += take;
++                len -= take;
++                skip = 0;
++            }
++            if (len == 0) {
++                if (!reported) LOG_INFO("Direct I/O tensor read OK (%zu): %s", alignment, path.c_str());
++                reported = true;
++                return true;
++            }
++        }
++        // On failure the caller rereads the complete tensor, including any prefix.
++        disable();
++        LOG_WARN("Direct I/O failed, retrying buffered for %s", path.c_str());
++        return false;
++    }
++};
++}
++#endif
++
+ /*================================================= Preprocess ==================================================*/
+ 
+ #ifdef SD_USE_UPSTREAM_GGML
+@@ -1351,6 +1429,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
+         for (int i = 0; i < n_threads; ++i) {
+             workers.emplace_back([&, file_path, is_zip]() {
+                 std::ifstream file;
++#ifdef _WIN32
++                polaris_tensor_reader direct;
++#endif
+                 zip_t* zip = nullptr;
+                 if (is_zip) {
+                     zip = zip_open(file_path.c_str(), 0, 'r');
+@@ -1361,6 +1442,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
+                     }
+                 } else if (!mmapped) {
+                     file.open(std::filesystem::u8path(file_path), std::ios::binary);
++#ifdef _WIN32
++                    if (file) direct.open(file_path);
++#endif
+                     if (!file.is_open()) {
+                         LOG_ERROR("failed to open '%s'", file_path.c_str());
+                         failed = true;
+@@ -1454,6 +1538,9 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
+                                 return false;
+                             }
+                         } else {
++#ifdef _WIN32
++                            if (direct.read_at(buf, n, tensor_storage.offset, file_path)) return true;
++#endif
+                             file.seekg(tensor_storage.offset);
+                             file.read(buf, n);
+                             if (!file) {

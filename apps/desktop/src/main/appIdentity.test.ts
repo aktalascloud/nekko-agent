@@ -33,8 +33,8 @@ describe('the Windows taskbar identity', () => {
       writeFileSync(icon, 'ico');
       writeFileSync(join(path, 'icon.png'), 'png');
       expect(personalArt(root)).toMatchObject({ art, icon });
-      expect(windowsAppDetails(true, 'NekkoAgent.exe', icon)).toMatchObject({ appIconPath: icon, relaunchDisplayName: 'Nekko Agent' });
-      expect(windowsAppDetails(true, 'NekkoAgent.exe').relaunchDisplayName).toBe('FeraVolt AIO');
+      expect(windowsAppDetails(true, 'NekkoAgent.exe', icon)).toMatchObject({ appIconPath: icon, relaunchDisplayName: 'Nekko Polaris' });
+      expect(windowsAppDetails(true, 'NekkoAgent.exe').relaunchDisplayName).toBe('Nekko Polaris');
       for (const face of ['<svg/>', 'M' + '1'.repeat(4096) + 'Z', null]) {
         writeFileSync(json, JSON.stringify({ ...art, face }));
         expect(personalArt(root)).toBeUndefined();
