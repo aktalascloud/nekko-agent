@@ -206,6 +206,15 @@ def lyric_match(lyrics, recognized):
     return hits / max(1, min(sum(target.values()), max(8, sum(actual.values()))))
 
 
+def polaris_audio():
+    # Only the packaged Polaris runtime needs the 8 GiB ACE-Step workaround.
+    try:
+        version = (RUNTIME.parent.parent / 'atomic/version.txt').read_text(encoding='utf-8-sig')
+    except (OSError, UnicodeError):
+        return False
+    return 'Vulkan Polaris' in version.splitlines()[0] if version else False
+
+
 def music(p, work):
     lyrics = p['lyrics'].strip()
     ru = bool(re.search('[А-Яа-яЁё]', lyrics))
@@ -222,6 +231,7 @@ def music(p, work):
         style += ', instrumental, no vocals'
     best, score = None, -1
     backend = 'vulkan'
+    saver = ['--session-option', 'ace_step.mem_saver=true'] if polaris_audio() else []
     for attempt in range(2):
         emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
         dest = work / f'music{attempt}.wav'
@@ -232,7 +242,8 @@ def music(p, work):
                 '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
                 '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
         try:
-            run([*args, '--backend', backend], work, 'ACE-Step')
+            options = saver if backend == 'vulkan' else []
+            run([*args, *options, '--backend', backend], work, 'ACE-Step')
         except RuntimeError:
             # A busy desktop can leave too little room for the planner. Retry
             # the same request once, after the failed Vulkan process exits.
