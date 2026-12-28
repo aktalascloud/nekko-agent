@@ -3,10 +3,11 @@
 Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 
 Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
-[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Для локальной работы используются
-MiniCPM5 15B A2.5B FIT IQ3_XXS и [llama.cpp Polaris b13721](patches/llama.cpp).
+[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Текущий [профиль NeoHorse Precision](scripts/polaris/README.md) для RX 580 2048SP работает с [llama.cpp Polaris b13743](patches/llama.cpp), контекстом 131072 и проектором Q8 на CPU. Установка требует локальных весов. Движок выбирает дополнительные матрицы Q6_K по свободной видеопамяти. Для MOSS используется [stable-diffusion.cpp 400a53052](patches/stable-diffusion.cpp).
 Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 Веса и личный профиль в Git не входят.
+
+На установленном профиле с 8 дополнительными матрицами проверены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
 
 ## Версия 0.12.1029
 

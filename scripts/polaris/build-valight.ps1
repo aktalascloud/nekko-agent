@@ -38,6 +38,8 @@ try {
 }
 & $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_expand.spv" "$PSScriptRoot/neo_t4_expand.comp"
 if ($LASTEXITCODE) {throw 'glslc failed on Turbo4'}
+& $Compiler '--target-env=vulkan1.2' '-O' '-DT4_SLICE=1' '-o' "$Output/neo_t4_slice.spv" "$PSScriptRoot/neo_t4_expand.comp"
+if ($LASTEXITCODE) {throw 'glslc failed on Turbo4 head slices'}
 & $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_decode.spv" "$PSScriptRoot/neo_t4_decode.comp"
 if ($LASTEXITCODE) {throw 'glslc failed on Turbo4 GQA'}
 Copy-Item -LiteralPath "$ValightSource/LICENSE" -Destination "$Output/LICENSE.Valight"

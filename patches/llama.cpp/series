@@ -8,3 +8,5 @@
 08-gdn-graph-order.patch
 09-windows-direct-io.patch
 10-topk-penalties.patch
+11-precise-prefill.patch
+12-turbo4-scratch.patch

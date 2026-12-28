@@ -727,7 +727,16 @@ index 3db0005f2a1981aa12ccad495d5f4118e2597d96..14f24c3b806453ef6849866c9c88d359
                      case GGML_TYPE_Q4_0:
                      case GGML_TYPE_IQ4_NL:
                      case GGML_TYPE_F8_E4M3:
-@@ -20528,6 +20683,8 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+@@ -20550,15 +20705,17 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+         case GGML_OP_SET_ROWS:
+             {
+                 if ((op->src[0]->type != GGML_TYPE_F32 && op->src[0]->type != GGML_TYPE_F16 && op->src[0]->type != GGML_TYPE_BF16) ||
+                     (op->src[1]->type != GGML_TYPE_I32 && op->src[1]->type != GGML_TYPE_I64)) {
+                     return false;
+                 }
+                 switch (op->type) {
+                     case GGML_TYPE_F32:
+                     case GGML_TYPE_F16:
                      case GGML_TYPE_BF16:
                      case GGML_TYPE_Q1_0:
                      case GGML_TYPE_Q2_0:

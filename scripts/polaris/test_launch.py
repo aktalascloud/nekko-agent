@@ -233,6 +233,68 @@ class PolarisTests(unittest.TestCase):
             self.assertEqual(os.environ["GGML_VK_MAX_NODES_PER_SUBMIT"], "1024")
             self.assertNotIn("GGML_VK_SINGLE_SYNC", os.environ)
 
+    @patch.dict(os.environ, {}, clear=True)
+    @patch("launch._adapter_pdh_mib", return_value=1650)
+    @patch("launch._adapter_cim_mib", side_effect=[1740, None])
+    def test_adapter_counter_fallback(self, cim, pdh):
+        from launch import adapter_usage_mib
+        self.assertEqual(adapter_usage_mib(), 1740)
+        pdh.assert_not_called()
+        self.assertEqual(adapter_usage_mib(), 1650)
+        pdh.assert_called_once()
+
+    @patch("launch.adapter_usage_mib")
+    def test_precision_budget(self, usage):
+        self.model = self.model.with_name(NEO)
+        self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
+        folder = self.model.parent / ".companions"
+        folder.mkdir()
+        weights = folder / "NeoHorse-Precision.gguf"
+        weights.touch()
+        (folder / "NeoHorse-active.txt").write_text(weights.name, encoding="utf8")
+        args = self.launch()
+        self.assertEqual(args[args.index("-m")+1], weights)
+        self.assertEqual(args[args.index("-c")+1], "131072")
+        self.assertEqual(args[args.index("-t")+1], "4")
+        self.assertIn("--no-mmproj-offload", args)
+        self.assertNotIn("--backend-sampling", args)
+        for used, count, cap in [(3000, 0, 0), (2292, 0, 352), (2291, 8, 256), (1872, 8, 672),
+                                 (1871, 8, 672), (1817, 8, 720), (1662, 8, 880), (1661, 44, 256),
+                                 (1655, 44, 256), (873, 44, 1024), (None, 0, 0), (0, 0, 0)]:
+            with self.subTest(usage=used):
+                usage.return_value = used
+                configure_neo(self.model)
+                allowed = os.getenv("NEKKO_PREFILL_ALLOW")
+                self.assertEqual(os.getenv("NEKKO_PRECISE_PREFILL"), "1" if count else None)
+                self.assertEqual(allowed[0], ",")
+                self.assertEqual(allowed[-1], ",")
+                self.assertEqual(len(set(allowed.split(",")) - {""}), count)
+                for key in ("GGML_VK_FORCE_MAX_BUFFER_SIZE", "GGML_VK_SUBALLOCATION_BLOCK_SIZE"):
+                    self.assertNotIn(key, os.environ)
+                self.assertEqual(os.getenv("NEKKO_T4_SCRATCH_MIB"), str(cap))
+        with patch("launch.ROOT", self.model.parent):
+            shaders = self.model.parent / "valight"
+            shaders.mkdir()
+            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k"):
+                (shaders / f"valight_{part}.spv").touch()
+            usage.return_value = 920
+            configure_neo(self.model)
+            self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "8")
+            self.assertIn(",blk.4.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
+            self.assertNotIn(",blk.10.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
+        usage.return_value = 500
+        with patch.dict(os.environ, NEKKO_DISABLE_PRECISE_PREFILL="1"):
+            configure_neo(self.model)
+            self.assertEqual(os.environ["NEKKO_PREFILL_ALLOW"], ",")
+            self.assertNotIn("NEKKO_PRECISE_PREFILL", os.environ)
+        configure_neo(self.model)
+        configure_neo(self.model, self.model)
+        self.assertNotIn("NEKKO_PREFILL_ALLOW", os.environ)
+        self.assertNotIn("NEKKO_PRECISE_PREFILL", os.environ)
+        self.assertNotIn("NEKKO_T4_SCRATCH_MIB", os.environ)
+        self.assertNotIn("GGML_VK_FORCE_MAX_BUFFER_SIZE", os.environ)
+        self.assertNotIn("GGML_VK_SUBALLOCATION_BLOCK_SIZE", os.environ)
+
     def test_q8_and_other_models(self):
         self.model = self.model.with_name("other.gguf")
         args = self.launch("mtp")

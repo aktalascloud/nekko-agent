@@ -62,7 +62,7 @@ if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     directory = PATCHES / "llama.cpp"
     ordered = (directory / "series").read_text(encoding="utf8").splitlines()
     replay(llama, (directory / "base-commit").read_text().strip(), [directory / name for name in ordered],
-           expected_tree="8860b53427aa7b7ef5c8e5353a866f93879daa73")
+           expected_tree="075be6a869b220fee3305b3e4cc4af29e7078f67")
     print("llama.cpp Polaris replay OK")
 engine = ROOT / "vendor/atomic-engine"
 atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
@@ -75,6 +75,6 @@ diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists():
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
-           expected_tree="b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff")
+           expected_tree="5b91115e0339a11c227eb15cf6cd56e1dcb7a24f")
     print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")
