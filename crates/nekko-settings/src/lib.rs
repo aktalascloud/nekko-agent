@@ -755,7 +755,8 @@ impl SettingsStore {
             return settings;
         }
         // Upgrade existing profiles too. A removed external folder must stay removed.
-        let root = std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+        let root = std::env::var_os("NEKKO_MODELS")
+            .map(std::path::PathBuf::from)
             .unwrap_or_else(|| std::path::PathBuf::from(r"C:\AI\MODELS"));
         let laya = root.join("decision").join("laya-multilingual");
         if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
@@ -774,14 +775,15 @@ impl SettingsStore {
             && let Some(engine) = settings.get_mut("engine").and_then(Value::as_object_mut)
             && let Some(rows) = engine.get_mut("modelFolders").and_then(Value::as_array_mut)
             && !rows.iter().any(|r| r["id"] == "local")
-            && let Some(row) = rows.iter_mut().find(|r| r["id"] == "neohorse"
-                && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
+            && let Some(row) = rows
+                .iter_mut()
+                .find(|r| r["id"] == "neohorse" && r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
         {
             row["id"] = json!("local");
             engine.remove("atomicDraft");
             engine.remove("atomicKv");
-            if let Some(id) = settings.get("defaultModelId").and_then(Value::as_str)
-                .and_then(|id| id.strip_prefix("neohorse/"))
+            if let Some(id) =
+                settings.get("defaultModelId").and_then(Value::as_str).and_then(|id| id.strip_prefix("neohorse/"))
             {
                 let name = if id.starts_with("NeoHorse-") { mini } else { id };
                 settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
