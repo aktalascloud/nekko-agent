@@ -15,6 +15,22 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5987 Help for small local models in code mode: faster, but no clear gain in tasks passed (2026-12-28)
+Area: engine, code mode, local models
+Result: improvement in time with code mode; none without it, so it is off there
+Conditions: M1 Max laptop, macOS 27.2, release builds, Gemma 4 E4B QAT on the built-in llama.cpp server, one model loaded, memory off, approvals off (No restrictions), no connected tools. Three sets of five tasks, 2 repetitions each. "Unseen" tasks were written after the design; the "tuned" tasks were looked at while building. "Before" on the unseen tasks is the build with #5977, run the same evening. The nekko-bench "before" is from the #5977 entry (30 runs, chats in Guardrails), so it is not like for like. The refusal of breaking edits was on in every "after" run.
+
+| Tasks | Approach | Before: passed | After: passed | Before: median | After: median |
+|---|---|---:|---:|---:|---:|
+| Unseen | Code mode | 7 of 10 | 8 of 10 | 99 s | 70 s |
+| Unseen | Tool list | 7 of 10 | 5 of 10 | 71 s | 88 s |
+| nekko-bench | Code mode | 18 of 30 | 7 of 10 | 61 s | 42 s |
+| nekko-bench | Tool list | 21 of 30 | 8 of 10 | 71 s | 50 s |
+| Tuned | Code mode | not run | 6 of 10 | not run | 40 s |
+| Tuned | Tool list | 8 of 10 | 7 of 10 | 53 s | 52 s |
+
+Why: most of a turn was the model thinking aloud, so it now gets the named files up front, acts before it thinks, has its thinking capped and has the named check run for it ([spec](../spec/context/small-local-models.md)). Ten runs a cell is too few to call a pass rate. The tool list lost on the unseen tasks, so the help is limited to code mode, a choice made after seeing these numbers. The goal was every run passing at three times the speed; this is far from it. The model still misreads requests and approves its own mistakes when asked to check them.
+
 ### #5977 Code mode on a small local model: as many tasks passed, in half the time with many connectors (2026-12-28)
 Area: engine, code mode, local models
 Result: improvement
@@ -128,6 +144,14 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+### FeraVolt Windows 0.12.1022-feravolt.4 · GPU memory and local media (2026-12-28)
+
+Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local probes on .3, separate test profile. These observations establish a baseline. They are not a before/after speed comparison.
+
+- Dedicated GPU usage measured 923 MiB idle and 11086 MiB with R3 loaded. At 9728 MiB or above Whisper now starts on CPU. Under concurrent compilation, the short Russian Kokoro sample took 0.641 s warm for 2.95 s of audio, English 0.438 s for 1.775 s. Transcription of both samples was checked. A four-thread Whisper run followed the eight-thread run, so cold start confounds the Russian times (4.992 s vs 2.547 s). English took 2.703 s vs 2.701 s. Kept eight threads.
+- SA3 produced a two-second effect in 2.30 s. ACE-Step Turbo Q8 rendered four instrumental seconds in 29.78 s. Wan generated one second of 720p video at 24 fps from a still in 62.67 s. MODNet compositing took 2.16 s. A 544 × 816 edit took 133.77 s with face similarity 0.998323. A machine restart interrupted the remaining media tests. The cause was not isolated.
+- The smaller prompt batches apply only when at least 1024 MiB is already in use. See the 256 vs 512 prefill cost below. The impact of the new routing and Wan retries on full-length production runs remains unmeasured.
 
 ### FeraVolt Windows 0.12.1022-feravolt.3 · Matched Muse runs and the 128K boundary (2026-12-28)
 
