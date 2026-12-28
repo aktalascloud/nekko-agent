@@ -1,3 +1,4 @@
+import { russian } from '../../russian.js';
 import { useRef, useState } from 'react';
 import { AUTO_MODEL_ID, MODEL_FOLDER_PROVIDERS, cannotLoadReason, modelModality, type AppSettings, type LocalModel } from '@nekko-agent/shared';
 import { CheckIcon, StarIcon, TrashIcon } from '../../icons.js';
@@ -11,6 +12,17 @@ import { tx, useTexts } from '../../texts.js';
 
 function deletionPrompt(model: LocalModel) {
   const folder = model.format === 'mlx' || model.format === 'safetensors';
+  if (russian) {
+    if (model.managed !== false && !folder) return `Удалить «${model.name}» с компьютера? Чтобы пользоваться моделью, её придётся скачать или импортировать заново.`;
+    const app = model.folderProvider && MODEL_FOLDER_PROVIDERS[model.folderProvider]?.label;
+    const source = model.managed !== false ? '' : app ? `Модель добавлена из ${app}. ` : 'Возможно, модель скачало другое приложение. ';
+    const action = model.folderProvider === 'ollama'
+      ? 'Модель будет удалена из Ollama. Общие файлы сохранятся.'
+      : folder ? 'Удалятся веса модели или ссылки на кеш. Папка и общий кеш сохранятся.'
+        : 'Удалится файл модели со всеми частями или ссылка на кеш.';
+    const warning = model.managed === false && model.folderProvider !== 'ollama' ? ' Другие приложения могут потерять доступ к модели.' : '';
+    return `Удалить «${model.name}»? ${source}${action}${warning} Проверьте путь перед удалением.\n\n${model.path}`;
+  }
   if (model.managed !== false && !folder) return `Delete ${model.name} from this computer? You’ll need to download or import it again to use it.`;
   const provider = model.folderProvider && MODEL_FOLDER_PROVIDERS[model.folderProvider]?.label;
   const source = model.managed !== false ? '' : provider ? `This model came from ${provider}. ` : 'This model may have been downloaded by another app. ';

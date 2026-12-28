@@ -792,6 +792,12 @@ impl SettingsStore {
         }
         settings.insert("polarisDefaultsV1".into(), Value::Bool(true));
         settings.entry("language").or_insert(json!("ru"));
+        if !self.files[0].path.exists() && !settings.contains_key("themePreset") {
+            settings.insert("theme".into(), json!("dark"));
+            settings.insert("themePreset".into(), json!("nord"));
+            // Let the desktop resolve both Nord accents from its preset catalogue.
+            settings.insert("accent".into(), json!(""));
+        }
         let providers = settings.entry("providers").or_insert(json!([]));
         if let Some(list) = providers.as_array_mut()
             && !list.iter().any(|p| p["id"] == "kilo-free")
@@ -799,7 +805,8 @@ impl SettingsStore {
             list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
                 "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
         }
-        let preferred = mini;
+        let neo = "NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS";
+        let preferred = if dir.join(format!("{neo}.gguf")).is_file() { neo } else { mini };
         if dir.join(format!("{preferred}.gguf")).is_file() {
             let engine = settings.entry("engine").or_insert(json!({}));
             let mut prefix = String::from("local");

@@ -36,6 +36,8 @@ pub const PROFILE_ENTRIES: &[&str] = &[
     "audit",
     "import-staging",
     "linked-files",
+    // Copies of the files replies show (kept_files.rs).
+    "reply-files",
     "scratch",
     "dependency-cache",
     // Saved notes and what the user made.
@@ -138,6 +140,7 @@ pub const MACHINE_ENTRIES: &[&str] = &[
     "security.json",
     "local-relay.json",
     "network-visibility.json",
+    "network-ask.json",
     "provider-seal.key",
     "project-identity",
     "secrets.json",

@@ -1,4 +1,5 @@
 import type { PeerBridge, PeerJob } from './bridge.js';
+import { localModelName, assignedRoles } from './dispatch.js';
 import { kiloAgents } from './kilo.js';
 import { cloudRules, localAdvice, relevantNotes, type Note } from './rsi.js';
 
@@ -14,9 +15,31 @@ export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
   notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
   recalled?: Note[],
+  options?: { auto: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 ) {
-  const workers: Worker[] = selected.map(role => ({
-    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'MiniCPM5'),
+  let assigned = selected;
+  if (options?.auto && selected.length > 1) {
+    signal.throwIfAborted();
+    const id = crypto.randomUUID();
+    const stop = () => bridge.cancel(id);
+    signal.addEventListener('abort', stop, { once: true });
+    try {
+      const answer = await bridge.run({
+        id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
+      }, () => {});
+      signal.throwIfAborted();
+      const pair = assignedRoles(answer, selected);
+      if (pair.length) assigned = pair;
+    } catch {
+      signal.throwIfAborted();
+      // A missing decision model preserves the user's manual roster.
+    } finally {
+      signal.removeEventListener('abort', stop);
+    }
+    options.onRoute(assigned !== selected);
+  }
+  const workers: Worker[] = assigned.map(role => ({
+    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК'),
     status: 'queued', answer: '',
   }));
   const publish = () => report(workers.map(row => ({ ...row })));
@@ -25,6 +48,7 @@ export async function swarm(
     if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
     const job: PeerJob = {
       id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : 'local',
+      ...(!cloud && options?.localModel ? {localModel: options.localModel} : {}),
       input: cloud ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
       rules: cloud ? cloudRules(notes, question) : [],
     };
@@ -49,6 +73,16 @@ export async function swarm(
   }
   if (cloud) await Promise.all(workers.map(run));
   else for (const worker of workers) await run(worker);
+  // If both specialists failed, try remaining allowed roles until one succeeds.
+  if (assigned !== selected && workers.every(w => w.status === 'failed')) {
+    for (const role of selected.filter(i => !assigned.includes(i))) {
+      signal.throwIfAborted();
+      const worker: Worker = {role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'На ПК'), status: 'queued', answer: ''};
+      workers.push(worker);
+      await run(worker);
+      if (worker.status === 'done') break;
+    }
+  }
   signal.throwIfAborted();
   const answers = workers.filter(w => w.status === 'done').map(w => ({role:kiloAgents[w.role].role, answer:w.answer.slice(0,2600)}));
   if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');

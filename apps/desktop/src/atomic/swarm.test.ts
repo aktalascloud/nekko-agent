@@ -1,3 +1,4 @@
+import { assignedRoles, localModelName, localPeer, routingRequest } from './dispatch.js';
 import { describe, expect, it, vi } from 'vitest';
 import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
 import { swarm } from './swarm.js';
@@ -78,5 +79,59 @@ describe('swarm', () => {
     await expect(swarm(bridge,'s',false,[0,1],question,[],controller.signal,vi.fn())).rejects.toThrow();
     expect(bridge.run).toHaveBeenCalledTimes(1);
     expect(bridge.cancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('automatic assignment', () => {
+  it('bounds the local choice to active roles and never sends instructions or notes to the classifier', async () => {
+    const jobs: PeerJob[] = [];
+    const bridge: PeerBridge = {run: async job => {
+      jobs.push(job);
+      return job.kind === 'route' ? 'programming' : 'ok';
+    }, cancel: vi.fn()};
+    const routed = vi.fn();
+    const results = await swarm(bridge,'session',true,[2,3,6],question,notes,new AbortController().signal,vi.fn(),
+      undefined,{auto:true,onRoute:routed});
+    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',6],['cloud',2]]);
+    expect(jobs[0].input).toBe(question);
+    expect(jobs[0].rules).toBeUndefined();
+    expect(results.map(r => r.answer)).toEqual(['ok','ok']);
+    expect(routed).toHaveBeenCalledWith(true);
+    expect(assignedRoles('architecture',[0,2])).toEqual([]);
+    expect(() => routingRequest('test',[1,7])).toThrow();
+    expect(Object.keys(routingRequest('test',[2,3]).questions.lead.criteria)).toEqual(['review','research']);
+  });
+  it('keeps manual participants on Laya failure and never escalates local work to cloud', async () => {
+    const jobs: PeerJob[] = [];
+    const bridge: PeerBridge = {run: async job => {
+      jobs.push(job);
+      if (job.kind === 'route') throw Error('offline');
+      return 'ok';
+    }, cancel: vi.fn()};
+    await swarm(bridge,'s',false,[1,3,5],question,[],new AbortController().signal,vi.fn(),undefined,
+      {auto:true,localModel:'muse/test',onRoute:vi.fn()});
+    expect(jobs.slice(1).map(job => [job.kind,job.localModel,job.role])).toEqual([1,3,5].map(n=>['local','muse/test',n]));
+  });
+  it('respects an explicit Swift choice and prefers the installed Muse otherwise', () => {
+    const swift = {id:'sw', path:'Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf'};
+    const muse = {id:'mu', path:'Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf'};
+    const rows = [{id:'other', path:'mmproj-' + muse.path}, swift, muse];
+    expect(localPeer(rows)).toEqual(muse);
+    const ru = {id:'ru', path:'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf'};
+    expect(localPeer([...rows,ru],'ru')).toEqual(ru);
+    const r3 = {id:'r3', path:ru.path.replace('.gguf', '-R3.gguf')};
+    expect(localPeer([...rows,ru,r3], 'r3')).toEqual(r3);
+    expect(localModelName(r3.path)).toBe('Muse Glimmer 1.5 · RU RDNA2 R3');
+    expect(localModelName(ru.path)).toBe('Muse Glimmer 1.5 · RU RDNA2');
+    expect(localModelName('mmproj-' + r3.path)).toBeUndefined();
+    expect(localPeer(rows, 'sw')).toEqual(swift);
+    expect(localPeer(rows.slice(0,1))).toBeUndefined();
+  });
+  it('stops before dispatch when cancelled during routing', async () => {
+    const controller = new AbortController();
+    const bridge = {run:vi.fn(async () => {controller.abort(); return 'writing'}),cancel:vi.fn()};
+    await expect(swarm(bridge,'s',true,[0,1],question,[],controller.signal,vi.fn(),undefined,
+      {auto:true,onRoute:vi.fn()})).rejects.toThrow();
+    expect(bridge.run).toHaveBeenCalledTimes(1);
   });
 });

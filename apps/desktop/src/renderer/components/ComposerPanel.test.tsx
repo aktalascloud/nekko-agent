@@ -82,16 +82,35 @@ describe('the message box as a panel (#4958)', () => {
     expect(rowIn('[data-composer-mode-row]')).toBe(true);
   });
 
-  it('keeps the bottom row inside the card and moves it to the bar in panel mode', async () => {
+  it('tucks the card\'s bottom row into a drawer under it, and keeps it in the bar as a panel', async () => {
     await mountPane(session());
     const card = host.querySelector<HTMLElement>('.composer')!;
     const drawer = host.querySelector<HTMLElement>('[data-composer-drawer]');
-    expect(drawer?.parentElement).toBe(card);
-    expect(card.contains(host.querySelector('[data-composer-mode-row]'))).toBe(true);
+    // The drawer follows the card as its sibling, so the + / Send bar ends the card.
+    expect(drawer).toBeTruthy();
+    expect(card.nextElementSibling).toBe(drawer);
+    expect(card.contains(host.querySelector('[data-composer-mode-row]'))).toBe(false);
     expect(drawer!.querySelector('[data-composer-mode-row]')).toBeTruthy();
     act(() => panel.takeComposerStyle('panel'));
     expect(host.querySelector('[data-composer-drawer]')).toBeNull();
     expect(host.querySelector('[data-composer-style="panel"] [data-composer-mode-row]')).toBeTruthy();
+  });
+
+  it('keeps controls in one card on the desktop with Atomic and leaves the panel option intact', async () => {
+    const prev = window.nekkoChrome;
+    try {
+      Object.assign(window, {nekkoChrome: {...prev, atomic: {}}});
+      await mountPane(session());
+      const card = host.querySelector('[data-unified-composer]')!;
+      expect(card.querySelector('.composer-editor-wrap')).toBeTruthy();
+      expect(card.querySelector('.composer-bar [data-composer-mode-row]')).toBeTruthy();
+      expect(host.querySelector('[data-composer-drawer]')).toBeNull();
+      act(() => panel.takeComposerStyle('panel'));
+      expect(host.querySelector('[data-unified-composer]')).toBeNull();
+      expect(host.querySelectorAll('[data-composer-mode-row]')).toHaveLength(1);
+    } finally {
+      Object.assign(window, {nekkoChrome: prev});
+    }
   });
 
   it('shows QUEUE n in the header only while messages wait', async () => {

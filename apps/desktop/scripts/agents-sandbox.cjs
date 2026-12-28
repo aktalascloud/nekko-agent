@@ -28,7 +28,7 @@ app.whenReady().then(async () => {
         f.bridge.profilesList = async () => ({activeProfileId:'sample'});
         const kilo = { id:'kilo-free', kind:'openai-compat', label:'Kilo Free', enabled:true, baseUrl:'https://ai-gateway.kilo.ai/api/v1' };
         const local = { id:'nekko-engine', enabled:true, kind:'llamacpp', label:'Nekko' };
-        const model = { id:'swift/Swift-Qwen4-35B', providerId:local.id, name:'Swift', contextWindow:131072 };
+        const model = { id:'muse/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3', providerId:local.id, name:'Muse Glimmer 1.5 · R3', contextWindow:131072 };
         Object.assign(f.settings,{ language:'ru', providers:[local,kilo], defaultProviderId:local.id, defaultModelId:model.id });
         f.bridge.listProviders = async () => [local,kilo];
         f.bridge.engineModels = async () => [model];
@@ -40,18 +40,55 @@ app.whenReady().then(async () => {
         f.store.setState({ providers:[local,kilo], providersLoaded:true, activeProviderId:local.id, activeModelId:model.id });
       })()`);
     await sleep(1000);
+    for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
+      win.setContentSize(width, height);
+      await sleep(450);
+      const visible = await run(`[document.querySelector('[data-atomic-controls] button'),
+          document.querySelector('[data-model-chip-name]')].every(el => {
+        const box = el?.getBoundingClientRect();
+        return box?.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0
+          && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+      })`);
+      if (!visible) throw Error('Chat controls out of view at ' + width + 'x' + height);
+      report.checks.push('chat ' + width + 'x' + height);
+    }
+    win.setContentSize(1280, 900);
+    await sleep(450);
     await click('[data-atomic-controls] button');
     await shot('swarm');
       if (!await run("!!document.querySelector('[data-atomic-panel] [data-primary-model]')")) throw Error('Missing swarm popup');
-    await run(`(() => {
-        const mode = document.querySelector('[data-atomic-panel] > label select');
-        mode.value = 'cloud';
-        mode.dispatchEvent(new Event('change', {bubbles:true}));
-      })()`);
-    await sleep(350);
-      const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] > label input[type=checkbox]')].map(x => x.parentElement.innerText.trim().slice(0,2))`);
-      if (rows.join() !== '№1,№2,№3,№4,№5,№6,№7') throw Error('Incorrect Kilo order '+rows);
+    await click('[data-atomic-panel] button[data-swarm-mode="cloud"]');
+    if (!await run(`!!document.querySelector('[data-swarm-mode="cloud"][aria-pressed="true"]')`)) throw Error('Kilo mode did not open');
+    const expected = require('../src/atomic/kilo-models.json').map((model, index) => `№${index + 1} ${model.name}`);
+    const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] details[open] label input[type=checkbox]')]
+      .map(input => input.nextElementSibling?.innerText.trim())`);
+    if (expected.length !== 7 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
+    report.checks.push('Kilo models ' + rows.join(', '));
     await shot('kilo');
+    await click('[data-atomic-controls] button');
+    for (const surface of ['window', 'composer', 'full']) {
+      await run(`(async () => {
+        const f = layoutFixture, { providers, activeProviderId, activeModelId } = f.store.getState();
+        await f.showFolderComposer(false, true, ${js(surface)}, '');
+        f.store.setState({ providers, activeProviderId, activeModelId });
+      })()`);
+      for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
+        win.setContentSize(width, height);
+        await sleep(520);
+        const layout = await run(`(() => {
+          const bar = document.querySelector('.composer-bar');
+          const row = document.querySelector('[data-composer-mode-row]');
+          const editor = document.querySelector('.composer-editor-wrap > [contenteditable]');
+          const box = row.getBoundingClientRect();
+          return { inside: bar.contains(row), overflow: bar.scrollWidth - bar.clientWidth,
+            visible: box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1,
+            editor: editor?.getBoundingClientRect().height };
+        })()`);
+        if (width !== 900) await shot(surface + '-' + width);
+        report.checks.push({ surface, width, ...layout });
+        if (!layout.inside || !layout.visible || layout.overflow > 1 || !(layout.editor >= 76)) report.errors.push(surface + ' toolbar at ' + width);
+      }
+    }
     if (win.isVisible()) throw Error('fixture became visible');
   } catch (e) { report.errors.push(String(e.stack || e)); }
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));

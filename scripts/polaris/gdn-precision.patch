@@ -1,0 +1,66 @@
+--- a/kernels/gdn_prep.comp
++++ b/kernels/gdn_prep.comp
+@@ -76,6 +76,24 @@
+     }
+ }
+ 
++float log1p(float x) {
++    float y = x / (2.0f + x);
++    float y2 = y * y;
++    float p = 1.0f / 13.0f;
++    p = p * y2 + 1.0f / 11.0f;
++    p = p * y2 + 1.0f / 9.0f;
++    p = p * y2 + 1.0f / 7.0f;
++    p = p * y2 + 1.0f / 5.0f;
++    p = p * y2 + 1.0f / 3.0f;
++    p = p * y2 + 1.0f;
++    float s = 2.0f * y * p;
++    float l = log(1.0f + x);
++    bool in_series = (x >= -0.5f) && (x <= 1.0f);
++    bool tiny = abs(x) < 2.5e-38f;
++    float r = in_series ? s : l;
++    return tiny ? x : r;
++}
++
+ void main() {
+     const uint head_id = gl_WorkGroupID.x;
+     const uint seq_id = gl_WorkGroupID.y;
+@@ -111,26 +129,28 @@
+ 
+         const float beta_val = 1.0f / (1.0f + exp(-data_beta[b_off]));        // sigmoid
+         const float a_b = data_alpha[a_off] + dt_h;                            // + dt bias
+-        const float a_sp = (a_b > 20.0f) ? a_b : log(1.0f + exp(a_b));         // softplus
++        const float a_sp = (a_b > 20.0f) ? a_b : log1p(exp(a_b));         // softplus
+         const float g_exp = exp(a_sp * A_h);                                   // exp(g), g = softplus * A
+ 
+         float k_reg[ROWS_PER_LANE];
+         float q_reg[ROWS_PER_LANE];
+-        float qss = 0.0f;
+-        float kss = 0.0f;
++        // Match the two wave64 sums used by the 128-wide standalone RMS norm.
++        uint id = gl_SubgroupInvocationID;
++        float q0 = data_q[q_off + id], q1 = data_q[q_off + id + 64u];
++        float k0 = data_k[k_off + id], k1 = data_k[k_off + id + 64u];
++        float qss = subgroupAdd(q0*q0) + subgroupAdd(q1*q1);
++        float kss = subgroupAdd(k0*k0) + subgroupAdd(k1*k1);
+         [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
+             const uint i = row_index(r, lane);
+             k_reg[r] = data_k[k_off + i];
+             q_reg[r] = data_q[q_off + i];
+-            qss += q_reg[r] * q_reg[r];
+-            kss += k_reg[r] * k_reg[r];
+         }
+         // rms_norm over the head's S_V rows (every lane group holds all rows), then the SCALE
+-        const float qn = inversesqrt(reduce_partial(qss) / float(S_V) + qk_eps) * q_s;
+-        const float kn = inversesqrt(reduce_partial(kss) / float(S_V) + qk_eps) * k_s;
+-        [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
+-            q_reg[r] *= qn;
+-            k_reg[r] *= kn;
++        const float qn = inversesqrt(qss / float(S_V) + qk_eps);
++        const float kn = inversesqrt(kss / float(S_V) + qk_eps);
++        [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
++            q_reg[r] = (q_reg[r] * qn) * q_s;
++            k_reg[r] = (k_reg[r] * kn) * k_s;
+         }
+ 
+         const float v_val = data_v[v_off + col];

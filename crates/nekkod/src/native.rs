@@ -287,7 +287,11 @@ impl Native {
             let (info, file, feed_url) = self.latest(ctx).await?;
             self.fetch_claude_policy(ctx, &feed_url).await;
             self.fetch_model_feed(ctx, &feed_url).await;
-            let available = semver::is_update_available(&current, &info.version)?;
+            // A legacy tag like 0.12.1028 predates 0.12.1020-feravolt.1.
+            // Never offer an older, unqualified build to a versioned fork.
+            let available = semver::is_update_available(&current, &info.version)?
+                && (!self.version.contains("-feravolt.")
+                    || (info.version.contains("-feravolt.") && update::is_version_tag(&format!("v{}", info.version))));
             Ok::<_, String>((info, file, available))
         }
         .await;

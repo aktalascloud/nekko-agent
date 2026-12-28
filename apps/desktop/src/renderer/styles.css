@@ -904,10 +904,35 @@ select.models-inline-select:not([multiple]):not([size]):hover { color: var(--ink
 .composer-queue { border-radius: calc(var(--radius-2xl) - 1px) calc(var(--radius-2xl) - 1px) 0 0; }
 .composer > :not(.absolute, .chat-mascot) ~ .collapse-wrap .composer-queue { border-radius: 0; }
 
-/* Keep model controls inside the same surface and focus ring as the editor. */
+/* The drawer under the card: the bottom row (Run on, folder, Mode, the model,
+   the context meter) and the chat's details. It is narrower than the card and
+   starts behind its bottom edge, on a tone a step below the card, so the + /
+   Send bar reads as the end of the card and this row as a shelf beneath it.
+   The card keeps its focus ring to itself. */
+.composer:has(+ .composer-drawer) { z-index: 1; }
+.composer-drawer {
+  --drawer-tuck: max(var(--radius-2xl), 8px);
+  --drawer-fill: var(--surface-2);
+  position: relative;
+  margin: calc(-1 * var(--drawer-tuck)) 14px 0;
+  padding-top: calc(var(--drawer-tuck) + 6px);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  background: var(--drawer-fill);
+  box-shadow: inset 0 calc(var(--drawer-tuck) + 8px) 8px -8px var(--cut-shade);
+}
+[data-theme='dark'] .composer-drawer { --drawer-fill: color-mix(in srgb, var(--surface) 55%, var(--paper)); }
 .composer-drawer:not(:has(> :not(:empty))) { display: none; }
-.composer-drawer > [data-composer-mode-row] { padding: 2px 10px 10px; }
-.composer:has(> .composer-drawer) { min-width: 0; }
+.composer-drawer > [data-composer-mode-row] { padding-inline: 6px; padding-bottom: 6px; }
+/* Behind glass (a new chat's frosted card) the tucked part would show through. */
+[data-clean-start] .clean-start .composer-drawer {
+  background: color-mix(in srgb, var(--drawer-fill) 55%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-mask-image: linear-gradient(transparent var(--drawer-tuck), var(--ink) var(--drawer-tuck));
+  mask-image: linear-gradient(transparent var(--drawer-tuck), var(--ink) var(--drawer-tuck));
+}
 
 /* The send control is Aphelion herself, not a filled button: no background,
    just the avatar that lifts and brightens a touch on hover / press. */
@@ -5264,6 +5289,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
 .secure-run { margin-block: 8px; padding: 16px 20px; border-radius: 16px; background: var(--surface-2); max-width: 48rem; container-type: inline-size; }
 .secure-run-asks { background: var(--attention-soft); }
 .secure-run .quiet-field { background: var(--paper); }
+.secure-run-key { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: 16px; font-size: 12px; color: var(--ink-soft); }
 .secure-run-field { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 4px 16px; margin-top: 16px; }
 .secure-run-field > label { padding-top: 5px; }
 @container (max-width: 480px) { .secure-run-field { grid-template-columns: minmax(0, 1fr); } .secure-run-field > label { padding-top: 0; } }

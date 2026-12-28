@@ -1,0 +1,39 @@
+/* The desktop card uses the same controls and hit areas as the upstream panel. */
+[data-single-bar] .composer-editor-wrap > [contenteditable] {
+  /* Reserve two lines so a short wrap keeps the toolbar in place. */
+  padding-block: 20px;
+  min-height: calc(2lh + 40px);
+}
+[data-single-bar] .composer-bar {
+  container: chatbar / inline-size;
+  gap: 4px;
+}
+[data-single-bar] [data-composer-mode-row] {
+  flex: 1;
+  gap: 4px;
+  padding: 0;
+}
+[data-single-bar] [data-composer-mode-row] [data-atomic-models] {
+  margin-left: auto;
+  gap: 4px;
+}
+[data-single-bar] [data-composer-mode-row] > :last-child {
+  flex-shrink: 0;
+  margin-left: 0;
+}
+@container chatbar (max-width: 740px) {
+  [data-single-bar] [data-mode-part],
+  [data-single-bar] [data-chat-mode-button] .ctl-caret { display: none; }
+}
+@container chatbar (max-width: 540px) {
+  [data-single-bar] [data-chat-mode-button] .truncate,
+  [data-single-bar] [data-chat-mode-trigger] span { display: none; }
+  [data-single-bar] [data-chat-mode-trigger],
+  [data-single-bar] [data-chat-mode-button] { padding-inline: 8px; }
+}
+@container chatbar (max-width: 420px) {
+  [data-single-bar] [data-composer-mode-row] > :has([data-chat-mode-button]) { flex-shrink: 0; }
+  [data-single-bar] [data-atomic-models] .ctl-menu { padding-inline: 6px; }
+  [data-single-bar] [data-atomic-models] > :has(> [data-model-trigger]) { min-width: 48px; }
+  [data-single-bar] [data-composer-mode-row] .context-bar { padding-inline: 4px; }
+}

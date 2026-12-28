@@ -266,12 +266,21 @@ pub fn pick_stable_tag(releases: &Value) -> Option<String> {
     pick_tag(releases, false)
 }
 
-/// Whether a tag is an app release's: `vMAJOR.MINOR.PATCH`.
+/// Accept numbered FeraVolt builds and legacy three-part releases only.
 pub fn is_version_tag(t: &str) -> bool {
     let Some(rest) = t.strip_prefix('v') else { return false };
-    let mut parts = rest.split('.');
-    (0..3).all(|_| parts.next().is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())))
-        && parts.next().is_none()
+    let base = if let Some((base, revision)) = rest.split_once("-feravolt.") {
+        if revision.starts_with('0')
+            || !revision.bytes().all(|c| c.is_ascii_digit())
+            || revision.parse::<u16>().is_err()
+        {
+            return false;
+        }
+        base
+    } else {
+        rest
+    };
+    base.bytes().all(|c| c.is_ascii_digit() || c == b'.') && crate::semver::parse(base).is_some()
 }
 
 fn pick_tag(releases: &Value, prereleases: bool) -> Option<String> {
@@ -283,7 +292,11 @@ fn pick_tag(releases: &Value, prereleases: bool) -> Option<String> {
         .filter_map(|r| r.get("tag_name").and_then(Value::as_str))
         .filter(|t| is_version_tag(t))
         .filter_map(|t| crate::semver::parse(&t[1..]).map(|v| (v, t)))
-        .max_by(|a, b| crate::semver::compare(&a.0, &b.0))
+        // Legacy builds incremented the upstream patch number independently.
+        // Once the fork has its own line, those older tags must not win.
+        .max_by(|a, b| {
+            a.1.contains("-feravolt.").cmp(&b.1.contains("-feravolt.")).then_with(|| crate::semver::compare(&a.0, &b.0))
+        })
         .map(|(_, t)| t.to_string())
 }
 
@@ -955,6 +968,25 @@ mod tests {
         assert!(is_version_tag("v0.12.1000"));
         assert!(!is_version_tag("ffmpeg-lgpl-macos-8.1.4"));
         assert!(!is_version_tag("v1.2"));
+    }
+
+    #[test]
+    fn fork_revisions_ignore_legacy_numbering_and_respect_the_channel() {
+        let list = json!([
+            { "tag_name": "v0.12.1028" },
+            { "tag_name": "v0.12.1020-feravolt.2" },
+            { "tag_name": "v0.12.1020-feravolt.10" },
+            { "tag_name": "v0.12.1021-feravolt.1", "prerelease": true },
+            { "tag_name": "v0.12.1021-feravolt.2", "draft": true },
+        ]);
+        assert_eq!(pick_stable_tag(&list).as_deref(), Some("v0.12.1020-feravolt.10"));
+        assert_eq!(pick_release_tag(&list).as_deref(), Some("v0.12.1021-feravolt.1"));
+        for bad in ["0", "01", "", "1.1", "65536", "3/evil", "2+dev"] {
+            assert!(!is_version_tag(&format!("v0.12.1020-feravolt.{bad}")));
+        }
+        let version = crate::semver::parse("0.12.1020-feravolt.2").unwrap();
+        assert!(crate::semver::is_update_available(&version, "0.12.1020-feravolt.10").unwrap());
+        assert!(!crate::semver::is_update_available(&version, "0.12.1020-feravolt.1").unwrap());
     }
 
     #[test]

@@ -78,7 +78,13 @@ When a setup step is one command that needs a key, a key file or a few IDs, the 
 
 Nekko starts that one program on this computer with what you entered. The agent hears only "Ran: … It worked", or that it failed. If it fails, your values stay for 15 minutes so you can fix one and press **Try again**. **Share output** puts the output in your message, with the values hidden, for you to read before you send it.
 
-Nothing runs until you press **Run**, in every approval mode. Check the command first: a command that looks right can still send a key to the wrong account. The card isn't available in sandbox chats, and the phone apps show it as plain text.
+After it works, **Move to Trash** clears away a key file you chose, so it doesn't sit in Downloads. Nothing moves unless you click, and a file that has changed since the run is left alone.
+
+If the agent writes a card that isn't safe to run, the card says why and Nekko sends the reason back once so the agent can correct it. In Claude chats on a Claude plan, or if the second card is wrong too, press **Ask for a fix**.
+
+If the key is already in Hypergate, the card can use it and you type nothing. The first time, press **Allow** and approve it in Hypergate; that approval covers later cards too. If Hypergate doesn't have the key, **Add it** takes you there. When you type a key on the card instead, tick **Save to Hypergate if it works** to keep it for next time. Otherwise Nekko forgets it.
+
+Nothing runs until you press **Run**, in every approval mode. Check the command first: a command that looks right can still send a key to the wrong account. The card isn't available in sandbox chats. The phone apps show what it asks for and how it ended, but you fill it in on the computer the chat runs on.
 
 ## Does Nekko Agent protect against prompt injection?
 
@@ -98,7 +104,7 @@ Incognito changes chat persistence and memory behavior. In a Claude Agent chat i
 
 The native loop watches for repeated tool calls and consecutive tool errors. It first asks the model to change approach. If the loop detector trips again, it removes further tool calls and asks for a summary of the work and blocker. Repetitive generated text has a separate runaway-output safeguard. Detection is heuristic: it reduces waste but cannot guarantee useful progress or catch every loop.
 
-If the native agent clearly promises to act on your request but has not called any tool in the current turn, the loop can ask it once to do the work instead of just describing it, even without an open plan. This does not run code printed in the reply or bypass approvals. Questions, read-only requests and requests not to act do not trigger this fallback.
+If the native agent clearly promises to act on your request and stops without the tool call, the loop can ask it once to do the work instead of just describing it, even without an open plan. The same goes for a reply that has used no tool yet and prints a script or a tool call in a code block instead of running it, even when it says the work is done. It does not ask again after a call was denied or blocked. This does not run code printed in the reply or bypass approvals. Questions, read-only requests and requests not to act do not trigger this fallback.
 
 Saved transcripts retain conversation and tool-result history so you can inspect an interrupted run before continuing. A pending approval or question is waiting for your input, not necessarily a failed run. Do not assume a process restart automatically resumes side effects or recreates external tool state.
 

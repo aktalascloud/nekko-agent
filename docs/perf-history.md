@@ -15,6 +15,62 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5987 Help for small local models in code mode: faster, but no clear gain in tasks passed (2026-12-28)
+Area: engine, code mode, local models
+Result: improvement in time with code mode; none without it, so it is off there
+Conditions: M1 Max laptop, macOS 27.2, release builds, Gemma 4 E4B QAT on the built-in llama.cpp server, one model loaded, memory off, approvals off (No restrictions), no connected tools. Three sets of five tasks, 2 repetitions each. "Unseen" tasks were written after the design; the "tuned" tasks were looked at while building. "Before" on the unseen tasks is the build with #5977, run the same evening. The nekko-bench "before" is from the #5977 entry (30 runs, chats in Guardrails), so it is not like for like. The refusal of breaking edits was on in every "after" run.
+
+| Tasks | Approach | Before: passed | After: passed | Before: median | After: median |
+|---|---|---:|---:|---:|---:|
+| Unseen | Code mode | 7 of 10 | 8 of 10 | 99 s | 70 s |
+| Unseen | Tool list | 7 of 10 | 5 of 10 | 71 s | 88 s |
+| nekko-bench | Code mode | 18 of 30 | 7 of 10 | 61 s | 42 s |
+| nekko-bench | Tool list | 21 of 30 | 8 of 10 | 71 s | 50 s |
+| Tuned | Code mode | not run | 6 of 10 | not run | 40 s |
+| Tuned | Tool list | 8 of 10 | 7 of 10 | 53 s | 52 s |
+
+Why: most of a turn was the model thinking aloud, so it now gets the named files up front, acts before it thinks, has its thinking capped and has the named check run for it ([spec](../spec/context/small-local-models.md)). Ten runs a cell is too few to call a pass rate. The tool list lost on the unseen tasks, so the help is limited to code mode, a choice made after seeing these numbers. The goal was every run passing at three times the speed; this is far from it. The model still misreads requests and approves its own mistakes when asked to check them.
+
+### #5977 Code mode on a small local model: as many tasks passed, in half the time with many connectors (2026-12-28)
+Area: engine, code mode, local models
+Result: improvement
+Conditions: M1 Max laptop, macOS 27.2, release build, Gemma 4 E4B QAT on the built-in llama.cpp server, one model loaded, memory off. The five nekko-bench agent tasks (`agent_bench.py`), 3 repetitions a round, two rounds per setup except the tool list with 220 tools (one round). The connected tools are a stand-in MCP server whose tools no task needs. A task stops at 600 s.
+
+| Connected tools | Code mode passed | Tool list passed | Code mode, median task | Tool list, median task |
+|---|---:|---:|---:|---:|
+| None | 18 of 30 | 21 of 30 | 61 s | 71 s |
+| 100 | 20 of 30 | 22 of 30 | 73 s | 136 s |
+| 220 | 22 of 30 | 10 of 15 | 90 s | 208 s |
+
+Why: the model wrote its calls in ways the sandbox refused or lost (#5977), and a benchmark run on 2026-12-25 passed 0 of 15 in code mode; that run used an older build and is not a like-for-like "before". Code mode now accepts those calls and, for small local models, offers the file, search and shell tools directly too. The pass rates are too close to call at this sample size, so this is not evidence that code mode solves more tasks. The time comes from the prompt: the tool list sends every connected tool's definition, code mode does not. The model used `run_code` once in the 90 code-mode runs (two that hit the time limit left no transcript) and called the everyday tools directly otherwise, so this measures leaving out the definitions, not writing scripts or using a connected tool. With none connected the mean favoured the tool list (131 s against 112 s), because two code-mode runs hit the time limit. The `implement` task failed in every setup.
+
+### #5974 Nekko Cloud sync: a pulled page saves the state once (2026-12-27)
+Area: engine, sync
+Result: improvement
+Conditions: Windows 11 desktop (32 threads), release build, 3 pages of 200 chats (10 KB of text each) from a stub Nekko Cloud on loopback, into a computer that already knew 21,000 records (`state.json` 7.2 MB). After: two runs; before: one run of the same build with the hold switched off. `cargo test -p nekko-cloud --release --lib pull_speed -- --ignored --nocapture`.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Time per page | 4,947 ms | 249 and 266 ms |
+| Saves of `state.json`, 3 pages | 1,206 | 3 |
+
+Why: the state is one file for the whole account, and it was written after each record and again as the cursor moved. A page's records are now applied with the saves held, then saved once. In the case that led here (0.12.1018, first launch after an update, an 8.8 MB state), 72 pages took 267 s with a median 482 ms of that per page spent waiting for the server; the fix has not been timed on that account.
+
+### #5956 iPhone: Agents and New chat over 4,500 chats (2026-12-27)
+Area: iPhone app, main thread
+Result: improvement
+Conditions: Apple Silicon Mac under heavy other load, Release build of the Swift package, three synthetic computers with 1,500 chats each, medians. Not measured on an iPhone, where each number is larger. `NEKKO_COST=1 swift test -c release -Xswiftc -enable-testing -Xswiftc -DDEBUG --filter NewChatCostTests` in `apps/ios/Protocol`.
+
+| Work, each time it is asked for | Before | After |
+|---|---:|---:|
+| Finding the chats that need you (once per redraw of Agents; this part landed first in #5961) | 3,600 ms | 0.8 ms |
+| Every chat's computer (each grouping by computer) | 1,174 ms | 0.4 ms |
+| Grouping by computer | 1,245 ms | 3.6 ms |
+| Every computer's chats as one list | 3.3 ms | under 0.001 ms |
+| Every computer's activity | 0.76 ms | under 0.001 ms |
+
+Why: Agents stays under the open composer and redraws when any chat on any computer changes. For each chat it rebuilt the state of every chat, so the time grew with the square of the list and typing waited for it. #5961 stopped that for the chats that need you; looking up each chat's computer did the same and is fixed here. "Before" is the app without either change. The combined list, activity and each chat's computer are now worked out once per change. The groups (3 to 13 ms) and a provider's model list (29 ms for 400 models, on each effort step) are also kept until something in them changes. Saving a draft with two photos (9 ms) moved off the main thread.
+
 ### #5856 Fleet's map with 2,401 computers (2026-12-25)
 Area: renderer
 Result: new surface, first measurement
@@ -89,6 +145,274 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
+
+| Local case | Before | R1 | What changed |
+|---|---|---|---|
+| Wan 2.2, photo to 1 s MP4 with RIFE | 12195 MiB, 54.838 s | 7281 MiB, 37.399 s | 6.25 GiB SD budget, one decoder session at a time, three overlapping strips. A separate 3 s run reached 7783 MiB in 79.062 s. |
+| MOSS CLI 736 × 1104, 8 steps, fixed seed | 9570 MiB, 28.112 s | 7116 MiB, 27.744 s | Stream weights from RAM. A 6.5 GiB managed SD budget alone reached 7608 MiB in 39.608 s. |
+| ACE-Step instrumental, 20 s | 9939 MiB, 23.226 s with memory saver and unrecognized tile keys | 7962 MiB, 24.899 s | Use the ace_step namespace, tile capacity 128 frames with 24 frames of overlap per side. Reducing unqualified tile settings alone had no effect. |
+| ACE-Step instrumental, 300 s | 8149 MiB, 118.525 s with memory saver | 8149 MiB, 112.902 s | Same tile settings. A 20 s Russian lyrics test with Whisper reached 7968 MiB in 30.23 s. |
+| E5 median CPU inference, four threads | 4.258 ms, 118054630 bytes | 5.451 ms, 186022448 bytes | Row-wise vocabulary Q8 with 517 exact rows. Mean cosine to FP32 improved from 0.994604 to 0.999999 on 24 inputs. Both retrieved 9 of 12 pairs. |
+| Laya median CPU inference, eight threads | 43.271 ms, 646462359 bytes | 43.48 ms, 454783692 bytes | 604 exact rows. All eight choices matched FP16, six were correct. Six threads measured 36.83 ms in the standalone harness. |
+| Swift Qwen4 MTP Loop T2, short decodes with 2048 prompt batch | 51.32 and 49.93 tokens/s | 51.10 and 52.45 tokens/s | Synthetic expert seed, baseline / seeded / seeded / baseline. Aggregate inter-token throughput per run on four prompts. Sequences differed. No reliable speedup or filled-context claim. |
+
+A separate clean rebuild produced byte-identical ONNX files. In this repeat, E5 changed from 3.929 to 4.787 ms on four threads. Laya changed from 33.744 to 33.502 ms on eight. Task results were unchanged. The two Laya timing comparisons point in different directions.
+
+On the same Wan latent, the first four-frame continuation compared with full-frame CPU decoding yielded 61.29 dB PSNR and 0.096 mean absolute channel error on a 255 scale. Landscape and portrait paths both ran. This is a small sample. Long videos have not been checked end to end.
+
+In an isolated chat the image request including Muse prompt preparation reached 11154 MiB. During the sampled SD server phase without a text worker we saw 7620 MiB. The 2944 × 4416 result was retrieved from history in 93.42 s including generation. A separate face, restoration, 4× and lip-sync fixture reached 1983 MiB. The voice probe reached 1962 MiB. SA3 at 30 seconds reached 1173 MiB. These are baselines. The original CPU models and the calibration harness used the same tokenizers and ONNX Runtime CPU, one warmup then three passes over synthetic examples.
+
+### FeraVolt Windows 0.12.1022-feravolt.4 · GPU memory and local media (2026-12-28)
+
+Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local probes on .3, separate test profile. These observations establish a baseline. They are not a before/after speed comparison.
+
+- Dedicated GPU usage measured 923 MiB idle and 11086 MiB with R3 loaded. At 9728 MiB or above Whisper now starts on CPU. Under concurrent compilation, the short Russian Kokoro sample took 0.641 s warm for 2.95 s of audio, English 0.438 s for 1.775 s. Transcription of both samples was checked. A four-thread Whisper run followed the eight-thread run, so cold start confounds the Russian times (4.992 s vs 2.547 s). English took 2.703 s vs 2.701 s. Kept eight threads.
+- SA3 produced a two-second effect in 2.30 s. ACE-Step Turbo Q8 rendered four instrumental seconds in 29.78 s. Wan generated one second of 720p video at 24 fps from a still in 62.67 s. MODNet compositing took 2.16 s. A 544 × 816 edit took 133.77 s with face similarity 0.998323. A machine restart interrupted the remaining media tests. The cause was not isolated.
+- The smaller prompt batches apply only when at least 1024 MiB is already in use. See the 256 vs 512 prefill cost below. The impact of the new routing and Wan retries on full-length production runs remains unmeasured.
+
+### FeraVolt Windows 0.12.1022-feravolt.3 · Matched Muse runs and the 128K boundary (2026-12-28)
+
+Area: Atomic r8 Glimmer, HIP gfx1031
+Result: measurement correction and rejected experiments
+Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GiB, 131072 context, Q8_0 for both KV caches, 512-token chunks for every model, mmap, CPU vision, no draft model. The installed .2 runtime was the control for .3. Use [the benchmark](../scripts/muse/README.md). The six streamed replies in each set include reasoning. Throughput is total token intervals divided by total elapsed time between first and last tokens.
+
+| Model | Short, tokens/s | Around 130k input tokens, tokens/s | First prefill, s | Retrieved totals | Russian checks |
+|---|---:|---:|---:|---:|---:|
+| GSQ IQ2_S | 32.5669 | 28.2444 | 491.5768 | 5/6 | 92/96 |
+| R2 | 34.9694 | 30.2367 | 498.0038 | 5/6 | 91/96 |
+| R3 | 33.3783 | 29.0231 | 499.5504 | 5/6 | 92/96 |
+
+Every model returned order 3333's value for 3133. R3 and GSQ each won three paired checks. The first R2 score run stopped with HIP 719. The device also failed a standalone 4096-byte allocation. After an adapter restart the two incomplete score runs were repeated in full. A separate CPU compile overlapped part of the GSQ prefill, and checksums ran during R2 prefill.
+
+R3 with 130880 input and 192 generated tokens reached 29.0408 tokens/s (29.038–29.043), below 35. Reducing chunks to 256 gave 28.9192 tokens/s and increased the initial read from 498.2519 to 529.958 seconds. In a separate two-prompt probe varying Q6_K group sizes from 8 to 32 waves gave 33.2645–33.4575 tokens/s. Up to four tokens per verification improved a short copy task from 33.5315 to 37.3350 tokens/s, but ordinary short answers fell from 33.5164 to 32.5774. Combining that verification with 28-wave groups reached only 27.3627 tokens/s at the boundary. All three boundary runs retrieved 5/6 totals. Keep the 512-token R3 profile and the existing kernels.
+
+Rebuilt r8 for this release and repeated the 130880+192 test. With concurrent HIP compilation and a different CPU affinity the mean fell to 7.9558 tokens/s (minimum 7.7804). With the original affinity restored, HIP compilation finished before decode and installer compression on separate cores, the first read took 500.8076 s and the six boundary answers averaged 28.7185 tokens/s (minimum 28.5345), with 5/6 correct totals. These tests do not isolate the cause of the slowdown. The previous 29.0408 tokens/s result did not improve.
+
+On the same Windows build host, a fresh Whisper v1.9.6 HIP build for gfx1031 had 190 Ninja steps. Repeating the media build with identical inputs took 4.2581 s, ran no Ninja steps and produced the same whisper-cli.exe SHA-256. Resolve the shared scratch directory before configuring CMake and compare files against the pinned ZIP before extracting to preserve unchanged source timestamps.
+
+### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 131072 context, both KV caches Q8_0, CPU vision, mmap, no MTP or DFlash. R3 is an optional calibration. It replaces only 52 R2 attention output matrices, adding 553779200 bytes. The other 679 tensors are byte-identical.
+
+| Matched evaluation | GSQ IQ2_S | R2 | R3 |
+|---|---:|---:|---:|
+| Relative L2, all sampled weight rows | 0.186093 | 0.154417 | 0.153801 |
+| KL from the BF16 teacher on 491 positions | 0.123953 | 0.107051 | 0.103209 |
+| Top-1 matches on those positions | 430 | 427 | 432 |
+| Correct on 96 Russian tasks | 92 | 91 | 92 |
+| Short decode, r7 (tokens/s) | 32.6355 | 35.1045 | 32.8915 |
+| Short decode, r8 during compilation (tokens/s) | 31.4086 | 34.2790 | 32.7700 |
+| Short decode, r8 after compilation (tokens/s) | 32.4987 | 34.9709 | 33.3717 |
+
+Pooled L2 over **all** 1417674752 attention output values against OpenUncensored BF16 fell from 0.01979186 (GSQ) to 0.01722678 (R3). Every one of the 52 matrices improved. Across all sampled families GSQ was closer on 34 of 417 individual matrices. The original pre-quantization checkpoint for GSQ may differ. The [96-task suite](../scripts/muse/ru_checks.py) uses temperature 0 and counts timeouts or empty outputs as failures. On r7 we rescored 84 earlier answers for GSQ and R2, added 12 new cases to both, and ran all 96 for R3. R3 and GSQ split the six disagreements evenly. This does not demonstrate higher general intelligence.
+
+The short test uses six Russian requests capped at 448 generated tokens each, temperature 1, seed 42 and low reasoning. Divide total inter-token intervals by total elapsed streaming seconds. After compilation, six of six R3, five of six R2 and five of six GSQ visible answers matched the r7 runs. R3 used 512-token chunks for this final run, the other two used 1024. Separate runs can change generated text even at a fixed seed. The background build is a confounder.
+
+The long input holds 6888 synthetic orders. The first request reused 138 of 130044 prompt tokens, following questions reused 130012. Pooled throughput excludes prompt time.
+
+| R3 long test | r7, 1024 | r8, 1024 | r8, 512 |
+|---|---:|---:|---:|
+| First prefill (ms) | 525413.3 | 521711.1 | 499890.2 |
+| First three answers (tokens/s) | 26.5292 | 22.9622 | 28.8557 |
+| All six answers (tokens/s) | not run | 23.1038 | 28.8801 |
+| Correct sums | 2/3 | 5/6 | 6/6 |
+
+With 1024-token chunks the r8 worker reported 10887223052 device bytes at launch and slowed down near capacity. The 512-token run used 10728967948 bytes, kept the same cache format, and ranged from 28.70 to 28.95 tokens/s. The loaded R3 profile alone uses this chunk size. Foreground usage, driver residency, and CPU build activity varied between long runs. Treat these as observations on this machine, not a controlled attribution to one kernel. No equality claim applies to changing prompt chunk boundaries.
+
+Isolated experiments at position 129991, generic vs linear Q8_0 addressing. The two-step unroll took the 512-token prompt from 94463.609 to 88778.352 µs. The single-step variant took one-token attention from 236.266 to 224.897 µs. These are microbenchmarks of the prototypes. The release combines the two dispatches with shape checks. The synthetic test compares 50 position/width pairs. Top-k selection with a vocabulary of 202048 and k=64 went from 148.156 to 105.758 µs. The 864 sampler cases matched both selected IDs and RNG state. Tuned Q6_K and alternate matrix tile experiments gave no consistent win. Rejected the more aggressive suffix proposal after R3 fell from 32.89 to 31.73 tokens/s. The 35 tokens/s goal at a filled 128K context remains unmet.
+
+### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](../patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
+
+| Same six Russian prompts, low reasoning | Abiray GSQ IQ2_S | BF16 calibration R1 | BF16 calibration R2 |
+|---|---:|---:|---:|
+| Generation in tokens/s, temperature 1, seed 42 | 31.865 | 35.188 | 34.166 |
+| Slowest individual response in tokens/s | 31.61 | 34.87 | 33.99 |
+| Median new prompt processing in ms | 226.0 | 231.55 | 230.55 |
+| Median time to first visible answer token in s | 3.647 | 4.772 | 2.801 |
+| First 130044-token prompt, prefill in ms, 138 reused | 518531.3 | 522724.9 | 526482.6 |
+| Generation on that prompt in tokens/s | 27.615 | 29.831 | 29.609 |
+| Order totals recovered, including two follow-ups | 2/3 | 2/3 | 2/3 |
+
+Timing uses 447 token intervals per short response, counting reasoning. The first token and prefill are excluded. The first visible answer also depends on reasoning length. All three workers missed the middle order in the long document. The second and third requests reused 130012 tokens. R2 spent 551.8 ms on each new prompt tail. One GSQ load took 167.979 s, concurrent with a slowdown in a separate CPU job. Other measured GSQ loads took 18.642–20.040 s. Loading is excluded from both columns of generation results.
+
+On the previous r6 worker, retested with the same template, GSQ and R1 decoded at 31.316 and 34.546 tokens/s. Median prefill took 650.2 and 703.7 ms. Changing the projection tiling for 17–64 new tokens and shortening the last tile of larger inputs saved repeated weight reads. On R1, a repeat with the earlier 64-token tile followed by the old algorithm measured 236 versus 1176 ms for 62 new tokens. For 117 tokens the prototype regressed from 388 to 404 ms. The final 32/64/128 layout took 384 ms there. Changing prompt arithmetic can change sampled continuations. On R1 the median first visible answer became slower than the previous 3.792 s.
+
+A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurations per projection. IQ2_S gate projection median time fell from 113.25 to 111.15 microseconds with 32 waves per group. IQ3_S down projection fell from 149.53 to 145.30 microseconds with 24 waves and two-way unrolling. The wider prompt layout regressed on IQ3_S, so full tiles retain the earlier geometry. Skipping guaranteed empty attention partitions measured 35.081 versus 35.020 tokens/s over 12 R1 responses each in ABBA order. This difference is small. The [HIP check](../scripts/test-muse-prompt.py) passed 3275008 projection comparisons across 11 formats and 18 lengths, maximum normalized absolute error 6.65e-8, plus 262144 attention comparisons with exact equality.
+
+| Against OpenUncensored BF16 | Abiray GSQ | R1 | R2 |
+|---|---:|---:|---:|
+| Weighted relative L2 of sampled weights | 0.18609 | 0.15720 | 0.15442 |
+| Mean relative MSE of 52 hidden states | 0.041136 | 0.045656 | 0.040443 |
+| Mean KL from reference distribution | 0.12395 | 0.12376 | 0.10705 |
+| Total variation | 0.13909 | 0.13683 | 0.12480 |
+| Answer NLL, BF16 1.95456 | 2.11493 | 2.05515 | 2.07561 |
+| Same most likely token | 430/491 | 422/491 | 427/491 |
+
+[Reproduction and data sources](../scripts/muse/README.md). Weighted L2 uses 57344 matched rows in 417 matrices. The attention output projection alone was closer in GSQ (0.01978 versus 0.14993 in R2). R2 uses IQ3_S there to reduce weight traffic. The probability comparison uses 491 held-out answer positions in two groups. On the 213 positions using the deployed template, GSQ and R2 both matched 188 times. The reference and Abiray may differ before quantization. The measurements describe these checkpoints and this small sample, without a general intelligence ranking.
+
+After offline calibration ended, a second experiment assigned two logical processors on different physical cores to the worker and ran R2, GSQ, GSQ, R2. Across two passes over the same six Russian requests, 448 tokens each, R2 measured 35.104 and 35.136 tokens/s, GSQ 32.635 and 32.617. Pooled throughput was 35.120 versus 32.626. R2 ranged from 35.03 to 35.14 across 12 responses. Median time to first visible output was 2.715 versus 3.566 seconds. Outputs repeated within each model. These are short prompts in a 128K window. The result does not extend to a full window. Separate 256-token probes disabling suffix reuse or repacking measured 34.888 and 34.893 tokens/s against 34.789 and 34.896 in controls. Both defaults were retained.
+
+All models answered 24/24 in the standalone check suite. Across another 16 numeric, 12 multi-step and 48 short tasks, GSQ scored 15, 11 and 46, R1 scored 15, 9 and 47, and R2 scored 14, 11 and 47. Total scores were 96/100, 95/100 and 96/100 respectively. A missing answer at the token limit counted as a miss.
+
+### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
+
+RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.
+
+| Workload | Earlier | Updated |
+|---|---:|---:|
+| Three Russian prompts, 448 output tokens each, temperature 1 | 29.067 tokens/s | 31.867 tokens/s |
+| Six Russian prompts, direct greedy replies, 192 output tokens each | 29.606 tokens/s | 33.216 tokens/s |
+| Prefill of 1142 tokens | 4511.2 ms | 2663.5 ms |
+| Prefill of 4292 tokens | 19152.4 ms | 11768.3 ms |
+| Prefill of 130043 tokens | 756144.7 ms | 522697.6 ms |
+| 192 tokens after that full prompt | 25.230 tokens/s | 27.061 tokens/s |
+
+The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
+
+A follow-up used 16-wave workgroups for more 4096- and 6656-wide projections and paired Q2_K iterations. In ABBA order, four Russian prompts with 320 generated tokens in each pass gave 31.731 tokens/s in the two control passes and 31.964 in the two candidate passes. All eight output strings matched their controls. Suffix sampling in ZE mode on four shorter prompts gave 31.568 vs 31.194 tokens/s with different completions. It remains off by default.
+
+The released Windows worker (SHA-256 `4818a73b07d1cfb0caa557a9a872d54b3ff786ed01d6d31c0c44ab7be384362d`) ran the same three Russian prompts at 31.895 tokens/s. Over all six at 448 generated tokens per prompt, temperature 1, top-k 64, top-p 0.95 and seed 42, it reached 31.962 tokens/s (31.83–32.11). Each output matched the corresponding pre-tuning text. The six direct greedy samples measured 32.027 tokens/s. A 130043-token input took 518225.7 ms to prefill, with 27.741 tokens/s over the next 192 tokens. The extracted amount was again 5288. Sustained 35 tokens/s remains unconfirmed.
+
+Three local HTTP requests for different totals in the same 4293-token order list took 14.692, 2.946 and 2.302 s end to end. The server reused 138, 4285 and 4285 tokens respectively. All three totals were correct. Output lengths varied (81, 79 and 58 tokens), so this demonstrates prefix reuse without isolating its effect on latency.
+
+In a separate test at 130043 input tokens the first query took 521004.7 ms to prefill. Changing the order number near the end of the prompt reused 130011 tokens each time and reduced prefill to 667.5 and 665.1 ms. Retrieval got two of three totals right. For order 3133 the model returned 401903 instead of 429303. Prefix reuse alone does not establish retrieval accuracy.
+
+A local mixed IQ2_S build from the OpenUncensored BF16 checkpoint (SHA-256 of the GGUF `e12782a89873dcbbf0160a8cac9e48daa7a13405b61efd6b5880e24b7bf41484`) ran the six short Russian prompts at 35.116 tokens/s (34.90–35.25). The median first visible text moved from 1.794 to 3.711 s. Each variant used its own tokenizer and chat template with low reasoning effort. This compares complete profiles. It does not isolate quantization or prove 35 tokens/s with a full prompt.
+
+Before that follow-up the longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
+
+### FeraVolt Windows 0.12.1020-feravolt.1
+
+Measured 2026-12-27 on Windows x64, Xeon E5-1680 v3, 64 GiB and Radeon RX 6700 XT 12 GiB. Compared the installed 0.12.1028 helpers with the staged [fork revision](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.1). These are component timings.
+
+[Frame path test](../scripts/bench-frame-path.py) ran twice in ABBA order in fresh packaged Python processes. Medians of four runs with fixed synthetic tensors. The combined SHA-256 of the 13 RGB frames and the tile matched across all eight runs.
+
+| Operation | Previous | New |
+|---|---:|---:|
+| Import studio and plan an audio effect | 456.8 ms | 40.2 ms |
+| Transfer 13 simulated decoder frames at 832 × 480 | 612.15 ms | 88.64 ms |
+| Intermediate PNG bytes for this transfer | 16439758 | 0 |
+| Convert a 2944 × 1472 float tile to RGB | 78.0 ms | 53.35 ms |
+
+Audio jobs defer the image libraries. Passing decoded frames directly to the detailer removes the PNG round trip. Tile conversion avoids extra allocations. These measurements exclude model inference, interpolation, final frame writes and MP4 encoding. Overlap of writes with detailing, boundary reuse and hard-link publication were not timed separately.
+
+A local end-to-end smoke test produced one second of silent H.264 video in 56.5 s while the frontend build and checks were running. Wan 2.2 TI2V, LightVAE Pro, the detail and upscale stages and RIFE produced a 465009-byte MP4. FFmpeg decoded 24 frames at 1280 × 720. There is no matching previous run for comparison.
+
+#### Atomic worker
+
+[Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
+
+| Prompt processing | First five, ms | Return, ms | Tokens reused on each return |
+|---|---|---|---:|
+| Previous | 1354.7, 1352.0, 1261.6, 1262.2, 1251.4 | 1264.9, 1263.4, 1274.8, 1249.7, 1237.7 | 0 |
+| Previous, repeat | 1282.4, 1269.7, 1266.8, 1262.5, 1252.1 | 1294.5, 1268.0, 1249.5, 1245.6, 1233.5 | 0 |
+| Ten slots alone | 3512.1, 1453.2, 1399.7, 1368.3, 1343.6 | 1302.9, 1273.0, 1294.0, 1293.6, 1276.9 | 0 |
+| Ten slots and shared prefix | 1601.5, 1592.2, 1510.5, 1460.0, 1462.0 | 298.2, 300.7, 283.9, 275.0, 271.6 | 868 |
+
+Every answer was 42. With the previous profile the first-run median went from 1262.2 ms to 1510.5 ms on cold requests and from 1263.4 ms to 283.9 ms on returns. Saving the shared prefix adds work and up to 768 MiB of RAM alongside the existing adaptive conversation cache. An exploratory run with only the shared prefix, during compilation, also missed all five returns (3286.2, 3195.6, 6377.8, 6527.7, 4438.3 ms). A separate two-chat control with long largely identical requests reused 2492 tokens on both profiles. The benefit depends on the working set and the prefix. These are direct engine measurements, excluding UI, tool calls and network latency.
+
+#### Model comparison
+
+Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Decode tokens/s per complete pass, excluding prompt processing. Repeated token sequences differed even with the same seed. Cache warmup and background load vary. The window sweep gives no reason to change the default of three.
+
+| Build and model | Decode tokens/s |
+|---|---|
+| Previous Swift | 45.137, 60.564 and 56.953, 64.296 |
+| New Swift | 58.158, 65.172, 65.014 and 58.361, 62.586 |
+| New Heretic v3, same GSQ-RCO-IQ3_S format and Swift adapter | 53.466, 65.178, 66.05 |
+| Swift, MTP 2 | 58.467, 63.242 |
+| Swift, MTP 4 | 48.515, 61.848 |
+| Ten slots alone, Heretic v3 | 53.364, 63.368, 65.987 |
+| Ten slots alone, Swift | 48.36, 59.602, 42.755 |
+
+With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
+
+### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
+Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
+Result: faster long prefill under a cap. No sustained 30 t/s at full context.
+Conditions: same 131008 uncached prompt tokens, 64 generated, K/V Turbo4, no speculation. CPU projector, DIO and one slot. Desktop load and selected matrices changed. The early part of the b13743 run overlapped a CPU build.
+
+| Configuration | Prompt t/s | Decode t/s | Minimum free MiB | Final free MiB |
+|---|---:|---:|---:|---:|
+| b13721, 32 projections, global 548 MiB cap | 48.36 | 17.67 | 464 | 594 |
+| b13721, 8 projections, global 896 MiB cap | 59.26 | 17.82 | 362 | 491 |
+| b13743, 44 projections, 320 MiB FP32 scratch | 61.35 | 17.95 | 468 | 503 |
+
+Why: a dedicated cap lets the worker expand two heads at 41472 positions and one at 82432, instead of reading packed values on every attention tile. Both paths retain full FP32 precision and the full token range per head. On a separate 6080-token input, forcing both transitions with 16 MiB gave the same generated text as 768 MiB and measured 184.93 versus 185.57 prompt t/s. All three long runs recovered three markers in order. In the b13743 run 34 of 1060 whole-adapter samples were below 500 MiB. The launcher now budgets another 48 MiB for transients. The full-window figures above predate that adjustment.
+
+| b13743, 426 timed tokens then a 512-token reply | Short t/s | Continuous t/s |
+|---|---:|---:|
+| 8 projections | 29.677 | 30.282 |
+| 8, vectorized GDN norms | 30.312 | 30.291 |
+| 8, vectorized norms and joint reduction | 30.296 | 30.268 |
+| 32 projections | 30.263 | 30.220 |
+| 44 projections | 30.303 | 30.264 |
+
+The vectorized version matched all seven replies. Joint reduction changed the long answer. Neither gave a clear sustained advantage. The 8-projection build scored 103/174, 41/128, 43/96, 26/35 and 35/36, with 190.69 t/s prompt processing. On cold workers the native counter from [FeraVolt #37](https://github.com/feravolt/nekko-agent/pull/37) measured 371.33, 376.58 and 348.75 ms versus 298.32, 287.65 and 282.56 ms for the CIM query on the development interpreter. Both APIs returned 7406 MiB on the paired read. Keep PDH as fallback only.
+
+The installed 32-projection run without a concurrent build reached 30.263 short, 30.363 sustained and 186.49 prompt t/s. It scored 100/174, 39/128, 41/96, 24/35 and 35/36. Both the 8- and 32-projection runs passed 8 vision checks, JSON and a function call. The 32-projection profile is no longer selected automatically.
+
+A 13-variant masked Turbo4 decode microbenchmark compared 4096 output floats by SHA-256. Pair lookup with four V iterations per group reduced the median of one 131072-position dispatch from 2.381 to 2.348 ms on retest. At 32768 positions the median moved from 0.773 to 0.785 ms, and at 2048 from 0.1645 to 0.17 ms. Kept the existing shader.
+
+The final installed 8-projection repeat at 2045 MiB initial adapter use and a 496 MiB cap reached 30.454 short and 30.387 continuous t/s. End-to-end on the 512-token reply was 29.444 t/s. The packaged daemon scored 26/35 and identified the red image. A second independent 6080-token hardware check matched all 64 output IDs and logged both head splits.
+
+### Polaris MOSS, SD 400a530 (2026-12-28)
+Area: Windows, Radeon RX 580 2048SP, Vulkan, CPU text encoder with eight threads
+Result: pixel match, no established speedup
+Conditions: 256 × 256, Euler, three steps, seed 31415. Total with model loading. Earlier direct reads on bebb0a4 took 234.75 s and 29.52 s. The new run took 34.30 s and matched the four-channel pixel SHA-256. All three files reported direct reads. Startup, storage and cache conditions were not isolated.
+
+### Polaris mixed-precision prompt processing (2026-12-28)
+
+Windows, RX 580 2048SP 8192 MiB, Xeon E5-2696 v3, llama.cpp 9835ebd03 with the Polaris patches. One slot, 131072 positions, Turbo4 K/V, 1024/512 batch, DIO, four CPU sampler threads, Q8 projector on CPU and no MTP. Single-card sequential tests, varying desktop load. Decode counts 426 timed tokens across six 72-token replies. Continuous is server timing on a 512-token answer. Prompt rate is the median of three uncached 2330-token requests.
+
+| Weights and setup | Decode t/s | Continuous t/s | Prompt t/s | Exact /174 | Additional /128 | Control /96 | Original table /35 | Shuffled tables /36 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fast, repeated baseline | 29.932 | 29.878 | 193.50 | 100 | 40 | 43 | 27 | 35 |
+| Static upgrade of 104 matrices | 29.636 | 29.634 | 191.15 | 104 | 39 | — | 31 | — |
+| Static FFN plus Q6_K output head | 28.108 | 28.229 | 188.79 | 89 | 44 | — | 30 | — |
+| 48 extra Q6_K projections, four rows | 30.016 | 29.811 | 184.72 | 105 | 41 | 43 | 27 | 35 |
+| 44 projections, four rows | 29.780 | 29.638 | 183.67 | 105 | 40 | 45 | 27 | 35 |
+| 44 projections, eight rows, uncapped | 29.821 | 30.346 | 181.94 | 105 | 40 | 45 | 27 | 35 |
+| 32 projections, eight rows, capped | 30.241 | 30.445 | 187.13 | 103 | 41 | 41 | 25 | 35 |
+| 8 projections, eight rows, 896 MiB limit | 30.200 | 30.224 | 189.85 | 103 | 41 | 41 | 26 | 35 |
+
+A repeat of the installed 32-projection configuration measured 29.811/29.818 tokens/s, prefill 184.27. Exact replies on six short requests and one long request were identical to the earlier run. Changing CPU threads, changing submission depth or disabling asynchronous operation did not sustain 30 tokens/s under the later desktop load. The two 28-projection candidates scored 98/174 and 101/174 and regressed on the 128 additional tasks to 35 and 38. Neither was selected. The 8-projection configuration gives back 420 MiB of weight memory versus 32 and can spend up to 348 MiB of that on longer FP32 attention staging.
+
+For Fast and the 48-projection experiment the control and shuffled tables were measured on separate loads. The main set repeats 69 prompts. Giving each prompt equal weight changed 56.522% to 58.696% for the capped 32-projection setup. It fixed five answers and lost two on the 174-run set. Short-task and retrieval results vary by set. Client throughput including prompt processing measured 29.453 tokens/s for the 512-token test. All eight color checks, JSON and the tool call passed. No general intelligence or sustained minimum rate follows from these samples.
+
+Q6_K affects multi-token batches. Generating one token at a time retains the Fast projections. The eight-row IQ3_XXS shader handles more output rows per workgroup and shares input loads. At 44 projections the eight-row repeat measured 30.286/30.401 tokens/s, while sixteen rows measured 28.668/28.578. The separate and concatenated gate/up experiments at 2048 nodes per submit measured 30.285 and 30.239 continuous. Joining the matrices did not help. A queue change regressed to 18.880. The local Q4_K shader variants gave nearly identical weighted times at four waves, 16.85852 ms for the installed shader and 16.84674 ms for the fastest tested variant. Neither experimental replacement was retained.
+
+| Uncached input 131008 + 64 generated | Prompt t/s | Decode t/s | Minimum free MiB |
+|---|---:|---:|---:|
+| 48 projections | 63.65 | 18.02 | 369 |
+| 44 projections | 60.28 | 17.61 | 122 |
+| 44 projections, 548 MiB buffer limit | 54.13 | 17.85 | 353 |
+| 32 projections, 548 MiB buffer limit | 48.36 | 17.67 | 464 |
+
+The input token digest matched the previous full-window test. All four runs recovered the three markers in order. Limiting both Vulkan allocation groups and individual buffers allows direct compressed reads once the FP32 temporary no longer fits. This slows long prompts. A buffer limit alone broke loading. Peak figures sample the whole adapter about every two seconds. Other windows were active and their use changed during the runs. The last test ended at 594 MiB free. 39 of 1344 samples were below 500 MiB. The [launcher selection](../scripts/polaris/README.md) estimates at startup and cannot reserve VRAM across processes.
+
+### Polaris local inference and calibrated NeoHorse (2026-12-28)
+
+Area: Windows llama.cpp Vulkan on RX 580 2048SP, 8192 MiB, Xeon E5-2696 v3
+Result: the combined local profile passed 30 tokens/s on short answers. A 512-token generation stayed just below 30.
+Conditions: one slot, Turbo4 K/V, 131072 positions, no MTP, CPU Q8 projector. Six Russian answers of 72 tokens each, excluding the first token from timed decode. Prompt rate is the median of three uncached 2330-token requests. Exact answer totals reuse 69 questions with multiple seeds. Additional tests contain 24, 24 and 80 greedy answers.
+
+| Local configuration | Decode tokens/s | 512 tokens/s | Prompt tokens/s | Exact /174 | Additional /128 |
+|---|---:|---:|---:|---:|---:|
+| Earlier engine and original GGUF | 26.018 | — | 179.22 | — | — |
+| Updated engine, original GGUF | 27.342 | 27.27 | 178.27 | 86 | 33 |
+| Calibrated Fast, original launch settings | 29.282 | 29.04 | 191.79 | 102 | 40 |
+| Calibrated Fast, four Q4_K waves, four threads, CPU sampler | 30.102 | 29.94 | 193.74 | 100 | 40 |
+
+Why: the Windows path requests direct weight reads and the original profile uses backend sampling. The optional Fast companion has fewer weight bytes to read on the GPU and uses a different combination of kernels and sampling. Two exact answers were lost against the same Fast weights with the original settings. The Fast weights come from Dingdust Heretic, which may differ from the source of the original abenzerps GGUF. These numbers describe the combination on one device. Direct I/O and quantization alone cannot be credited with the combined change. Quality on new tasks remains uncertain.
+
+With 131008 uncached prompt tokens and 64 generated tokens, Fast retrieved all three markers in order. Prompt processing measured 73.50 tokens/s and generation 18.39 tokens/s. Peak sampled adapter usage was 6782 MiB including the desktop, sampled about every eight seconds. With a 1024-token microbatch on the original weights the full-window run dropped to 3.20 tokens/s. Keep 512. Direct and buffered diffusion reads matched on the repeat (29.52 and 25.13 seconds respectively). A prior buffered run produced a white frame. The cause of intermittent read differences is unresolved. No diffusion speedup is claimed.
+
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup
@@ -160,6 +484,33 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
+Area: iOS, Agents list
+Result: improvement in one list calculation, not a tap-to-screen measurement
+Conditions: Apple M1 Max, macOS 27.2.1, optimized Swift tests (-enable-testing -DDEBUG for test fixtures). Temporary FleetTests probe against ac909d605: three fake online computers with 500 distinct chats each, one running and one needing attention. Same preloaded summaries, project grouping, no search. ContinuousClock on the main actor, old then new per pair, one warm-up then five pairs; identical results asserted.
+
+| Needs you filter | Before (seconds) | After (seconds) |
+|---|---:|---:|
+| Median | 0.372149625 | 0.000415333 |
+| Worst | 0.440226083 | 0.0004155 |
+
+Why: the old filter called `activity(on: nil)` once per chat. The new list snapshot reads it once, then filters by ID. This excludes SwiftUI, the rest of navigation and the composer. Check Back then New chat on a busy physical phone separately.
+
+### #5857 One organization of 5,000 people and computers (2026-12-25)
+Area: Nekko Cloud API, renderer
+Result: improvement (heartbeats after a restart), and first numbers at the new limit
+Conditions: Apple M1 Max, macOS, Node 26.8.1, `npm run probe:orgs`: the real API on loopback over in-memory Postgres (PGlite) in the same process, 5,000 members with one computer each, every computer beating once per 30 s, the whole Computers list read every 5 s. Before: 2 runs; after: 3 runs. Not production Postgres: no network round trips, one statement at a time.
+
+| Metric | Before | After |
+|---|---|---|
+| First beat of each computer, median | 12.0, 7.3 ms | 6.3, 6.1, 6.0 ms |
+| First beat of each computer, p99 | 1,638, 558 ms | 125, 148, 100 ms |
+| First beat of each computer, worst | 4,138, 927 ms | 423, 422, 389 ms |
+| Later beats, p99 | 95, 84 ms | 72, 70, 142 ms |
+| Whole list (5 pages, 1.24 MB) during first beats, median | 725, 605 ms | 483, 468, 461 ms |
+
+Why: a beat with the full checks took the organization's exclusive lock and about eight round trips, so computers coming back after a restart went through one at a time. It now shares the lock and checks everything in one statement. Later beats don't touch the database, before or after; their numbers vary with the list reads. Settings (hidden window, 1200 and 390 px wide): finding one computer among 5,000 took 15 and 5 ms, showing 100 more rows 35 and 34 ms (one sample each).
+
 ### #5906 Cold chat paint with dependency controls (2026-12-26)
 Area: renderer, cold chat switch
 Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
@@ -3029,6 +3380,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 ## Unmeasured
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
+- iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.
 
 - Internal dependency pilots: explicit, default-off requests for verified npm snapshots and local Rust warming. Module-level checks exercise behavior and denial, not a speed comparison. Still unmeasured: first passing workload versus scoped warm npm or no wrapper, repeat edits, and four-chat foreground contention.
 

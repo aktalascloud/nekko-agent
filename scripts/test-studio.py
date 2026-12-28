@@ -7,7 +7,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(sys.executable).resolve().parents[2] / 'diffusion'))
 import studio
-from studio import plan, np
+from studio import plan
+from moss import np, Image
 
 
 class StudioTests(unittest.TestCase):
@@ -85,6 +86,10 @@ class StudioTests(unittest.TestCase):
             self.assertIn('ace_step.mem_saver=true', args)
             self.assertIn('language=ru', args)
             self.assertIn('use_cot_caption=false', run.call_args.args[0])
+            args = run.call_args.args[0]
+            self.assertIn('ace_step.mem_saver=true', args)
+            self.assertIn('ace_step.vae_tile_frames=128', args)
+            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
 
     def test_ace_retries_only_device_memory_failures(self):
         p = plan(dict(kind='music', text='Инструментальная музыка', plan=dict(style='piano')))
@@ -103,6 +108,32 @@ class StudioTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 studio.music(p, Path(tmp))
             self.assertEqual(run.call_count, 3)
+
+    def test_memory_retry_preserves_time_seed_and_anchors(self):
+        calls = []
+        def render(p, tmp, photo, voice, offset, out, previous):
+            calls.append((offset, p['seconds'], p['seed'], photo, previous))
+            if offset == 3 and p['seconds'] == 3:
+                raise MemoryError()
+            return 0, offset, offset + 1
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ff'), mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', render):
+            studio.movie(dict(seconds=9, seed=42, lips=False), Path(tmp), None, None, [])
+            self.assertEqual([(0, 3, 42, None, None), (3, 3, 43, 0, 1), (3, 2, 43, 0, 1),
+                              (5, 2, 44, 3, 4), (7, 2, 45, 5, 6)], calls)
+            self.assertEqual(len((Path(tmp)/'parts.txt').read_text().splitlines()), 4)
+
+    def test_memory_retry_is_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', side_effect=MemoryError) as render:
+            with self.assertRaisesRegex(RuntimeError, 'видеопамять'):
+                studio.movie(dict(seconds=3, seed=42, lips=False), Path(tmp), None, None, [])
+            self.assertEqual([3, 2, 1], [call.args[0]['seconds'] for call in render.call_args_list])
+
+    def test_only_failed_allocations_trigger_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for error, expected in [('VK_ERROR_OUT_OF_DEVICE_MEMORY', MemoryError), ('hipErrorOutOfMemory', MemoryError), ('invalid file', RuntimeError)]:
+                with self.assertRaises(expected):
+                    studio.run([sys.executable, '-I', '-B', '-c', f'import sys; sys.exit("{error}")'], Path(tmp), 'Wan')
 
     def test_clip_drift_guard(self):
         latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')
@@ -127,6 +158,52 @@ class StudioTests(unittest.TestCase):
             self.assertRegex(result['data'], '^nekko-film:[0-9a-f]{64}$')
             archived = library / (result['data'].split(':')[1]+'.mp4')
             self.assertEqual(movie.stat().st_size, archived.stat().st_size)
+
+    def test_strip_order_and_independent_temporal_cache(self):
+        def render(_outputs, feed):
+            block = feed['latent']
+            first = block.flat[0]
+            if 'cache0' in feed:
+                self.assertEqual(feed['cache0'], first - 1)
+            return [block.repeat(16, -2).repeat(16, -1), first]
+
+        net = mock.Mock()
+        net.run.side_effect = render
+        for h, w in [(30, 52), (52, 30)]:
+            latent = np.arange(h*w, dtype=np.float32).reshape(1, 1, 1, h, w)
+            state = []
+            for step in range(2):
+                frame = latent + step
+                result, state = studio.decode_strips(frame, net, state)
+                np.testing.assert_array_equal(result, frame.repeat(16, -2).repeat(16, -1))
+                self.assertEqual(len(state), 3)
+
+    def test_decode_keeps_an_exact_unmodified_boundary_in_memory(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'model'), \
+             mock.patch.object(studio, 'session') as session, mock.patch.object(studio, 'emit'):
+            work = Path(tmp)
+            np.save(work/'raw.npy', np.zeros((1, 48, 2, 4, 4), dtype=np.float32))
+            a = np.full((1, 3, 1, 4, 4), -1, np.float32)
+            b = np.full((1, 3, 4, 4, 4), 1, np.float32)
+            session.return_value.run.side_effect = [[a], [b], [-b]]
+            frames, state = studio.decode(work, 5, None)
+            again, _ = studio.decode(work, 5, state)
+            self.assertIs(again[0], frames[-1])
+            self.assertEqual(again[0].getpixel((0, 0)), (255, 255, 255))
+            self.assertEqual(again[1].getpixel((0, 0)), (0, 0, 0))
+            self.assertFalse(list(work.glob('*.png')))
+
+    def test_detail_reuses_visual_boundary_and_propagates_writer_failures(self):
+        images = [Image.new('RGB', (12, 8)) for _ in range(2)]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('moss.restore_faces', side_effect=lambda image, _: image) as faces, \
+             mock.patch('moss.cached_network'), mock.patch.object(studio, 'emit'), \
+             mock.patch.object(studio, 'video_filter', side_effect=lambda image, *_: image), \
+             mock.patch.object(studio, 'save_frame', side_effect=OSError('full')):
+            work = Path(tmp)
+            with self.assertRaisesRegex(OSError, 'full'):
+                studio.detail({'portrait': False}, work, None, images, 0, b'anchor')
+            self.assertEqual(faces.call_count, 1)
+            self.assertEqual((work/'detail'/'00000000.png').read_bytes(), b'anchor')
 
     def test_audio_features(self):
         tone = np.sin(np.arange(16000) * 2 * np.pi * 440 / 16000).astype('<f4')

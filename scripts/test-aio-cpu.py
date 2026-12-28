@@ -114,9 +114,15 @@ def exercise(exe, profile, mode, photos=None, output=None):
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert settings['defaultProviderId'] == 'nekko-engine'
-        assert selected.startswith("local/MiniCPM5-")
         ids = [m['id'] for m in api('engine:models')]
-        assert not any("neohorse" in name.lower() for name in ids)
+        neo = "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"
+        if mode == "NeoHorse" or (not mode and neo in ids):
+            assert selected == neo, selected
+            assert ids.count(neo) == 1
+            assert not any(".companions" in name or "NeoHorse-Precision" in name for name in ids)
+        else:
+            assert selected.startswith("local/MiniCPM5-"), selected
+            assert not any("neohorse" in name.lower() for name in ids)
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         while elapsed() < 45000:
             status = api('decide:status')
@@ -199,6 +205,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
     chat = parser.add_mutually_exclusive_group()
+    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
     chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')

@@ -304,6 +304,8 @@ export const IpcChannels = {
   chatSecureRunState: 'chat:secureRunState',
   chatSecureRun: 'chat:secureRun',
   chatSecureRunEnd: 'chat:secureRunEnd',
+  chatSecureRunKey: 'chat:secureRunKey',
+  chatSecureRunTrash: 'chat:secureRunTrash',
   chatPending: 'chat:pending',
   chatRunning: 'chat:running',
   chatSubscriptionLoad: 'chat:subscriptionLoad',
@@ -699,6 +701,8 @@ export const IpcChannels = {
   networkVisibilityStatus: 'networkVisibility:status',
   networkVisibilityStart: 'networkVisibility:start',
   networkVisibilityStop: 'networkVisibility:stop',
+  networkAskStatus: 'networkAsk:status',
+  networkAskAnswer: 'networkAsk:answer',
 
   appInfo: 'app:info',
   /** SK-2: a single-use step-up challenge; from a phone the daemon's gate answers it (step-up.ts). */
@@ -854,6 +858,8 @@ export const IpcEvents = {
   terminalEvent: 'terminal:event',
   /** A terminal's remote viewers changed (`TerminalViewersEvent`). */
   terminalViewers: 'terminal:viewers',
+  /** What waits for an OK before Windows asks about network access (`NetworkAskStatus`). */
+  networkAskChanged: 'networkAsk:changed',
   changesUpdated: 'changes:updated',
   /** A git change the daemon made (stage, commit, push, switch, PR create) invalidated its cached status of `{ path }`. */
   gitChanged: 'git:changed',
@@ -967,7 +973,7 @@ export type AuditEvent = { at: number; turnId?: string } & (
   | { type: 'taint'; callId?: string; by: string }
   | { type: 'redactions'; counts: Record<string, number> }
   /** The person ran an agent's command from a secure run card. `command` shows its blanks, never a value. */
-  | { type: 'secure_run'; title: string; command: string; fields: string[]; exitCode: number | null; stopped: boolean }
+  | { type: 'secure_run'; title: string; command: string; fields: string[]; keys?: string[]; exitCode: number | null; stopped: boolean }
 );
 
 export type ChatGroupDefinition = { id: string; name?: string; color: string | number };
@@ -1513,9 +1519,13 @@ export interface NekkoApi {
   secureRunCard(sessionId: string, messageId: string, body: string): Promise<import('./chat.js').SecureRunView>;
   secureRunState(sessionId: string, messageId: string, body: string): Promise<import('./chat.js').SecureRunState>;
   /** Run the card's command with these values. A field left out keeps what a failed run left. Resolves once it has started. */
-  secureRun(sessionId: string, messageId: string, body: string, values: Record<string, import('./chat.js').SecureRunValue>): Promise<import('./chat.js').SecureRunState>;
+  secureRun(sessionId: string, messageId: string, body: string, values: Record<string, import('./chat.js').SecureRunValue>, save?: string[]): Promise<import('./chat.js').SecureRunState>;
   /** Stop the run, skip the card, or claim its outcome to send. True for the one caller that did it. */
   secureRunEnd(sessionId: string, messageId: string, body: string, how: 'stop' | 'skip' | 'tell'): Promise<boolean>;
+  /** Ask for a key the card needs. Answers where in Hypergate's manager to go, or null when it is ready. */
+  secureRunKey(sessionId: string, messageId: string, body: string, use: string): Promise<string | null>;
+  /** Move the file `field` was filled from to the Trash, if it is still the file the run used. */
+  secureRunTrash(sessionId: string, messageId: string, body: string, field: string): Promise<import('./chat.js').SecureRunState>;
   /**
    * Every session currently waiting on a person, keyed by session id. The board
    * reads this on mount so a question asked while it was closed is still there.
@@ -1725,6 +1735,8 @@ export interface NekkoApi {
 
   /** Read a file as text (for the in-app viewer/editor). */
   readFile(path: string): Promise<FileContent>;
+  /** `kept`: the copy kept when a reply showed the file, once the file itself is gone. For a card in a chat. */
+  readFile(path: string, opts: { kept: true }): Promise<FileContent>;
   readFile(path: string, opts: { copy: true }): Promise<FileCopy>;
   /** A bounded local raster preview; never returns the original bytes. */
   readImageThumbnail?(path: string): Promise<FileContent>;
@@ -2188,6 +2200,11 @@ export interface NekkoApi {
   networkVisibilityStatus(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
   networkVisibilityStart(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
   networkVisibilityStop(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
+  /** Features held back until the person has read why Windows is about to ask about network access. Desktop only. */
+  networkAskStatus(): Promise<import('./relay-route.js').NetworkAskStatus>;
+  /** True: go on, so they open and Windows asks. False: not now. */
+  networkAskAnswer(ok: boolean): Promise<import('./relay-route.js').NetworkAskStatus>;
+  onNetworkAsk(cb: (s: import('./relay-route.js').NetworkAskStatus) => void): () => void;
 
   /**
    * Settings → Security (SK-4, SK-5; step-up-desktop.ts). Optional: only the

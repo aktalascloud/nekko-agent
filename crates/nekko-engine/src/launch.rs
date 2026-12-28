@@ -60,6 +60,7 @@ pub fn atomic_args(
 ) -> Result<Vec<String>, String> {
     let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
     let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
+    let neo = is_neohorse(file);
     let mini = file.to_ascii_lowercase().ends_with("minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs.gguf");
     let draft = if mini {
         match settings["miniMode"].as_str() {
@@ -71,7 +72,7 @@ pub fn atomic_args(
     } else {
         "none"
     };
-    let kv = if mini && draft == "none" && settings["miniKv"] != "turbo3" {
+    let kv = if neo || (mini && draft == "none" && settings["miniKv"] != "turbo3") {
         "turbo4"
     } else if mini {
         "turbo3"
@@ -801,7 +802,10 @@ pub fn diffusion_args(
     }
     // The user can still override the encoder and VAE in the image preset.
     let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
+    // On gfx1031 the MOSS Q8 graph fits the media budget with streamed weights.
+    let moss =
+        file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-"));
+    if moss {
         let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
         paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
         paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -843,7 +847,7 @@ pub fn diffusion_args(
     for a in family.as_ref().and_then(|f| f["launchArgs"].as_array()).into_iter().flatten() {
         args.push(text(Some(a)));
     }
-    if truthy(&preset, "offloadToCpu") {
+    if truthy(&preset, "offloadToCpu") || (moss && preset.get("offloadToCpu").is_none()) {
         args.push("--offload-to-cpu".into());
     }
     if truthy(&preset, "clipOnCpu") {
@@ -1047,6 +1051,25 @@ fn photo_style(prompt: &str) -> bool {
         && ["фото", "портрет", "реалистич", "photo", "portrait", "realistic", "dslr", "film still"]
             .iter()
             .any(|key| s.contains(key))
+}
+
+pub fn is_neohorse(value: &str) -> bool {
+    let name = value.rsplit(['/', '\\']).next().unwrap_or(value);
+    name.trim_end_matches(".gguf").eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
+}
+
+pub fn is_muse(value: &str) -> bool {
+    let file = value.rsplit(['/', '\\']).next().unwrap_or(value);
+    let stem = file.strip_suffix(".gguf").unwrap_or(file);
+    [
+        "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
+        "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
+        "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
+        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
+        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
+    ]
+    .iter()
+    .any(|name| stem.eq_ignore_ascii_case(name))
 }
 
 pub fn is_moss_qizhen(id: &str) -> bool {

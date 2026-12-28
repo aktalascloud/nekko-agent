@@ -1,0 +1,168 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -10177,12 +10177,12 @@
+ static uint32_t valight_gdn_packed() {
+     static const uint32_t v = (getenv("GGML_VK_VALIGHT_GDN_PACKED") && valight_gdn_lanes() <= 32u) ? 1u : 0u;   // packed needs >= 4 rows per lane
+     return v;
+ }
+ struct valight_dev {
+-    std::vector<uint32_t> spv_t4;
+-    vk_pipeline t4_expand;
++    std::vector<uint32_t> spv_t4, spv_t4_slice;
++    vk_pipeline t4_expand, t4_slice;
+     std::vector<uint32_t> spv_decode;
+     vk_pipeline t4_decode;
+     std::vector<uint32_t> spv_gdn_prep;
+     vk_pipeline gdn_prep;           // delta-net + its prep jobs
+     bool gdn_fuse = false;
+@@ -10360,10 +10360,14 @@
+                 }
+                 valight_make_pipe(ctx->device, J.repack, "valight_repack", J.spv_rp, 2, sizeof(valight_repack_push), {});
+                 if (getenv("NEKKO_T4_PREFILL") && !getenv("NEKKO_T4_LOW_VRAM") && wave64_polaris(ctx->device) &&
+                     valight_read_spv(d + "/neo_t4_expand.spv", J.spv_t4)) {
+                     valight_make_pipe(ctx->device, J.t4_expand, "neo_t4_expand", J.spv_t4, 2, sizeof(uint32_t), {});
++                    if (getenv("NEKKO_T4_SCRATCH_MIB") && !getenv("NEKKO_DISABLE_T4_SLICE") &&
++                        valight_read_spv(d + "/neo_t4_slice.spv", J.spv_t4_slice)) {
++                        valight_make_pipe(ctx->device, J.t4_slice, "neo_t4_slice", J.spv_t4_slice, 2, 2 * sizeof(uint32_t), {});
++                    }
+                 }
+                 if (getenv("NEKKO_T4_DECODE") && wave64_polaris(ctx->device) &&
+                     ctx->device->subgroup_arithmetic && ctx->device->subgroup_clustered &&
+                     valight_read_spv(d + "/neo_t4_decode.spv", J.spv_decode)) {
+                     valight_make_pipe(ctx->device, J.t4_decode, "neo_t4_decode", J.spv_decode, 5, 5 * sizeof(uint32_t), {});
+@@ -12500,38 +12504,61 @@
+     const bool dequant_cache = kv_rows && !rows_compact && k_quant && v_quant &&
+                                (uint64_t)neq3 * std::min<int64_t>(KV, nek1) >= 4 * (uint64_t)nek1 * nek3;
+     // rows per head in the f16 scratch
+     const uint32_t kv_scratch_rows = dequant_cache ? (uint32_t)nek1 : KV;
+     // Amortize Turbo4 lookup over query tiles. The persistent cache stays compressed.
++    uint64_t kv_scratch_limit = std::min<uint64_t>({ctx->device->max_buffer_size, ctx->device->max_memory_allocation_size, SIZE_MAX});
++    uint32_t t4_parts = 1;
+     vk_pipeline t4_expand;
+     if (!kv_rows && k->type == GGML_TYPE_TURBO4 && v->type == GGML_TYPE_TURBO4 &&
+         HSK == 256 && HSV == 256 && neq1 >= 128 && KV >= 512 && KV <= 131072 &&
+         nek2 == 4 && nev2 == 4 && neq3 == 1 && nek3 == 1 && nev3 == 1 &&
+         is_dense_kv_cache(k) && is_dense_kv_cache(v) && fp8.mode == FA_FP8_NONE) {
+         auto * j = valight_get(ctx);
+         if (j && j->t4_expand) {
+             t4_expand = j->t4_expand;
++            static const uint64_t cap = []() -> uint64_t {
++                const char * value = std::getenv("NEKKO_T4_SCRATCH_MIB");
++                if (!value || !*value) return UINT64_MAX;
++                char * end = nullptr;
++                const unsigned long mib = std::strtoul(value, &end, 10);
++                if (*end || mib > 1024) return UINT64_MAX;
++                GGML_LOG_INFO("Polaris: Turbo4 expansion cap %lu MiB\n", mib);
++                return uint64_t(mib) << 20;
++            }();
++            kv_scratch_limit = std::min(kv_scratch_limit, cap);
+             // Both 256-wide tensors, four heads each. Only poll before growing.
+-            const uint64_t bytes = uint64_t(KV) * 2 * 4 * 256 * sizeof(float);
++            uint64_t bytes = uint64_t(KV) * 2 * 4 * 256 * sizeof(float);
++            // Split only independent heads, never the softmax domain. Offsetting
++            // Q and O descriptors preserves the original token strides.
++            if (bytes > kv_scratch_limit && j->t4_slice && neq2 == 16 && ne1 == 16 &&
++                mask && nem2 == 1 && nem3 == 1 && !sinks && !bias &&
++                ggml_get_op_params_f32(dst, 1) == 0.f && ggml_get_op_params_i32(dst, 4) == 0 &&
++                ggml_is_contiguous(dst) && (nbq2 * 4) % ctx->device->properties.limits.minStorageBufferOffsetAlignment == 0 &&
++                bytes / 4 <= kv_scratch_limit) {
++                t4_parts = bytes / 2 <= kv_scratch_limit ? 2u : 4u;
++                bytes /= t4_parts;
++                t4_expand = j->t4_slice;
++            }
+             if (bytes > ctx->prealloc_size_x) {
+                 size_t available = 0, total = 0;
+                 ggml_backend_vk_get_device_memory(ctx->device->idx, &available, &total);
+                 if (available + ctx->prealloc_size_x < bytes + 256u * 1024u * 1024u) {
++                    t4_parts = 1;
+                     t4_expand.reset(); // same shared tile, dequantize directly from Turbo4
+                 }
+             }
+         }
+     }
+     const size_t kv_scratch_ts = t4_expand ? sizeof(float) : kv_raw_strided ? ggml_type_size(k->type) : sizeof(ggml_fp16_t);
+     const uint64_t k_nel = (uint64_t)HSK * nek2 * kv_scratch_rows * (kv_rows && !dequant_cache ? neq3 : nek3);
+     const uint64_t v_nel = (uint64_t)HSV * nev2 * kv_scratch_rows * (kv_rows && !dequant_cache ? neq3 : nev3);
+-    const uint64_t k_sz = k_nel * kv_scratch_ts;
+-    const uint64_t v_sz = v_nel * kv_scratch_ts;
++    const uint64_t k_sz = k_nel * kv_scratch_ts / t4_parts;
++    const uint64_t v_sz = v_nel * kv_scratch_ts / t4_parts;
+     const uint64_t v_scratch_offset = ROUNDUP_POW2(k_sz, ctx->device->properties.limits.minStorageBufferOffsetAlignment);
+     // K and V share one scratch buffer, so the sum must fit in one allocation
+     const uint64_t dequant_kv_sz = v_scratch_offset + v_sz;
+-    const uint64_t kv_scratch_limit = std::min<uint64_t>({ctx->device->max_buffer_size, ctx->device->max_memory_allocation_size, SIZE_MAX});
+     const bool copy_dense_kv = kv_raw_strided && !kv_rows;
+     // the row copy shader counts 2-byte elements
+     const uint32_t pack_div = kv_raw_strided ? (uint32_t)(sizeof(ggml_fp16_t) / ggml_type_size(k->type)) : 1;
+     vk_pipeline & pack_k = kv_raw_strided ? ctx->device->pipeline_fa_kv_rows_copy : ctx->device->pipeline_dequant_transpose[k->type];
+     vk_pipeline & pack_v = kv_raw_strided ? ctx->device->pipeline_fa_kv_rows_copy : ctx->device->pipeline_dequant_transpose[v->type];
+@@ -12932,10 +12959,13 @@
+         if (total_wgs_no_split < split_cores * 2) {
+             split_k = split_cores * 2 / total_wgs_no_split;
+         }
+     }
+ 
++    if (t4_parts > 1 && use_dequant_kv) {
++        split_k = 1;
++    }
+     if (!use_sparse && split_k > 1) {
+         // Try to evenly split KV into split_k chunks, but it needs to be a multiple
+         // of "align", so recompute split_k based on that.
+         split_kv = ROUNDUP_POW2(std::max(1u, one_wave ? CEIL_DIV(KV, split_k) : KV / split_k), alignment);
+         split_k = CEIL_DIV(KV, split_kv);
+@@ -13049,10 +13079,13 @@
+             // Growing scratch waits for the GPU. Grow in 16 MiB steps to avoid a wait on every ubatch.
+             constexpr uint64_t step = 16 * 1024 * 1024;
+             ctx->prealloc_size_x = std::min(ROUNDUP_POW2(dequant_kv_sz, step), kv_scratch_limit);
+             ggml_vk_preallocate_buffers(ctx, subctx);
+         }
++    }
++
++    if (use_dequant_kv && t4_parts == 1) {
+         vk_subbuffer k_dst = vk_subbuffer{ ctx->prealloc_x, 0,    k_sz };
+         vk_subbuffer v_dst = vk_subbuffer{ ctx->prealloc_x, v_scratch_offset, v_sz };
+         if (t4_expand) {
+             if (ctx->prealloc_x_need_sync) ggml_vk_sync_buffers(ctx, subctx);
+             struct t4_params { uint32_t rows; } pc_t4{ KV };
+@@ -13159,11 +13192,40 @@
+                                               v_stride, nbv2_eff, nbv3_eff,
+                                               scale, max_bias, logit_softcap,
+                                               mask_n_head_log2, m0, m1,
+                                               gqa_ratio, split_kv, split_k };
+ 
+-    if (xe_fa_opt) {
++    if (use_dequant_kv && t4_parts > 1) {
++        GGML_ASSERT(!use_mask_opt && !use_sparse && !xe_fa_opt && split_k == 1 && gqa_ratio == 1);
++        const uint32_t heads = 4 / t4_parts;
++        const std::array<uint32_t, 3> grid = { std::min(KV, 32768u), CEIL_DIV(KV, 32768u), heads };
++        const vk_subbuffer ks{ctx->prealloc_x, 0, k_sz};
++        const vk_subbuffer vs{ctx->prealloc_x, v_scratch_offset, v_sz};
++        ggml_pipeline_request_descriptor_sets(ctx, t4_expand, 2 * t4_parts);
++        ggml_pipeline_request_descriptor_sets(ctx, pipeline, t4_parts - 1);
++        if (getenv("NEKKO_TRACE_KV")) {
++            static thread_local bool traced[5] = {};
++            if (!traced[t4_parts]) {
++                GGML_LOG_INFO("Polaris: Turbo4 %u parts at %u positions\n", t4_parts, KV);
++                traced[t4_parts] = true;
++            }
++        }
++        for (uint32_t part = 0; part < t4_parts; ++part) {
++            if (part || ctx->prealloc_x_need_sync) ggml_vk_sync_buffers(ctx, subctx);
++            struct slice_params { uint32_t rows, first; } params{KV, part * heads};
++            ggml_vk_dispatch_pipeline(ctx, subctx, t4_expand, {k_buf, ks}, params, grid);
++            ggml_vk_dispatch_pipeline(ctx, subctx, t4_expand, {v_buf, vs}, params, grid);
++            ggml_vk_sync_buffers(ctx, subctx);
++            const uint64_t head = part * heads * qk_ratio;
++            const uint64_t qoff = head * nbq2, ooff = head * nb1;
++            const vk_subbuffer qs{q_buf.buffer, q_buf.offset + qoff, q_buf.size - qoff};
++            const vk_subbuffer os{dst_buf.buffer, dst_buf.offset + ooff, dst_buf.size - ooff};
++            ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
++                                      {qs, ks, vs, mask_buf, sinks_buf, os, mask_opt_buf, indices_buf, bias_buf, bias_idxs_buf},
++                                      pc, {workgroups_x, workgroups_y / t4_parts, workgroups_z});
++        }
++    } else if (xe_fa_opt) {
+         uint32_t head_stride_q = uint32_t(nbq2 / ggml_type_size(q->type));
+         uint32_t head_stride_k = uint32_t((use_dequant_kv ? nbk2_eff : nbk2) / ggml_type_size(k_type_eff));
+         uint32_t head_stride_v = uint32_t((use_dequant_kv ? nbv2_eff : nbv2) / ggml_type_size(v_type_eff));
+         uint32_t batch_stride_q = uint32_t(nbq3 / ggml_type_size(q->type));
+         uint32_t batch_stride_k = uint32_t((use_dequant_kv ? nbk3_eff : nbk3) / ggml_type_size(k_type_eff));

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ProviderConfig } from '@nekko-agent/shared';
 import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../../atomic/kilo.js';
+import { localModelName } from '../../atomic/dispatch.js';
 import { russian } from '../russian.js';
 
 type Choice = {
@@ -14,20 +15,23 @@ type Choice = {
 };
 
 export function PrimaryModel({ providers, provider, model, offline, cloudOnly, disabled, choose }: Choice) {
-  const [mini, setMini] = useState('');
+  const [localOptions, setLocalOptions] = useState<{id:string; label:string; pid:string}[]>([]);
   const cloud = !offline && providers.some(p => p.enabled && p.id === KILO && p.baseUrl?.replace(/\/$/, '') === KILO_URL);
   const local = !cloudOnly && providers.some(p => p.enabled && p.id === 'nekko-engine');
   useEffect(() => {
     if (!local || !window.nekko.engineModels) return;
     let alive = true;
     void window.nekko.engineModels().then(models => {
-      const id = models.find(m => m.id.endsWith('/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS'))?.id;
-      if (alive) setMini(id ?? '');
+      const choices = models.flatMap(m => {
+        const name = localModelName(m.id);
+        return name ? [{pid: 'nekko-engine', id: m.id, label: name + (russian ? ' · на ПК' : ' · local')}] : [];
+      });
+      if (alive) setLocalOptions(choices.sort((a,b) => a.label.localeCompare(b.label)));
     }).catch(() => {});
     return () => { alive = false; };
   }, [local]);
   const options = [
-    ...(local && mini ? [{ pid: 'nekko-engine', id: mini, label: russian ? 'MiniCPM5 · на ПК' : 'MiniCPM5 · local' }] : []),
+    ...(local ? localOptions : []),
     ...(cloud ? kiloAgents.map(a => ({ pid: KILO, id: a.id, label: 'Kilo · ' + a.name })) : []),
   ];
   if (!options.length) return null;
@@ -36,10 +40,10 @@ export function PrimaryModel({ providers, provider, model, offline, cloudOnly, d
   const vision = selected?.pid === KILO ? kiloSampling(selected.id, true) : {};
   const params = Object.entries(sample);
   const number = (v: unknown) => Number(v).toLocaleString(russian ? 'ru' : 'en');
-  return <div className="mb-3 min-w-0 space-y-1" data-primary-model>
-    <label className="block">
-      {russian ? 'Основная модель' : 'Primary model'}
-      <select className="quiet-field mt-1 block w-full min-w-0 max-w-full truncate" disabled={disabled}
+  return <div className="mb-2 min-w-0 space-y-1" data-primary-model>
+    <label className="flex items-center gap-2">
+      <span className="shrink-0 text-xs text-ink-soft">{russian ? 'Модель' : 'Primary model'}</span>
+      <select className="quiet-field block min-w-0 flex-1 truncate text-xs" disabled={disabled}
         value={selected?.id ?? ''} onChange={e => {
           const next = options.find(o => o.id === e.target.value);
           if (next) choose(next.pid, next.id);

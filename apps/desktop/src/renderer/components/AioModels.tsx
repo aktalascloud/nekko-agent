@@ -10,8 +10,7 @@ const sections = [
   ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 ];
 
-function ModelLink({ title, section }: { title: string; section?: string }) {
-  const url = section ? guide + '#' + section : guide;
+function ModelLink({ title, url = guide }: { title: string; url?: string }) {
   return <a className="inline-block py-2 text-sm text-ink-soft underline transition-colors hover:text-ink"
     href={url} rel="noreferrer" target="_blank"
     onClick={(e) => {
@@ -27,7 +26,8 @@ export function AioModels({ categories = false }: { categories?: boolean }) {
     <summary className="cursor-pointer transition-colors hover:text-ink">{title}</summary>
     <div className="flex flex-wrap gap-x-5">
       <ModelLink title={russian ? 'Все файлы и SHA-256' : 'All files and SHA-256'} />
-      {sections.map(([name, id]) => <ModelLink key={id} title={name} section={id} />)}
+      <ModelLink title="NeoHorse Precision · RX 580" url="https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF" />
+      {sections.map(([name, id]) => <ModelLink key={id} title={name} url={guide + '#' + id} />)}
     </div>
   </details>;
 }

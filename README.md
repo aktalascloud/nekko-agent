@@ -3,12 +3,17 @@
 Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 
 Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
-[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Для локальной работы используются
-MiniCPM5 15B A2.5B FIT IQ3_XXS и [llama.cpp Polaris b13721](patches/llama.cpp).
+[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Текущий [профиль NeoHorse Precision](scripts/polaris/README.md) для RX 580 2048SP работает с [llama.cpp Polaris b13743](patches/llama.cpp), контекстом 131072 и проектором Q8 на CPU. Скачайте [NeoHorse Precision и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) и [привяжите модель к профилю](scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp). Движок выбирает дополнительные матрицы Q6_K по свободной видеопамяти. Для MOSS используется [stable-diffusion.cpp 400a53052](patches/stable-diffusion.cpp).
 Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 Веса и личный профиль в Git не входят.
 
-## Версия 0.12.1029
+На установленном профиле с 8 дополнительными матрицами проверены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
+
+## Текущая сборка
+
+База [FeraVolt 5ebabdd1e](https://github.com/feravolt/nekko-agent/commit/5ebabdd1e54b4f8f84970d521802d9a794df14c9) включает PR 37 и 38. Для экономии VRAM используются декодирование Wan полосами, выгрузка MOSS на CPU по умолчанию и плитки VAE в ACE-Step. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
+
+## История версии 0.12.1029
 
 Встроены [PR 28](https://github.com/feravolt/nekko-agent/pull/28) и [PR 29](https://github.com/feravolt/nekko-agent/pull/29) FeraVolt.
 В библиотеке можно скрыть запись или отправить файл в корзину. Исправлен запуск агентов.
@@ -54,7 +59,7 @@ NEKKO_SMALL_BATCH=1 перед запуском. [Подробности сбо�
 Сервер запущен с окном 131 072 токена, заполнение всего окна не проверялось.
 [Как повторить тест](scripts/polaris/README.md).
 
-В локальном чате, рое и разборе ответов используется MiniCPM5. Папка текстовых моделей
+В версии 0.12.1026 в локальном чате, рое и разборе ответов использовалась MiniCPM5. Папка текстовых моделей
 получила префикс `local/`. Этот GGUF обрабатывает текст. Для редактирования фото доступен MOSS.
 Loop T2 и DSpark по умолчанию отключены. Сохранены семь вариантов Kilo Free.
 Включены обновления FeraVolt из [PR 26](https://github.com/feravolt/nekko-agent/pull/26)
@@ -90,8 +95,8 @@ Loop T2 и DSpark по умолчанию отключены. Сохранены
 
 | Задача | Компоненты |
 |---|---|
-| Чат и код | MiniCPM5 15B A2.5B, Turbo4 128К |
-| Локальные роли и разбор ответов RSI | MiniCPM5, E5 и Laya на CPU для вспомогательных задач |
+| Чат и код | NeoHorse Precision, Turbo4 128К, Q8 на CPU |
+| Локальные роли и разбор ответов RSI | NeoHorse, E5 и Laya на CPU для вспомогательных задач |
 | Облачные роли | Kilo Free, требуется интернет. Запросы получает внешний провайдер |
 | Генерация и обработка фото | MOSS Qizhen, Flux2 VAE, MODNet |
 | Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
@@ -119,6 +124,8 @@ Loop T2 и DSpark по умолчанию отключены. Сохранены
 перед коммерческим использованием. При включении RSI локальные заметки сохраняются без шифрования.
 
 ## Установка и запуск
+
+Для NeoHorse Precision используйте [исходники и инструкции Polaris](scripts/polaris/README.md). Приведённые ниже архив и установщик 0.12.1029 выпущены для MiniCPM5 до добавления матриц Precision.
 
 [Скачать Nekko Polaris 0.12.1029 для Windows x64](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1029/Nekko-Polaris-0.12.1029-win-x64.zip) · [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1029/SHA256SUMS.txt)
 

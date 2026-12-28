@@ -1,3 +1,12 @@
 01-llama-polaris.patch
 02-sparse-polaris.patch
 03-moe4-gcn.patch
+04-valight-polaris.patch
+05-wave64-neo.patch
+06-neo-turbo4-prefill.patch
+07-neo-gqa-iq3s.patch
+08-gdn-graph-order.patch
+09-windows-direct-io.patch
+10-topk-penalties.patch
+11-precise-prefill.patch
+12-turbo4-scratch.patch

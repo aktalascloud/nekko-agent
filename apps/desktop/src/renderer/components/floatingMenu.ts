@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
+import { composerMenuAnchor } from './composerMenu.js';
 
 /**
  * Place a menu next to its trigger in a portal, above it when there is more room
@@ -10,8 +11,8 @@ export function useFloatingMenu(open: boolean, anchor: React.RefObject<HTMLEleme
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
-      const r = anchor.current?.getBoundingClientRect();
-      if (!r) return;
+      if (!anchor.current) return;
+      const r = composerMenuAnchor(anchor.current);
       const above = Math.max(0, r.top - 16);
       const below = Math.max(0, window.innerHeight - r.bottom - 16);
       const w = Math.min(width, window.innerWidth - 16);

@@ -19,7 +19,17 @@ app.whenReady().then(async () => {
   win.webContents.on('console-message', (e) => { if (e.level === 'error') report.errors.push(e.message.slice(0, 500)); });
   const run = (s) => win.webContents.executeJavaScript(s, true);
   // A hidden window can hand back its last paint: invalidate first so each shot is fresh.
-  const shot = async (name) => { win.webContents.invalidate(); await sleep(600); const f = path.join(out, `${name}.png`); fs.writeFileSync(f, (await win.capturePage(undefined, { stayHidden: true })).toPNG()); report.captures.push(f); };
+  const shot = async (name) => {
+    const capture = async () => {
+      win.webContents.invalidate();
+      await sleep(400);
+      return win.capturePage(undefined, { stayHidden: true });
+    };
+    await capture();
+    const file = path.join(out, `${name}.png`);
+    fs.writeFileSync(file, (await capture()).toPNG());
+    report.captures.push(file);
+  };
   try {
     await win.loadFile(path.join(out, 'index.html'));
     for (let i = 0; i < 100 && !(await run('!!window.layoutFixture')); i++) await sleep(100);

@@ -59,6 +59,15 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
 }
 
 function AtomicSettings({ settings, changed }: { settings: EngineSettings; changed: () => void }) {
+  const [neo, setNeo] = useState(false);
+  useEffect(() => {
+    if (!window.nekko.engineModels) return;
+    let active = true;
+    void window.nekko.engineModels().then(rows => {
+      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS')));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [saving, pending] = useState(false);
   const [info, notify] = useState('');
   async function save(update: Partial<EngineSettings>) {
@@ -81,7 +90,8 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>MiniCPM5 · Vulkan Polaris</legend>
+    <legend>{neo ? 'NeoHorse' : 'MiniCPM5'} · Vulkan Polaris</legend>
+    {neo ? <p>128К · TurboQuant 4 · без MTP · проектор Q8 на CPU</p> : <>
     <label>MiniCPM5 · режим после перезагрузки модели
       <select className="quiet-field ml-2" value={settings.miniMode ?? 'none'}
         onChange={e => void save({ miniMode:e.target.value as EngineSettings['miniMode'] })}>
@@ -99,6 +109,7 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
       </select>
     </label>
     <p>T2 работает с Turbo4. При включении DSpark используется Turbo3. Эта сборка MiniCPM5 обрабатывает только текст.</p>
+    </>}
 
     <p>llama.cpp и stable-diffusion.cpp обновляются вместе с Неко из aktalascloud/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>

@@ -1,0 +1,27 @@
+#version 450
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_GOOGLE_include_directive : require
+#include "turbo_centroids.glsl"
+// Dense interleaved [token][4 heads][2 blocks] -> head-major FP32 tiles.
+layout(local_size_x=64) in;
+struct block_t4 { float16_t norm; uint16_t pairs[32]; };
+layout(std430,binding=0) readonly buffer T4 { block_t4 src[]; };
+layout(std430,binding=1) writeonly buffer F32 { vec4 dst[]; };
+#ifdef T4_SLICE
+layout(push_constant) uniform Params { uint rows; uint first_head; };
+#else
+layout(push_constant) uniform Params { uint rows; };
+#endif
+void main() {
+    uint i = gl_WorkGroupID.x + 32768u * gl_WorkGroupID.y;
+    if (i >= rows) return;
+    uint h = gl_WorkGroupID.z, j = gl_LocalInvocationIndex;
+    uint b = (4u*i + h)*2u + j/32u;
+#ifdef T4_SLICE
+    b += 2u * first_head;
+#endif
+    uint v = uint(src[b].pairs[j%32u]);
+    dst[(h*rows+i)*64u+j] = float(src[b].norm) *
+        vec4(tc4[v & 15u],tc4[(v>>4)&15u],tc4[(v>>8)&15u],tc4[v>>12]);
+}

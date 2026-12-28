@@ -132,7 +132,12 @@ def similarity(model, before, after, points):
 
 
 def as_image(rgb):
-    return Image.fromarray(np.rint(rgb.clip(0, 255)).astype(np.uint8))
+    # All callers pass a fresh arithmetic result. Round in place and hand PIL
+    # a packed RGB buffer instead of copying a strided array through tobytes().
+    np.clip(rgb, 0, 255, out=rgb)
+    if rgb.dtype.kind == 'f':
+        np.rint(rgb, out=rgb)
+    return Image.fromarray(rgb.astype(np.uint8, order="C"))
 
 
 def cached_network(path, stats):
@@ -162,7 +167,9 @@ def restore_faces(image, stats, detected=None):
         tensor = np.asarray(crop, dtype=np.float32) / 127.5 - 1
         output = gpen(tensor)[0][0].transpose(1, 2, 0)
         # GPEN BFR has only an image input. Fidelity 1 uses its full prediction.
-        restored = Image.blend(crop, as_image((output + 1) * 127.5), FIDELITY)
+        restored = as_image((output + 1) * 127.5)
+        if FIDELITY != 1:
+            restored = Image.blend(crop, restored, FIDELITY)
         inverse = np.linalg.inv(matrix)
         overlay = warp(restored, image.size, inverse)
         blended = Image.blend(image, overlay, VISIBILITY)

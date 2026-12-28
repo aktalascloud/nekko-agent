@@ -16,8 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import moss
-from moss import Image, ImageOps, np, ort, ROOT
+# Audio-only jobs do not need the image stack or a DirectML runtime.
+ROOT = Path('C:/AI/MODELS')
 
 RUNTIME = HERE / "media"
 SPEECH = ROOT / "audio/tts/kokoro-ru-v2"
@@ -45,11 +45,17 @@ def run(command, work, name, *, data=None, capture=False, timeout=1500):
         raise FileNotFoundError(f'Не найден {Path(command[0]).name}. Проверьте комплект локальных движков.')
     with (work / 'engine.log').open('wb') as log:
         result = subprocess.run(list(map(str, command)), cwd=work, input=data,
+                                env=dict(os.environ, NEKKO_DISABLE_DIRECT_IO="0"),
                                 stdout=subprocess.PIPE if capture else log, stderr=log,
                                 timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
+        with (work / 'engine.log').open('rb') as log:
+            log.seek(max(0, log.seek(0, os.SEEK_END) - 16384))
+            tail = log.read().decode(errors='replace')
         if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
-            print((work / 'engine.log').read_bytes()[-1500:].decode(errors='replace'), file=sys.stderr)
+            print(tail[-1500:], file=sys.stderr)
+        if re.search(r'out of (?:device |video )?memory|hipErrorOutOfMemory|VK_ERROR_OUT_OF_DEVICE_MEMORY|failed to allocate (?:GPU|device) memory', tail, re.I):
+            raise MemoryError(f'{name} не хватило памяти.')
         raise RuntimeError(f'{name} завершился с ошибкой {result.returncode}. Проверьте модели и свободную видеопамять.')
     return result.stdout
 
@@ -221,6 +227,8 @@ def music(p, work):
         dest = work / f'music{attempt}.wav'
         args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
                 '--model', ACE, '--session-option', 'ace_step.mem_saver=true',
+                '--session-option', 'ace_step.vae_tile_frames=128',
+                '--session-option', 'ace_step.vae_tile_overlap_frames=24',
                 '--threads', 12, '--task-route', 'text2music',
                 '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
                 '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
@@ -280,6 +288,7 @@ def ff(work, *args, capture=False):
 
 
 def wan(p, work, photo):
+    from moss import Image, ImageOps
     emit(stage='Wan 2.2 TI2V · 480p')
     width, height = (480, 832) if p['portrait'] else (832, 480)
     frames = p['seconds'] * BASE_FPS + 1
@@ -328,12 +337,13 @@ fn main() {{
 }}
 '''
     (work / 'wan.dgl').write_text(script, encoding='utf8')
-    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
+    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--max-vram', '6.25', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
          '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
     return frames
 
 
 def session(path):
+    from moss import ort
     opts = ort.SessionOptions()
     opts.enable_mem_pattern = False
     opts.intra_op_num_threads = 4
@@ -342,6 +352,7 @@ def session(path):
 
 
 def limit_drift(latent, ceiling):
+    from moss import np
     # Conditioned extensions can accumulate excess contrast. Use the first
     # shot's range as a ceiling for later groups, without amplifying quiet shots.
     # Group zero is a single still and has a different variance.
@@ -353,34 +364,73 @@ def limit_drift(latent, ceiling):
     return ceiling
 
 
+def decode_strips(latent, net, state):
+    """Decode 480p in fixed-shape strips. Keep causal history for each strip separately."""
+    from moss import np
+    h, w = latent.shape[-2:]
+    # Each 24x30 latent strip spans 384x480 pixels. Neighbours share 160px.
+    if (h, w) not in ((52, 30), (30, 52)):
+        feed = {'latent': np.ascontiguousarray(latent)}
+        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
+        pixels, *updated = net.run(None, feed)
+        return pixels, updated
+
+    vertical = h > w
+    joined, updated = None, []
+    # Crop the first and last two latent cells from the transition, then crossfade.
+    ramp = np.clip((np.arange(160, dtype=np.float32) - 32 + .5) / 96, 0, 1)
+    for idx, pos in enumerate((0, 14, 28)):
+        strip = latent[..., pos:pos+24, :] if vertical else latent[..., pos:pos+24]
+        feed = {'latent': np.ascontiguousarray(strip)}
+        if state:
+            feed.update({'cache'+str(n): v for n, v in enumerate(state[idx])})
+        pixels, *cache = net.run(None, feed)
+        updated.append(cache)
+        strip = pixels.swapaxes(-1, -2) if vertical else pixels
+        if strip.shape[-2:] != (480, 384):
+            raise RuntimeError('Неожиданный размер фрагмента LightVAE.')
+        if joined is None:
+            joined = np.empty((*strip.shape[:-1], 832), dtype=strip.dtype)
+        start = pos * 16
+        if idx:
+            seam = joined[..., start:start+160]
+            seam += (strip[..., :160] - seam) * ramp
+            joined[..., start+160:start+384] = strip[..., 160:]
+        else:
+            joined[..., :384] = strip
+    return (joined.swapaxes(-1, -2) if vertical else joined), updated
+
+
 def decode(work, frames, previous):
+    import moss
+    from moss import np
     latent = np.load(work / 'raw.npy')
     if not np.isfinite(latent).all():
         raise FloatingPointError('Wan')
     ceiling = limit_drift(latent, previous[2] if previous else None)
-    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
-    step = session(model('vae/lightvae-pro-*/step.onnx'))
-    state, count = [], 0
-    if previous:
-        state, png, _ = previous
-        (work / '0.png').write_bytes(png)
-        count = 1
-    for i in range(count, latent.shape[2]):
+    decoder = None
+    # At most one segment (37 RGB frames) stays in memory. A continuation
+    # shares its unmodified first frame and the matching decoder state.
+    state, images = (previous[0], [previous[1]]) if previous else ([], [])
+    for i in range(len(images), latent.shape[2]):
         emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
-        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
-        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
-        pixels, *state = (step if i else start).run(None, feed)
+        if decoder is None:
+            decoder = session(model('vae/lightvae-pro-*/' + ('step' if i else 'start') + '.onnx'))
+        pixels, state = decode_strips(latent[:, :, i:i+1], decoder, state)
+        if i == 0:
+            # Do not retain both 1.38 GB DirectML sessions at once.
+            decoder = None
         if not np.isfinite(pixels).all():
             raise FloatingPointError('LightVAE')
         for rgb in pixels[0].transpose(1, 2, 3, 0):
-            moss.as_image((rgb+1)*127.5).save(work / f'{count}.png', compress_level=1)
-            count += 1
-    if count != frames:
+            images.append(moss.as_image((rgb+1)*127.5))
+    if len(images) != frames:
         raise RuntimeError('LightVAE вернул неполную последовательность.')
-    return state, (work / f'{frames-1}.png').read_bytes(), ceiling
+    return images, (state, images[-1], ceiling)
 
 
 def mel(work, voice):
+    from moss import np
     data = ff(work, '-i', voice, '-ar', 16000, '-ac', 1, '-f', 'f32le', 'pipe:1', capture=True)
     signal = np.frombuffer(data, dtype='<f4')
     samples = np.pad(np.r_[signal[0], signal[1:] - .97 * signal[:-1]], 400, mode='reflect')
@@ -398,6 +448,8 @@ def mel(work, voice):
 
 
 def lipsync(net, image, face, mel_chunk):
+    import moss
+    from moss import Image, np
     x, y, w, h = face[1]
     box = (max(0, round(x)), max(0, round(y)), min(image.width, round(x+w)), min(image.height, round(y+h*1.10)))
     crop = image.crop(box)
@@ -414,6 +466,8 @@ def lipsync(net, image, face, mel_chunk):
 
 
 def video_filter(image, network, scale):
+    import moss
+    from moss import Image, np
     # All tiles use the same padded shape. Two halves eliminate redundant border work.
     w, h = image.size
     tw, th = (w // 2, h) if w > h else (w, h // 2)
@@ -429,7 +483,16 @@ def video_filter(image, network, scale):
     return dest
 
 
-def detail(p, work, voice, frames, offset):
+def save_frame(image, size, path):
+    from moss import Image, ImageOps
+    ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(path, compress_level=1)
+
+
+def detail(p, work, voice, images, offset, anchor=None):
+    import moss
+    from moss import np
+    from concurrent.futures import ThreadPoolExecutor
+
     audio = mel(work, voice) if voice and p['lips'] else None
     net = session(model('detailers/lipsync/wav2lip_gan_96*.onnx')) if audio is not None else None
     stats = {'providers': {}, '_models': {}}
@@ -437,21 +500,31 @@ def detail(p, work, voice, frames, offset):
     matched = 0
     dest = work / 'detail'
     dest.mkdir()
-    for i in range(frames):
-        emit(stage=f'Детализация и увеличение · {i+1}/{frames}')
-        with Image.open(work / f'{i}.png') as src:
-            image = src.convert('RGB')
-        image = moss.restore_faces(image, stats)
-        image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
-        idx = offset * 80 + int(i * 80 / BASE_FPS)
-        if net and idx < audio.shape[1]:
-            faces = moss.detect(image, stats, speaker=True)
-            if len(faces) == 1:
-                part = audio[:, idx:idx+16]
-                lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
-                matched += 1
-        image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
-        ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(dest / f'{i:08d}.png', compress_level=1)
+    # Resize and write one result while the GPU works on the next frame.
+    # Never submit unbounded 4x images or share a DirectML session across threads.
+    pending = None
+    with ThreadPoolExecutor(max_workers=1) as writer:
+        for i, image in enumerate(images):
+            emit(stage=f'Детализация и увеличение · {i+1}/{len(images)}')
+            target = dest / f'{i:08d}.png'
+            if i == 0 and anchor is not None and audio is None:
+                target.write_bytes(anchor)
+                continue
+            image = moss.restore_faces(image, stats)
+            image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
+            idx = offset * 80 + int(i * 80 / BASE_FPS)
+            if net and idx < audio.shape[1]:
+                faces = moss.detect(image, stats, speaker=True)
+                if len(faces) == 1:
+                    part = audio[:, idx:idx+16]
+                    lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
+                    matched += 1
+            image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
+            if pending is not None:
+                pending.result()
+            pending = writer.submit(save_frame, image, size, target)
+        if pending is not None:
+            pending.result()
     return matched
 
 
@@ -459,14 +532,17 @@ def render_part(p, work, photo, voice, offset, output_file, previous):
     for attempt in range(2):
         frames = wan(dict(p, seed=(p['seed'] + attempt * 104729) % 2147483647), work, photo)
         try:
-            state = decode(work, frames, previous)
+            images, state = decode(work, frames, previous)
             break
         except FloatingPointError as err:
             if attempt:
                 raise
             emit(stage=f'{err} · повторяю фрагмент из-за ошибки вычисления')
     gc.collect()
-    matched = detail(p, work, voice, frames, offset)
+    matched = detail(p, work, voice, images, offset, previous[3] if previous else None)
+    del images
+    # If lips can move, always re-evaluate the boundary at its audio offset.
+    anchor = None if voice and p['lips'] else (work / 'detail' / f'{frames-1:08d}.png').read_bytes()
     gc.collect()
     emit(stage='RIFE · интерполяция до 24 кадров/с')
     dest = work / 'smooth'
@@ -484,7 +560,9 @@ def render_part(p, work, photo, voice, offset, output_file, previous):
     ff(work, *args, '-frames:v', count-1, '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
        '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
        '-color_trc', 'bt709', output_file)
-    return matched, state[1], state
+    boundary = io.BytesIO()
+    state[1].save(boundary, 'PNG', compress_level=1)
+    return matched, boundary.getvalue(), (*state, anchor)
 
 
 def movie(p, work, photo, voice, tracks):
@@ -502,12 +580,22 @@ def movie(p, work, photo, voice, tracks):
             part = dict(p, seconds=seconds, seed=(p['seed'] + index) % 2147483647)
             try:
                 hits, photo, previous = render_part(part, Path(tmp), photo, voice, offset, output_file, previous)
-            except FloatingPointError as err:
+            except (FloatingPointError, MemoryError) as err:
+                if isinstance(err, MemoryError):
+                    if seconds == 1:
+                        raise RuntimeError(f'{err} Освободите видеопамять и повторите попытку.') from err
+                    emit(stage='Мало видеопамяти. Продолжаю более короткими фрагментами.')
                 if seconds == 1:
                     raise RuntimeError(f'{err} вернул повреждённый кадр после повторной попытки.') from err
                 # Keep the last valid anchor and completed scenes. Shorter attention
                 # windows also reduce peak memory on cards with a small VRAM budget.
-                durations[index:index+1] = [seconds-1, 1]
+                if isinstance(err, MemoryError):
+                    # Cap all remaining parts too. Do not repeat the oversized allocation.
+                    left = sum(durations[index:])
+                    limit = seconds - 1
+                    durations[index:] = [limit] * (left // limit) + ([left % limit] if left % limit else [])
+                else:
+                    durations[index:index+1] = [seconds-1, 1]
                 continue
         index += 1
         matched += hits
@@ -556,9 +644,14 @@ def create(request, work):
         directory = Path(library)
         directory.mkdir(parents=True, exist_ok=True)
         name = secrets.token_hex(32)
-        with (directory / (name + '.mp4')).open('xb') as stream:
-            with out.open('rb') as src:
-                import shutil
+        destination = directory / (name + '.mp4')
+        try:
+            # The temporary segment directory is removed after the response.
+            # A link publishes the complete file without copying its payload.
+            os.link(out, destination)
+        except OSError:
+            import shutil
+            with out.open('rb') as src, destination.open('xb') as stream:
                 shutil.copyfileobj(src, stream, length=2**20)
         url = 'nekko-film:' + name
     else:
@@ -578,6 +671,6 @@ if __name__ == '__main__':
     except Exception as exc:
         if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
             raise
-        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError))
+        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError, MemoryError))
              else 'Не удалось обработать медиа. Проверьте файлы моделей.')
         sys.exit(1)

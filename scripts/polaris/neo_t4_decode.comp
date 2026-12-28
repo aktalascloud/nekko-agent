@@ -1,0 +1,90 @@
+#version 450
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_control_flow_attributes : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_KHR_shader_subgroup_clustered : require
+#include "turbo_centroids.glsl"
+// One wave, four query heads per KV head. Split-K merge uses the ggml layout.
+// GQA reuse inspired by RushDelta/llama.cpp-mi25 (5bf82b3). Each cluster
+// reads a contiguous slice of a compressed Turbo4 key, no FP16 staging.
+#ifndef CLUSTER
+#define CLUSTER 32
+#endif
+#ifndef CHUNK
+#define CHUNK 32
+#endif
+layout(local_size_x=64) in;
+struct block_t4 { float16_t norm; uint16_t pairs[32]; };
+layout(std430,binding=0) readonly buffer Q { vec4 query[]; };
+layout(std430,binding=1) readonly buffer K { block_t4 keys[]; };
+layout(std430,binding=2) readonly buffer V { block_t4 values[]; };
+layout(std430,binding=3) readonly buffer M { float16_t mask[]; };
+layout(std430,binding=4) writeonly buffer O { float dst[]; };
+layout(push_constant) uniform Params {uint rows, stride, splits, step; float scale;};
+shared vec4 probs[CHUNK];
+shared float table[16];
+vec4 unpack4(uint v) {
+    return vec4(table[v&15u],table[(v>>4)&15u],table[(v>>8)&15u],table[v>>12]);
+}
+void main(){
+    uint lane=gl_LocalInvocationIndex, s=gl_WorkGroupID.x, h=gl_WorkGroupID.y;
+    uint lo=s*step, hi=min(rows,lo+step);
+    if(lane<16u)table[lane]=tc4[lane];
+    barrier();
+    const float neg=-3.0e38;
+    vec4 m=vec4(neg), l=vec4(0);
+    vec4 o[4];
+    const uint width=64/CLUSTER;
+    vec4 q[4][width];
+    [[unroll]] for(uint r=0;r<4;r++) {
+        o[r]=vec4(0);
+        [[unroll]] for(uint d=0;d<width;d++) {
+            uint dim=d*CLUSTER+lane%CLUSTER;
+            q[r][d]=query[(4*h+r)*stride+dim];
+        }
+    }
+    [[dont_unroll]] for(uint base=lo;base<hi;base+=CHUNK){
+        [[unroll]] for(uint it=0;it<CHUNK/width;it++){
+            uint i=it*width+lane/CLUSTER;
+            uint k=(4u*(base+i)+h)*2u;
+            vec4 partial=vec4(0);
+            [[unroll]] for(uint d=0;d<width;d++){
+                uint dim=d*CLUSTER+lane%CLUSTER;
+                uint b=k+dim/32;
+                vec4 x=float(keys[b].norm)*unpack4(uint(keys[b].pairs[dim%32]));
+                [[unroll]] for(uint r=0;r<4;r++)partial[r]+=dot(q[r][d],x);
+            }
+            vec4 u=subgroupClusteredAdd(partial,CLUSTER);
+            if(lane%CLUSTER==0u)probs[i]=u*scale+vec4(float(mask[base+i]));
+        }
+        barrier();
+        vec4 u=lane<CHUNK ? probs[lane%CHUNK] : vec4(-1.0/0.0);
+        vec4 next=max(m,subgroupMax(u));
+        vec4 d=exp(m-next);
+        vec4 p=exp(u-next);
+        l=l*d+subgroupAdd(p);
+        m=next;
+        if(lane<CHUNK)probs[lane]=p;
+        [[unroll]] for(uint r=0;r<4;r++)o[r]*=d[r];
+        barrier();
+        for(uint j=0;j<CHUNK;j++){
+            uint b=(4u*(base+j)+h)*2u+lane/32u;
+            vec4 v=float(values[b].norm)*unpack4(uint(values[b].pairs[lane%32u]));
+            vec4 w=probs[j];
+            [[unroll]] for(uint r=0;r<4;r++)o[r]+=v*w[r];
+        }
+        barrier();
+    }
+    [[unroll]] for(uint r=0;r<4;r++){
+        uint head=4u*h+r;
+        uint off=256u*(s*16u+head)+4u*lane;
+        [[unroll]] for(uint j=0;j<4;j++)dst[off+j]=o[r][j];
+        if(lane==0u){
+            uint stat=splits*4096u+32u*s+head;
+            dst[stat]=l[r];
+            dst[stat+16u]=m[r];
+        }
+    }
+}

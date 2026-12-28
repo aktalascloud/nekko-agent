@@ -13,6 +13,9 @@
 # a Windows checkout must not turn their LF into CRLF.
 /plugins/** -text
 
+/scripts/polaris/ggml.patch -text -whitespace
+/scripts/polaris/diffusion-dio.patch -text -whitespace
+/scripts/polaris/gdn-precision.patch -text -whitespace
 /patches/*.patch -text -whitespace
 /patches/**/*.patch -text -whitespace
 /patches/series text eol=lf
@@ -25,3 +28,5 @@
 /apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
 /apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
 /apps/desktop/electron-builder.yml text eol=lf
+/scripts/muse/bf16-corpus.txt text eol=lf
+/scripts/muse/bf16-manifest.json text eol=lf
