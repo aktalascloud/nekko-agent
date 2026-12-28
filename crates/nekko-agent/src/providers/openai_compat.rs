@@ -194,7 +194,8 @@ impl OpenAiCompatProvider {
             body.insert("tool_choice".into(), json!("required"));
         }
         // Muse Glimmer 1.5 GGUF best practices. The LAN alias is profile-specific.
-        if self.config.id == "lan" && self.config.kind == ProviderKind::OpenaiCompat && req.model == "glimmer-open-gsq" {
+        if self.config.id == "lan" && self.config.kind == ProviderKind::OpenaiCompat && req.model == "glimmer-open-gsq"
+        {
             body.insert("temperature".into(), json!(1.0));
             body.insert("top_p".into(), json!(0.95));
             body.insert("top_k".into(), json!(64));
