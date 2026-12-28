@@ -126,10 +126,10 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869393500dc 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..6042410ded6335931814513c4c1bc2f9f1d88792 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,94 +1,157 @@
+@@ -1,94 +1,159 @@
 -# Nekko Agent
 +# Nekko Polaris · Radeon RX 580
  
@@ -143,21 +143,34 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +Веса и личный профиль в Git не входят.
  
 -Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
-+На установленном профиле с 8 дополнительными матрицами проверены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
++**Проверка установленной сборки на базе FeraVolt #39.** На трёх ответах по 512 токенов медиана генерации составила 29,61 ток/с, с учётом ожидания первого токена — 28,59 ток/с. Медиана обработки трёх запросов по 2330 токенов без кэша — 146,36 ток/с. Поиск кода заказа в таблице дал 27/35, как и на #38. Работали DIO и проектор Q8 на CPU. На этом прогоне 30 ток/с не достигнуты.
  
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+## Текущая сборка
++В более раннем прогоне с 8 дополнительными матрицами получены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
++## Текущая сборка
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
++База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
+ 
+-## Highlights
 +## История версии 0.12.1029
-+
+ 
+-- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
+-- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
+-- **Code, review, approve.** Read, search and edit across the project folders you pick. Inspect changes line by line and keep or undo native text-tool edits ([what file recovery covers](docs/file-recovery.md)).
+-- **See every request.** The Context Inspector shows the files, instructions, memory and token counts in each request. [Privacy Shield](docs/privacy-shield.md) can replace supported sensitive values with placeholders before text goes to a cloud model.
+-- **Automate repeat work.** Schedule tasks or run them on supported triggers, with run history and output.
+-- **Delegate and follow progress.** Split independent jobs into sub-agents. Connect GitHub, Linear, Slack, Discord, Gmail and Drive.
+-- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
+-- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
+-- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
 +Встроены [PR 28](https://github.com/feravolt/nekko-agent/pull/28) и [PR 29](https://github.com/feravolt/nekko-agent/pull/29) FeraVolt.
 +В библиотеке можно скрыть запись или отправить файл в корзину. Исправлен запуск агентов.
 +В выборе модели чата скрыты вспомогательные энкодеры, MOSS и DSpark. Список Kilo сохраняет порядок рейтинга.
-+
+ 
+-![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
 +### MiniCPM5 на RX 580 2048SP 8 ГБ
 +
 +| Проверка | 0.12.1027 | 0.12.1029 |
@@ -166,14 +179,15 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +| Чтение 2076 токенов | 10,28 с | 9,68 с |
 +| Точное совпадение на восьми коротких задачах | 3/8 | 3/8 |
  
--## Highlights
+-## Install
 +Использовались один компьютер, Turbo4, контекст 131 072 и обычный режим без T2 и DSpark.
 +В отдельной проверке с параметрами OpenBMB и seed 42, 777 и 123 на девяти русских заданиях все 27 текстовых ответов совпали между сборками. Правильных ответов 15/27 в обеих версиях.
 +Для вывода указана суммарная скорость трёх ответов после прогрева с температурой 0.
 +На новой сборке при отключении обработки четырёх строк скорость составила 37,12 ток/с.
 +Для чтения указана медиана трёх прогонов без повторного использования запроса.
 +Код заказа извлечён правильно во всех прогонах. Заполнение всех 128К не проверялось.
-+
+ 
+-Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
 +Vulkan обрабатывает четыре строки эксперта за раз на Polaris Wave64. Размер пакета и микропакета
 +для этого профиля увеличен до 1024. Для меньшего расхода видеопамяти задайте
 +NEKKO_SMALL_BATCH=1 перед запуском. [Подробности сборки и тестов](scripts/polaris/README.md).
@@ -188,28 +202,23 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +размер микропакета увеличен со 128 до 512 токенов. Для разреженных слоёв MoE
 +движок выбирает узкие блоки Vulkan с учётом числа строк на эксперта.
  
--- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
--- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
--- **Code, review, approve.** Read, search and edit across the project folders you pick. Inspect changes line by line and keep or undo native text-tool edits ([what file recovery covers](docs/file-recovery.md)).
--- **See every request.** The Context Inspector shows the files, instructions, memory and token counts in each request. [Privacy Shield](docs/privacy-shield.md) can replace supported sensitive values with placeholders before text goes to a cloud model.
--- **Automate repeat work.** Schedule tasks or run them on supported triggers, with run history and output.
--- **Delegate and follow progress.** Split independent jobs into sub-agents. Connect GitHub, Linear, Slack, Discord, Gmail and Drive.
--- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
--- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
--- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
+-### Install from npm
 +| Вход | 0.12.1025 | 0.12.1026 | Скорость чтения |
 +|---|---:|---:|---:|
 +| 540 токенов | 4,73 с | 2,41 с | 114 → 224 ток/с |
 +| 2076 токенов | 20,43 с | 11,17 с | 102 → 186 ток/с |
  
--![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
+-For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
 +Медианы трёх прогонов без повторного использования запроса, температура 0.
 +Во всех прогонах модель нашла нужный код. На коротких русских заданиях вывод
 +остался около 34–35 ток/с, точное совпадение в обеих версиях 3/8 при коротком лимите.
 +Сервер запущен с окном 131 072 токена, заполнение всего окна не проверялось.
 +[Как повторить тест](scripts/polaris/README.md).
  
--## Install
+-```bash
+-npm install --global nekko-agent
+-nekko-agent status
+-```
 +В версии 0.12.1026 в локальном чате, рое и разборе ответов использовалась MiniCPM5. Папка текстовых моделей
 +получила префикс `local/`. Этот GGUF обрабатывает текст. Для редактирования фото доступен MOSS.
 +Loop T2 и DSpark по умолчанию отключены. Сохранены семь вариантов Kilo Free.
@@ -218,23 +227,22 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +Онлайн-генерация медиа требует отдельной настройки и передаёт данные внешнему провайдеру.
 +Обновлён stable-diffusion.cpp до bebb0a450. Для Wan 2.2 стилистическая LoRA DR34ML4Y необязательна.
  
--Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
+-For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
 +## MiniCPM5 FIT IQ3_XXS и Loop T2 после 0.12.1025
  
--### Install from npm
+-```bash
+-npx nekko-agent-local-web-ui
+-```
 +В исходниках для режима T2 без DSpark включён Turbo4. Чтобы применить ослабленные
 +поправки адаптера, выполните [подготовку T2](docs/aio-gpt.md#t2-для-fit-iq3_xxs).
 +Установщик 0.12.1025 ещё содержит прежний профиль.
  
--For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
+-More in [Install from npm](https://nekkoagent.com/docs/npm).
 +Контроль на RX 580 2048SP при одинаковых параметрах OpenBMB без рассуждения.
 +Девять коротких задач на русском, три seed (42, 777, 123), до 32 токенов.
 +Засчитывается точное совпадение без учёта регистра и внешних пробелов.
  
--```bash
--npm install --global nekko-agent
--nekko-agent status
--```
+-## Run from source
 +| Кэш и размер окна | Без T2 | T2 SPSA v1 | T2 с поправками ×0,25 |
 +|---|---:|---:|---:|
 +| Turbo3, 131 072 | 6/27 | 3/27 | 6/27 |
@@ -242,7 +250,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +| Turbo3, 4096 | 6/27 | 3/27 | — |
 +| FP16, 4096 | 10/27 | 9/27 | — |
  
--For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
+-### Prerequisites
 +На коротких задачах уменьшение окна Turbo3 не помогло. С Turbo4 и ослабленными
 +поправками T2 вернулся к результату обычного режима. Ошибки различаются.
 +Проверка не отделяет влияние IQ3 от изменений весов FIT и аблитерации.
@@ -250,12 +258,11 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +обновлённый T2 — 29,28 ток/с. На восьми заданиях этого прогона результаты 3/8 и 4/8.
 +Для скорости предпочтителен обычный режим. Полное окно не заполнялось.
  
--```bash
--npx nekko-agent-local-web-ui
--```
+-- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
+-- [Rust through rustup](https://rustup.rs) (includes Cargo)
 +## Возможности и модели
  
--More in [Install from npm](https://nekkoagent.com/docs/npm).
+-Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
 +| Задача | Компоненты |
 +|---|---|
 +| Чат и код | NeoHorse Precision, Turbo4 128К, Q8 на CPU |
@@ -265,26 +272,17 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869
 +| Видео и голос | Wan 2.2, RIFE, Kokoro, Whisper, Wav2Lip |
 +| Музыка и эффекты | ACE-Step 1.5 Turbo Q8_0 через audio.cpp Vulkan с резервом на CPU, SA3 для эффектов |
  
--## Run from source
-+### Предыдущие проверки медиа
- 
--### Prerequisites
-+Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
- 
--- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
--- [Rust through rustup](https://rustup.rs) (includes Cargo)
--
--Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
--
 -```bash
 -node --version       # 22.12.0 or newer
 -npm --version
 -rustc --version
 -cargo --version
 -```
--
++### Предыдущие проверки медиа
+ 
 -### Build and launch
--
++Контрольные суммы SHA-256 совпали у 41 из 41 файла из каталога.
+ 
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
 -cd nekko-agent
