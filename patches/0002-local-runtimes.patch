@@ -126,7 +126,7 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..ccc66af9a2461246cc6b64f50a2b61c3d60574cf 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..5bc59820944c82a870f138ad2b9a4869393500dc 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,157 @@
@@ -149,7 +149,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..ccc66af9a2461246cc6b64f50a2b61c3
 +## Текущая сборка
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+База [FeraVolt 5ebabdd1e](https://github.com/feravolt/nekko-agent/commit/5ebabdd1e54b4f8f84970d521802d9a794df14c9) включает PR 37 и 38. Для экономии VRAM используются декодирование Wan полосами, выгрузка MOSS на CPU по умолчанию и плитки VAE в ACE-Step. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
++База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +## История версии 0.12.1029
@@ -2324,10 +2324,10 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..9f84dbde78a416676f26c6642137625b2cb37ee8
+index 0000000000000000000000000000000000000000..848b541c5ae19ec1f200e5c47179cd0cd1ea0ea5
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,676 @@
+@@ -0,0 +1,685 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -2536,6 +2536,15 @@ index 0000000000000000000000000000000000000000..9f84dbde78a416676f26c6642137625b
 +    return hits / max(1, min(sum(target.values()), max(8, sum(actual.values()))))
 +
 +
++def polaris_audio():
++    # Only the packaged Polaris runtime needs the 8 GiB ACE-Step workaround.
++    try:
++        version = (RUNTIME.parent.parent / 'atomic/version.txt').read_text(encoding='utf-8-sig')
++    except (OSError, UnicodeError):
++        return False
++    return 'Vulkan Polaris' in version.splitlines()[0] if version else False
++
++
 +def music(p, work):
 +    lyrics = p['lyrics'].strip()
 +    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
@@ -2552,19 +2561,19 @@ index 0000000000000000000000000000000000000000..9f84dbde78a416676f26c6642137625b
 +        style += ', instrumental, no vocals'
 +    best, score = None, -1
 +    backend = 'vulkan'
++    saver = ['--session-option', 'ace_step.mem_saver=true'] if polaris_audio() else []
 +    for attempt in range(2):
 +        emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
 +        dest = work / f'music{attempt}.wav'
 +        args = [RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
-+                '--model', ACE, '--session-option', 'ace_step.mem_saver=true',
-+                '--session-option', 'ace_step.vae_tile_frames=128',
-+                '--session-option', 'ace_step.vae_tile_overlap_frames=24',
++                '--model', ACE,
 +                '--threads', 12, '--task-route', 'text2music',
 +                '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
 +                '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
 +                '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest]
 +        try:
-+            run([*args, '--backend', backend], work, 'ACE-Step')
++            options = saver if backend == 'vulkan' else []
++            run([*args, *options, '--backend', backend], work, 'ACE-Step')
 +        except RuntimeError:
 +            # A busy desktop can leave too little room for the planner. Retry
 +            # the same request once, after the failed Vulkan process exits.
@@ -2667,7 +2676,7 @@ index 0000000000000000000000000000000000000000..9f84dbde78a416676f26c6642137625b
 +}}
 +'''
 +    (work / 'wan.dgl').write_text(script, encoding='utf8')
-+    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--max-vram', '6.25', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
++    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
 +         '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
 +    return frames
 +
@@ -10031,7 +10040,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6b7955fb2 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee573c5f7e 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,62 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -10097,16 +10106,13 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -740,6 +796,40 @@ pub fn diffusion_args(
+@@ -740,6 +796,37 @@ pub fn diffusion_args(
              ));
          }
      }
 +    // The user can still override the encoder and VAE in the image preset.
 +    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-+    // On gfx1031 the MOSS Q8 graph fits the media budget with streamed weights.
-+    let moss =
-+        file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-"));
-+    if moss {
++    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
 +        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
 +        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
 +        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -10138,16 +10144,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -753,7 +843,7 @@ pub fn diffusion_args(
-     for a in family.as_ref().and_then(|f| f["launchArgs"].as_array()).into_iter().flatten() {
-         args.push(text(Some(a)));
-     }
--    if truthy(&preset, "offloadToCpu") {
-+    if truthy(&preset, "offloadToCpu") || (moss && preset.get("offloadToCpu").is_none()) {
-         args.push("--offload-to-cpu".into());
-     }
-     if truthy(&preset, "clipOnCpu") {
-@@ -912,11 +1002,96 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -912,11 +999,96 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -10245,7 +10242,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1101,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1098,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -10256,7 +10253,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1130,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1127,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -10306,7 +10303,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..418d906a49b49c236a80adf84a8f06f6
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1181,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1178,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));

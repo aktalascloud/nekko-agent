@@ -147,7 +147,7 @@ numbers and conditions here even when raw traces are linked elsewhere.
 
 ### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 
-Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.
 
 | Local case | Before | R1 | What changed |
 |---|---|---|---|
@@ -331,6 +331,12 @@ Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Dec
 | Ten slots alone, Swift | 48.36, 59.602, 42.755 |
 
 With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
+
+### Polaris ACE-Step Vulkan memory saver after FeraVolt 39 (2026-12-28)
+
+Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
+Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
+Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
 
 ### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
 Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
