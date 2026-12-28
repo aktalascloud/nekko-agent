@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 5d4a1c0bbf609e48438bd457427e1480561ba476..811ad0e60c20d612ee89112024f06f5e8e42e095 100644
+index 5d4a1c0bbf609e48438bd457427e1480561ba476..80cf1a657a8d6e8591d2a5a3181ce727ccb52196 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,10 +14,11 @@ index 5d4a1c0bbf609e48438bd457427e1480561ba476..811ad0e60c20d612ee89112024f06f5e
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -77,12 +82,18 @@ Thank you to everyone who built and maintains these.
+@@ -77,12 +82,19 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
++| Whisper.net Runtime Vulkan | Local speech recognition on Windows x64 | 1.9.6 | MIT | vendor/model-licenses/whisper-net-MIT.txt | [Whisper.net](https://github.com/sandrohanea/whisper.net) |
 +| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
 +| audio.cpp | ACE-Step music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
 +| sa3.cpp | Local sound effects on Vulkan, model-free Windows runtime | v0.2.7 | MIT | - | [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/releases/tag/v0.2.7) |
@@ -33,7 +34,7 @@ index 5d4a1c0bbf609e48438bd457427e1480561ba476..811ad0e60c20d612ee89112024f06f5e
  | Basalt | Runs NVFP4 packs on NVIDIA Blackwell (RTX 50 series). Downloaded only if you add it; its own THIRD_PARTY_LICENSES (Strata, ninfer, Infernix, ingine-batch, ggml and others, all MIT or Apache-2.0) ship in the archive; v0.6.2 Windows x64 (94.9 MB, SHA-256 e45980cdf510930a87d23b555529834fd3aaebc4120b9d1661c141bb91742dc7) and Linux x64 (97.1 MB, SHA-256 38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6). | 0.6.2 | MIT | - | [jesdga95/basalt](https://github.com/jesdga95/basalt) |
  | NVIDIA CUDA 13 runtime (cudart, via llama.cpp's cudart companion) | Basalt's CUDA libraries, downloaded with Basalt into its own folder and checked against a pinned SHA-256; the same companion asset the llama.cpp CUDA install already uses. 426 MB on Windows, 444 MB on Linux. | b12751, CUDA 13.5 (Windows SHA-256 c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba, Linux SHA-256 fe797954bcfb5e9de3b18a14469dbdb11bacaebca82912682b5789328dea1353) | NVIDIA CUDA Toolkit EULA (redistributable runtime) | - | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b12751) |
  | AirLLM | Runs models bigger than the graphics card, one layer at a time. Downloaded only if you add it. | 4.0.1 | Apache-2.0 | - | [lyogavin/airllm](https://github.com/lyogavin/airllm) |
-@@ -96,6 +107,10 @@ Thank you to everyone who built and maintains these.
+@@ -96,6 +108,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -45,7 +46,7 @@ index 5d4a1c0bbf609e48438bd457427e1480561ba476..811ad0e60c20d612ee89112024f06f5e
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/Cargo.lock b/Cargo.lock
-index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c10945e386eb 100644
+index 819e0a336dbe5210af3ec1aca6274c7b0b004a8c..0dac53eeb036f617cf5a47deb31eb7282659aa35 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2631,8 +2631,10 @@ name = "nekko-infer"
@@ -126,7 +127,7 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..6042410ded6335931814513c4c1bc2f9f1d88792 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..7fcb6bb50ef07a886f8cf5eb961f0c97293fbd31 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,159 @@
@@ -152,7 +153,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..6042410ded6335931814513c4c1bc2f9
 +## Текущая сборка
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
-+База [FeraVolt 9b0dc561c](https://github.com/feravolt/nekko-agent/commit/9b0dc561c6461895c099d46791cf172d3c35d8c2) включает PR 37–39. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
++База [FeraVolt e15a0e4a6](https://github.com/feravolt/nekko-agent/commit/e15a0e4a68dd39eea0db57e9ca826b86e4e15acf) включает PR 37–41. Для RX 580 сохранены семь участников Kilo и Vulkan. В этой сборке можно положить `NeoHorse_Precision.gguf` и проектор Q8 прямо в папку `text`. Добавлены сворачиваемый список участников роя, память по ответам и локальное распознавание Whisper с резервным запуском CLI. Оптимизации Muse для HIP остаются в серии исходных патчей. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
  
 -## Highlights
 +## История версии 0.12.1029
@@ -396,10 +397,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fae943afa0
+index 0000000000000000000000000000000000000000..504fb1eac46a47128604c2d9b4ae2b4eb2142187
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,318 @@
+@@ -0,0 +1,321 @@
 +"""Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 +import argparse
 +import ctypes
@@ -411,6 +412,7 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +
 +ROOT = Path(__file__).resolve().parent
 +PRECISION = "NeoHorse-Precision.gguf"
++FLAT_PRECISION = "NeoHorse_Precision.gguf"
 +NEO = "NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf"
 +MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
 +
@@ -440,6 +442,8 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +
 +def neo_weights(model):
 +    """Keep the desktop model ID and the CPU projector next to the original."""
++    if model.name == FLAT_PRECISION:
++        return model
 +    if os.getenv("NEKKO_NEO_ORIGINAL") == "1":
 +        return model
 +    companion = model.parent / ".companions"
@@ -460,12 +464,12 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +
 +
 +def fast_profile(weights):
-+    return (weights.name in ("NeoHorse-Fast.gguf", PRECISION) and os.getenv("NEKKO_NEO_PROFILE") != "baseline"
++    return (weights.name in ("NeoHorse-Fast.gguf", PRECISION, FLAT_PRECISION) and os.getenv("NEKKO_NEO_PROFILE") != "baseline"
 +            and os.getenv("NEKKO_DISABLE_FAST_TUNING") != "1")
 +
 +
 +def command(model, name, port, context, draft, kv, weights=None):
-+    neo = model.name.casefold() == NEO.casefold()
++    neo = model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold())
 +    if weights is None:
 +        weights = neo_weights(model) if neo else model
 +    tuned = neo and fast_profile(weights)
@@ -639,10 +643,10 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +                "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
 +                "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
 +        os.environ.pop(key, None)
-+    if model.name.casefold() == NEO.casefold():
++    if model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()):
 +        weights = weights if weights is not None else neo_weights(model)
 +        tuned = fast_profile(weights)
-+        if weights.name == PRECISION:
++        if weights.name in (PRECISION, FLAT_PRECISION):
 +            enabled = tuned and os.getenv("NEKKO_DISABLE_PRECISE_PREFILL") != "1"
 +            used = adapter_usage_mib() if tuned else None
 +            allowed, cap = precision_plan(used)
@@ -673,7 +677,7 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +            if os.getenv("NEKKO_DISABLE_WAVE64") != "1":
 +                # Keep the last two cache snapshots close to long prompt suffixes.
 +                os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32",
-+                                  GGML_VK_IQ3_ROWS="8" if weights.name == PRECISION and tuned else "4")
++                                  GGML_VK_IQ3_ROWS="8" if weights.name in (PRECISION, FLAT_PRECISION) and tuned else "4")
 +                # The Fast profiles use four waves for Q4_K. Other weights retain the reference reduction.
 +                os.environ.update(POL_MV="0", POL_W4="4" if tuned else "8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
 +                if os.getenv("NEKKO_NEO_PROFILE") != "baseline":
@@ -710,7 +714,7 @@ index 0000000000000000000000000000000000000000..bf6be2966f9b9020d093044cfc98a7fa
 +    os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
 +                      GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
 +                      GGML_VK_MAX_NODES_PER_SUBMIT="512")
-+    weights = neo_weights(opts.model) if opts.model.name.casefold() == NEO.casefold() else opts.model
++    weights = neo_weights(opts.model) if opts.model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()) else opts.model
 +    configure_neo(opts.model, weights)
 +    env = dict(os.environ, NEKKO_DISABLE_DIRECT_IO="0")
 +    return subprocess.call(command(**vars(opts), weights=weights), env=env, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -1475,6 +1479,148 @@ index e3bb4bd5b83b3a10b1b8abaf4b53465c36afbafb..4077257b71928397934408d3cd838449
  !macro customUnInstall
    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete your Nekko Agent chats, settings, sign-ins, saved keys and downloaded models?$\n$\nChoose No to keep them for a future reinstall." /SD IDNO IDYES NekkoDeleteData
      Goto NekkoKeepData
+diff --git a/apps/desktop/diffusion/listen.py b/apps/desktop/diffusion/listen.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ff8e540522bee2e9a6d10ed3dc08892508a17f8
+--- /dev/null
++++ b/apps/desktop/diffusion/listen.py
+@@ -0,0 +1,136 @@
++"""Private stdin/stdout worker for the Windows x64 whisper.cpp 1.9.6 runtime."""
++import os
++import array
++import ctypes as c
++import hashlib
++import json
++import struct
++import sys
++from pathlib import Path
++
++# by-value C structs from whisper.h at 96ec4d9823e9d0211944172da35f9f29134af990
++I, F, B, P = c.c_int, c.c_float, c.c_bool, c.c_void_p
++
++
++class Context(c.Structure):
++    _fields_ = [
++        ('use_gpu', B), ('flash_attn', B), ('gpu_device', I), ('dtw', B), ('preset', I),
++        ('dtw_n_top', I), ('n_heads', c.c_size_t), ('heads', P), ('dtw_mem_size', c.c_size_t),
++    ]
++
++
++class Params(c.Structure):
++    _fields_ = [
++        ('strategy', I), ('n_threads', I), ('n_max_text_ctx', I), ('offset_ms', I), ('duration_ms', I),
++        ('translate', B), ('no_context', B), ('no_timestamps', B), ('single_segment', B),
++        ('print_special', B), ('print_progress', B), ('print_realtime', B), ('print_timestamps', B),
++        ('token_timestamps', B), ('thold_pt', F), ('thold_ptsum', F), ('max_len', I),
++        ('split_on_word', B), ('max_tokens', I), ('debug_mode', B), ('audio_ctx', I),
++        ('tdrz_enable', B), ('suppress_regex', P), ('initial_prompt', P), ('carry_initial_prompt', B),
++        ('prompt_tokens', P), ('prompt_n_tokens', I), ('language', c.c_char_p), ('detect_language', B),
++        ('suppress_blank', B), ('suppress_nst', B), ('temperature', F), ('max_initial_ts', F),
++        ('length_penalty', F), ('temperature_inc', F), ('entropy_thold', F), ('logprob_thold', F),
++        ('no_speech_thold', F), ('best_of', I), ('beam_size', I), ('patience', F),
++        ('callback_pairs', P * 10), ('grammar_rules', P), ('n_grammar_rules', c.c_size_t),
++        ('i_start_rule', c.c_size_t), ('grammar_penalty', F), ('vad', B), ('vad_model_path', P),
++        ('vad_params', I * 6),
++    ]
++
++
++HERE = Path(__file__).resolve().parent
++DLLS = {
++    'whisper.dll': '8292f1e4134e2983d341d3d4a5cc666807793bc8e1136eee0756ffd23ac54006',
++    'ggml-base-whisper.dll': 'c93203d665cc1dff6d8a30887780f714dbad488dff35e77bb69d7580c6507bc3',
++    'ggml-cpu-whisper.dll': '06fc010ea462f92024dc15e60d83566be7b9349033009d26e0b5764934df25b6',
++    'ggml-vulkan-whisper.dll': 'c580e2310b6bd5b5e76b07830abf2347014cda6008f6d51ee74ca20119955239',
++    'ggml-whisper.dll': '33ba7c112cc450dcc8a10678bc155f8acc8988938522c43986ef27f20fdad34e',
++}
++MODEL = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS')) / 'audio/stt/ggml-large-v3-turbo-q8_0.bin'
++
++
++def bind(folder):
++    # Only load the pinned x64 ABI packaged with this worker.
++    for name, digest in DLLS.items():
++        with (folder / name).open('rb') as stream:
++            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
++                raise ValueError('Whisper runtime mismatch')
++    if c.sizeof(Context) != 48 or c.sizeof(Params) != 304:
++        raise ValueError('Unexpected whisper.cpp ABI')
++    lib = c.CDLL(str(folder / 'whisper.dll'))
++
++    def api(name, result, *args):
++        fn = getattr(lib, 'whisper_' + name)
++        fn.argtypes, fn.restype = args, result
++        return fn
++
++    if api('version', c.c_char_p)() != b'1.9.6-dev':
++        raise RuntimeError('Unexpected whisper.cpp version')
++    api('context_default_params', Context)
++    api('full_default_params', Params, I)
++    api('init_from_file_with_params', P, c.c_char_p, Context)
++    api('full', I, P, Params, c.POINTER(F), I)
++    api('full_n_segments', I, P)
++    api('full_get_segment_text', c.c_char_p, P, I)
++    api('free', None, P)
++    return lib
++
++
++def recognize(lib, ctx, pcm, audio_ctx, threads=8, beam=5, language=b'auto'):
++    data = array.array('h', pcm)
++    floats = array.array('f', (x / 32768 for x in data))
++    samples = (F * len(data)).from_buffer(floats)
++    params = lib.whisper_full_default_params(1 if beam > 1 else 0)
++    params.n_threads = threads
++    params.language = language
++    params.no_context = True
++    params.print_progress = params.print_timestamps = params.print_realtime = False
++    params.audio_ctx = audio_ctx
++    if language != b'auto':  # synthetic warm-up only
++        params.max_tokens = 1
++        params.temperature_inc = 0
++    params.beam_size = beam
++    params.best_of = min(beam, 5)
++    if lib.whisper_full(ctx, params, samples, len(data)):
++        raise RuntimeError('Whisper inference failed')
++    return ' '.join(lib.whisper_full_get_segment_text(ctx, i).decode('utf-8').strip()
++                    for i in range(lib.whisper_full_n_segments(ctx))).strip()
++
++
++def window(samples):
++    # Whisper has 50 encoder frames/s. Leave at least 1.5 seconds of padding.
++    required = (samples + 319) // 320 + 75
++    return next((width for width in (320, 512, 768, 1024) if width >= required), 0)
++
++
++def main():
++    sys.path.insert(0, str(HERE.parent / 'atomic'))
++    from launch import adapter_usage_mib
++    used = adapter_usage_mib()
++    lib = bind(HERE / 'whisper-vulkan')
++    config = lib.whisper_context_default_params()
++    config.use_gpu = '--cpu' not in sys.argv and used is not None and 0 < used < 5632
++    config.flash_attn = True
++    ctx = lib.whisper_init_from_file_with_params(bytes(MODEL), config)
++    if not ctx:
++        raise RuntimeError('Cannot initialize Whisper')
++    try:
++        # Prime the encoder before the first utterance. No microphone access.
++        minimum = 320 if config.use_gpu else 448
++        recognize(lib, ctx, bytes(16000), minimum, beam=1, language=b'ru')
++        print(json.dumps({'ready': True, 'gpu': config.use_gpu}), flush=True)
++        while header := sys.stdin.buffer.read(4):
++            size, = struct.unpack('<I', header)
++            if size < 2 or size > 4_000_000 or size % 2:
++                raise ValueError('Bad PCM frame')
++            pcm = sys.stdin.buffer.read(size)
++            if len(pcm) != size:
++                return
++            frames = window(size // 2)
++            result = recognize(lib, ctx, pcm, max(minimum, frames) if frames else 0)
++            print(json.dumps({'text': result}), flush=True)
++    finally:
++        lib.whisper_free(ctx)
++
++
++if __name__ == '__main__':
++    main()
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..4b1e8c5c9f8315d5b056ab50ad7893708ea1d258
@@ -2272,18 +2418,22 @@ index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a8978
 +    print(json.dumps(answer, ensure_ascii=False))
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ecf92bcb27
+index 0000000000000000000000000000000000000000..88295757edd4c0799b135bdd7e09e82bacf55215
 --- /dev/null
 +++ b/apps/desktop/diffusion/speech.py
-@@ -0,0 +1,44 @@
-+"""Kokoro speech for a local movie or a persistent desktop JSON-lines pipe."""
+@@ -0,0 +1,121 @@
++"""Local Kokoro speech with on-demand, reusable language and voice models."""
 +import base64
++from collections import OrderedDict
++from concurrent.futures import ThreadPoolExecutor
 +import hashlib
++import importlib
 +import json
 +import os
++from pathlib import Path
 +import re
 +import sys
-+from pathlib import Path
++import threading
 +
 +ROOT = Path(os.getenv('NEKKO_MODELS', 'C:/AI/MODELS')) / 'audio/tts/kokoro-ru-v2'
 +GATEWAY = 'e74ce16e321d66ee039106fd965cd2f283f0f9efcc92857f67d5e2dfcf4f2b1b'
@@ -2293,10 +2443,75 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +    if hashlib.sha256((ROOT / 'gateway.py').read_bytes()).hexdigest() != GATEWAY:
 +        raise ValueError('Проверьте версию Kokoro.')
 +    os.chdir(ROOT)
++    sys.path.insert(0, str(ROOT))
 +    import gateway
 +    config = json.loads((ROOT / 'audio.json').read_text(encoding='utf-8-sig'))
 +    config.update(model_directory=str(ROOT), tts_threads=8, frontend_threads=3)
-+    return gateway.SpeechEngine(config)
++
++    class LocalSpeech(gateway.SpeechEngine):
++        # The pinned gateway eagerly opens three models and runs three dummy utterances.
++        # Keep its FP32 synthesis, voice mapping, dictionary, cache and encoder unchanged.
++        def __init__(self):
++            self.config = config
++            self.model_root = ROOT
++            self.lock = threading.Lock()
++            self.cache_lock = threading.Lock()
++            self.pending = {}
++            self.cache = OrderedDict()
++            self.cache_bytes = 0
++            self.cache_limit = 16 * 1024 * 1024
++            self.styles = {}
++            self.startup = {}
++
++        def frontend_for(self, lang):
++            if lang == 'en':
++                if not hasattr(self, 'english_frontend'):
++                    from misaki.en import G2P
++                    from misaki.espeak import EspeakFallback
++                    self.english_vocab = json.loads((ROOT / 'english/config.json').read_text('utf8'))['vocab']
++                    self.english_frontend = G2P(british=False, fallback=EspeakFallback(british=False))
++                return
++            if hasattr(self, 'frontend'):
++                return
++            if config.get('startup_cache', True):
++                from import_acceleration import install
++                install()
++
++            def frontend_session(path, *args, **kwargs):
++                kwargs['sess_options'] = gateway.session_options(config['frontend_threads'])
++                return gateway.ort.InferenceSession(path, *args, **kwargs)
++
++            for module in ('accent_model', 'omograph_model', 'stress_usage_model', 'yo_homograph_model'):
++                importlib.import_module('ruaccent.' + module).InferenceSession = frontend_session
++            from ru_g2p import RuG2P
++            self.vocab = json.loads((ROOT / 'config.json').read_text('utf8'))['vocab']
++            self.frontend = RuG2P(vocab_path=ROOT / 'config.json', omograph_model_size='turbo3.1',
++                                  indexed_dictionaries=bool(config.get('startup_cache', True)))
++
++        def acoustic(self, variant):
++            if not variant:
++                return self.create_model_session(config['tts_threads'])
++            from kokoro_acceleration import SplitKokoroSession
++            return SplitKokoroSession(ROOT / variant, threads=config['tts_threads'],
++                                      encoder_threads=int(config.get('encoder_threads', 4)),
++                                      startup_cache=bool(config.get('startup_cache', True)))
++
++        def prepare(self, voice, lang):
++            name = gateway.resolve_voice(voice, lang)
++            variant = 'english' if lang == 'en' else ('dima' if name == 'dima' else '')
++            attr = variant + '_session' if variant else 'session'
++            if name not in self.styles:
++                folder = ROOT / 'english' if lang == 'en' else ROOT
++                self.styles[name] = gateway.np.fromfile(folder / 'voices' / (name + '.bin'), dtype='<f4').reshape(510, 256)
++            if not hasattr(self, attr):
++                with ThreadPoolExecutor(max_workers=1) as executor:
++                    session = executor.submit(self.acoustic, variant)
++                    self.frontend_for(lang)
++                    setattr(self, attr, session.result())
++            else:
++                self.frontend_for(lang)
++
++    return LocalSpeech()
 +
 +
 +def synth(engine, job):
@@ -2304,8 +2519,10 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +    if not 0 < len(text) <= 2000:
 +        raise ValueError('Недопустимая длина реплики.')
 +    lang = 'ru' if re.search('[А-Яа-яЁё]', text) else 'en'
-+    data, _, _ = engine.speech(dict(input=text, voice=job.get('voice', 'masha'), language=lang,
-+                                    response_format='wav', speed=max(.75, min(1.35, float(job.get('speed', 1))))))
++    voice = job.get('voice', 'masha')
++    engine.prepare(voice, lang)
++    data, _, _ = engine.speech(dict(input=text, voice=voice, language=lang, response_format='wav',
++                                    speed=max(.75, min(1.35, float(job.get('speed', 1))))))
 +    return data
 +
 +
@@ -2315,11 +2532,17 @@ index 0000000000000000000000000000000000000000..05cb8ab2d87047e1f48841809206e9ec
 +        Path(sys.argv[1]).write_bytes(synth(engine, json.load(sys.stdin)))
 +    else:
 +        for line in sys.stdin:
++            job = {}
 +            try:
-+                data = synth(engine, json.loads(line))
++                job = json.loads(line)
++                if job.get('warm'):
++                    engine.prepare(job.get('voice', 'masha'), job.get('language', 'ru'))
++                    continue
++                data = synth(engine, job)
 +                print(json.dumps(dict(wav=base64.b64encode(data).decode('ascii'))), flush=True)
 +            except Exception:
-+                print(json.dumps(dict(error='Kokoro')), flush=True)
++                if not isinstance(job, dict) or not job.get('warm'):
++                    print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..848b541c5ae19ec1f200e5c47179cd0cd1ea0ea5
@@ -3461,29 +3684,34 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..39e08f89d8650109769dc7e67091c171
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index 5f641c506d4a3f0e57597d004b7f766c79e59112..8764247132b5fffc57020b0bbc4b09c25ed39e1a 100644
+index 5f641c506d4a3f0e57597d004b7f766c79e59112..f740edd1ec58bf5b9a7db707a0750d71ff74e2b3 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
-@@ -1,8 +1,11 @@
-+import { KILO, kiloAgents } from './atomic/kilo.js';
+@@ -1,8 +1,10 @@
++import { KILO, rankedKilo } from './atomic/kilo.js';
  import { IpcChannels, type NekkoApi } from '@nekko-agent/shared';
  
  /** The shared wire contract. Each transport supplies its own guarded call.
   * Keep the explicit argument lists: omitted options, null and {} are distinct on the wire. */
  export function engineCalls(call: (channel: string, ...args: unknown[]) => Promise<any>) {
 +  // A portable desktop update can refresh the verified roster before the next daemon build.
-+  const kiloModels = () => kiloAgents.map(({ id, name, contextLength }) => ({ id, name, contextLength, providerId: KILO }));
    return {
      profilesList: () => call(IpcChannels.profilesList),
      profilesCreate: (draft, opts) => call(IpcChannels.profilesCreate, draft, opts ?? {}),
-@@ -22,8 +25,8 @@ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promi
+@@ -22,8 +24,14 @@ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promi
      testProvider: (id) => call(IpcChannels.providersTest, id),
      testProviderConfig: (cfg) => call(IpcChannels.providersTestConfig, cfg),
  
 -    listModels: (providerId) => call(IpcChannels.modelsList, providerId),
 -    listModelsStatus: (providerId) => call(IpcChannels.modelsListStatus, providerId),
-+    listModels: (providerId) => providerId === KILO ? Promise.resolve(kiloModels()) : call(IpcChannels.modelsList, providerId),
-+    listModelsStatus: (providerId) => providerId === KILO ? Promise.resolve({ models: kiloModels() }) : call(IpcChannels.modelsListStatus, providerId),
++    listModels: async (providerId) => {
++      const rows: Awaited<ReturnType<NekkoApi['listModels']>> = await call(IpcChannels.modelsList, providerId);
++      return providerId === KILO ? rankedKilo(rows) : rows;
++    },
++    listModelsStatus: async (providerId) => {
++      const result = await call(IpcChannels.modelsListStatus, providerId);
++      return providerId === KILO ? { ...result, models: rankedKilo(result.models) } : result;
++    },
      pullModel: (providerId, model) => call(IpcChannels.modelPull, providerId, model),
      loadModel: (providerId, model) => call(IpcChannels.modelLoad, providerId, model),
      unloadModel: (providerId, model) => call(IpcChannels.modelUnload, providerId, model),
@@ -3779,10 +4007,10 @@ index 0000000000000000000000000000000000000000..b1a13e8b462bed1996277a63dc838a4a
 +}
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..65cd837263b69cbd5c6938be879024ac41b5e41d
+index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343d1f78a2f
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,174 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync, globSync } from 'node:fs';
@@ -3791,6 +4019,7 @@ index 0000000000000000000000000000000000000000..65cd837263b69cbd5c6938be879024ac
 +import { createInterface } from 'node:readline';
 +import { promisify } from 'node:util';
 +
++import { whisperWorker } from './whisperWorker.js';
 +import { setupMediaRoutes } from './mediaRoutes.js';
 +import { mediaMode } from '../mediaRoutes.js';
 +
@@ -3840,18 +4069,23 @@ index 0000000000000000000000000000000000000000..65cd837263b69cbd5c6938be879024ac
 +    return readFile(path);
 +  });
 +
++  const recognizer = whisperWorker(bin);
++  app.on('before-quit', recognizer.stop);
 +  let recognizing = false;
-+  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
++  ipcMain.handle('studio:hear', async (event, input: Uint8Array, release = false) => {
 +    allow(event);
 +    if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
 +    const data = Buffer.from(input);
 +    if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
 +        data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
 +        data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
-+        data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
++        data.length % 2 || data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
 +    recognizing = true;
 +    let dir: string | undefined;
 +    try {
++      const fast = await recognizer.hear(data.subarray(40), release === true).catch(() => undefined);
++      if (fast !== undefined) return fast;
++      // Older installations and machines without Vulkan still have the HIP/CPU CLI.
 +      dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
 +      const wav = join(dir, 'sample.wav');
 +      const output = join(dir, 'transcript');
@@ -3908,17 +4142,35 @@ index 0000000000000000000000000000000000000000..65cd837263b69cbd5c6938be879024ac
 +        pending.resolve('data:audio/wav;base64,' + wav);
 +        pending = undefined;
 +        clearTimeout(idle);
-+        idle = setTimeout(stop, 300_000);
++        idle = setTimeout(stop, 900_000);
 +      } catch { stop(); }
 +    });
 +    return proc;
 +  }
-+  ipcMain.handle('studio:warm', event => {
-+    allow(event);
-+    if (mediaMode(routes(), 'tts') !== 'online' && !worker && existsSync(script) && existsSync(python)) {
-+      worker = start();
-+      idle = setTimeout(stop, 300_000);
++  function warmSpeech() {
++    if (worker || mediaMode(routes(), 'tts') === 'online' || !existsSync(script) ||
++        !existsSync(python) || !speechFiles.every(p => existsSync(p))) return;
++    const proc = worker = start();
++    idle = setTimeout(stop, 900_000);
++    // Keep the first voice responsive. Other acoustic models load between jobs.
++    function prepare(voice: string, language: string) {
++      if (worker !== proc || mediaMode(routes(), 'tts') === 'online') return;
++      if (pending) {
++        setTimeout(() => prepare(voice, language), 2000).unref();
++        return;
++      }
++      proc.stdin.write(JSON.stringify({ warm: true, voice, language }) + '\n');
 +    }
++    prepare('masha', 'ru');
++    setTimeout(() => prepare('masha', 'en'), 9000).unref();
++    setTimeout(() => prepare('dima', 'ru'), 15000).unref();
++  }
++  const preload = setTimeout(warmSpeech, 1500);
++  app.on('before-quit', () => clearTimeout(preload));
++  ipcMain.handle('studio:warm', (event, scope?: string) => {
++    allow(event);
++    if (scope !== 'stt') warmSpeech();
++    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online' && existsSync(model)) recognizer.warm();
 +  });
 +  ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
 +    allow(event);
@@ -4226,6 +4478,155 @@ index 0000000000000000000000000000000000000000..1efa20ffbc42c1632ba9a76cdd101b28
 +      if (win.isDestroyed()) return false;
 +    }
 +  } finally { if (!win.isDestroyed()) win.destroy(); }
++}
+diff --git a/apps/desktop/src/main/whisperWorker.test.ts b/apps/desktop/src/main/whisperWorker.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2aae785b8111405777d1917e56b613fb97e0831b
+--- /dev/null
++++ b/apps/desktop/src/main/whisperWorker.test.ts
+@@ -0,0 +1,66 @@
++import { EventEmitter } from 'node:events';
++import { PassThrough } from 'node:stream';
++import { afterEach, expect, it, vi } from 'vitest';
++import { whisperWorker } from './whisperWorker.js';
++
++const { spawn, files } = vi.hoisted(() => ({ spawn: vi.fn(), files: vi.fn(() => true) }));
++vi.mock('node:child_process', () => ({ spawn }));
++vi.mock('node:fs', () => ({ existsSync: files }));
++
++function child() {
++  const proc = Object.assign(new EventEmitter(), {
++    stdout: new PassThrough(), stderr: new PassThrough(), stdin: new PassThrough(), kill: vi.fn(),
++  });
++  spawn.mockReturnValueOnce(proc);
++  return proc;
++}
++afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
++
++it('reuses the private stream for dictation and frees the GPU before a chat turn', async () => {
++  const worker = whisperWorker('bin');
++  const proc = child();
++  worker.warm();
++  expect(proc.stdin.readableLength).toBe(0);
++  const frame = Buffer.from([2, 0, 0, 0, 1, 0]);
++  const heard = worker.hear(frame, false);
++  expect(proc.stdin.read()).toEqual(frame);
++  proc.stdout.write('{"ready":true,"gpu":true}\n{"text":" Привет "}\n');
++  await expect(heard).resolves.toBe('Привет');
++  expect(proc.kill).not.toHaveBeenCalled();
++  const turn = worker.hear(frame, true);
++  proc.stdout.write('{"text":"Good morning"}\n');
++  await turn;
++  expect(spawn).toHaveBeenCalledOnce();
++  expect(proc.kill).toHaveBeenCalledOnce();
++});
++
++it('retains CPU weights, times out a stuck reply and ignores the old process', async () => {
++  vi.useFakeTimers();
++  const worker = whisperWorker('bin');
++  const first = child();
++  const ready = worker.hear(Buffer.alloc(6), true);
++  first.stdout.write('{"ready":true,"gpu":false}\n{"text":"OK"}\n');
++  await ready;
++  expect(first.kill).not.toHaveBeenCalled();
++  const stuck = worker.hear(Buffer.alloc(6), false);
++  vi.advanceTimersByTime(90000);
++  await expect(stuck).rejects.toThrow();
++  const next = child();
++  const pending = worker.hear(Buffer.alloc(6), false);
++  first.emit('exit', 0);
++  next.stdout.write('{"ready":true,"gpu":false}\n{"text":"New"}\n');
++  await expect(pending).resolves.toBe('New');
++  vi.advanceTimersByTime(300000);
++  expect(next.kill).toHaveBeenCalledOnce();
++});
++
++it('delegates to the CLI on older installs and rejects partial worker startup', async () => {
++  const worker = whisperWorker('bin');
++  files.mockReturnValueOnce(false);
++  await expect(worker.hear(Buffer.alloc(6), false)).resolves.toBeUndefined();
++  expect(spawn).not.toHaveBeenCalled();
++  const first = child();
++  const result = worker.hear(Buffer.alloc(6), false);
++  first.emit('error', Error('unavailable'));
++  await expect(result).rejects.toThrow();
++});
+diff --git a/apps/desktop/src/main/whisperWorker.ts b/apps/desktop/src/main/whisperWorker.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe792ec2f907f75e94f9c6bf3521c96a95c08db7
+--- /dev/null
++++ b/apps/desktop/src/main/whisperWorker.ts
+@@ -0,0 +1,71 @@
++import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
++import { existsSync } from 'node:fs';
++import { join } from 'node:path';
++import { createInterface } from 'node:readline';
++
++// One private pipe. A frame contains the little-endian data length and PCM from
++// a validated 16 kHz WAV. The worker never receives paths from the renderer.
++export function whisperWorker(bin: string) {
++  const python = join(bin, 'atomic/python/python.exe');
++  const home = join(bin, 'diffusion');
++  const script = join(home, 'listen.py');
++  let child: ChildProcessWithoutNullStreams | undefined;
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  let pending: { resolve: (text: string) => void; reject: (err: Error) => void; release: boolean } | undefined;
++  let gpu = false;
++  let ready = false;
++  function stop() {
++    clearTimeout(timer);
++    child?.kill();
++    child = undefined;
++    ready = false;
++    pending?.reject(new Error('Whisper недоступен.'));
++    pending = undefined;
++  }
++  function expire(ms: number) {
++    clearTimeout(timer);
++    timer = setTimeout(stop, ms);
++  }
++  function warm() {
++    if (child) {
++      if (!pending) expire(150_000);
++      return true;
++    }
++    if (![python, script, join(home, 'whisper-vulkan/whisper.dll')].every(p => existsSync(p))) return false;
++    const proc = child = spawn(python, ['-I', '-B', '-X', 'utf8', '-u', script], { cwd: home, windowsHide: true });
++    expire(150_000);
++    const closed = () => { if (child === proc) stop(); };
++    proc.once('error', closed);
++    proc.once('exit', closed);
++    proc.stdin.on('error', closed);
++    proc.stderr.resume();
++    createInterface({ input: proc.stdout }).on('line', line => {
++      if (child !== proc || !line.startsWith('{')) return;
++      try {
++        const msg = JSON.parse(line);
++        if (!ready && msg.ready === true) {
++          ready = true;
++          gpu = msg.gpu;
++          return;
++        }
++        if (!ready || !pending || typeof msg.text !== 'string') return stop();
++        const job = pending;
++        pending = undefined;
++        job.resolve(msg.text.trim());
++        if (gpu && job.release) stop();
++        else expire(gpu ? 15_000 : 300_000);
++      } catch { stop(); }
++    });
++    return true;
++  }
++  async function hear(frame: Buffer, release: boolean) {
++    if (pending) throw Error('Whisper занят.');
++    if (!warm()) return;
++    expire(90_000);
++    return new Promise<string>((resolve, reject) => {
++      pending = { resolve, reject, release };
++      child!.stdin.write(frame);
++    });
++  }
++  return { warm, hear, stop };
 +}
 diff --git a/apps/desktop/src/mediaRoutes.ts b/apps/desktop/src/mediaRoutes.ts
 new file mode 100644
@@ -6450,7 +6851,7 @@ index 0000000000000000000000000000000000000000..041c576cb3a33d28dc9d8806779e5e3d
 +  }
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..4489274e1802fb28b8ca89593e6d5d13fc77077f 100644
+index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..3cd4107b5016e6742c89f9d03ac528af63f1a13f 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 @@ -1,7 +1,7 @@
@@ -6462,24 +6863,25 @@ index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..4489274e1802fb28b8ca89593e6d5d13
  vi.mock('../../store.js', async (original) => {
    const actual = await original<typeof import('../../store.js')>();
    return { ...actual, useStore: Object.assign((selector: (s: ReturnType<typeof actual.useStore.getState>) => unknown) => selector(actual.useStore.getState()), actual.useStore) };
-@@ -15,6 +15,16 @@ const quota = vi.hoisted(() => ({ byToken: {} as Record<string, SubscriptionLimi
+@@ -15,6 +15,17 @@ const quota = vi.hoisted(() => ({ byToken: {} as Record<string, SubscriptionLimi
  vi.mock('../../useLimits.js', () => ({ useProviderLimitsPortfolio: () => quota }));
  
  describe('default model in the picker', () => {
-+  it('keeps all seven Kilo models in rank order even when number five is active', async () => {
++  it('keeps the five scored Kilo models in rank order even when number five is active', async () => {
 +    const { KILO, KILO_URL, kiloAgents } = await import('../../../atomic/kilo.js');
 +    const models = kiloAgents.map(({ id, name }) => ({ id, name, providerId: KILO }));
 +    const out = renderToStaticMarkup(<ModelPicker expanded open
 +      providers={[{id: KILO, kind: 'openai-compat', label: 'Kilo Free', enabled: true, baseUrl: KILO_URL}]}
-+      providerId={KILO} modelId={models[4].id} models={[...models].reverse()}
++      providerId={KILO} modelId={models[4].id} models={[...models, {providerId:KILO, id:"unscored", name:"Old unscored model"}].reverse()}
 +      onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
++    expect(out).not.toContain('Old unscored model');
 +    const positions = models.map((_, i) => out.lastIndexOf('№' + (i + 1) + ' '));
 +    expect(positions.every((pos, i) => pos >= 0 && (!i || pos > positions[i - 1]))).toBe(true);
 +  });
    it('hides settings mutation controls in read-only mode', () => {
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
-@@ -104,6 +114,7 @@ describe('local models and provider headings', () => {
+@@ -104,6 +115,7 @@ describe('local models and provider headings', () => {
      const out = renderToStaticMarkup(<ModelPicker expanded open providers={providers} providerId="eng" modelId={null} models={models} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
      expect(out).toContain('data-model-name="true">Qwen3 8B<');
      expect(out).toContain('D:/models/Qwen3-8B-Q4_K_M.gguf');
@@ -6488,11 +6890,11 @@ index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..4489274e1802fb28b8ca89593e6d5d13
      expect(out).toContain('>lmstudio/lmstudio-community</span>');
      expect(out).not.toContain('data-model-name="true">lmstudio/');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..11a62e72fa4710e5f95e4092df53b25a506be20e 100644
+index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..232236b5e08c74824b8507985272087a8ed68ecb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
-+import { KILO, kiloRank } from '../../../atomic/kilo.js';
++import { KILO, rankedKilo } from '../../../atomic/kilo.js';
 +import { engineText } from '../../russian.js';
  import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
  import { createPortal } from 'react-dom';
@@ -6565,7 +6967,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..11a62e72fa4710e5f95e4092df53b25a
 +    // Kilo is already ranked at build time. The generic shortlist promotes
 +    // recent and recommended rows, splitting the numbered ranking in two.
 +    const { featured, more } = p.id === KILO
-+      ? { featured: [...matches].sort((a, b) => kiloRank(a.id) - kiloRank(b.id)), more: [] }
++      ? { featured: rankedKilo(matches), more: [] }
 +      : q ? { featured: matches, more: [] }
        : curateProviderModels(matches, { local: servesLocalModels(p), keepIds });
      const openMore = showMore.has(p.id);
@@ -7069,7 +7471,7 @@ index 8c612acba96ed0623e130958e8f6d47cada32b0c..61b86527f9bd12fafa887318bdfa89a0
            <input
              className="input w-64 py-1 font-mono text-xs"
 diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
-index 84026e73d369dd9fc9a1e331d0be889b771d7337..50875d071042a5e8902361f9d082e15137972db7 100644
+index 84026e73d369dd9fc9a1e331d0be889b771d7337..8e45851ce005b5b10138a21a0a31cf39079054c4 100644
 --- a/apps/desktop/src/renderer/components/engine/Engines.tsx
 +++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
 @@ -1,11 +1,13 @@
@@ -7108,7 +7510,7 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..50875d071042a5e8902361f9d082e151
 +    if (!window.nekko.engineModels) return;
 +    let active = true;
 +    void window.nekko.engineModels().then(rows => {
-+      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS')));
++      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS') || row.id.endsWith('/NeoHorse_Precision')));
 +    }).catch(() => {});
 +    return () => { active = false; };
 +  }, []);
@@ -7794,10 +8196,10 @@ index 0000000000000000000000000000000000000000..8f5d34acefbc47d6f2359cd1857327da
 +});
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb996b8780
+index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc24160acbbf53
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,119 @@
 +import { mediaMode, runMedia, type MediaSettings } from '../mediaRoutes.js';
 +import { useStore } from './store.js';
 +
@@ -7807,9 +8209,9 @@ index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb
 +      routes(value?: MediaSettings): Promise<MediaSettings>;
 +      onlineVoice(kind: 'tts' | 'stt', input: string | number[], voice?: string): Promise<string>;
 +      ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
-+      warm(): Promise<void>;
++      warm(scope?: 'stt'): Promise<void>;
 +      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
-+      hear(samples: number[]): Promise<string>;
++      hear(samples: number[], release?: boolean): Promise<string>;
 +      say(text: string, voice?: string): Promise<string>;
 +    };
 +  }
@@ -7845,7 +8247,7 @@ index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb
 +  const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
 +  if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
 +  if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
-+  return { hear: (wav: number[]) => runMedia(mode, () => true, () => studio.hear(wav), async () => {
++  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
 +    if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
 +    useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
 +    return studio.onlineVoice('stt', wav);
@@ -7889,6 +8291,13 @@ index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb
 +  if (mode === 'local' && !(await studio.ready('voice')).tts) return false;
 +  const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
 +  if (!sections.length || signal.aborted) return true;
++  // Start playback at the first natural break while the next part synthesizes.
++  if (mode !== 'online' && sections[0].length > 110) {
++    const start = sections[0].slice(0, 100);
++    const pause = /[.!?;:,]\s/u.exec(start.slice(35));
++    const cut = pause ? 36 + pause.index : start.lastIndexOf(' ');
++    if (cut > 35) sections.splice(0, 1, sections[0].slice(0, cut), sections[0].slice(cut).trimStart());
++  }
 +  const voice = kokoroVoice();
 +  let announced = false;
 +  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {
@@ -8721,6 +9130,33 @@ index 66639892a2fdeca67cd374ddd9942169e90135b5..3ea39a7ccedf4ec95a50982cfd1fe611
      expect(title).toContain('width="28"');
      expect(title).toContain('class="titlebar-heading');
      expect(title.indexOf('>Agents</h1>')).toBeLessThan(title.indexOf('data-version'));
+diff --git a/apps/desktop/src/renderer/views/MemoryView.tsx b/apps/desktop/src/renderer/views/MemoryView.tsx
+index 39d4a13a91f126a15f2a75dff34334be1f70e7ac..ac55275001e3c7e8c7839f49886896fbca2cf79b 100644
+--- a/apps/desktop/src/renderer/views/MemoryView.tsx
++++ b/apps/desktop/src/renderer/views/MemoryView.tsx
+@@ -1,3 +1,5 @@
++import { russian } from '../russian.js';
++import { RsiMemory } from '../components/RsiMemory.js';
+ import React, { useEffect, useState } from 'react';
+ import type { MemoryEntry, MemoryScope } from '@nekko-agent/shared';
+ import { PlusIcon, TrashIcon } from '../icons.js';
+@@ -60,13 +62,14 @@ export function MemoryView() {
+           <div className="flex rounded-xl p-1" style={{ background: 'var(--surface-2)' }}>
+             {(['global', 'workspace'] as MemoryScope[]).map((s) => (
+               <button key={s} onClick={() => setScope(s)} className={`flex-1 rounded-lg py-1 text-xs font-medium ${scope === s ? 'bg-surface' : 'text-ink-faint'}`}>
+-                {s}
++                {russian ? (s === 'global' ? 'Общая' : 'Проект') : s}
+               </button>
+             ))}
+           </div>
+         </div>
+         <div className="mt-2 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+-          {entries.length === 0 && <p className="px-2 text-xs text-ink-faint">No memories. These are injected into context automatically.</p>}
++          <RsiMemory project={scope === 'workspace'} />
++          {entries.length === 0 && <p className="px-2 text-xs text-ink-faint">{russian ? 'Сохранённых вручную заметок пока нет.' : 'No saved notes yet.'}</p>}
+           {entries.map((m) => (
+             <div key={m.id} className="card cursor-pointer p-3" onClick={() => setEditing(m)}>
+               <div className="flex items-center justify-between">
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -8880,7 +9316,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
          <button className="btn btn-ghost py-1 text-xs" onClick={resetToDefaults} disabled={changedCount === 0 && settings.guardrails.length === DEFAULT_GUARDRAILS.length}>
            Reset to defaults
 diff --git a/apps/desktop/src/renderer/voiceActions.ts b/apps/desktop/src/renderer/voiceActions.ts
-index d3ec2dddcba647605b6b6dc1666090eba4d70b99..d11c63595492708ea6cd5392abaf331bf74d2feb 100644
+index d3ec2dddcba647605b6b6dc1666090eba4d70b99..ba11e5d8c8eba9407edadfa911e2b8f07d88267c 100644
 --- a/apps/desktop/src/renderer/voiceActions.ts
 +++ b/apps/desktop/src/renderer/voiceActions.ts
 @@ -1,5 +1,6 @@
@@ -8903,12 +9339,14 @@ index d3ec2dddcba647605b6b6dc1666090eba4d70b99..d11c63595492708ea6cd5392abaf331b
        return pair ? window.nekko.voiceTranscribe(wav, pair) : window.nekko.voiceTranscribe(wav);
      });
      transcribing = result.catch(() => {});
-@@ -442,7 +445,7 @@ export const voiceListener = {
+@@ -442,7 +445,9 @@ export const voiceListener = {
      offStop = off;
      try {
        const voice = useStore.getState().settings?.voice;
 -      const status = await window.nekko.voiceStatus();
-+      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
++      const recognizer = await localRecognizer();
++      if (recognizer) void window.nekkoStudio?.warm?.('stt').catch(() => {});
++      const status = recognizer ? { installed: true } : await window.nekko.voiceStatus();
        if (epoch !== generation) { off(); return 'failed'; }
        if (!voice?.enabled || !status.installed) { off(); set({ busy: null }); return 'setup'; }
        const local = await startVoiceCapture({ ...voice, onLevel: level => { if (epoch === generation) set({ level }); }, onSilence: () => {}, onSegment: wav => { if (epoch === generation) queue.push(wav); } });
@@ -8945,7 +9383,7 @@ index 3c5a69279370336eb460445565ad40cec8a5bc11..5eaf5ca8198ba93e64a7d1992f341418
  /** Splits a transcript at sentence ends and parses each piece; adjacent dictation pieces rejoin. */
  export function splitVoiceSegments(text: string, commands: readonly VoiceCommand[] = []): VoiceIntent[] {
 diff --git a/apps/desktop/src/renderer/voiceTalk.test.ts b/apps/desktop/src/renderer/voiceTalk.test.ts
-index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..9d40d6de2f86e968ec05faf980feaa910040c80c 100644
+index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..1b01beede40fd8388626d65bcdfd301032862baf 100644
 --- a/apps/desktop/src/renderer/voiceTalk.test.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.test.ts
 @@ -1,3 +1,4 @@
@@ -8963,9 +9401,9 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..9d40d6de2f86e968ec05faf980feaa91
 +    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
 +    void voiceTalk.start('s1', send);
 +    await flush();
-+    expect(warm).toHaveBeenCalledOnce();
++    expect(warm.mock.calls).toEqual([[], ['stt']]);
 +    await say();
-+    expect(hear).toHaveBeenCalledWith([1]);
++    expect(hear).toHaveBeenCalledWith([1], true);
 +    expect(send).toHaveBeenCalledWith('Проверка голоса');
 +    expect(phase()).toBe('waiting');
 +  });
@@ -9013,7 +9451,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..9d40d6de2f86e968ec05faf980feaa91
      expect(await voiceTalk.start('s1', send)).toBe('setup');
      h.state.settings.voice.enabled = true;
 diff --git a/apps/desktop/src/renderer/voiceTalk.ts b/apps/desktop/src/renderer/voiceTalk.ts
-index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..f951e4bae6e11adcba60b98aaef7354a374fa884 100644
+index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..6bae1505c4bd2f202fbb3d7ac6f259a97513e93e 100644
 --- a/apps/desktop/src/renderer/voiceTalk.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.ts
 @@ -6,6 +6,7 @@ import { startVoiceCapture } from './voiceCapture.js';
@@ -9024,7 +9462,7 @@ index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..f951e4bae6e11adcba60b98aaef7354a
  import { speakLocally } from './speakLocally.js';
  
  /*
-@@ -47,7 +48,7 @@ function until<T>(signal: AbortSignal, setup: (resolve: (value: T) => void, reje
+@@ -47,9 +48,10 @@ function until<T>(signal: AbortSignal, setup: (resolve: (value: T) => void, reje
  }
  
  /** One utterance, as text. A cough or a tag like [Music] keeps listening. */
@@ -9032,17 +9470,20 @@ index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..f951e4bae6e11adcba60b98aaef7354a
 +async function listen(signal: AbortSignal, studio: Awaited<ReturnType<typeof localRecognizer>>): Promise<string> {
    const deadline = Date.now() + TALK_SILENCE_MS;
    for (;;) {
++    if (studio) void window.nekkoStudio?.warm?.('stt').catch(() => {});
      set({ phase: 'listening', level: 0 });
-@@ -63,7 +64,7 @@ async function listen(signal: AbortSignal): Promise<string> {
+     const wav = await until<number[]>(signal, (resolve, reject) => {
+       let over = false;
+@@ -63,7 +65,7 @@ async function listen(signal: AbortSignal): Promise<string> {
        }).then((opened) => { if (over) opened.abort(); else capture = opened; }, reject);
        return () => { over = true; clearTimeout(timer); capture?.abort(); };
      });
 -    const text = (await window.nekko.voiceTranscribe(wav)).trim();
-+    const text = (await (studio ? studio.hear(wav) : window.nekko.voiceTranscribe(wav))).trim();
++    const text = (await (studio ? studio.hear(wav, true) : window.nekko.voiceTranscribe(wav))).trim();
      if (signal.aborted) throw new Error('stopped');
      if (text && !onlyAnnotations(text)) return spellNekko(text);
    }
-@@ -114,24 +115,34 @@ export const voiceTalk = {
+@@ -114,24 +116,34 @@ export const voiceTalk = {
    /** Runs until stopped. `setup` when dictation has no engine yet: Talk listens with the same one. */
    async start(sessionId: string, send: TalkSend): Promise<'ended' | 'setup'> {
      if (active) return 'ended';
@@ -10038,7 +10479,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee573c5f7e 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..8f1a7b9c11c2a32ba62656cc291f39bfde44386c 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,62 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -10142,7 +10583,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -912,11 +999,96 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -912,11 +999,97 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -10199,7 +10640,8 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee
 +
 +pub fn is_neohorse(value: &str) -> bool {
 +    let name = value.rsplit(['/', '\\']).next().unwrap_or(value);
-+    name.trim_end_matches(".gguf").eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
++    let stem = name.trim_end_matches(".gguf");
++    stem.eq_ignore_ascii_case("NeoHorse_Precision") || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
 +}
 +
 +pub fn is_muse(value: &str) -> bool {
@@ -10240,7 +10682,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1098,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1099,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -10251,7 +10693,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1127,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1128,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -10301,7 +10743,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..ecb673ebfc20cb345f9ff042fd9c1bee
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1178,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1179,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -10359,7 +10801,7 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..3430efa62672e5e55e888430973a7105
      m
  }
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..43c080d79d673e0412965f4a2c8956b10e5d1542 100644
+index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..8ab45f529727aece4e7fcc33e07e32b988eb2769 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -212,6 +212,15 @@ fn kept_resident(c: &Child) -> bool {
@@ -10594,13 +11036,14 @@ index 48ebc77b95f0a6ee83f737fddbfec7b987af0205..43c080d79d673e0412965f4a2c8956b1
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2157,6 +2281,21 @@ fn flyx_drafter(
+@@ -2157,6 +2281,22 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
 +    #[test]
 +    fn local_radeon_switches_only_between_competing_models() {
 +        let moss = crate::launch::MOSS_QIZHEN;
++        assert!(conflicts_on_radeon(moss, false, "local/NeoHorse_Precision"));
 +        assert!(conflicts_on_radeon(moss, false, "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"));
 +        assert!(conflicts_on_radeon(moss, false, "local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS"));
 +        assert!(conflicts_on_radeon("local/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS", true, moss));
@@ -10979,10 +11422,10 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140
  fn phone_image_matches_ts_golden() {
      let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..fbedb284d8aafc53a000ec135ae21e20c9c91b1b 100644
+index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..fed02cb3243655bc08aedb1c8146d372f2ac01ee 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -743,15 +743,126 @@ impl SettingsStore {
+@@ -743,15 +743,132 @@ impl SettingsStore {
          s
      }
  
@@ -11051,7 +11494,13 @@ index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..fbedb284d8aafc53a000ec135ae21e20
 +                "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
 +        }
 +        let neo = "NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS";
-+        let preferred = if dir.join(format!("{neo}.gguf")).is_file() { neo } else { mini };
++        let preferred = if dir.join("NeoHorse_Precision.gguf").is_file() {
++            "NeoHorse_Precision"
++        } else if dir.join(format!("{neo}.gguf")).is_file() {
++            neo
++        } else {
++            mini
++        };
 +        if dir.join(format!("{preferred}.gguf")).is_file() {
 +            let engine = settings.entry("engine").or_insert(json!({}));
 +            let mut prefix = String::from("local");
@@ -14183,3 +14632,30 @@ index 0000000000000000000000000000000000000000..75711467a3eb220f35f72afdb55a4734
 +
 +Broadcom Corporation:
 +https://datatracker.ietf.org/ipr/1526/
+diff --git a/vendor/model-licenses/whisper-net-MIT.txt b/vendor/model-licenses/whisper-net-MIT.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..e04c158810e2f9ba197799f417611a8f6a6943bf
+--- /dev/null
++++ b/vendor/model-licenses/whisper-net-MIT.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2024 sandrohanea
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
