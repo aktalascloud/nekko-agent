@@ -36,7 +36,7 @@ export function assignedRoles(choice: unknown, allowed: number[]) {
 
 export function localPack(model: string) {
   const leaf = model.replaceAll('\\', '/').split('/').at(-1)?.toLowerCase().replace(/\.gguf$/, '');
-  if (leaf === 'neohorse_1-9b-gsq-rco-iq4_xs' || leaf === 'neohorse-precision') return 'NeoHorse';
+  if (leaf === 'neohorse_1-9b-gsq-rco-iq4_xs' || leaf === 'neohorse-precision' || leaf === 'neohorse_precision') return 'NeoHorse';
   if (leaf === 'minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs') return 'MiniCPM5';
   if (/(?:^|[\\/])Muse-Glimmer-1\.5-30B-(?:Uncensored-(?:GSQ-RCO-IQ2_S|IQ2_S-RU-RDNA2(?:-R3)?)|GSQ-RCO-IQ2_XS-R1(?:-RDNA2)?)(?:\.gguf)?$/i.test(model)) return 'Muse';
   if (/(?:^|[\\/])Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002(?:\.gguf)?$/i.test(model)) return 'Swift';

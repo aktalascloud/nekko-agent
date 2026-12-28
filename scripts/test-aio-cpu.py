@@ -115,10 +115,11 @@ def exercise(exe, profile, mode, photos=None, output=None):
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
-        neo = "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"
+        neo = "local/NeoHorse_Precision" if "local/NeoHorse_Precision" in ids else "local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS"
         if mode == "NeoHorse" or (not mode and neo in ids):
             assert selected == neo, selected
             assert ids.count(neo) == 1
+            assert sum("neohorse" in name.lower() for name in ids) == 1
             assert not any(".companions" in name or "NeoHorse-Precision" in name for name in ids)
         else:
             assert selected.startswith("local/MiniCPM5-"), selected

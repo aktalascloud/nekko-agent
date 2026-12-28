@@ -2,13 +2,11 @@
 
 ## Профиль NeoHorse для RX 580 2048SP
 
-Скачайте два файла из [TalasCloud](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). В каталоге `text/NeoHorse-Polaris` под `NEKKO_MODELS` положите проектор `Qwen3.5-9B.mmproj-Q8_0.gguf` в корень, а `NeoHorse-Precision.gguf` в подкаталог `.companions`. Для Windows на NTFS и Python 3.11+ выполните из корня репозитория
+Скачайте два файла из [TalasCloud](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). В папке `text` под `NEKKO_MODELS` сохраните веса под именем `NeoHorse_Precision.gguf` и рядом положите `Qwen3.5-9B.mmproj-Q8_0.gguf`. В имени модели используйте подчёркивание после NeoHorse. Выберите `local/NeoHorse_Precision`. Профиль использует 4 потока, 131072 позиции, Turbo4, DIO и проектор на CPU.
 
-```powershell
-python -B scripts/polaris/link_precision.py "$env:NEKKO_MODELS/text/NeoHorse-Polaris"
-```
+Старый каталог `text/NeoHorse-Polaris` с `.companions` поддерживается для ранее установленных профилей. Для нового варианта не создавайте второе имя. Проверка файлов — `python -B scripts/check-aio.py --sha256`.
 
-Скрипт сверяет оба SHA-256, создаёт жёсткую ссылку для прежнего ID чатов и файл выбора для совместимости со старым лаунчером. Повторный запуск безопасен. Если под этим именем лежат отдельные старые веса, выгрузите модель и перенесите их из каталога перед запуском. Профиль Precision использует 4 потока, 131072 позиции, Turbo4, DIO и проектор на CPU. Старые веса для него не нужны.
+Whisper.net 1.9.6 использует Vulkan при занятой видеопамяти от 1 до 5631 МиБ на момент старта. При более высокой загрузке и без данных счётчика выбран CPU. Проверка на RX 580 с синтетической русской записью прошла на обоих путях. Физический микрофон не проверялся. PR FeraVolt 41 для Muse HIP проверен наложением патчей без аппаратного теста на RDNA2.
 
 ### Архивный вариант для сравнения
 
@@ -98,7 +96,7 @@ git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac
 
 ## Сборка
 
-База оболочки — feravolt/nekko-agent cae20dd23. Проверки движков проводились на переносимом пакете 0.12.1029.
+База оболочки — feravolt/nekko-agent e15a0e4a6. Проверки движков проводились на переносимом пакете 0.12.1029.
 Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.

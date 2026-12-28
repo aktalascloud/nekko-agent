@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "target/artifacts"
 out.mkdir(exist_ok=True, parents=True)
 runtime = root / "target/release"
-names = {"atomic-engine": "7927c244c-r8", "stable-diffusion.cpp": "400a53052-r10"}
+names = {"atomic-engine": "39ed679c9-r9", "stable-diffusion.cpp": "400a53052-r11"}
 banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -53,8 +53,8 @@ def snapshot(name, tag):
                     with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
                         shutil.copyfileobj(stream, dest)
         helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
-            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
-        ] + ["scripts/build-media.py"]
+            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "listen.py", "studio.py")
+        ] + ["scripts/build-media.py", "vendor/model-licenses/whisper-net-MIT.txt"]
         for helper in helpers:
             dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")
     print(path, path.stat().st_size, flush=True)

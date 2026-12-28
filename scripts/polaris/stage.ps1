@@ -33,8 +33,15 @@ if($Prepare){
     (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
     node scripts/polaris/desktop.cjs
 } else {
-    Copy-Item target/release/nekkod.exe,target/release/DirectML.dll,target/release/pdfium.dll $bin -Force
+    Copy-Item target/release/nekkod.exe,target/release/pdfium.dll $bin -Force
+    # A CPU-only ORT build may leave an empty delay-load placeholder.
+    if ((Get-Item target/release/DirectML.dll -ErrorAction SilentlyContinue).Length -gt 0) {
+        Copy-Item target/release/DirectML.dll $bin -Force
+    }
     Copy-Item .scratch/sd/bin/sd-cli.exe,.scratch/sd/bin/sd-server.exe $sd -Force
 }
 Copy-Item apps/desktop/atomic/launch.py $atomic -Force
-Copy-Item apps/desktop/diffusion/online_media.py,apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
+New-Item -Type Directory -Path "$sd/whisper-vulkan" -Force | Out-Null
+Copy-Item .scratch/whisper-vulkan/*.dll "$sd/whisper-vulkan" -Force
+Copy-Item vendor/model-licenses/whisper-net-MIT.txt "$sd/LICENSE.whisper-net" -Force
+Copy-Item apps/desktop/diffusion/listen.py,apps/desktop/diffusion/online_media.py,apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force

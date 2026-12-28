@@ -808,7 +808,13 @@ impl SettingsStore {
                 "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
         }
         let neo = "NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS";
-        let preferred = if dir.join(format!("{neo}.gguf")).is_file() { neo } else { mini };
+        let preferred = if dir.join("NeoHorse_Precision.gguf").is_file() {
+            "NeoHorse_Precision"
+        } else if dir.join(format!("{neo}.gguf")).is_file() {
+            neo
+        } else {
+            mini
+        };
         if dir.join(format!("{preferred}.gguf")).is_file() {
             let engine = settings.entry("engine").or_insert(json!({}));
             let mut prefix = String::from("local");

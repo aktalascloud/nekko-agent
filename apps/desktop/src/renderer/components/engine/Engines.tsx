@@ -64,7 +64,7 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     if (!window.nekko.engineModels) return;
     let active = true;
     void window.nekko.engineModels().then(rows => {
-      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS')));
+      if (active) setNeo(rows.some(row => row.id.endsWith('/NeoHorse_1-9B-GSQ-RCO-IQ4_XS') || row.id.endsWith('/NeoHorse_Precision')));
     }).catch(() => {});
     return () => { active = false; };
   }, []);

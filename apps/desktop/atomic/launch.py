@@ -9,6 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 PRECISION = "NeoHorse-Precision.gguf"
+FLAT_PRECISION = "NeoHorse_Precision.gguf"
 NEO = "NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf"
 MINI = "MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf"
 
@@ -38,6 +39,8 @@ def sparse_moe(model, draft, kv):
 
 def neo_weights(model):
     """Keep the desktop model ID and the CPU projector next to the original."""
+    if model.name == FLAT_PRECISION:
+        return model
     if os.getenv("NEKKO_NEO_ORIGINAL") == "1":
         return model
     companion = model.parent / ".companions"
@@ -58,12 +61,12 @@ def neo_weights(model):
 
 
 def fast_profile(weights):
-    return (weights.name in ("NeoHorse-Fast.gguf", PRECISION) and os.getenv("NEKKO_NEO_PROFILE") != "baseline"
+    return (weights.name in ("NeoHorse-Fast.gguf", PRECISION, FLAT_PRECISION) and os.getenv("NEKKO_NEO_PROFILE") != "baseline"
             and os.getenv("NEKKO_DISABLE_FAST_TUNING") != "1")
 
 
 def command(model, name, port, context, draft, kv, weights=None):
-    neo = model.name.casefold() == NEO.casefold()
+    neo = model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold())
     if weights is None:
         weights = neo_weights(model) if neo else model
     tuned = neo and fast_profile(weights)
@@ -237,10 +240,10 @@ def configure_neo(model, weights=None):
                 "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
                 "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
         os.environ.pop(key, None)
-    if model.name.casefold() == NEO.casefold():
+    if model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()):
         weights = weights if weights is not None else neo_weights(model)
         tuned = fast_profile(weights)
-        if weights.name == PRECISION:
+        if weights.name in (PRECISION, FLAT_PRECISION):
             enabled = tuned and os.getenv("NEKKO_DISABLE_PRECISE_PREFILL") != "1"
             used = adapter_usage_mib() if tuned else None
             allowed, cap = precision_plan(used)
@@ -271,7 +274,7 @@ def configure_neo(model, weights=None):
             if os.getenv("NEKKO_DISABLE_WAVE64") != "1":
                 # Keep the last two cache snapshots close to long prompt suffixes.
                 os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32",
-                                  GGML_VK_IQ3_ROWS="8" if weights.name == PRECISION and tuned else "4")
+                                  GGML_VK_IQ3_ROWS="8" if weights.name in (PRECISION, FLAT_PRECISION) and tuned else "4")
                 # The Fast profiles use four waves for Q4_K. Other weights retain the reference reduction.
                 os.environ.update(POL_MV="0", POL_W4="4" if tuned else "8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
                 if os.getenv("NEKKO_NEO_PROFILE") != "baseline":
@@ -308,7 +311,7 @@ def main():
     os.environ.update(GGML_VK_ALLOW_GRAPHICS_QUEUE="1", GGML_VK_POLARIS_SAFE="1",
                       GGML_VK_SINGLE_SYNC="1", GGML_VK_BATCHED_SUBMITS="1",
                       GGML_VK_MAX_NODES_PER_SUBMIT="512")
-    weights = neo_weights(opts.model) if opts.model.name.casefold() == NEO.casefold() else opts.model
+    weights = neo_weights(opts.model) if opts.model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()) else opts.model
     configure_neo(opts.model, weights)
     env = dict(os.environ, NEKKO_DISABLE_DIRECT_IO="0")
     return subprocess.call(command(**vars(opts), weights=weights), env=env, creationflags=subprocess.CREATE_NO_WINDOW)

@@ -43,3 +43,8 @@ export const kiloAgents = roster.map((model: KiloModel, i) => ({
 
 const ranks = new Map(kiloAgents.map((model, i) => [model.id, i]))
 export const kiloRank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER
+
+// An older daemon can still advertise a previous roster after a desktop update.
+export function rankedKilo<T extends { id: string }>(rows: T[]) {
+  return rows.filter(m => ranks.has(m.id)).sort((a, b) => kiloRank(a.id) - kiloRank(b.id))
+}

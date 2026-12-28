@@ -1051,7 +1051,8 @@ fn photo_style(prompt: &str) -> bool {
 
 pub fn is_neohorse(value: &str) -> bool {
     let name = value.rsplit(['/', '\\']).next().unwrap_or(value);
-    name.trim_end_matches(".gguf").eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
+    let stem = name.trim_end_matches(".gguf");
+    stem.eq_ignore_ascii_case("NeoHorse_Precision") || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
 }
 
 pub fn is_muse(value: &str) -> bool {
