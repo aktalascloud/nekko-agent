@@ -8,7 +8,10 @@ import { composerMenuAnchor } from './composerMenu.js';
 import { pickerPlacement } from './agent-console/pickerPlacement.js';
 import { useAtomicPanel } from './AtomicPanel.js';
 
-vi.mock('../store.js', () => ({useStore: Object.assign(() => 'off', {getState: () => ({settings:{privacyMode:'off'}})})}));
+vi.mock('../store.js', () => ({useStore: Object.assign((selector: (state: unknown) => unknown) => selector({
+  settings: {privacyMode:'off'},
+  providers: [{id:'lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.2:8000/v1'}],
+}), {getState: () => ({settings:{privacyMode:'off'}})})}));
 
 it('reopens a profile, recalls a saved preference without swarm, and keeps it out of private chats and Kilo', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -85,6 +88,8 @@ it('names local and cloud participants and never offers cloud to an offline chat
     expect(panel().textContent).toContain('Muse Glimmer 1.5');
     expect(panel().textContent).not.toContain(kiloAgents[0].name);
     expect(container.textContent).toContain('авто');
+    await click('[data-swarm-mode=lan]');
+    expect(panel().textContent).toContain('LAN получит вопрос');
     await click('[data-swarm-mode=cloud]');
     for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
     expect(panel().textContent).not.toContain('RSI');
@@ -96,6 +101,7 @@ it('names local and cloud participants and never offers cloud to an offline chat
     expect(run).not.toHaveBeenCalled();
     await act(async () => root.render(<Harness id="two" offline/>));
     await click('[data-atomic-controls] button');
+    expect(panel().querySelector('[data-swarm-mode=lan]')).toBeNull();
     expect(panel().querySelector('[data-swarm-mode=cloud]')).toBeNull();
     expect(panel().querySelector('[data-swarm-mode=off]')?.getAttribute('aria-pressed')).toBe('true');
   } finally {
@@ -119,5 +125,38 @@ it('keeps a menu outside the whole input, including on a centred new chat', () =
     expect(pos.maxHeight).toBeGreaterThan(180);
     if (y === 185) expect(pos).toMatchObject({top: y + 114 + 8});
     else expect(pos).toMatchObject({bottom: 560 - y + 8});
+  }
+});
+
+it('accepts local workers when LAN leads and keeps saved personal notes out of their inputs', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const run = vi.fn(async () => '42');
+  vi.stubGlobal('nekkoChrome', {atomic:{run,cancel:vi.fn()}});
+  vi.stubGlobal('nekko', {profilesList:async () => ({activeProfileId:'lan-lead'})});
+  const brain = {providerId:'lan', modelId:'glimmer-open-gsq'};
+  let api!: ReturnType<typeof useAtomicPanel>;
+  function Harness() {
+    api = useAtomicPanel('lan-chat', {id:'lan-chat', messages:[]} as unknown as Session, false, brain.modelId, brain.providerId);
+    return api.control;
+  }
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    localStorage.setItem('nekko.atomic.rsi.v1.lan-lead.all', JSON.stringify([{kind:'preference',key:'test',text:'private test'}]));
+    await act(async () => root.render(<Harness/>));
+    await act(async () => container.querySelector('button')!.click());
+    await act(async () => document.querySelector<HTMLElement>('[data-swarm-mode=local]')!.click());
+    await act(async () => {
+      const result = await api.prepare(brain,'test',true);
+      expect(result?.context).toMatchObject({...brain,body:expect.stringContaining('42')});
+      expect(result?.context?.body).not.toContain('private test');
+    });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({kind:'local',input:'test'}),expect.any(Function));
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    localStorage.clear();
+    vi.unstubAllGlobals();
   }
 });

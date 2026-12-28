@@ -193,7 +193,13 @@ impl OpenAiCompatProvider {
         if req.must_call && local && req.tools.as_ref().is_some_and(|t| !t.is_empty()) {
             body.insert("tool_choice".into(), json!("required"));
         }
-        if let (Some(think), true) = (req.think, local) {
+        // Muse Glimmer 1.5 GGUF best practices. The LAN alias is profile-specific.
+        if self.config.id == "lan" && self.config.kind == ProviderKind::OpenaiCompat && req.model == "glimmer-open-gsq" {
+            body.insert("temperature".into(), json!(1.0));
+            body.insert("top_p".into(), json!(0.95));
+            body.insert("top_k".into(), json!(64));
+            body.insert("reasoning_effort".into(), json!("xhigh"));
+        } else if let (Some(think), true) = (req.think, local) {
             body.insert("chat_template_kwargs".into(), json!({ "enable_thinking": think }));
         }
         if let Some(rung) = knob.and_then(|_| openai_effort(req)) {
@@ -982,6 +988,25 @@ mod cache_policy_tests {
             assert_eq!(body.get("chat_template_kwargs").is_some(), base.starts_with("http://localhost"));
             assert!(!body["messages"].as_array().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn lan_glimmer_uses_meta_sampling_only_for_the_configured_alias() {
+        let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
+        let mut req: ChatRequest = serde_json::from_value(fixtures["requests"]["cache-default"].clone()).unwrap();
+        let config = json!({"id":"lan", "kind":"openai-compat", "label":"LAN",
+            "baseUrl":"http://10.0.0.2:8000/v1", "enabled":true});
+        let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
+        req.model = "glimmer-open-gsq".into();
+        req.think = Some(false);
+        let body = provider.chat_request(&req).body.unwrap();
+        assert_eq!(body["temperature"], 1.0);
+        assert_eq!(body["top_p"], 0.95);
+        assert_eq!(body["top_k"], 64);
+        assert_eq!(body["reasoning_effort"], "xhigh");
+        assert!(body.get("chat_template_kwargs").is_none());
+        req.model = "other".into();
+        assert!(provider.chat_request(&req).body.unwrap().get("top_k").is_none());
     }
 
     #[test]

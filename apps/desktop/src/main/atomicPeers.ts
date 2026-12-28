@@ -1,3 +1,4 @@
+import { lanProvider, LAN_MODEL } from '../atomic/lan.js';
 import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 import type { AppSettings, Session } from '@nekko-agent/shared';
 import { IpcChannels } from '@nekko-agent/shared';
@@ -9,16 +10,17 @@ import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
-  if (!['local','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
+  if (!['local','lan','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
       !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
     throw new Error('Invalid peer request');
   }
   const chat = await service.call<Session | null>(IpcChannels.sessionGet, job.sessionId, { pictures: 'refs' });
   const settings = await service.call<AppSettings>(IpcChannels.settingsGet);
+  const lan = job.kind === 'lan';
   const cloud = job.kind === 'cloud';
   if (!chat || chat.incognito || chat.parentSessionId || chat.imported || chat.home?.deviceId ||
       (chat.privacy?.mode ?? settings.privacyMode ?? 'off') !== 'off' ||
-      (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
+      (lan && chat.offline) || (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
     throw new Error('Режим приватности чата не разрешает этот запрос.');
   }
   if (job.kind === 'route') {
@@ -39,7 +41,13 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   const peer = kiloAgents[job.role];
   const headers: Record<string,string> = { 'Content-Type':'application/json' };
   let url: string, model: string;
-  if (cloud) {
+  if (lan) {
+    const provider = lanProvider(settings.providers);
+    if (!provider?.apiKey) throw new Error('Проверьте подключение LAN.');
+    url = provider.baseUrl.replace(/\/$/, '');
+    headers.Authorization = 'Bearer ' + provider.apiKey;
+    model = LAN_MODEL;
+  } else if (cloud) {
     if (!settings.providers.some(p => p.enabled && p.id === KILO && p.baseUrl === KILO_URL)) throw new Error('Kilo Free отключён.');
     url = KILO_URL;
     model = peer.id;
@@ -57,12 +65,13 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   }
   const rules = (job.rules ?? []).filter(isRule).slice(0,3).map(rule => ({ kind: 'solution' as const, rule, key:'', text:'' }));
   const instruction = job.kind === 'review' ? reviewInstructions :
-    [settings.promptProfiles?.coreInstructions?.trim() || localRules.trim(), peer.instruction, 'Ответьте кратко на языке вопроса без вызова инструментов.', cloud ? cloudAdvice(rules, job.input) : ''].join(' ');
+    [lan ? '' : settings.promptProfiles?.coreInstructions?.trim() || localRules.trim(), peer.instruction, 'Ответьте кратко на языке вопроса без вызова инструментов.', cloud ? cloudAdvice(rules, job.input) : ''].join(' ');
   const res = await fetch(url + '/chat/completions', {
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
-      ...(cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
+      stream:true, max_tokens:job.kind === 'review' ? 768 : lan ? 4096 : 1024,
+      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort:'xhigh'} :
+        cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
   });
   if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
   let pending = '', result = '';

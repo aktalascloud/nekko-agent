@@ -15,8 +15,11 @@ export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
   notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
   recalled?: Note[],
-  options?: { auto: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
+  options?: { auto: boolean; lan?: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 ) {
+  const lan = !cloud && options?.lan;
+  const label = (role: number) => roles[role] + ' · ' + (cloud ? kiloAgents[role].name :
+    lan ? 'LAN' : localModelName(options?.localModel ?? '') ?? 'На ПК');
   let assigned = selected;
   if (options?.auto && selected.length > 1) {
     signal.throwIfAborted();
@@ -39,7 +42,7 @@ export async function swarm(
     options.onRoute(assigned !== selected);
   }
   const workers: Worker[] = assigned.map(role => ({
-    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК'),
+    role, label: label(role),
     status: 'queued', answer: '',
   }));
   const publish = () => report(workers.map(row => ({ ...row })));
@@ -47,9 +50,9 @@ export async function swarm(
   async function run(worker: Worker) {
     if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
     const job: PeerJob = {
-      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : 'local',
-      ...(!cloud && options?.localModel ? {localModel: options.localModel} : {}),
-      input: cloud ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
+      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : lan ? 'lan' : 'local',
+      ...(!cloud && !lan && options?.localModel ? {localModel: options.localModel} : {}),
+      input: cloud || lan ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
       rules: cloud ? cloudRules(notes, question) : [],
     };
     const cancel = () => bridge.cancel(job.id);
@@ -77,7 +80,7 @@ export async function swarm(
   if (assigned !== selected && workers.every(w => w.status === 'failed')) {
     for (const role of selected.filter(i => !assigned.includes(i))) {
       signal.throwIfAborted();
-      const worker: Worker = {role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'На ПК'), status: 'queued', answer: ''};
+      const worker: Worker = {role, label: label(role), status: 'queued', answer: ''};
       workers.push(worker);
       await run(worker);
       if (worker.status === 'done') break;
