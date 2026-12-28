@@ -42,10 +42,10 @@ index 0000000000000000000000000000000000000000..183dfd9d182127e9220c067077cca818
 +}
 diff --git a/apps/desktop/src/atomic/dispatch.ts b/apps/desktop/src/atomic/dispatch.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ca7e0cca424640278933ef55b8f654e712f0a29e
+index 0000000000000000000000000000000000000000..a1e629d4a6bb7198a63300013484e52c564a335d
 --- /dev/null
 +++ b/apps/desktop/src/atomic/dispatch.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,61 @@
 +// Match a task to a role, never to an arbitrary URL, tool, or model from the text.
 +const labels = ['analysis', 'writing', 'review', 'research', 'testing', 'architecture', 'programming'];
 +const skills = [
@@ -83,6 +83,9 @@ index 0000000000000000000000000000000000000000..ca7e0cca424640278933ef55b8f654e7
 +}
 +
 +export function localPack(model: string) {
++  const leaf = model.replaceAll('\\', '/').split('/').at(-1)?.toLowerCase().replace(/\.gguf$/, '');
++  if (leaf === 'neohorse_1-9b-gsq-rco-iq4_xs' || leaf === 'neohorse-precision') return 'NeoHorse';
++  if (leaf === 'minicpm5-15b-a2.5b-abliterated-fit-iq3_xxs') return 'MiniCPM5';
 +  if (/(?:^|[\\/])Muse-Glimmer-1\.5-30B-(?:Uncensored-(?:GSQ-RCO-IQ2_S|IQ2_S-RU-RDNA2(?:-R3)?)|GSQ-RCO-IQ2_XS-R1(?:-RDNA2)?)(?:\.gguf)?$/i.test(model)) return 'Muse';
 +  if (/(?:^|[\\/])Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002(?:\.gguf)?$/i.test(model)) return 'Swift';
 +  return undefined;
@@ -90,6 +93,8 @@ index 0000000000000000000000000000000000000000..ca7e0cca424640278933ef55b8f654e7
 +
 +export function localModelName(model: string) {
 +  const pack = localPack(model);
++  if (pack === 'NeoHorse') return 'NeoHorse 1 · 9B';
++  if (pack === 'MiniCPM5') return 'MiniCPM5 · 15B';
 +  if (pack === 'Swift') return 'Swift Qwen4';
 +  if (pack !== 'Muse') return undefined;
 +  if (model.includes('IQ2_S-RU-RDNA2-R3')) return 'Muse Glimmer 1.5 · RU RDNA2 R3';
@@ -100,11 +105,11 @@ index 0000000000000000000000000000000000000000..ca7e0cca424640278933ef55b8f654e7
 +
 +export function localPeer(models: {id:string; path:string}[], preferred?: string | null) {
 +  const available = models.filter(m => localPack(m.path));
-+  return available.find(m => m.id === preferred) ?? available.find(m => localPack(m.path) === 'Muse') ?? available[0];
++  return available.find(m => m.id === preferred) ?? available.find(m => localPack(m.path) === 'NeoHorse') ?? available.find(m => localPack(m.path) === 'MiniCPM5') ?? available.find(m => localPack(m.path) === 'Muse') ?? available[0];
 +}
 diff --git a/apps/desktop/src/atomic/kilo-models.json b/apps/desktop/src/atomic/kilo-models.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1d3881dafaf497a7eca8fff00154404333aef6d
+index 0000000000000000000000000000000000000000..64016966405c2aaaef24d0de1055d4fc7ccdd5fa
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo-models.json
 @@ -0,0 +1,58 @@
@@ -150,17 +155,17 @@ index 0000000000000000000000000000000000000000..a1d3881dafaf497a7eca8fff00154404
 +    "hle": 0.0481927710843374
 +  },
 +  {
-+    "id": "recursive/flint-v1.1:free",
-+    "name": "Flint 1.1",
-+    "slug": "flint-v1-1",
-+    "contextLength": 262144,
++    "id": "prime-intellect/intellect-4:free",
++    "name": "INTELLECT-4",
++    "slug": "intellect-4",
++    "contextLength": 1048576,
 +    "score": null,
 +    "hle": null
 +  },
 +  {
-+    "id": "liquid/lfm-3-1.7b:free",
-+    "name": "LFM3-1.7B",
-+    "slug": "lfm-3-1-7b",
++    "id": "recursive/flint-v1.1:free",
++    "name": "Flint 1.1",
++    "slug": "flint-v1.1",
 +    "contextLength": 262144,
 +    "score": null,
 +    "hle": null
@@ -168,17 +173,16 @@ index 0000000000000000000000000000000000000000..a1d3881dafaf497a7eca8fff00154404
 +]
 diff --git a/apps/desktop/src/atomic/kilo-sampling.json b/apps/desktop/src/atomic/kilo-sampling.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..11fa720a3298c3f5dcc2abd080317f54ad7df522
+index 0000000000000000000000000000000000000000..0d883bb2d51a01db8a2920662b87312fecc439b8
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo-sampling.json
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,10 @@
 +{
 +  "upstage/solar-mini-4-5-free": {"temperature": 1.0},
 +  "reflection/beam-contributor": {"temperature": 0.7},
 +  "nvidia/nemotron-3.5-super-vl:free": {"temperature": 1.0, "top_p": 0.95, "visionTemperature": 0.6},
 +  "nvidia/nemotron-3.5-lightning:free": {"temperature": 1.0, "top_p": 0.95},
 +  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {"temperature": 0.6, "top_p": 0.95},
-+  "particle-ai/particle-1:free": {"temperature": 1.0, "top_p": 1.0},
 +  "prime-intellect/intellect-4:free": {"temperature": 1.0, "top_p": 0.95},
 +  "recursive/flint-v1.1:free": {"temperature": 1.0, "top_p": 0.95},
 +  "liquid/lfm-3-1.7b:free": {"temperature": 0.1, "top_k": 50, "repetition_penalty": 1.1}
@@ -206,7 +210,7 @@ index 0000000000000000000000000000000000000000..cdb3fb6916f83ab5beec15f7bd2b5e6c
 +});
 diff --git a/apps/desktop/src/atomic/kilo.ts b/apps/desktop/src/atomic/kilo.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..1986dadcc0d0ce6d327026eb708d89001b8f7b91
+index 0000000000000000000000000000000000000000..7d3bbc98a7542a89f70a146a6d60bb6cace81d19
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo.ts
 @@ -0,0 +1,45 @@
@@ -232,9 +236,9 @@ index 0000000000000000000000000000000000000000..1986dadcc0d0ce6d327026eb708d8900
 +  ['solver', 'Предложите независимое практическое решение.'],
 +  ['reviewer', 'Проверьте предпосылки, результат и крайние случаи.'],
 +  ['researcher', 'Укажите, каких данных не хватает и как проверить выводы.'],
-+  ['tester', 'Найдите контрпример и предложите проверку.'],
 +  ['architect', 'Сравните варианты и объясните выбор с учётом ограничений.'],
-+  ['engineer', 'Уточните реализацию, риски интеграции и способ проверки.'],
++  ['editor', 'Проверьте ясность и полноту ответа.'],
++  ['tester', 'Найдите контрпример и предложите проверку.'],
 +]
 +// A future roster can have only index scores or only HLE results. Keep the
 +// renderer type stable even if one whole JSON column currently contains null.
@@ -257,7 +261,7 @@ index 0000000000000000000000000000000000000000..1986dadcc0d0ce6d327026eb708d8900
 +export const kiloRank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER
 diff --git a/apps/desktop/src/atomic/rsi.ts b/apps/desktop/src/atomic/rsi.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6b64477c4a31987c0b0417f28212f08f4b2d9c8e
+index 0000000000000000000000000000000000000000..ba9bf6d105a6aa4800f78d083dada76b18be3423
 --- /dev/null
 +++ b/apps/desktop/src/atomic/rsi.ts
 @@ -0,0 +1,307 @@
@@ -556,7 +560,7 @@ index 0000000000000000000000000000000000000000..6b64477c4a31987c0b0417f28212f08f
 +    })
 +    return relevantNotes(notes, question, similarity)
 +  } catch {
-+    // E5 may still be starting or this installation may have only Swift.
++    // E5 may still be starting or this installation may have only MiniCPM5.
 +    return relevantNotes(notes, question)
 +  }
 +}
@@ -570,7 +574,7 @@ index 0000000000000000000000000000000000000000..6b64477c4a31987c0b0417f28212f08f
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a25417bc44c1483184f1d07a9e56d585a7e1c204
+index 0000000000000000000000000000000000000000..f209598ce34fcda14ab15004555810d5544eb8f6
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
 @@ -0,0 +1,137 @@
@@ -638,7 +642,7 @@ index 0000000000000000000000000000000000000000..a25417bc44c1483184f1d07a9e56d585
 +      cancel: vi.fn(),
 +    };
 +    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4,5,6], question, notes, new AbortController().signal, vi.fn());
-+    expect(result.map(x=>x.answer)).toEqual(Array(6).fill('42'));
++    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42','42','42']);
 +    expect(peak).toEqual(cloud ? 7 : 1);
 +    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4,5,6]);
 +    for (const job of seen) {
@@ -713,7 +717,7 @@ index 0000000000000000000000000000000000000000..a25417bc44c1483184f1d07a9e56d585
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2f29f1d6b8f92c65d9986098dff0ecf769b32b5b
+index 0000000000000000000000000000000000000000..dbc4c3ca4df570ebd96191d7f02d042bc16d7ca6
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
 @@ -0,0 +1,90 @@
@@ -728,7 +732,7 @@ index 0000000000000000000000000000000000000000..2f29f1d6b8f92c65d9986098dff0ecf7
 +  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 +  answer: string;
 +};
-+export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик', 'Архитектор', 'Инженер'];
++export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Архитектор', 'Редактор', 'Тестировщик'];
 +
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -927,7 +931,7 @@ index 0000000000000000000000000000000000000000..c6168268e2e1a88728ce066ca442253e
 +}, 300000);
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..599472f9a338a5a364f114fb737f9d459f66937b
+index 0000000000000000000000000000000000000000..c6023135ff51e0a1fddcf2a4cd42f6071850ad50
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
 @@ -0,0 +1,112 @@
@@ -979,7 +983,7 @@ index 0000000000000000000000000000000000000000..599472f9a338a5a364f114fb737f9d45
 +  } else {
 +    const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
 +    const local = localPeer(models, job.localModel ?? settings.defaultModelId);
-+    if (!local) throw new Error('Подключите Muse или Swift в библиотеке моделей.');
++    if (!local) throw new Error('Подключите папку text в библиотеке моделей.');
 +    model = local.id;
 +    const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
 +    if (!server.running) await service.call('engine:start');
@@ -1044,7 +1048,7 @@ index 0000000000000000000000000000000000000000..599472f9a338a5a364f114fb737f9d45
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8ad04b15bc 100644
+index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab62682ddea270 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,10 @@
@@ -1080,7 +1084,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
  const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
 -app.setName('Nekko Agent');
 +const personal = process.platform === 'win32' && app.isPackaged ? personalArt(process.env.LOCALAPPDATA) : undefined;
-+app.setName(personal ? 'Nekko Agent' : 'FeraVolt AIO');
++app.setName('Nekko Polaris');
  // Before any window or notification, which would otherwise carry Electron's default.
  if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
  registerDevLaunch(app);
@@ -1365,7 +1369,7 @@ index 0000000000000000000000000000000000000000..74ee7809560bdb7216a135786e794cdf
 +});
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..48e108809803f6f48baf95e37669e09cdf487444
+index 0000000000000000000000000000000000000000..5e6b87651d23673cdca06e495cef23f7923fc0cd
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,265 @@
@@ -1575,7 +1579,7 @@ index 0000000000000000000000000000000000000000..48e108809803f6f48baf95e37669e09c
 +          Kilo получит вопрос и общие правила RSI. Их могут использовать для обучения.
 +        </p>}
 +        {mode === 'local' && <p className="mt-2 text-xs leading-snug text-ink-soft">
-+          {localName ? localName + ' выполняет роли по очереди.' : 'Выберите Muse или Swift основной моделью.'}
++          {localName ? localName + ' выполняет роли по очереди.' : 'Выберите локальную модель основной.'}
 +        </p>}
 +        {!chat.cloudOnly && <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs"
 +          title="Если Laya недоступна, ответят все отмеченные участники.">
@@ -2374,7 +2378,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46caa0a7231 100644
+index 93258ce224e0d716c9ff4dae0d8fe9d487856980..813a63271f6640d0c5f8170757f149d47f568298 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2398,7 +2402,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
              && matches!(
                  self.config.kind,
                  ProviderKind::Lmstudio | ProviderKind::Vllm | ProviderKind::Llamacpp | ProviderKind::OpenaiCompat
-@@ -129,7 +134,7 @@ impl OpenAiCompatProvider {
+@@ -129,9 +134,19 @@ impl OpenAiCompatProvider {
          {
              body.insert("cache_control".into(), json!({ "type": "ephemeral" }));
          }
@@ -2406,8 +2410,20 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
 +        if knob.is_none() && !self.kilo_free() {
              body.insert("temperature".into(), json!(req.temperature.unwrap_or(0.7)));
          }
++        if self.config.id == "nekko-engine" && model.ends_with("/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS") {
++            let thinking = req.think == Some(true);
++            let temperature = if thinking { 1.0 } else { 0.7 };
++            body.insert("temperature".into(), json!(req.temperature.unwrap_or(temperature)));
++            body.insert("top_p".into(), json!(if thinking { 0.95 } else { 0.80 }));
++            body.insert("top_k".into(), json!(if thinking { 0 } else { 20 }));
++            body.insert("min_p".into(), json!(0.0));
++            body.insert("presence_penalty".into(), json!(if thinking { 0.0 } else { 1.5 }));
++            body.insert("repeat_penalty".into(), json!(1.0));
++        }
          // Output cap: without it a looping local model streams until its
-@@ -140,7 +145,29 @@ impl OpenAiCompatProvider {
+         // context window fills. Zero means unset, as the TS truthiness test
+         // reads it. On the OpenAI API reasoning models take
+@@ -140,7 +155,29 @@ impl OpenAiCompatProvider {
              let field = if knob == Some(EffortKnob::ReasoningEffort) { "max_completion_tokens" } else { "max_tokens" };
              body.insert(field.into(), json!(max));
          }
@@ -2438,7 +2454,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -310,6 +337,24 @@ impl OpenAiCompatProvider {
+@@ -310,6 +347,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2463,7 +2479,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -929,6 +974,34 @@ mod cache_policy_tests {
+@@ -929,6 +984,34 @@ mod cache_policy_tests {
          }
      }
  
@@ -2499,7 +2515,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
      fn routed_claude_cache_directive_is_gated_and_preserves_context() {
          let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d74226d47 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..9d14652f53793ec93425ddb42deb08798544037b 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
 @@ -11,6 +11,7 @@
@@ -2703,7 +2719,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d
 +                        json!("Сохранила человека с первого снимка и использовала второй снимок как фон.")
 +                    } else {
 +                        json!(format!(
-+                            "Swift Vision · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
++                            "Обработка · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
 +                        ))
 +                    };
 +                }
@@ -2711,7 +2727,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 03bff3370aaf77b062930597877056259b9a181c..8cda81b7f67c6ca4b45db1e88a0b27b5217e88e2 100644
+index 03bff3370aaf77b062930597877056259b9a181c..9aef643c3f104bd5f960a2fae62d07c8ee0f38a9 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1937,6 +1937,7 @@ impl Turns {
@@ -2788,17 +2804,21 @@ index 03bff3370aaf77b062930597877056259b9a181c..8cda81b7f67c6ca4b45db1e88a0b27b5
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2404,6 +2444,9 @@ impl Turns {
+@@ -2404,6 +2444,13 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
 +        let local_vision = local_pictures
-+            && turn_model.is_some_and(|model| model.starts_with("swift/") || nekko_engine::launch::is_muse(model))
++            && turn_model.is_some_and(|model| {
++                model.starts_with("swift/")
++                    || nekko_engine::launch::is_muse(model)
++                    || nekko_engine::launch::is_neohorse(model)
++            })
 +            && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
          let measure = cfg!(any(target_os = "windows", target_os = "linux"))
              && matches!(
                  config.kind,
-@@ -2414,7 +2457,7 @@ impl Turns {
+@@ -2414,7 +2461,7 @@ impl Turns {
                  .is_some_and(|u| matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")));
          let provider = create_provider(config);
          // An Anthropic API key's own rate limits, read off each response.
@@ -2807,7 +2827,7 @@ index 03bff3370aaf77b062930597877056259b9a181c..8cda81b7f67c6ca4b45db1e88a0b27b5
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2425,6 +2468,7 @@ impl Turns {
+@@ -2425,6 +2472,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -2815,7 +2835,7 @@ index 03bff3370aaf77b062930597877056259b9a181c..8cda81b7f67c6ca4b45db1e88a0b27b5
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5269,7 +5313,9 @@ impl TurnTools {
+@@ -5269,7 +5317,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
