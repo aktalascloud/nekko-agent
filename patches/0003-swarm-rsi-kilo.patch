@@ -1259,10 +1259,10 @@ index 25405f19aaa69318d0ad54dfb5ae95fab32310fd..0dcdd2a300424f8afc31a6f9ab9f5f43
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.test.tsx b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..f42b2bf748ac6ae945697a35491f7a282fd55e17
+index 0000000000000000000000000000000000000000..87664071321923a8131f6dac625048062f6474ec
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,123 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot } from 'react-dom/client';
@@ -1353,7 +1353,9 @@ index 0000000000000000000000000000000000000000..f42b2bf748ac6ae945697a35491f7a28
 +    await click('[data-swarm-mode=cloud]');
 +    for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
 +    expect(panel().textContent).not.toContain('RSI');
-+    expect(panel().querySelectorAll('input')).toHaveLength(6);
++    expect(kiloAgents).toHaveLength(7);
++    expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(kiloAgents.length);
++    expect(panel().querySelectorAll('input')).toHaveLength(kiloAgents.length + 1);
 +    expect(panel().textContent).toContain('HLE');
 +    expect(panel().textContent).toContain('AA');
 +    expect(run).not.toHaveBeenCalled();

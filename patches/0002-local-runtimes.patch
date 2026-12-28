@@ -4735,7 +4735,7 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..67b5e0c7dd37802c8cf3334283e9d92f
    platform: string;
    titleBarHeight: number;
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index e988cca9fb4b3e0c23edf0dc59f9e80cc8ff19c0..bf17b391c34650f7ce8d583caab9c76956a4d952 100644
+index e988cca9fb4b3e0c23edf0dc59f9e80cc8ff19c0..5cd201ab64bbc9c917c3b14385e41ddd362222c0 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
 @@ -372,7 +372,6 @@
@@ -4762,14 +4762,13 @@ index e988cca9fb4b3e0c23edf0dc59f9e80cc8ff19c0..bf17b391c34650f7ce8d583caab9c769
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -709,5 +706,8 @@
+@@ -709,5 +706,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
 -  "waitlist-marketing"
 +  "waitlist-marketing",
 +  "Настройки роя",
-+  "Остановить рой",
 +  "Режим роя"
  ]
 diff --git a/apps/desktop/src/renderer/commandWall.ts b/apps/desktop/src/renderer/commandWall.ts
