@@ -651,10 +651,10 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..718bc8b94cb2554889659b858124f42abea0929c 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..c9489557c907f31a448841ca61b6429bc8f459cc 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -145,6 +145,351 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -145,6 +145,364 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -845,6 +845,19 @@ index a31448599d4b8989125f0616778f480e1771d5f6..718bc8b94cb2554889659b858124f42a
 +
 +With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
 +
++### Polaris installed profile on FeraVolt 39 (2026-12-28)
++
++Area: NeoHorse Precision on RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Windows x64, Vulkan b13743, Turbo4, DIO, CPU Q8 projector, 131072 positions, batch 1024, microbatch 512, four threads, one slot, no MTP.
++Result: the earlier 8-matrix test recorded 30.387 t/s over 512 tokens and 29.444 t/s including the wait for the first token. The installed app on 08412a59a gave 29.598, 29.611 and 29.642 t/s over 512 tokens, median 28.586 t/s including that wait. Uncached prefill was 146.355, 146.439 and 146.242 t/s. The table check stayed at 27/35 from FeraVolt 38 to 39.
++Conditions: a warmed local server in a temporary profile. Each Russian snow prompt used 50 input tokens and seed 777. Each order lookup used 2330 uncached input tokens. The two tests ran separately. No new full-window measurement.
++
++| Direct launch on the same installation | Initial adapter use, MiB | Prefill t/s, 3 runs | Correct codes | 512 tokens, t/s | Including wait, t/s |
++|---|---:|---|---:|---:|---:|
++| Automatic, 44 matrices | 681 | 145.89, 146.15, 146.00 | 3/3 | 29.629 | 28.599 |
++| Forced 8 matrices | 714 | 148.83, 148.51, 148.43 | 3/3 | 29.588 | 28.594 |
++
++Why: limiting the same launcher to eight matrices with the same 1024 MiB scratch cap did not recover the earlier 190.69 t/s prefill. The cause of the difference between sessions is unknown. Keep automatic selection. The three order lookups in this comparison do not replace the 35-case quality test.
++
 +### Polaris ACE-Step Vulkan memory saver after FeraVolt 39 (2026-12-28)
 +
 +Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
@@ -1006,7 +1019,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..718bc8b94cb2554889659b858124f42a
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3247,3 +3592,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3247,3 +3605,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
