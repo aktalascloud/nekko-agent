@@ -15,6 +15,19 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5977 Code mode on a small local model: as many tasks passed, in half the time with many connectors (2026-12-28)
+Area: engine, code mode, local models
+Result: improvement
+Conditions: M1 Max laptop, macOS 27.2, release build, Gemma 4 E4B QAT on the built-in llama.cpp server, one model loaded, memory off. The five nekko-bench agent tasks (`agent_bench.py`), 3 repetitions a round, two rounds per setup except the tool list with 220 tools (one round). The connected tools are a stand-in MCP server whose tools no task needs. A task stops at 600 s.
+
+| Connected tools | Code mode passed | Tool list passed | Code mode, median task | Tool list, median task |
+|---|---:|---:|---:|---:|
+| None | 18 of 30 | 21 of 30 | 61 s | 71 s |
+| 100 | 20 of 30 | 22 of 30 | 73 s | 136 s |
+| 220 | 22 of 30 | 10 of 15 | 90 s | 208 s |
+
+Why: the model wrote its calls in ways the sandbox refused or lost (#5977), and a benchmark run on 2026-12-25 passed 0 of 15 in code mode; that run used an older build and is not a like-for-like "before". Code mode now accepts those calls and, for small local models, offers the file, search and shell tools directly too. The pass rates are too close to call at this sample size, so this is not evidence that code mode solves more tasks. The time comes from the prompt: the tool list sends every connected tool's definition, code mode does not. The model used `run_code` once in the 90 code-mode runs (two that hit the time limit left no transcript) and called the everyday tools directly otherwise, so this measures leaving out the definitions, not writing scripts or using a connected tool. With none connected the mean favoured the tool list (131 s against 112 s), because two code-mode runs hit the time limit. The `implement` task failed in every setup.
+
 ### #5974 Nekko Cloud sync: a pulled page saves the state once (2026-12-27)
 Area: engine, sync
 Result: improvement
@@ -115,6 +128,37 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 131072 context, both KV caches Q8_0, CPU vision, mmap, no MTP or DFlash. R3 is an optional calibration. It replaces only 52 R2 attention output matrices, adding 553779200 bytes. The other 679 tensors are byte-identical.
+
+| Matched evaluation | GSQ IQ2_S | R2 | R3 |
+|---|---:|---:|---:|
+| Relative L2, all sampled weight rows | 0.186093 | 0.154417 | 0.153801 |
+| KL from the BF16 teacher on 491 positions | 0.123953 | 0.107051 | 0.103209 |
+| Top-1 matches on those positions | 430 | 427 | 432 |
+| Correct on 96 Russian tasks | 92 | 91 | 92 |
+| Short decode, r7 (tokens/s) | 32.6355 | 35.1045 | 32.8915 |
+| Short decode, r8 during compilation (tokens/s) | 31.4086 | 34.2790 | 32.7700 |
+| Short decode, r8 after compilation (tokens/s) | 32.4987 | 34.9709 | 33.3717 |
+
+Pooled L2 over **all** 1417674752 attention output values against OpenUncensored BF16 fell from 0.01979186 (GSQ) to 0.01722678 (R3). Every one of the 52 matrices improved. Across all sampled families GSQ was closer on 34 of 417 individual matrices. The original pre-quantization checkpoint for GSQ may differ. The [96-task suite](../scripts/muse/ru_checks.py) uses temperature 0 and counts timeouts or empty outputs as failures. On r7 we rescored 84 earlier answers for GSQ and R2, added 12 new cases to both, and ran all 96 for R3. R3 and GSQ split the six disagreements evenly. This does not demonstrate higher general intelligence.
+
+The short test uses six Russian requests capped at 448 generated tokens each, temperature 1, seed 42 and low reasoning. Divide total inter-token intervals by total elapsed streaming seconds. After compilation, six of six R3, five of six R2 and five of six GSQ visible answers matched the r7 runs. R3 used 512-token chunks for this final run, the other two used 1024. Separate runs can change generated text even at a fixed seed. The background build is a confounder.
+
+The long input holds 6888 synthetic orders. The first request reused 138 of 130044 prompt tokens, following questions reused 130012. Pooled throughput excludes prompt time.
+
+| R3 long test | r7, 1024 | r8, 1024 | r8, 512 |
+|---|---:|---:|---:|
+| First prefill (ms) | 525413.3 | 521711.1 | 499890.2 |
+| First three answers (tokens/s) | 26.5292 | 22.9622 | 28.8557 |
+| All six answers (tokens/s) | not run | 23.1038 | 28.8801 |
+| Correct sums | 2/3 | 5/6 | 6/6 |
+
+With 1024-token chunks the r8 worker reported 10887223052 device bytes at launch and slowed down near capacity. The 512-token run used 10728967948 bytes, kept the same cache format, and ranged from 28.70 to 28.95 tokens/s. The loaded R3 profile alone uses this chunk size. Foreground usage, driver residency, and CPU build activity varied between long runs. Treat these as observations on this machine, not a controlled attribution to one kernel. No equality claim applies to changing prompt chunk boundaries.
+
+Isolated experiments at position 129991, generic vs linear Q8_0 addressing. The two-step unroll took the 512-token prompt from 94463.609 to 88778.352 µs. The single-step variant took one-token attention from 236.266 to 224.897 µs. These are microbenchmarks of the prototypes. The release combines the two dispatches with shape checks. The synthetic test compares 50 position/width pairs. Top-k selection with a vocabulary of 202048 and k=64 went from 148.156 to 105.758 µs. The 864 sampler cases matched both selected IDs and RNG state. Tuned Q6_K and alternate matrix tile experiments gave no consistent win. Rejected the more aggressive suffix proposal after R3 fell from 32.89 to 31.73 tokens/s. The 35 tokens/s goal at a filled 128K context remains unmet.
 
 ### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
 
