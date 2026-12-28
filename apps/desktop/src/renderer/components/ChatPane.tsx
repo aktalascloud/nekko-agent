@@ -986,7 +986,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [modelId, setModelId] = useState<string | null>(() => {
     return session ? initialBrain(session).modelId : null;
   });
-  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, modelId);
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, modelId, providerId);
   useEffect(() => {
     const changed = (event: Event) => {
       const { id, session: fresh } = (event as CustomEvent<{id: string; session: Session}>).detail;

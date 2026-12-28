@@ -2230,10 +2230,21 @@ impl Turns {
         // switch, in an incognito chat, or for a different model.
         let advisory = opts.get("atomicContext").and_then(|ctx| {
             let provider = facts.get("provider")?;
+            let lan = str_at(provider, "id") == Some("lan")
+                && str_at(provider, "kind") == Some("openai-compat")
+                && str_at(ctx, "modelId") == Some("glimmer-open-gsq")
+                && !js::truthy(session_value.get("offline"))
+                && !js::truthy(session_value.get("cloudOnly"))
+                && str_at(provider, "baseUrl").and_then(|s| url::Url::parse(s).ok()).is_some_and(|u| {
+                    matches!(u.scheme(), "http" | "https")
+                        && matches!(u.host(), Some(url::Host::Ipv4(ip)) if ip.is_private())
+                        && matches!(u.path(), "/v1" | "/v1/")
+                        && u.username().is_empty() && u.password().is_none() && u.query().is_none() && u.fragment().is_none()
+                });
             if !shared.admitted || wake || js::truthy(session_value.get("incognito"))
                 || ctx.get("providerId")? != provider.get("id")?
                 || ctx.get("modelId")? != opts.get("modelId")?
-                || !matches!(str_at(provider, "id"), Some("kilo-free" | "nekko-engine"))
+                || (!lan && !matches!(str_at(provider, "id"), Some("kilo-free" | "nekko-engine")))
                 || (str_at(provider, "id") == Some("nekko-engine") && !crate::admission::offline_provider_allowed(provider))
             {
                 return None;

@@ -5,6 +5,12 @@ area: agents
 
 # FeraVolt Windows swarm
 
+## LAN on Windows
+
+An enabled OpenAI-compatible provider with id `lan` and a private IPv4 API endpoint ending in `/v1` offers `glimmer-open-gsq` as a main model and independently as a swarm worker for the built-in engine or Kilo. The daemon accepts suggestions for the exact LAN provider, model and private endpoint, so LAN can also lead a swarm. Keep local notes out of the LAN lead’s worker inputs. Both paths request temperature 1, top_p 0.95, top_k 64 and xhigh reasoning. Preserve the existing default. Never select LAN automatically.
+
+Send only the current question and role instructions to the LAN worker. Run selected roles sequentially. Keep notes, custom instructions and history out of worker requests. The normal main chat sends its usual context. Reject offline, cloud-only and private sessions for LAN workers. Never accept an endpoint or key from the job or follow redirects. Verified a main turn and two worker roles with a test question on Windows. Model quality and concurrent load are unverified.
+
 The Windows composer has a single swarm button. Pick the main model separately. Cloud rows display a model name and either the index or an explicitly labelled HLE percentage. Local rows show the seven Polaris roles. The worker list remains collapsed until opened. Stop is available while routing and waiting for participants.
 
 ## Polaris runtime
