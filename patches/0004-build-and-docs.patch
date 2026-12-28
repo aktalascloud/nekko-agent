@@ -596,13 +596,77 @@ index ccd8a498f668422256c62d079a06e9fc91ea8140..980897f5a3b50d09b593ac3a7c8255a0
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..8f14015caaf5cd3a8010831b09a902d211e44649 100644
+index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..ee2167d2e7eb584fc7e3e70cbfffa512787becd8 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,94 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,158 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
++Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
++Result: faster long prefill under a cap. No sustained 30 t/s at full context.
++Conditions: same 131008 uncached prompt tokens, 64 generated, K/V Turbo4, no speculation. CPU projector, DIO and one slot. Desktop load and selected matrices changed. The early part of the b13743 run overlapped a CPU build.
++
++| Configuration | Prompt t/s | Decode t/s | Minimum free MiB | Final free MiB |
++|---|---:|---:|---:|---:|
++| b13721, 32 projections, global 548 MiB cap | 48.36 | 17.67 | 464 | 594 |
++| b13721, 8 projections, global 896 MiB cap | 59.26 | 17.82 | 362 | 491 |
++| b13743, 44 projections, 320 MiB FP32 scratch | 61.35 | 17.95 | 468 | 503 |
++
++Why: a dedicated cap lets the worker expand two heads at 41472 positions and one at 82432, instead of reading packed values on every attention tile. Both paths retain full FP32 precision and the full token range per head. On a separate 6080-token input, forcing both transitions with 16 MiB gave the same generated text as 768 MiB and measured 184.93 versus 185.57 prompt t/s. All three long runs recovered three markers in order. In the b13743 run 34 of 1060 whole-adapter samples were below 500 MiB. The launcher now budgets another 48 MiB for transients. The full-window figures above predate that adjustment.
++
++| b13743, 426 timed tokens then a 512-token reply | Short t/s | Continuous t/s |
++|---|---:|---:|
++| 8 projections | 29.677 | 30.282 |
++| 8, vectorized GDN norms | 30.312 | 30.291 |
++| 8, vectorized norms and joint reduction | 30.296 | 30.268 |
++| 32 projections | 30.263 | 30.220 |
++| 44 projections | 30.303 | 30.264 |
++
++The vectorized version matched all seven replies. Joint reduction changed the long answer. Neither gave a clear sustained advantage. The 8-projection build scored 103/174, 41/128, 43/96, 26/35 and 35/36, with 190.69 t/s prompt processing. On cold workers the native counter from [FeraVolt #37](https://github.com/feravolt/nekko-agent/pull/37) measured 371.33, 376.58 and 348.75 ms versus 298.32, 287.65 and 282.56 ms for the CIM query on the development interpreter. Both APIs returned 7406 MiB on the paired read. Keep PDH as fallback only.
++
++The installed 32-projection run without a concurrent build reached 30.263 short, 30.363 sustained and 186.49 prompt t/s. It scored 100/174, 39/128, 41/96, 24/35 and 35/36. Both the 8- and 32-projection runs passed 8 vision checks, JSON and a function call. The 32-projection profile is no longer selected automatically.
++
++A 13-variant masked Turbo4 decode microbenchmark compared 4096 output floats by SHA-256. Pair lookup with four V iterations per group reduced the median of one 131072-position dispatch from 2.381 to 2.348 ms on retest. At 32768 positions the median moved from 0.773 to 0.785 ms, and at 2048 from 0.1645 to 0.17 ms. Kept the existing shader.
++
++The final installed 8-projection repeat at 2045 MiB initial adapter use and a 496 MiB cap reached 30.454 short and 30.387 continuous t/s. End-to-end on the 512-token reply was 29.444 t/s. The packaged daemon scored 26/35 and identified the red image. A second independent 6080-token hardware check matched all 64 output IDs and logged both head splits.
++
++### Polaris MOSS, SD 400a530 (2026-12-28)
++Area: Windows, Radeon RX 580 2048SP, Vulkan, CPU text encoder with eight threads
++Result: pixel match, no established speedup
++Conditions: 256 × 256, Euler, three steps, seed 31415. Total with model loading. Earlier direct reads on bebb0a4 took 234.75 s and 29.52 s. The new run took 34.30 s and matched the four-channel pixel SHA-256. All three files reported direct reads. Startup, storage and cache conditions were not isolated.
++
++### Polaris mixed-precision prompt processing (2026-12-28)
++
++Windows, RX 580 2048SP 8192 MiB, Xeon E5-2696 v3, llama.cpp 9835ebd03 with the Polaris patches. One slot, 131072 positions, Turbo4 K/V, 1024/512 batch, DIO, four CPU sampler threads, Q8 projector on CPU and no MTP. Single-card sequential tests, varying desktop load. Decode counts 426 timed tokens across six 72-token replies. Continuous is server timing on a 512-token answer. Prompt rate is the median of three uncached 2330-token requests.
++
++| Weights and setup | Decode t/s | Continuous t/s | Prompt t/s | Exact /174 | Additional /128 | Control /96 | Original table /35 | Shuffled tables /36 |
++|---|---:|---:|---:|---:|---:|---:|---:|---:|
++| Fast, repeated baseline | 29.932 | 29.878 | 193.50 | 100 | 40 | 43 | 27 | 35 |
++| Static upgrade of 104 matrices | 29.636 | 29.634 | 191.15 | 104 | 39 | — | 31 | — |
++| Static FFN plus Q6_K output head | 28.108 | 28.229 | 188.79 | 89 | 44 | — | 30 | — |
++| 48 extra Q6_K projections, four rows | 30.016 | 29.811 | 184.72 | 105 | 41 | 43 | 27 | 35 |
++| 44 projections, four rows | 29.780 | 29.638 | 183.67 | 105 | 40 | 45 | 27 | 35 |
++| 44 projections, eight rows, uncapped | 29.821 | 30.346 | 181.94 | 105 | 40 | 45 | 27 | 35 |
++| 32 projections, eight rows, capped | 30.241 | 30.445 | 187.13 | 103 | 41 | 41 | 25 | 35 |
++| 8 projections, eight rows, 896 MiB limit | 30.200 | 30.224 | 189.85 | 103 | 41 | 41 | 26 | 35 |
++
++A repeat of the installed 32-projection configuration measured 29.811/29.818 tokens/s, prefill 184.27. Exact replies on six short requests and one long request were identical to the earlier run. Changing CPU threads, changing submission depth or disabling asynchronous operation did not sustain 30 tokens/s under the later desktop load. The two 28-projection candidates scored 98/174 and 101/174 and regressed on the 128 additional tasks to 35 and 38. Neither was selected. The 8-projection configuration gives back 420 MiB of weight memory versus 32 and can spend up to 348 MiB of that on longer FP32 attention staging.
++
++For Fast and the 48-projection experiment the control and shuffled tables were measured on separate loads. The main set repeats 69 prompts. Giving each prompt equal weight changed 56.522% to 58.696% for the capped 32-projection setup. It fixed five answers and lost two on the 174-run set. Short-task and retrieval results vary by set. Client throughput including prompt processing measured 29.453 tokens/s for the 512-token test. All eight color checks, JSON and the tool call passed. No general intelligence or sustained minimum rate follows from these samples.
++
++Q6_K affects multi-token batches. Generating one token at a time retains the Fast projections. The eight-row IQ3_XXS shader handles more output rows per workgroup and shares input loads. At 44 projections the eight-row repeat measured 30.286/30.401 tokens/s, while sixteen rows measured 28.668/28.578. The separate and concatenated gate/up experiments at 2048 nodes per submit measured 30.285 and 30.239 continuous. Joining the matrices did not help. A queue change regressed to 18.880. The local Q4_K shader variants gave nearly identical weighted times at four waves, 16.85852 ms for the installed shader and 16.84674 ms for the fastest tested variant. Neither experimental replacement was retained.
++
++| Uncached input 131008 + 64 generated | Prompt t/s | Decode t/s | Minimum free MiB |
++|---|---:|---:|---:|
++| 48 projections | 63.65 | 18.02 | 369 |
++| 44 projections | 60.28 | 17.61 | 122 |
++| 44 projections, 548 MiB buffer limit | 54.13 | 17.85 | 353 |
++| 32 projections, 548 MiB buffer limit | 48.36 | 17.67 | 464 |
++
++The input token digest matched the previous full-window test. All four runs recovered the three markers in order. Limiting both Vulkan allocation groups and individual buffers allows direct compressed reads once the FP32 temporary no longer fits. This slows long prompts. A buffer limit alone broke loading. Peak figures sample the whole adapter about every two seconds. Other windows were active and their use changed during the runs. The last test ended at 594 MiB free. 39 of 1344 samples were below 500 MiB. The [launcher selection](../scripts/polaris/README.md) estimates at startup and cannot reserve VRAM across processes.
++
 +### Polaris local inference and calibrated NeoHorse (2026-12-28)
 +
 +Area: Windows llama.cpp Vulkan on RX 580 2048SP, 8192 MiB, Xeon E5-2696 v3
@@ -694,7 +758,7 @@ index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..8f14015caaf5cd3a8010831b09a902d2
  ### #5906 Cold chat paint with dependency controls (2026-12-26)
  Area: renderer, cold chat switch
  Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
-@@ -3163,3 +3251,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3163,3 +3315,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1232,10 +1296,10 @@ index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad69
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505710dd68d
+index 0000000000000000000000000000000000000000..2bdb366836c55a5d9a3656e966d6aea2b4ce2206
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,193 @@
 +# Локальная сборка Polaris
 +
 +## Профиль NeoHorse для RX 580 2048SP
@@ -1245,15 +1309,35 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +- `NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf` — [веса автора](https://huggingface.co/abenzerps/NeoHorse-1-9B-Uncensored-GSQ-RCO-GGUF/blob/main/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf). Замените первый дефис на подчёркивание, иначе старый сканер пропускает файл как вспомогательный. SHA-256 `d465fb8b661122ed0309a27c467c6b866bfc9306737cef537e03a424e7eeeaff`. У этой копии смешанные веса, в заголовке GGUF указан IQ3_S.
 +- `Qwen3.5-9B.mmproj-Q8_0.gguf` — проектор изображений на CPU.
 +
-+Выберите `local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS` в Неко. В профиле модели задайте 131072 токена, один слот, 12 потоков, отключите рассуждения. Скрипт `apps/desktop/atomic/launch.py` фиксирует TurboQuant 4, Flash Attention, batch 1024, ubatch 512, сэмплинг на Vulkan и генерацию без MTP. Для запуска необходим проектор. Проверка аргументов — `python -B scripts/polaris/test_launch.py`.
++Выберите `local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS` в Неко. В профиле модели задайте 131072 токена, один слот, 12 потоков, отключите рассуждения. Скрипт `apps/desktop/atomic/launch.py` фиксирует TurboQuant 4, Flash Attention, batch 1024, ubatch 512, генерацию без MTP и сэмплинг на Vulkan для оригинала. Для запуска необходим проектор. Проверка аргументов — `python -B scripts/polaris/test_launch.py`.
 +
 +### Локальные калиброванные варианты
 +
-+Поместите проверенный GGUF в подкаталог `.companions` рядом с исходной моделью. После сверки SHA-256 с результатом сборки запишите в UTF-8 файл `.companions/NeoHorse-active.txt` одно имя из `NeoHorse-EO.gguf`, `NeoHorse-Fit.gguf`, `NeoHorse-Fast.gguf`, `NeoHorse-Hybrid.gguf` или `NeoHorse-Sprint.gguf`. Это локальные варианты. Веса в репозиторий не входят. При следующей загрузке лаунчер подставит выбранный путь в `-m`. ID чатов, оригинал и путь к проектору сохранятся. Удалите файл выбора или установите `NEKKO_NEO_ORIGINAL=1` до запуска для возврата к оригиналу. При некорректном выборе запуск прервётся.
++Поместите проверенный GGUF в подкаталог `.companions` рядом с исходной моделью. После сверки SHA-256 с результатом сборки запишите в UTF-8 файл `.companions/NeoHorse-active.txt` одно имя из `NeoHorse-EO.gguf`, `NeoHorse-Fit.gguf`, `NeoHorse-Fast.gguf`, `NeoHorse-Precision.gguf`, `NeoHorse-Hybrid.gguf` или `NeoHorse-Sprint.gguf`. Это локальные варианты. Веса в репозиторий не входят. При следующей загрузке лаунчер подставит выбранный путь в `-m`. ID чатов, оригинал и путь к проектору сохранятся. Удалите файл выбора или установите `NEKKO_NEO_ORIGINAL=1` до запуска для возврата к оригиналу. При некорректном выборе запуск прервётся.
++
++### NeoHorse Precision на RX 580 2048SP
++
++Для этого профиля нужны локальный GGUF с базовыми весами Fast, патчи 11 и 12 из [серии llama.cpp](../../patches/llama.cpp/series) и соответствующий `libllama.dll`. Обычный GGUF не содержит дополнительных матриц. Переименование файла не создаёт профиль. Патч ищет в GGUF дополнительные двумерные матрицы с окончанием `.prefill`, проверяет форму и типы. При обработке пакета из нескольких токенов он подставляет выбранные матрицы. На каждом одиночном шаге остаются исходные веса Fast. Поэтому значение последнего токена и повторное использование части запроса могут влиять на результат.
++
++В локальной сборке есть 48 дополнительных Q6_K вместо Q4_K. Для их получения заново квантованы матрицы из BF16. На этапе загрузки лаунчер читает выделенную память адаптера через локальный счётчик Windows. Бюджет рассчитан на 8192 МиБ, около 4892 МиБ на движок без временной распаковки, 48 МиБ на пики при переключении, 600 МиБ целевого запаса и от 256 МиБ на ускорение префилла при загрузке дополнительных матриц. Варианты подобраны по тестам, качество не растёт монотонно с размером.
++
++| Занято до запуска, МиБ | Матрицы Q6_K для префилла | Дополнительно, МиБ |
++| --- | ---: | ---: |
++| 1–1661 | 44 | 735 |
++| 1662–2291 | 8 | 105 |
++| Больше 2291 или нет данных | 0 | 0 |
++
++В b13743 промежуточный вариант с 32 матрицами набрал 100/174 и 24/35 по таблице, а восемь матриц дали 103/174 и 26/35. В автоматическом выборе оставлены варианты 44 и 8 и базовый режим.
++
++Патч 12 ограничивает только временную распаковку K/V через `NEKKO_T4_SCRATCH_MIB`. Из 2652 МиБ вычитаются занятая до старта память и дополнительные веса. Остаток округляется вниз до 16 МиБ, пределы от 0 до 1024 МиБ. Если чтение через CIM не удалось, лаунчер обращается к системной библиотеке PDH по примеру [FeraVolt №37](https://github.com/feravolt/nekko-agent/pull/37). Если оба счётчика недоступны, лаунчер не загружает дополнительные веса и отключает распаковку. При высокой нагрузке даже базовые веса могут оставить меньше 500 МиБ. Оценка действует на момент запуска. Для нового замера выгрузите и загрузите модель.
++
++У IQ3_XXS включены 8 строк на группу вместо 4. Профиль сохраняет 4 потока CPU, DIO, лимит 1024 узла и проектор Q8 на CPU.
++
++Проверены RX 580 2048SP и Xeon E5-2696 v3. Результаты по скорости и ограничения — в [журнале измерений](../../docs/perf-history.md). На других конфигурациях пороги памяти не проверены. Для отключения дополнительных матриц до запуска задайте `NEKKO_DISABLE_PRECISE_PREFILL=1`. Для полного возврата к предыдущему профилю укажите `NeoHorse-Fast.gguf` в файле выбора при наличии этих весов. Перед возвратом к движку без патча 11 смените файл выбора или удалите его.
 +
 +### Перестановка весов Q4_K и Q6_K
 +
-+Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13721. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
++Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13743. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
 +
 +После сборки сервера с патчами из `patches/llama.cpp/series` соберите шейдеры из каталога проекта. Замените `$serverBin` на каталог с собранным `llama-server.exe`. Для повторного использования оставьте каталог `valight` рядом с входными DLL сборщика `stage.ps1`.
 +
@@ -1281,23 +1365,25 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +
 +### Выбор токена
 +
-+У исходной NeoHorse включён `--backend-sampling`. Исключение — проверенный локальный вариант `NeoHorse-Fast.gguf`. Для него используются 4 потока Xeon, выбор токена с `NEKKO_SPARSE_PENALTIES=1` на CPU, четыре волны для Q4_K и восемь для Q6_K. Размер пакета команд Vulkan ограничен 1024 узлами. `GGML_VK_SINGLE_SYNC` снимается. Для сравнения с настройками исходной модели без замены GGUF задайте `NEKKO_DISABLE_FAST_TUNING=1` до запуска и перезагрузите модель. Для проверки сэмплинга на Xeon задайте `NEKKO_DISABLE_BACKEND_SAMPLING=1`. Патч 10 использует [изменение llama.cpp для top-k](https://github.com/ggml-org/llama.cpp/pull/32458) и добавляет отдельный режим `NEKKO_SPARSE_PENALTIES=1`. Если перед top-k применяются только штрафы, не увеличивающие логиты, сохраняются кандидаты с запасом на размер окна повторов. В окне длины N штраф может затронуть максимум N различных токенов. Из k + N предыдущих кандидатов как минимум k сохранят оценку. При k + N > 128, поощрениях и неподходящем порядке обработки используется полная выборка. Короткая проверка на Windows после применения патчей — `python -B scripts/polaris/test-direct.py <llama.cpp> <stable-diffusion.cpp>`. Нужен g++ с поддержкой AVX2.
++У исходной NeoHorse включён `--backend-sampling`. Для локальных вариантов `NeoHorse-Fast.gguf` и `NeoHorse-Precision.gguf` используются 4 потока Xeon, выбор токена с `NEKKO_SPARSE_PENALTIES=1` на CPU, четыре волны для Q4_K и восемь для Q6_K. Размер пакета команд Vulkan ограничен 1024 узлами. `GGML_VK_SINGLE_SYNC` снимается. Для сравнения с настройками исходной модели без замены GGUF задайте `NEKKO_DISABLE_FAST_TUNING=1` до запуска и перезагрузите модель. Для проверки сэмплинга на Xeon задайте `NEKKO_DISABLE_BACKEND_SAMPLING=1`. Патч 10 использует [изменение llama.cpp для top-k](https://github.com/ggml-org/llama.cpp/pull/32458) и добавляет отдельный режим `NEKKO_SPARSE_PENALTIES=1`. Если перед top-k применяются только штрафы, не увеличивающие логиты, сохраняются кандидаты с запасом на размер окна повторов. В окне длины N штраф может затронуть максимум N различных токенов. Из k + N предыдущих кандидатов как минимум k сохранят оценку. При k + N > 128, поощрениях и неподходящем порядке обработки используется полная выборка. Короткая проверка на Windows после применения патчей — `python -B scripts/polaris/test-direct.py <llama.cpp> <stable-diffusion.cpp>`. Нужен g++ с поддержкой AVX2.
 +
 +Для NeoHorse зафиксирован микробатч 512. Он сокращает резерв вычислительного буфера Vulkan с 400 до 200 МиБ и сохраняет 131072 позиции.
 +
 +### GDN и TurboQuant4
 +
-+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `9835ebd03`. Запустите `build-valight.ps1` из инструкции выше. Нужны 11 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `7635c1fd4`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 +
 +- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 +- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
 +- Для исходного GGUF у Q4_K и Q6_K оставлены 8 волн и порог GEMM 48. Профиль Fast меняет число волн только у Q4_K. С порогом 16 результат проверки падал с 86 до 85 на 174 запусках, включая прогоны без GDN. Четыре волны меняли ещё ряд ответов. В IQ3_S четыре строки делят загруженную часть входного вектора. Группы по 32 потока применяют четыре знака перед преобразованием в FP32. Для сравнения задайте `NEKKO_DISABLE_IQ3S=1`.
-+- Патчи 06 и 07 используют плотное размещение K/V для одного слота. При префилле от 128 запросов на блок и не менее 512 позиций новое ядро распаковывает Turbo4 в FP32 один раз на слой и блок. Временная память переиспользуется, до 1 ГиБ на 131072 позициях. Если при расширении расчётный запас меньше 256 МиБ, движок читает сжатые K/V напрямую. `NEKKO_T4_LOW_VRAM=1` всегда выбирает этот путь. Постоянный кэш K и V занимает 1056 МиБ.
++- Патчи 06 и 07 используют плотное размещение K/V для одного слота. При префилле от 128 запросов на блок и не менее 512 позиций новое ядро распаковывает Turbo4 в FP32 один раз на слой и блок. Временная память переиспользуется, до 1 ГиБ на 131072 позициях. Патч 12 делит работу по четырём независимым головам K/V на две или четыре группы, если все головы не помещаются в заданный предел. У каждой группы остаётся весь диапазон позиций и тот же FP32. На 131072 позициях на одну голову хватает 256 МиБ. Нужен шейдер `neo_t4_slice.spv`, для отключения задайте `NEKKO_DISABLE_T4_SLICE=1`. Если нет места даже для одной группы или при расширении расчётный запас меньше 256 МиБ, движок читает сжатые K/V напрямую. `NEKKO_T4_LOW_VRAM=1` всегда выбирает этот путь. Постоянный кэш K и V занимает 1056 МиБ.
 +- На одном входном токене от 2048 позиций включается специализированное ядро GQA. Оно делит работу по ключам, использует одну пару K/V для четырёх голов запроса и штатную редукцию split-K. Идея взята из [реализации для GCN](https://github.com/RushDelta/llama.cpp-mi25/commit/5bf82b3006bff335369088f6dceec5513e3cd12c). Здесь добавлены распаковка Turbo4 и параллельные суммы по 32 потока. При неподходящих размерах, масках или отсутствии SPIR-V используется штатный путь.
 +- `NEKKO_DISABLE_T4_PREFILL=1` и `NEKKO_DISABLE_T4_DECODE=1` раздельно отключают эти оптимизации. `NEKKO_TRACE_KV=1` печатает первые формы тензоров и выбор ядер в stderr. На длинном запросе проверьте строки `rows=0 expand=1` и `decoder=1`. Сравнивайте одинаковые запросы при пустом кэше и одинаковом количестве выходных токенов.
 +
 +
 +### Stable Diffusion и MOSS
++
++Из [FeraVolt №37](https://github.com/feravolt/nekko-agent/pull/37) перенесена обработка нехватки памяти для Wan. При явной ошибке выделения памяти генератор сохраняет готовые сцены и уменьшает длительность оставшихся до одной секунды за фрагмент. Если не удаётся обработать и одну секунду, задача завершается с ошибкой. Проверены автоматические тесты, полный фильм на RX 580 не проверен.
 +
 +В `scripts/polaris/ggml.patch` добавлен отдельный путь Q8_0 для проприетарного драйвера AMD, Wave64 и PCI ID 67df/6fdf. Плитка 64×128×32 с четырьмя волнами повторно использует веса для 128 токенов. Движок проверяет доступную память группы перед выбором ядра. Для контрольного прогона задайте `GGML_VK_DISABLE_POLARIS_Q8=1`. Сохраняйте автоматический выбор внимания и свёрток. Эксперимент с геометрией Flash Attention D=128 из Rosetta дал белое изображение на этом драйвере, поэтому его исключили из сборки.
 +
@@ -1321,7 +1407,7 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-+   `b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff`. Примените через git apply патч
++   `5b91115e0339a11c227eb15cf6cd56e1dcb7a24f`. Примените через git apply патч
 +   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -1332,7 +1418,7 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
 +   Этот каталог нужен для статической линковки ONNX Runtime.
-+5. Соберите b13721 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++5. Соберите b13743 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
 +   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
 +   Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
 +   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -1343,13 +1429,13 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
 +     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
 +     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-+     -DLLAMA_BUILD_NUMBER=13721 -DLLAMA_BUILD_COMMIT=9835ebd03-polaris `
++     -DLLAMA_BUILD_NUMBER=13743 -DLLAMA_BUILD_COMMIT=7635c1fd4-polaris `
 +     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 10 патчей — `8860b53427aa7b7ef5c8e5353a866f93879daa73`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 12 патчей — `075be6a869b220fee3305b3e4cc4af29e7078f67`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -1359,6 +1445,12 @@ index 0000000000000000000000000000000000000000..65c9fb0790eac31f09d9f22f38e40505
 +   Не включайте profile в дистрибутив.
 +
 +## Проверка
++
++Для аппаратной проверки выберите локальный профиль Precision. При свободной видеокарте выполните команду из корня. Проверка загружает модель дважды, записывает 6080 одинаковых входных токенов, сверяет 64 выходных ID и факт работы обоих разбиений. Запрос синтетический, сервер слушает только loopback.
++
++```powershell
++python -B scripts/polaris/test_turbo4.py runtime/resources/bin/atomic C:/AI/MODELS/text/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf
++```
 +
 +Из корня в PowerShell при свободной видеопамяти
 +
@@ -1423,10 +1515,10 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +Get-ChildItem runtime/resources/bin -Name
 diff --git a/scripts/polaris/build-valight.ps1 b/scripts/polaris/build-valight.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..aafd19bb0b47851e62ea081c85b79bf36d054ebf
+index 0000000000000000000000000000000000000000..519d18a894b949838932e9be85b50b978f948cb7
 --- /dev/null
 +++ b/scripts/polaris/build-valight.ps1
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,45 @@
 +param(
 +    [Parameter(Mandatory)][string]$ValightSource,
 +    [Parameter(Mandatory)][string]$Output,
@@ -1467,6 +1559,8 @@ index 0000000000000000000000000000000000000000..aafd19bb0b47851e62ea081c85b79bf3
 +}
 +& $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_expand.spv" "$PSScriptRoot/neo_t4_expand.comp"
 +if ($LASTEXITCODE) {throw 'glslc failed on Turbo4'}
++& $Compiler '--target-env=vulkan1.2' '-O' '-DT4_SLICE=1' '-o' "$Output/neo_t4_slice.spv" "$PSScriptRoot/neo_t4_expand.comp"
++if ($LASTEXITCODE) {throw 'glslc failed on Turbo4 head slices'}
 +& $Compiler '--target-env=vulkan1.2' '-O' '-o' "$Output/neo_t4_decode.spv" "$PSScriptRoot/neo_t4_decode.comp"
 +if ($LASTEXITCODE) {throw 'glslc failed on Turbo4 GQA'}
 +Copy-Item -LiteralPath "$ValightSource/LICENSE" -Destination "$Output/LICENSE.Valight"
@@ -2159,10 +2253,10 @@ index 0000000000000000000000000000000000000000..c287c5bd97d7eb07c1a2917e63ce5aaa
 +}
 diff --git a/scripts/polaris/neo_t4_expand.comp b/scripts/polaris/neo_t4_expand.comp
 new file mode 100644
-index 0000000000000000000000000000000000000000..3798577e0baaa2e7f65663eaf1beb646e69f749c
+index 0000000000000000000000000000000000000000..50be11b96b5c1b099d23dc4e18f53dadc5b846f2
 --- /dev/null
 +++ b/scripts/polaris/neo_t4_expand.comp
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,27 @@
 +#version 450
 +#extension GL_EXT_shader_16bit_storage : require
 +#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
@@ -2173,12 +2267,19 @@ index 0000000000000000000000000000000000000000..3798577e0baaa2e7f65663eaf1beb646
 +struct block_t4 { float16_t norm; uint16_t pairs[32]; };
 +layout(std430,binding=0) readonly buffer T4 { block_t4 src[]; };
 +layout(std430,binding=1) writeonly buffer F32 { vec4 dst[]; };
++#ifdef T4_SLICE
++layout(push_constant) uniform Params { uint rows; uint first_head; };
++#else
 +layout(push_constant) uniform Params { uint rows; };
++#endif
 +void main() {
 +    uint i = gl_WorkGroupID.x + 32768u * gl_WorkGroupID.y;
 +    if (i >= rows) return;
 +    uint h = gl_WorkGroupID.z, j = gl_LocalInvocationIndex;
 +    uint b = (4u*i + h)*2u + j/32u;
++#ifdef T4_SLICE
++    b += 2u * first_head;
++#endif
 +    uint v = uint(src[b].pairs[j%32u]);
 +    dst[(h*rows+i)*64u+j] = float(src[b].norm) *
 +        vec4(tc4[v & 15u],tc4[(v>>4)&15u],tc4[(v>>8)&15u],tc4[v>>12]);
@@ -2205,7 +2306,7 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..8ba5c76baecade816ef494f289edb997c465e6f0
+index 0000000000000000000000000000000000000000..9f1f85638dad29227e879152405d732bd88c1817
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,40 @@
@@ -2239,8 +2340,8 @@ index 0000000000000000000000000000000000000000..8ba5c76baecade816ef494f289edb997
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    'b13721 Vulkan Polaris MoE4' | Set-Content "$atomic/version.txt"
-+    'bebb0a4 Polaris Vulkan' | Set-Content "$sd/version.txt"
++    'b13743 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
++    '400a530 Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
 +} else {
@@ -2386,10 +2487,10 @@ index 0000000000000000000000000000000000000000..31712a8ddb5fb4a46564e8f09fa06111
 +    subprocess.run([path.with_suffix('.exe')],cwd=tmp,check=True)
 diff --git a/scripts/polaris/test_launch.py b/scripts/polaris/test_launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..afdcaf15c5a6db3ce4b4971875d110c963e8ce2d
+index 0000000000000000000000000000000000000000..b6b94bb94e599e4a7a6719d8e8b678253e471aaa
 --- /dev/null
 +++ b/scripts/polaris/test_launch.py
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,309 @@
 +"""Check the exact launcher command without loading model weights."""
 +from pathlib import Path
 +import os
@@ -2625,6 +2726,68 @@ index 0000000000000000000000000000000000000000..afdcaf15c5a6db3ce4b4971875d110c9
 +            self.assertEqual(os.environ["GGML_VK_MAX_NODES_PER_SUBMIT"], "1024")
 +            self.assertNotIn("GGML_VK_SINGLE_SYNC", os.environ)
 +
++    @patch.dict(os.environ, {}, clear=True)
++    @patch("launch._adapter_pdh_mib", return_value=1650)
++    @patch("launch._adapter_cim_mib", side_effect=[1740, None])
++    def test_adapter_counter_fallback(self, cim, pdh):
++        from launch import adapter_usage_mib
++        self.assertEqual(adapter_usage_mib(), 1740)
++        pdh.assert_not_called()
++        self.assertEqual(adapter_usage_mib(), 1650)
++        pdh.assert_called_once()
++
++    @patch("launch.adapter_usage_mib")
++    def test_precision_budget(self, usage):
++        self.model = self.model.with_name(NEO)
++        self.model.with_name("Qwen3.5-9B.mmproj-Q8_0.gguf").touch()
++        folder = self.model.parent / ".companions"
++        folder.mkdir()
++        weights = folder / "NeoHorse-Precision.gguf"
++        weights.touch()
++        (folder / "NeoHorse-active.txt").write_text(weights.name, encoding="utf8")
++        args = self.launch()
++        self.assertEqual(args[args.index("-m")+1], weights)
++        self.assertEqual(args[args.index("-c")+1], "131072")
++        self.assertEqual(args[args.index("-t")+1], "4")
++        self.assertIn("--no-mmproj-offload", args)
++        self.assertNotIn("--backend-sampling", args)
++        for used, count, cap in [(3000, 0, 0), (2292, 0, 352), (2291, 8, 256), (1872, 8, 672),
++                                 (1871, 8, 672), (1817, 8, 720), (1662, 8, 880), (1661, 44, 256),
++                                 (1655, 44, 256), (873, 44, 1024), (None, 0, 0), (0, 0, 0)]:
++            with self.subTest(usage=used):
++                usage.return_value = used
++                configure_neo(self.model)
++                allowed = os.getenv("NEKKO_PREFILL_ALLOW")
++                self.assertEqual(os.getenv("NEKKO_PRECISE_PREFILL"), "1" if count else None)
++                self.assertEqual(allowed[0], ",")
++                self.assertEqual(allowed[-1], ",")
++                self.assertEqual(len(set(allowed.split(",")) - {""}), count)
++                for key in ("GGML_VK_FORCE_MAX_BUFFER_SIZE", "GGML_VK_SUBALLOCATION_BLOCK_SIZE"):
++                    self.assertNotIn(key, os.environ)
++                self.assertEqual(os.getenv("NEKKO_T4_SCRATCH_MIB"), str(cap))
++        with patch("launch.ROOT", self.model.parent):
++            shaders = self.model.parent / "valight"
++            shaders.mkdir()
++            for part in ("q4k", "q6k", "repack", "mm_q4k", "mm_q6k"):
++                (shaders / f"valight_{part}.spv").touch()
++            usage.return_value = 920
++            configure_neo(self.model)
++            self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "8")
++            self.assertIn(",blk.4.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
++            self.assertNotIn(",blk.10.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
++        usage.return_value = 500
++        with patch.dict(os.environ, NEKKO_DISABLE_PRECISE_PREFILL="1"):
++            configure_neo(self.model)
++            self.assertEqual(os.environ["NEKKO_PREFILL_ALLOW"], ",")
++            self.assertNotIn("NEKKO_PRECISE_PREFILL", os.environ)
++        configure_neo(self.model)
++        configure_neo(self.model, self.model)
++        self.assertNotIn("NEKKO_PREFILL_ALLOW", os.environ)
++        self.assertNotIn("NEKKO_PRECISE_PREFILL", os.environ)
++        self.assertNotIn("NEKKO_T4_SCRATCH_MIB", os.environ)
++        self.assertNotIn("GGML_VK_FORCE_MAX_BUFFER_SIZE", os.environ)
++        self.assertNotIn("GGML_VK_SUBALLOCATION_BLOCK_SIZE", os.environ)
++
 +    def test_q8_and_other_models(self):
 +        self.model = self.model.with_name("other.gguf")
 +        args = self.launch("mtp")
@@ -2637,6 +2800,85 @@ index 0000000000000000000000000000000000000000..afdcaf15c5a6db3ce4b4971875d110c9
 +
 +if __name__ == "__main__":
 +    unittest.main()
+diff --git a/scripts/polaris/test_turbo4.py b/scripts/polaris/test_turbo4.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..794f32b46b1ae071ef087fa6a235fdeb72ad272e
+--- /dev/null
++++ b/scripts/polaris/test_turbo4.py
+@@ -0,0 +1,73 @@
++"""RX 580 hardware check. Compare one, two and four K/V head groups on identical input."""
++import argparse
++import importlib.util
++import json
++import os
++from pathlib import Path
++import socket
++import subprocess
++import tempfile
++import time
++import urllib.request
++
++
++def post(url, route, **payload):
++    request = urllib.request.Request(url + route, json.dumps(payload).encode(),
++                                     {"Content-Type": "application/json"})
++    with urllib.request.urlopen(request, timeout=360) as response:
++        return json.load(response)
++
++
++def run(launch, model, limit):
++    with socket.socket() as sock:
++        sock.bind(("127.0.0.1", 0))
++        port = sock.getsockname()[1]
++    url = f"http://127.0.0.1:{port}"
++    env = dict(os.environ, NEKKO_TRACE_KV="1", NEKKO_T4_SCRATCH_MIB=str(limit))
++    args = launch.command(model, "test", port, 131072, "none", "turbo4") + ["-lv", "4"]
++    with tempfile.TemporaryFile() as log:
++        proc = subprocess.Popen(args, env=env, stdout=log, stderr=log,
++                                creationflags=subprocess.CREATE_NO_WINDOW)
++        try:
++            for _ in range(300):
++                if proc.poll() is not None:
++                    raise RuntimeError(f"Server stopped with exit code {proc.returncode}")
++                try:
++                    with urllib.request.urlopen(url + "/health", timeout=2):
++                        break
++                except OSError:
++                    time.sleep(0.5)
++            else:
++                raise TimeoutError("Server startup")
++            rows = "".join(f"Bin {i} contains {(i * 29 + 7) % 593} bolts.\n" for i in range(800))
++            ids = post(url, "/tokenize", content=rows, add_special=True)["tokens"][:6080]
++            result = post(url, "/completion", prompt=ids, n_predict=64, ignore_eos=True,
++                          temperature=0, seed=777, cache_prompt=False, return_tokens=True)
++        finally:
++            if proc.poll() is None:
++                proc.terminate()
++            proc.wait(timeout=15)
++        log.seek(0)
++        trace = log.read()
++    if f"Turbo4 expansion cap {limit} MiB".encode() not in trace:
++        raise RuntimeError([line for line in trace.splitlines() if b"Polaris" in line or b"T4 n=" in line][-6:])
++    for group in (2, 4):
++        assert (f"Turbo4 {group} parts".encode() in trace) == (limit == 16)
++    assert result["timings"]["prompt_n"] == 6080 and len(result["tokens"]) == 64
++    return result["tokens"]
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("runtime", type=Path, help="Path to resources/bin/atomic")
++    parser.add_argument("model", type=Path, help="Path to the primary NeoHorse GGUF")
++    args = parser.parse_args()
++    spec = importlib.util.spec_from_file_location("launch", args.runtime / "launch.py")
++    launch = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(launch)
++    launch.configure_neo(args.model)
++    whole = run(launch, args.model, 64)
++    sliced = run(launch, args.model, 16)
++    if whole != sliced:
++        raise RuntimeError("Generated tokens differ across head groups")
++    print("Turbo4 prefill OK, matched 64 generated tokens on 6080 input tokens")
 diff --git a/scripts/polaris/turbo_centroids.glsl b/scripts/polaris/turbo_centroids.glsl
 new file mode 100644
 index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64649bf682
@@ -3587,10 +3829,10 @@ index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569eb
 +            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e6a41ac67666502e64495b57308a0d0a65ef6ee1
+index 0000000000000000000000000000000000000000..8a476e089bd7864ac39e999d5495090adbc66fb5
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,167 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -3696,6 +3938,32 @@ index 0000000000000000000000000000000000000000..e6a41ac67666502e64495b57308a0d0a
 +            with self.assertRaises(RuntimeError):
 +                studio.music(p, Path(tmp))
 +            self.assertEqual(run.call_count, 3)
++
++    def test_memory_retry_preserves_time_seed_and_anchors(self):
++        calls = []
++        def render(p, tmp, photo, voice, offset, out, previous):
++            calls.append((offset, p['seconds'], p['seed'], photo, previous))
++            if offset == 3 and p['seconds'] == 3:
++                raise MemoryError()
++            return 0, offset, offset + 1
++
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ff'), mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', render):
++            studio.movie(dict(seconds=9, seed=42, lips=False), Path(tmp), None, None, [])
++            self.assertEqual([(0, 3, 42, None, None), (3, 3, 43, 0, 1), (3, 2, 43, 0, 1),
++                              (5, 2, 44, 3, 4), (7, 2, 45, 5, 6)], calls)
++            self.assertEqual(len((Path(tmp)/'parts.txt').read_text().splitlines()), 4)
++
++    def test_memory_retry_is_bounded(self):
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', side_effect=MemoryError) as render:
++            with self.assertRaisesRegex(RuntimeError, 'видеопамять'):
++                studio.movie(dict(seconds=3, seed=42, lips=False), Path(tmp), None, None, [])
++            self.assertEqual([3, 2, 1], [call.args[0]['seconds'] for call in render.call_args_list])
++
++    def test_only_failed_allocations_trigger_retry(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            for error, expected in [('VK_ERROR_OUT_OF_DEVICE_MEMORY', MemoryError), ('hipErrorOutOfMemory', MemoryError), ('invalid file', RuntimeError)]:
++                with self.assertRaises(expected):
++                    studio.run([sys.executable, '-I', '-B', '-c', f'import sys; sys.exit("{error}")'], Path(tmp), 'Wan')
 +
 +    def test_clip_drift_guard(self):
 +        latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')
@@ -4276,10 +4544,10 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a84
 +
 +The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
 diff --git a/spec/models/engines.md b/spec/models/engines.md
-index 6c143af30675b759684ae6ce317980fb549a3cb7..ebb2a625cfce76813c0dda0b549ad08bc8a8e7f3 100644
+index 6c143af30675b759684ae6ce317980fb549a3cb7..2ffd18ab783671a973ea5351761ad842a32cec7a 100644
 --- a/spec/models/engines.md
 +++ b/spec/models/engines.md
-@@ -126,3 +126,9 @@ An engine is the program that runs a model. Until this, which engine ran a model
+@@ -126,3 +126,17 @@ An engine is the program that runs a model. Until this, which engine ran a model
  - An image or audio model, an external engine, or a check that could not run never blocks a model or starts an engine update.
  
  Design record: [decision 0146](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0146-engine-as-authority-probe-on-model-install.md).
@@ -4289,6 +4557,14 @@ index 6c143af30675b759684ae6ce317980fb549a3cb7..ebb2a625cfce76813c0dda0b549ad08b
 +People using the local Polaris runtime can reuse a saved NeoHorse chat with a calibrated local GGUF. The launcher keeps the existing model ID. It accepts only a named companion with an explicit local selector, never downloads weights, keeps the original available and rejects a missing or unknown selection. Removing the selector or setting `NEKKO_NEO_ORIGINAL=1` restores the original on reload.
 +
 +The NeoHorse profile uses one 131072-token slot, Turbo4 K/V, a 512-token microbatch and the Q8 image projector on CPU. Drafting is off. The original uses Vulkan sampling. The local Fast variant selects tokens on four Xeon threads, with an opt-out to restore the original settings. The bundled Windows readers request direct I/O for conventional local GGUF, projector and diffusion tensor reads, with a buffered fallback and an opt-out. This does not govern unrelated readers or voice models. All inference stays on loopback. See the [build notes](../../scripts/polaris/README.md) for flags and tests. Launcher selection is unit-tested. Throughput and full-window checks are hardware-specific.
++
++### Precision prefill on Windows Polaris
++
++A local user can retain the NeoHorse chat ID and opt into the Precision companion on the 8 GiB RX 580. The patched Qwen3.5 loader validates optional matrices and uses selected Q6_K projections for multi-token batches. Single-token decoding uses Fast weights. No model files, prompts or adapter readings are uploaded. No companion is downloaded automatically. The launcher reads aggregate adapter usage locally at load time. The launcher uses native Windows PDH if the CIM query fails. It targets 600 MiB free by choosing 44, 8 or zero extra matrices and limiting temporary Turbo4 expansion independently of weight buffers. If the counter is unavailable it skips the extra weights and the expansion. Memory use by other programs after launch is outside that estimate.
++
++The dense Turbo4 prompt path can expand four, two or one KV heads at a time with the same FP32 precision. Each head retains the full range of positions. If the scratch allocation will not fit, attention can read compressed K/V directly.
++
++Acceptance covers selection, opt-out, missing data, matching output tokens across head groups, the CPU projector, 131072 positions, direct reads and no MTP. The local checks cover one Windows machine. Neither a constant VRAM reserve nor a throughput floor at a full context is guaranteed. The hardware measurements and known regressions are in the [performance history](../../docs/perf-history.md).
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
 --- a/spec/models/models-providers.md
@@ -4302,7 +4578,7 @@ index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873a4954102 100644
+index 1f3593df8e038872290064bad9f9fbb40511a6fc..790a059bbd1b78d2d70a31eaabaeab7f328a23b6 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,16 @@ area: models
@@ -4322,6 +4598,14 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
+@@ -229,3 +239,7 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
+ 8. **Cloud image and video providers:** bring-your-own-key providers, privacy prompts under decision 0065. Planned together with the tools that let any chat's agent use these models, in [media tools for chat agents](../agents/media-tools-for-chat-agents.md) (#2973).
+ 9. **Phones:** the same menu, introductions and model choice on iOS and Android, driving the computer; a gaps row in [iOS and Android stay in step](../phone/ios-and-android-stay-in-step.md) for anything that lands on desktop first.
+ 10. **Docs:** a "Make pictures and videos" page on the docs site.
++
++### Windows Polaris and local Wan recovery
++
++If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
 index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md
