@@ -332,6 +332,19 @@ Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Dec
 
 With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
 
+### Polaris installed profile on FeraVolt 39 (2026-12-28)
+
+Area: NeoHorse Precision on RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Windows x64, Vulkan b13743, Turbo4, DIO, CPU Q8 projector, 131072 positions, batch 1024, microbatch 512, four threads, one slot, no MTP.
+Result: the earlier 8-matrix test recorded 30.387 t/s over 512 tokens and 29.444 t/s including the wait for the first token. The installed app on 08412a59a gave 29.598, 29.611 and 29.642 t/s over 512 tokens, median 28.586 t/s including that wait. Uncached prefill was 146.355, 146.439 and 146.242 t/s. The table check stayed at 27/35 from FeraVolt 38 to 39.
+Conditions: a warmed local server in a temporary profile. Each Russian snow prompt used 50 input tokens and seed 777. Each order lookup used 2330 uncached input tokens. The two tests ran separately. No new full-window measurement.
+
+| Direct launch on the same installation | Initial adapter use, MiB | Prefill t/s, 3 runs | Correct codes | 512 tokens, t/s | Including wait, t/s |
+|---|---:|---|---:|---:|---:|
+| Automatic, 44 matrices | 681 | 145.89, 146.15, 146.00 | 3/3 | 29.629 | 28.599 |
+| Forced 8 matrices | 714 | 148.83, 148.51, 148.43 | 3/3 | 29.588 | 28.594 |
+
+Why: limiting the same launcher to eight matrices with the same 1024 MiB scratch cap did not recover the earlier 190.69 t/s prefill. The cause of the difference between sessions is unknown. Keep automatic selection. The three order lookups in this comparison do not replace the 35-case quality test.
+
 ### Polaris ACE-Step Vulkan memory saver after FeraVolt 39 (2026-12-28)
 
 Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
