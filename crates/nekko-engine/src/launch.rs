@@ -83,11 +83,7 @@ pub fn atomic_args(
         ("turbo3" | "turbo4", _) => 131072.0,
         _ => 8192.0,
     };
-    let context = params["contextTokens"]
-        .as_f64()
-        .filter(|n| *n > 0.0)
-        .unwrap_or(limit)
-        .clamp(512.0, limit) as u64;
+    let context = params["contextTokens"].as_f64().filter(|n| *n > 0.0).unwrap_or(limit).clamp(512.0, limit) as u64;
     let args: Vec<String> = vec![
         "-I".into(),
         "-B".into(),
@@ -1009,9 +1005,12 @@ const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or 
 pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 
 fn moss_loras() -> String {
-    std::env::var_os("NEKKO_MODELS").map(std::path::PathBuf::from)
+    std::env::var_os("NEKKO_MODELS")
+        .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from("C:/AI/MODELS"))
-        .join("loras").to_string_lossy().into_owned()
+        .join("loras")
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn moss_photo_pair() -> Option<Value> {
