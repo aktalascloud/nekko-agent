@@ -86,15 +86,17 @@ it('names local and cloud participants and never offers cloud to an offline chat
     await click('[data-atomic-controls] button');
     await click('[data-swarm-mode=local]');
     expect(panel().textContent).toContain('Muse Glimmer 1.5');
+    expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(7);
     expect(panel().textContent).not.toContain(kiloAgents[0].name);
     expect(container.textContent).toContain('авто');
     await click('[data-swarm-mode=lan]');
     expect(panel().textContent).toContain('LAN получит вопрос');
+    expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(3);
     await click('[data-swarm-mode=cloud]');
     for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
     expect(panel().textContent).not.toContain('RSI');
     expect(panel().textContent).toContain('Laya выберет троих');
-    expect(kiloAgents).toHaveLength(7);
+    expect(kiloAgents).toHaveLength(5);
     expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(kiloAgents.length);
     expect(panel().querySelectorAll('input')).toHaveLength(kiloAgents.length + 1);
     expect(panel().textContent).toContain('HLE');

@@ -62,9 +62,9 @@ describe('swarm', () => {
       cancel: vi.fn(),
     };
     const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4,5,6], question, notes, new AbortController().signal, vi.fn());
-    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42','42','42']);
-    expect(peak).toEqual(cloud ? 7 : 1);
-    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4,5,6]);
+    expect(result.map(x=>x.answer)).toEqual(Array(cloud ? 4 : 6).fill('42'));
+    expect(peak).toEqual(cloud ? 5 : 1);
+    expect(seen.map(x=>x.role)).toEqual(cloud ? [0,1,2,3,4] : [0,1,2,3,4,5,6]);
     for (const job of seen) {
       if (cloud) {
         expect(job.input).toBe(question);
@@ -87,12 +87,12 @@ describe('automatic assignment', () => {
     const jobs: PeerJob[] = [];
     const bridge: PeerBridge = {run: async job => {
       jobs.push(job);
-      return job.kind === 'route' ? 'programming' : 'ok';
+      return job.kind === 'route' ? 'testing' : 'ok';
     }, cancel: vi.fn()};
     const routed = vi.fn();
-    const results = await swarm(bridge,'session',true,[2,3,6],question,notes,new AbortController().signal,vi.fn(),
+    const results = await swarm(bridge,'session',true,[2,3,4],question,notes,new AbortController().signal,vi.fn(),
       undefined,{auto:true,onRoute:routed});
-    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',6],['cloud',2],['cloud',3]]);
+    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2],['cloud',3]]);
     expect(jobs[0].input).toBe(question);
     expect(jobs[0].rules).toBeUndefined();
     expect(results.map(r => r.answer)).toEqual(['ok','ok','ok']);

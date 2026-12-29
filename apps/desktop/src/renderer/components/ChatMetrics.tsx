@@ -165,6 +165,7 @@ export function ContextGauge({
 }
 
 export const EFFORT_LABEL: Record<EffortLevel, string> = russian ? {
+  off: 'Выкл.',
   low: 'Низкая',
   medium: 'Средняя',
   normal: 'Обычная',
@@ -172,6 +173,7 @@ export const EFFORT_LABEL: Record<EffortLevel, string> = russian ? {
   xhigh: 'Очень высокая',
   max: 'Максимальная',
 } : {
+  off: 'Off',
   low: 'Low',
   medium: 'Medium',
   normal: 'Normal',

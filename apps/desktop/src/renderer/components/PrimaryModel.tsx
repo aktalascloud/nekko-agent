@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ProviderConfig } from '@nekko-agent/shared';
+import { LAN, LAN_MODEL, lanProvider } from '../../atomic/lan.js';
 import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../../atomic/kilo.js';
 import { localModelName } from '../../atomic/dispatch.js';
 import { russian } from '../russian.js';
@@ -32,6 +33,7 @@ export function PrimaryModel({ providers, provider, model, offline, cloudOnly, d
   }, [local]);
   const options = [
     ...(local ? localOptions : []),
+    ...(!offline && !cloudOnly && lanProvider(providers) ? [{pid:LAN, id:LAN_MODEL, label:'LAN · ' + LAN_MODEL}] : []),
     ...(cloud ? kiloAgents.map(a => ({ pid: KILO, id: a.id, label: 'Kilo · ' + a.name })) : []),
   ];
   if (!options.length) return null;

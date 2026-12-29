@@ -34,11 +34,12 @@ type KiloModel = {
   score: number | null
   hle: number | null
 }
+export const workerRoles = tasks.map(([role, instruction]) => ({role, instruction}))
+export const LAN_ROLES = 3
 export const kiloAgents = roster.map((model: KiloModel, i) => ({
   ...model,
   name: '№' + (i + 1) + ' ' + model.name,
-  role: tasks[i][0],
-  instruction: tasks[i][1],
+  ...workerRoles[i],
 }))
 
 const ranks = new Map(kiloAgents.map((model, i) => [model.id, i]))
