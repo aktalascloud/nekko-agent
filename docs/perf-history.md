@@ -26,6 +26,8 @@ Windows x64, Xeon E5-2696 v3 and RX 580 2048SP, NeoHorse unloaded. Kokoro synthe
 
 During the same build, Kokoro generated a 2.73 s Russian clip in 0.804 s after warm-up. In an isolated profile of the packaged daemon, E5 single-input median over 11 calls was 6.11 ms. Laya's warm English account classification median over five calls was 60.08 ms. SA3 generated 2.0 s of 44.1 kHz audio in 9.254757499991683 s and ACE-Step Turbo Q8 on Vulkan generated 5.12 s of 48 kHz audio for a four-second request in 116.45845239999471 s. Both timings include launching the generator, seed 1230. These are functional checks under concurrent compilation, not performance deltas.
 
+MOSS Qizhen V4 Q8_0, Flux2 VAE, CPU text encoder and Vulkan on the same RX 580. The earlier 256 × 256 eight-step graph took 39.22 s. A single run of the rebuilt 400a53052 with 11 patches and Polaris DIO, seed 1230, CFG 1 and CPU offload took 40.20 s, including 15.50 s prompt encoding, 19.90 s sampling and 629.79 ms VAE decode. The PNG showed the requested red apple. Different prompts and cache states prevent attributing the difference to these patches. No measured image speedup.
+
 The smaller CPU model avoids GPU contention. This checks the local worker protocol and synthetic commands only. It does not test a microphone, noisy speech or long dictation. The concurrent builds may affect latency.
 
 ### #6036 Agents stays ready behind every page (2026-12-29)
