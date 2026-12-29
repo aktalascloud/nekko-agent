@@ -317,6 +317,8 @@ class PolarisTests(unittest.TestCase):
             usage.return_value = 920
             configure_neo(self.model)
             self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "8")
+            self.assertEqual(os.environ["POL_TILE"], "6")
+            self.assertEqual(os.environ["NEKKO_ALIGN_TAIL"], "1")
             self.assertIn(",blk.4.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
             self.assertNotIn(",blk.10.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
         usage.return_value = 500

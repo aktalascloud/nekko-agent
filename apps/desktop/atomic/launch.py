@@ -237,7 +237,7 @@ def precision_plan(used):
 def configure_neo(model, weights=None):
     for key in ("NEKKO_PRECISE_PREFILL", "NEKKO_PREFILL_ALLOW", "GGML_VK_VALIGHT", "NEKKO_GDN", "GGML_VK_VALIGHT_GDN_LANES",
                 "NEKKO_T4_PREFILL", "NEKKO_T4_DECODE", "NEKKO_T4_SCRATCH_MIB", "NEKKO_IQ3S", "LLAMA_KV_ROWS_DISABLE",
-                "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
+                "NEKKO_CHECKPOINT_TAIL", "NEKKO_ALIGN_TAIL", "POL_TILE",
                 "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
         os.environ.pop(key, None)
     if model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()):
@@ -275,6 +275,8 @@ def configure_neo(model, weights=None):
                 # Keep the last two cache snapshots close to long prompt suffixes.
                 os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32",
                                   GGML_VK_IQ3_ROWS="8" if weights.name in (PRECISION, FLAT_PRECISION) and tuned else "4")
+                if tuned and weights.name in (PRECISION, FLAT_PRECISION):
+                    os.environ.update(POL_TILE="6", NEKKO_ALIGN_TAIL="1")
                 # The Fast profiles use four waves for Q4_K. Other weights retain the reference reduction.
                 os.environ.update(POL_MV="0", POL_W4="4" if tuned else "8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
                 if os.getenv("NEKKO_NEO_PROFILE") != "baseline":

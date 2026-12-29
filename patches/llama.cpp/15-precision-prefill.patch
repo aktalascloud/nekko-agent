@@ -1,0 +1,67 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 2959edbc86bfcbd5e881e23c855b0bd3c3387dcf..217268ae1970a31f11a9d4ad1d82a91a30071982 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -3826,10 +3826,17 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+ #endif  // defined(VK_KHR_cooperative_matrix)
+     {
+         // Helper for subgroup path with dot2 selection and filtering
++        bool polaris_dual_iq3 = false;
+         auto sg_create = [&](vk_matmul_pipeline_key key, const std::vector<vk_tile_config>& tc_base,
+                              const std::string& name, const vk_matmul_shaders& shaders, uint32_t pc_size, uint32_t pc,
+                              uint32_t rsgs = 0) {
+             auto tc = filter_tc(tc_base, key.type_a, key.mul_mat_id);
++            // GCN filters out the generic large tile. Our checked 64x128
++            // alternative fits in LDS and uses the third selector slot.
++            if (polaris_dual_iq3 && key.type_a == GGML_TYPE_IQ3_XXS && !key.mul_mat_id &&
++                tc.size() == 2 && tc_base.size() == 3) {
++                tc.push_back(tc_base[2]);
++            }
+             if (!tc.empty()) create_mm_pipelines(key, tc, name, shaders, pc_size, pc,
+                 [&](const std::vector<uint32_t>& wt, bool a) { return ggml_vk_mul_mm_spec(wt, a); },
+                 false, rsgs > 0, rsgs);
+@@ -3961,7 +3968,8 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+ 
+             auto pol_tiles = tc_mmq;
+             if (const char * choice = getenv("POL_TILE"); choice && wave64_polaris(device) && tc_mmq.size() == 3) {
+-                const unsigned id = (unsigned)atoi(choice);
++                const unsigned option = (unsigned)atoi(choice);
++                const unsigned id = option == 6 ? 4 : option;
+                 // Wave64 FP32. Each wave covers one WM x WN fragment. Stay below 32 KiB with LDS padding.
+                 const uint32_t bm = id == 1 || id == 4 ? 128 : 64;
+                 const uint32_t bn = id == 2 || id == 5 ? 128 : 64;
+@@ -3970,6 +3978,14 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+                 std::vector<uint32_t> tile = {256,bm,bn,32,wm,wn,iters,4,4,1,64};
+                 if (id >= 1 && id <= 5 && ggml_vk_matmul_shmem_support(device, tile, false, GGML_TYPE_IQ3_XXS)) {
+                     pol_tiles[2] = pol_tiles[1] = {tile,{bm,bn,1},m_align};
++                    if (option == 6) {
++                        // Keep the 128x64 tile for short inputs and tails.
++                        std::vector<uint32_t> wide = {256,64,128,32,32,64,2,4,4,1,64};
++                        if (ggml_vk_matmul_shmem_support(device, wide, false, GGML_TYPE_IQ3_XXS)) {
++                            pol_tiles[2] = {wide,{64,128,1},m_align};
++                            polaris_dual_iq3 = true;
++                        }
++                    }
+                     if (!requested) GGML_LOG_INFO("Polaris: %ux%u wave%ux%u iter%u\n", bm, bn, wm, wn, iters);
+                 }
+             }
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index f09e0a72ced2c55a976e0a989d7b4d5a8a5fa623..d2a0a95e5036bbeba45c4866b5dc0910643295e9 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -4894,7 +4894,14 @@ private:
+                         // ref: https://github.com/ggml-org/llama.cpp/pull/20288
+                         if (do_checkpoint) {
+                             const char * tail = slot.task->n_tokens() > n_ubatch + 4 ? std::getenv("NEKKO_CHECKPOINT_TAIL") : nullptr;
+-                            const int checkpoint_offsets[] = {4 + (tail ? std::min(std::max(std::atoi(tail), 8), (int)n_ubatch) : (int)n_ubatch), 4};
++                            int span = tail ? std::clamp(std::atoi(tail), 8, std::max(8, (int)n_ubatch)) : (int)n_ubatch;
++                            if (tail && std::getenv("NEKKO_ALIGN_TAIL") && n_ubatch >= 128 && n_ubatch % 128 == 0) {
++                                // Avoid a partial 128-column tile before the final checkpoints.
++                                // Only shorten the tail inside the configured window.
++                                const int rem = (slot.task->n_tokens() - 4) % 128;
++                                if (rem >= 8 && rem <= span) span = rem;
++                            }
++                            const int checkpoint_offsets[] = {4 + std::min(span, (int)n_ubatch), 4};
+ 
+                             bool should_break = false;
+                             for (int offset : checkpoint_offsets) {
