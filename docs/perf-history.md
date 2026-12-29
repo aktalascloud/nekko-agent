@@ -192,7 +192,58 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
-<a id="muse-vision-r9"></a>
+<a id="sd-r13"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · SD CPU kernels (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3, ROCm clang, O3, Haswell, one thread during concurrent builds. [CPU test](../scripts/test-sd-cpu.py) uses a fixed seed, one warmup and nine alternating timed pairs. Times are medians. Lanczos uses the original loop from 400a53052. Matrix references are scalar C++ dot products built with the same flags.
+
+| Microbenchmark | Reference | Patched |
+|---|---:|---:|
+| INT8, 64 × 1024 by 512 output columns | 3.761 ms | 1.164 ms |
+| Packed W4, same dimensions | 30.987 ms | 1.206 ms |
+| Antialiased RGB Lanczos, 832 × 480 to 1280 × 720 | 100.299 ms | 25.308 ms |
+
+The AVX2 path reuses unpacked weights across rows. Both integer results matched including signed −128. Separable filtering reuses partial sums. Maximum absolute difference across the twelve normalized float resize cases was 5.96046448e-08. Temporal VAE tile assembly passed the ordering and failure checks. Its latency remains unmeasured. The timings exclude the full chat pipeline, HIP sampling, LightVAE Pro and RIFE.
+
+The packaged RIFE v4.6 Vulkan CLI interpolated 13 RGB PNGs to 25 at 1280 × 720 in 3.973 s including cold start, read and write. One run on the RX 6700 XT while compiling. The inputs used the same seeded random texture shifted horizontally by four pixels per frame. All 25 output files decoded at the expected resolution. This isolates interpolation and file handling from Wan generation and video encoding.
+
+<a id="media-onnx"></a>
+### Windows media components · DirectML probes (2026-12-29)
+
+RX 6700 XT, Windows x64, .4 runtime during compilation. [Reproduce](../scripts/benchmark-media-onnx.py) with synthetic FP32 tensors and the packaged Python. Median of five warm synchronous inference calls per network. All returned finite tensors. Session creation, image preparation, face selection, tile assembly and file encoding are excluded. A single probe is a baseline only.
+
+| Model | One input | Time |
+|---|---|---:|
+| YuNet | 640 × 640 | 3.183 ms |
+| GPEN BFR | 512 × 512 | 72.419 ms |
+| SFace | 112 × 112 | 2.398 ms |
+| GaterV3 Restore | 496 × 496 | 133.776 ms |
+| ClearReality 4× | 432 × 432 | 36.156 ms |
+| MODNet | 512 × 512 | 24.954 ms |
+| Wav2Lip | 96 × 96 and 80 × 16 mel | 4.374 ms |
+| LightVAE Pro start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
+
+<a id="helpers-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Packaged agent (2026-12-29)
+
+Windows, Xeon E5-1680 v3 and RX 6700 XT, fresh profiles, [CPU and vision check](../scripts/test-aio-cpu.py) with `--muse --vision`. These are timings through the daemon, including request handling. The initial run overlapped two ThinLTO links. The second ran from win-unpacked after both finished, while Rust tests were still compiling. The load differed, so the following is a check of the packaged app and not a controlled comparison of engines.
+
+| Task | Staged | Unpacked installer |
+|---|---:|---:|
+| E5 R1, median of 11 single inputs via decide:embed | 9.06 ms | 6.14 ms |
+| Laya R1, Russian billing decision via local HTTP, median of five warm calls | 133.1 ms | 55.36 ms |
+| Laya R1, English account decision, same conditions | 117.32 ms | 54.73 ms |
+| Muse R3, icon colour, first reply including vision and generation | 15.957 s | 15.829 s |
+| Same image and question repeated | 3.142 s | 3.146 s |
+
+Both runs passed bilingual retrieval, routing, scoped API access and rejection checks. Both returned the expected colour. R3 CPU projector only and the full image reply are separate measurements.
+
+<a id="muse-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
+
+A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings during compilation. The first order lookup had 500019.2 ms of prefill. Five of six visible answers around 130K included the correct amount. Then six prompts of 130880 tokens each shared a long prefix and generated 192 tokens each, ending at position 131072. The worker streamed **28.76104264672394 tokens/s** overall with a minimum of 28.746011679009282. Four of the six visible replies contained the expected amount. The answer for order 3133 was incorrect, and order 3333 yielded no visible answer within budget. Throughput includes reasoning. The earlier r8 boundary run reported 29.04 tokens/s under different load. No speedup is established.
 
 ### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
 
@@ -208,6 +259,8 @@ Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context
 | Auto | Q4_0 / Q8_0 | 33.10957709562987 |
 
 Moving two FFN groups per layer to the CPU reduced the reported GPU allocation from 10,728,967,948 to 10,566,508,300 bytes. Changing global KV precision changed the generated text. Retain automatic placement and Q8_0. This measures the modes exposed by the new controls, without establishing a build-to-build speedup, quality parity or throughput at full context.
+
+<a id="muse-vision-r9"></a>
 
 ### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
 
