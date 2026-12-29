@@ -3905,10 +3905,10 @@ index 8396365be5fa78696aeb61e7e696fa499ca43ec4..384cfbad8e000ff87c101f1bb106b199
      const requester = `renderer ${event.sender.id} (${event.sender.getURL()})`;
 diff --git a/apps/desktop/src/main/lan.test.ts b/apps/desktop/src/main/lan.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..69dba35efbf10bebc9cb56cecd1dc2373ad18f64
+index 0000000000000000000000000000000000000000..61bed89bcf089ce0bf55302ecc399e636c6b5e8d
 --- /dev/null
 +++ b/apps/desktop/src/main/lan.test.ts
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,64 @@
 +import { expect, it, vi } from 'vitest';
 +import type { EngineProcess } from './engine-process.js';
 +import { consult } from './atomicPeers.js';
@@ -3942,6 +3942,21 @@ index 0000000000000000000000000000000000000000..69dba35efbf10bebc9cb56cecd1dc237
 +      const payload = JSON.parse(String(opts?.body));
 +      expect(payload).toMatchObject({model:'glimmer-open-gsq',temperature:1,top_p:0.95,top_k:64,reasoning_effort:'xhigh'});
 +      expect(payload).not.toHaveProperty('chat_template_kwargs');
++    }
++  } finally { fetcher.mockRestore(); }
++});
++
++it('follows the LAN lead effort only for Glimmer chats', async () => {
++  const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
++    new Response('data: {"choices":[{"delta":{"content":"42"}}]}\n\ndata: [DONE]\n'));
++  try {
++    for (const effort of ['low', 'medium', 'high', 'xhigh', 'off']) {
++      for (const providerId of ['lan', 'other']) {
++        const chat = {providerId, modelId:'glimmer-open-gsq', effort};
++        await consult(service(chat), {id:'a',sessionId:'s',kind:'lan',role:0,input:'test'}, signal, vi.fn());
++        const payload = JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body));
++        expect(payload.reasoning_effort).toBe(providerId === 'lan' && effort !== 'off' ? effort : 'xhigh');
++      }
 +    }
 +  } finally { fetcher.mockRestore(); }
 +});
@@ -14155,7 +14170,7 @@ index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45
  
      fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6ff7297218 100644
+index 591eeb8cbe53a2af656cdc589560982972cd88c6..c046a2362ce00249c47e42bfa697f747c06a2824 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
 @@ -247,16 +247,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
@@ -14281,11 +14296,11 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6f
      // Keep every live listing as admission evidence, without changing which
      // providers reuse their listing instead of querying their server.
      catalog_cache().put(id, key, &models);
-@@ -454,10 +541,43 @@ fn catalog_cache() -> &'static CatalogCache {
+@@ -454,10 +541,44 @@ fn catalog_cache() -> &'static CatalogCache {
      CACHE.get_or_init(CatalogCache::default)
  }
  
-+// Capabilities of the two bundled routes. Cold admission and the picker use
++// Capabilities of the bundled routes. Cold admission and the picker use
 +// the same contract, even if the user sends before opening the menu.
 +fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
 +    let base = config["baseUrl"].as_str()?.trim_end_matches('/');
@@ -14302,11 +14317,12 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6f
 +            {"effort":"high","description":"До 4096 токенов рассуждения"},
 +            {"effort":"xhigh","description":"До 8192 токенов рассуждения"}
 +        ],"default":"off"})
-+    } else if cfg!(windows)
-+        && config["id"] == "nekko-engine"
-+        && config["kind"] == "llamacpp"
-+        && base.starts_with("http://127.0.0.1:")
-+        && nekko_engine::launch::is_muse(model_id)
++    } else if (config["id"] == "lan" && config["kind"] == "openai-compat" && model_id == "glimmer-open-gsq")
++        || (cfg!(windows)
++            && config["id"] == "nekko-engine"
++            && config["kind"] == "llamacpp"
++            && base.starts_with("http://127.0.0.1:")
++            && nekko_engine::launch::is_muse(model_id))
 +    {
 +        json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"}],"default":"xhigh"})
 +    } else if config["id"] == "kilo-free" && base == "https://ai-gateway.kilo.ai/api/v1" {
@@ -14326,7 +14342,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6f
  }
  
  /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).
-@@ -494,6 +614,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
+@@ -494,6 +615,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
  /// with on this provider when the server reports one, else the id guess.
  /// Never blocks a turn for long, and never fails it.
  pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
@@ -14336,7 +14352,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6f
      let guess = crate::context::guess_context_window(Some(model_id));
      let Some((windows, _)) = listing(ctx, provider).await else { return guess };
      windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
-@@ -565,6 +688,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
+@@ -565,6 +689,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
  /// `knownContextWindow` (context-window.ts): the window a turn last found for
  /// `model_id` on this provider, without asking anyone; else the id's guess.
  pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {
@@ -14346,7 +14362,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6f
      let guess = crate::context::guess_context_window(Some(model_id));
      let id = provider.get("id").and_then(Value::as_str).unwrap_or("");
      let cache = window_cache().lock().unwrap_or_else(|e| e.into_inner());
-@@ -670,6 +796,26 @@ async fn lms_installed() -> bool {
+@@ -670,6 +797,26 @@ async fn lms_installed() -> bool {
  mod tests {
      use super::*;
  
