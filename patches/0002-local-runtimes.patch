@@ -47,7 +47,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..f038102f551d0170313ff3b1ee6cca84
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/Cargo.lock b/Cargo.lock
-index 75f9191333e2a9b229f36a1c895d467ef2f1b7df..cd1648b1e4d0dc2a8d642c9277125979350d1f75 100644
+index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9a03a5e80 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2528,8 +2528,10 @@ name = "nekko-infer"
@@ -3445,6 +3445,18 @@ index 0000000000000000000000000000000000000000..b964adb3576a5890fa33aff41599a5d9
 +    }
 +  }
 +}
+diff --git a/apps/desktop/scripts/vision-file-fixture.tsx b/apps/desktop/scripts/vision-file-fixture.tsx
+index f8a7e081ad77713170f9d8abc9a2d72cbccbf75e..1563940a3074d14b97f187e5c8407d9dd0a00e5f 100644
+--- a/apps/desktop/scripts/vision-file-fixture.tsx
++++ b/apps/desktop/scripts/vision-file-fixture.tsx
+@@ -12,6 +12,7 @@ const job = { id: `companions:${modelId}:mmproj-Qwen3.8-27B-BF16.gguf`, kind: 'm
+ const bridge: any = {
+   getSettings: async () => settings, updateSettings: async (patch: any) => Object.assign(settings, patch),
+   listProviders: async () => providers, listModels: async () => models,
++  listModelsStatus: async () => ({ models }),
+   getSession: async () => record, setSessionOptions: async (_: string, patch: any) => Object.assign(record, patch),
+   pathForFile: (file: File) => `C:/files/${file.name}`,
+   engineDownloads: async () => state === 'downloading' ? [job] : [],
 diff --git a/apps/desktop/src/bundleExternals.test.ts b/apps/desktop/src/bundleExternals.test.ts
 index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751389800f0 100644
 --- a/apps/desktop/src/bundleExternals.test.ts
@@ -3461,7 +3473,7 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index 5f641c506d4a3f0e57597d004b7f766c79e59112..c4f74e7c7be036cd686f0f945373774175edb177 100644
+index 30b5f9897954c2187b469ccdbbc4bee25d022161..7501320c70d184f37f1bfff0a8131b72d19ddee5 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
 @@ -1,3 +1,4 @@
@@ -4687,10 +4699,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index d95f42c956df4d986cfdce701e539540181197d0..45c64c7e7efdbcd484b23b707c3f6ff5b26686b5 100644
+index 51046652b6bbe1689610089c2f471a9682ee05f6..1ab2dbb4ae57d4f7133a576de19f785c245556da 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -372,7 +372,6 @@
+@@ -371,7 +371,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -4698,7 +4710,7 @@ index d95f42c956df4d986cfdce701e539540181197d0..45c64c7e7efdbcd484b23b707c3f6ff5
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -383,7 +382,6 @@
+@@ -382,7 +381,6 @@
    "Sync",
    "System automations",
    "Tag name",
@@ -4706,7 +4718,7 @@ index d95f42c956df4d986cfdce701e539540181197d0..45c64c7e7efdbcd484b23b707c3f6ff5
    "Telegram bot token",
    "The agent is asking a question",
    "This chat",
-@@ -401,7 +399,6 @@
+@@ -400,7 +398,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -8558,7 +8570,7 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index fa16aa55d91b62d538859ae91c3bd40bc452acbb..b40785277d13e2577d0a07aaf8f01f5e30f44a9d 100644
+index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb8b2a3909 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8583,7 +8595,7 @@ index fa16aa55d91b62d538859ae91c3bd40bc452acbb..b40785277d13e2577d0a07aaf8f01f5e
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -8591,7 +8603,7 @@ index fa16aa55d91b62d538859ae91c3bd40bc452acbb..b40785277d13e2577d0a07aaf8f01f5e
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -8601,7 +8613,7 @@ index fa16aa55d91b62d538859ae91c3bd40bc452acbb..b40785277d13e2577d0a07aaf8f01f5e
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 7daf58dc5c388c4a3593b1a0cf2c2eb25482af67..9e745510b8832a92d7bed9476a07d29dd9e17214 100644
+index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924c81a3184 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8626,7 +8638,7 @@ index 7daf58dc5c388c4a3593b1a0cf2c2eb25482af67..9e745510b8832a92d7bed9476a07d29d
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -8634,7 +8646,7 @@ index 7daf58dc5c388c4a3593b1a0cf2c2eb25482af67..9e745510b8832a92d7bed9476a07d29d
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -8644,7 +8656,7 @@ index 7daf58dc5c388c4a3593b1a0cf2c2eb25482af67..9e745510b8832a92d7bed9476a07d29d
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index e455559ff3322bb4cb9e5c4e9c398205ed20840a..754ed284810060abf9a8314b565475acbdb3f582 100644
+index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe213686a8d0 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8669,7 +8681,7 @@ index e455559ff3322bb4cb9e5c4e9c398205ed20840a..754ed284810060abf9a8314b565475ac
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -8677,7 +8689,7 @@ index e455559ff3322bb4cb9e5c4e9c398205ed20840a..754ed284810060abf9a8314b565475ac
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -8687,7 +8699,7 @@ index e455559ff3322bb4cb9e5c4e9c398205ed20840a..754ed284810060abf9a8314b565475ac
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index f5818958f2da76b6261215bbf23cc879df705a8d..6bee910e353aa8d3f4c6bccef13fd527bf85107b 100644
+index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d6571034c 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8712,7 +8724,7 @@ index f5818958f2da76b6261215bbf23cc879df705a8d..6bee910e353aa8d3f4c6bccef13fd527
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -8720,7 +8732,7 @@ index f5818958f2da76b6261215bbf23cc879df705a8d..6bee910e353aa8d3f4c6bccef13fd527
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -8730,7 +8742,7 @@ index f5818958f2da76b6261215bbf23cc879df705a8d..6bee910e353aa8d3f4c6bccef13fd527
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 7bae631c9c917f3cdb9e9f3c9ff98770d4affa71..b33474b6f65870feb81e1c5bfdafc24e01ccb277 100644
+index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed6115e7c88a 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8755,7 +8767,7 @@ index 7bae631c9c917f3cdb9e9f3c9ff98770d4affa71..b33474b6f65870feb81e1c5bfdafc24e
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -8763,7 +8775,7 @@ index 7bae631c9c917f3cdb9e9f3c9ff98770d4affa71..b33474b6f65870feb81e1c5bfdafc24e
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -8773,7 +8785,7 @@ index 7bae631c9c917f3cdb9e9f3c9ff98770d4affa71..b33474b6f65870feb81e1c5bfdafc24e
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index b333a332c6befe511b80668223821a9b6a80a8bd..f5e50e06ec7c6732c92cf923c1af8412611fdc1f 100644
+index 5e2bfb79266c2b0d9e5f3ebedd156472613f65eb..d76f78fed45d2fce5e64b229edce11e17f6057c7 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -8798,7 +8810,7 @@ index b333a332c6befe511b80668223821a9b6a80a8bd..f5e50e06ec7c6732c92cf923c1af8412
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -8806,7 +8818,7 @@ index b333a332c6befe511b80668223821a9b6a80a8bd..f5e50e06ec7c6732c92cf923c1af8412
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9409,7 +9421,7 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f4ccafc69 100644
+index b793cda7674880fca6d4c717167111074a58f6b8..e93d8334992f0302d8f761c28028b87127239928 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
 @@ -1,5 +1,11 @@
@@ -9439,7 +9451,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
  import { SecuritySettings } from '../components/security/SecuritySettings.js';
  import { AccountPage } from '../components/account/AccountPage.js';
  import { goToSettingsPanel, isPanelPage, openSettingsPanel, settingsPageOf } from '../components/settingsPanels.js';
-@@ -84,9 +91,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
+@@ -85,9 +92,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
  const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
  
  const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
@@ -9452,7 +9464,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
  ];
  
  /**
-@@ -336,6 +343,16 @@ export function SettingsView() {
+@@ -337,6 +344,16 @@ export function SettingsView() {
                  <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
                    <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
                  </SettingsPanel>
@@ -9469,7 +9481,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
                  <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
                    <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
                      <SettingRow
-@@ -351,8 +368,12 @@ export function SettingsView() {
+@@ -352,8 +369,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
@@ -9482,7 +9494,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                    <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                    <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
-@@ -420,7 +441,7 @@ export function SettingsView() {
+@@ -421,7 +442,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -9491,7 +9503,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -548,7 +569,7 @@ export function SettingsView() {
+@@ -549,7 +570,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -9500,7 +9512,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1186,6 +1207,20 @@ function WorktreeList() {
+@@ -1183,6 +1204,20 @@ function WorktreeList() {
  function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
@@ -9521,7 +9533,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1195,10 +1230,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -1192,10 +1227,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
  function PromptWrapperSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
@@ -9535,7 +9547,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
        </div>
      </SettingsSection>
    );
-@@ -1259,7 +1294,7 @@ function GuardrailsSection({
+@@ -1256,7 +1291,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -9544,7 +9556,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..6efbc5c96109b5459b1760f921b7d09f
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1308,7 +1343,7 @@ function GuardrailsSection({
+@@ -1305,7 +1340,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
@@ -10124,10 +10136,10 @@ index 2b3c208411102ea6523c2007148182dd1274fe02..dc7235733bcf9e5f11f802e903bc6a45
          vec![
              json!({ "id": "a", "title": "Fix the login bug", "createdAt": 0.5 * DAY, "updatedAt": 1.5 * DAY,
 diff --git a/crates/nekko-automation/src/tasks.rs b/crates/nekko-automation/src/tasks.rs
-index b97af41b68a2b9b9707a366824c5b52526b1e687..82c2de612099d0048fc8ffbeedc691873c6eece6 100644
+index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df90312678 100644
 --- a/crates/nekko-automation/src/tasks.rs
 +++ b/crates/nekko-automation/src/tasks.rs
-@@ -428,7 +428,11 @@ impl Tasks {
+@@ -455,7 +455,11 @@ impl Tasks {
                  }
              }
          }
@@ -10137,23 +10149,15 @@ index b97af41b68a2b9b9707a366824c5b52526b1e687..82c2de612099d0048fc8ffbeedc69187
 +            .and_then(Value::as_str)
 +            .is_some_and(|lang| lang.split(['-', '_']).next() == Some("ru"));
 +        Some(match self.drive(id, &task, provider, model, ran, ru).await {
-             Ok(answer) => task_run_patch(&task, &answer, (self.clock)()),
+             Ok(Ok(answer)) => task_run_patch(&task, &answer, (self.clock)()),
+             Ok(Err(failed)) => failed_run_patch(&task, &failed, (self.clock)()),
              Err(e) => vec![("status", Some(json!("error"))), ("lastResult", Some(json!(format!("Run failed: {e}"))))],
-         })
-@@ -445,9 +449,21 @@ impl Tasks {
-     }
- 
-     /// The fire's turn; the last answer, or why it failed.
--    async fn drive(&self, id: &str, task: &Value, provider: Value, model: Value, ran: RunAs) -> Result<String, String> {
-+    async fn drive(
-+        &self,
-+        id: &str,
-+        task: &Value,
-+        provider: Value,
-+        model: Value,
-+        ran: RunAs,
+@@ -480,9 +484,14 @@ impl Tasks {
+         provider: Value,
+         model: Value,
+         ran: RunAs,
 +        ru: bool,
-+    ) -> Result<String, String> {
+     ) -> Result<Result<String, String>, String> {
          // A digest of a period: what happened in it, appended to the prompt.
          let digest_ms = task.get("digestMs").and_then(Value::as_f64).filter(|ms| *ms > 0.0);
 +        let summary = digest_ms.and_then(|_| crate::digest::russian_summary(task));
@@ -10163,7 +10167,7 @@ index b97af41b68a2b9b9707a366824c5b52526b1e687..82c2de612099d0048fc8ffbeedc69187
          // Reuse the task's chat across fires so background agents keep context.
          // A digest starts a fresh chat each run instead: every summary stays
          // its own chat, and the chat does not grow by a period's activity a run.
-@@ -469,7 +485,12 @@ impl Tasks {
+@@ -504,7 +513,12 @@ impl Tasks {
              None => {
                  let title = match (digest_ms, task.get("title").and_then(Value::as_str)) {
                      (Some(_), Some(t)) => {
@@ -10177,7 +10181,7 @@ index b97af41b68a2b9b9707a366824c5b52526b1e687..82c2de612099d0048fc8ffbeedc69187
                      }
                      _ => task.get("title").cloned().unwrap_or(Value::Null),
                  };
-@@ -497,9 +518,18 @@ impl Tasks {
+@@ -532,9 +546,18 @@ impl Tasks {
                      .map(String::from)
                      .collect()
              };
@@ -13087,7 +13091,7 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index 7336e7a070fbbd752731a2463d48ad2fc9bc04b5..7e597ad942ebc8c3da2ec6fd05c13b0dcbbc0fbc 100644
+index 7879cc55ec7ab461fd81a014b5f85d8d3a8bebe4..f858af40c309f65ec23ceb85ee1e60a09893f9de 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
 @@ -97,11 +97,13 @@ mod messaging;
@@ -14128,10 +14132,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 7865a4d290bbdc068406edbe052597f416143d98..45ce5c04f98d9427471962e227dca5024074fd90 100644
+index 93a89677e3fb68d76e99607cce2eab729641472c..c720037d4928b4cc76c6c441216398d7b5bd095b 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -581,6 +581,7 @@ pub const MACHINE: &[&str] = &[
+@@ -583,6 +583,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -14139,7 +14143,7 @@ index 7865a4d290bbdc068406edbe052597f416143d98..45ce5c04f98d9427471962e227dca502
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -779,6 +780,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -782,6 +783,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
@@ -14244,7 +14248,7 @@ index 07dd6fe5f8d81e3747c5d3e05b5a41084a11f398..fa30a5ab51125e19312134d8d74746c9
    moeCacheMiB?: number;
    /** False keeps the KV cache in system RAM (`--no-kv-offload`). */
 diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
-index 05bde54b791bdea3afafe798fdcc579540e1884a..744040a2ef5f230931af9888b6a158ad6931314e 100644
+index 927d8446655749062b6b9ad1dfda56cfb663a422..702271ccc6fd5d8782bce8b66f1397d4577928e3 100644
 --- a/packages/shared/src/settings.ts
 +++ b/packages/shared/src/settings.ts
 @@ -348,6 +348,8 @@ export interface AppSettings {
