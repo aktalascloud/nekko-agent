@@ -328,10 +328,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f18878cd4db69
+index 0000000000000000000000000000000000000000..897e6157f667cd12ad5a4dd0090c92a721726a64
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,292 @@
+@@ -0,0 +1,298 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -396,6 +396,10 @@ index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f1887
 +### Основная модель
 +
 +Для роя включите обработку на ПК или Kilo. При автовыборе Laya получает локально до 4096 символов текущего вопроса. Laya выбирает троих из отмеченных участников. Если отмечено меньше трёх, отвечают все отмеченные. Отключите автовыбор, чтобы задействовать всех отмеченных. Если Laya недоступна, сохраняется ручной состав. Laya не включает облако и не запускает инструменты.
++
++Если Kilo вернул пустой ответ, Неко один раз повторит запрос к той же модели с увеличенным лимитом. При сбое в режиме автовыбора Laya подберёт замену из оставшихся отмеченных участников. Готовые ответы сохранятся. Раскройте строку участника, чтобы увидеть, кого он заменил. Если заменить некем, счётчик покажет, сколько ответов получено.
++
++Когда все шаги выполнены или пропущены и активных проверок нет, от плана остаётся одна строка со счётчиком. Нажмите заголовок, чтобы раскрыть список или снова свернуть его. Настройки показа полного плана и его скрытия сохраняются.
 +
 +В «Настройки → Основные → Новые чаты» выберите Muse или одну из пяти моделей Kilo Free. Для текущего разговора нажмите название модели под полем ввода. Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
 +
@@ -537,6 +541,8 @@ index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f1887
 +
 +## Версии и обновления
 +
++Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
++
 +Начиная с [`v0.12.1020-feravolt.1`](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.1) первая часть версии совпадает с последним полным числовым [тегом Неко](https://github.com/nekko-labs/nekko-agent/tags), включая ночные сборки. В исходники также могут войти изменения основной ветки после тега. Точные коммиты записаны в [списке патчей](../patches/README.md).
 +
 +На одной базе меняется только номер после `-feravolt.`, например `.9` → `.10`. При смене базы нумерация начинается с 1. В числовых полях Windows это четвёртая часть версии. Тег форка публикуется в основном канале GitHub с файлом `latest.yml`. Установленные выпуски этой серии пропускают старые теги без суффикса. Выпуски до 0.12.1028 включительно требуют однократной установки поверх старой версии. Удалять профиль и заново скачивать модели не нужно.
@@ -677,7 +683,7 @@ index e64f6f108202370ef27beec9f5796fa90d6419c8..7d84205a74e57f115cdacb146d176387
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 46656e82382916a3ded1a131c6ddf6b15be6287d..abb108815fbe85a2ab17d34f6a5ceca77be1fb7d 100644
+index 46656e82382916a3ded1a131c6ddf6b15be6287d..845daf87e3ca1e089d1f2e0ef7d0b63a742a0fd7 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -177,6 +177,405 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1086,7 +1092,27 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..abb108815fbe85a2ab17d34f6a5ceca7
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3279,3 +3678,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -1854,6 +2253,19 @@ Threads worth an article, with the entries that tell each story:
+   real avoidable work without mistaking it for resolution of the user-facing
+   performance problem.
+ 
++## 2026-12
++
++### Polaris swarm preview updates (2026-12-29)
++
++Windows x64, Xeon E5-2696 v3, desktop Vitest. Five concurrent synthetic workers each sent 2,048 one-character deltas, yielding a microtask every 16. The report callback counted snapshots and read the first answer. Baseline ff825cea7 and the FeraVolt #43–45 integration with shared preview throttling ran in ABBA order. Each sample is the median of 11 runs after three warmups.
++
++| Metric | Before | After |
++| --- | --- | --- |
++| Report calls per burst | 10,251 | 16 |
++| Dispatch and reporting, ms | 1.457 / 1.338 | 0.926 / 0.889 |
++
++The shared 16 ms interval avoids copying all five rows on every fragment. First fragments and status changes bypass it. This measures burst processing only. Model generation, IPC and rendering were outside the test.
++
+ ## 2026-11
+ 
+ ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
+@@ -3279,3 +3691,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -8297,10 +8323,10 @@ index 0000000000000000000000000000000000000000..f0c63af3c1fdcec2627e1fabb7ae0fae
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1dccc26e8965f0e8b0133208bd721666f9c303ee
+index 0000000000000000000000000000000000000000..2354bd3d4497d4473fe69c91f19f10a92c23352e
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,104 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -8319,6 +8345,10 @@ index 0000000000000000000000000000000000000000..1dccc26e8965f0e8b0133208bd721666
 +Send only the current question and role instructions to the LAN worker. Run selected roles sequentially. Keep notes, custom instructions and history out of worker requests. The normal main chat sends its usual context. Reject offline, cloud-only and private sessions for LAN workers. Never accept an endpoint or key from the job or follow redirects. Verified a main turn and two worker roles with a test question on Windows. Model quality and concurrent load are unverified.
 +
 +The Windows composer has a single swarm button. Pick the main model separately. Cloud rows display a model name and either the index or an explicitly labelled HLE percentage. Local rows show the seven Polaris roles. The worker list remains collapsed until opened. Stop is available while routing and waiting for participants.
++
++## Polaris streaming
++
++Show the first fragment and status changes immediately. During bursts, share a 16 ms preview interval across workers and publish complete answers on completion. Preserve worker selection, privacy checks and cancellation. Covered by a deterministic streaming test.
 +
 +## Polaris runtime
 +
@@ -8372,7 +8402,9 @@ index 0000000000000000000000000000000000000000..1dccc26e8965f0e8b0133208bd721666
 +
 +The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. A fresh profile prefers R3 over GSQ and R2 when available. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Six 130880-token prompts with 192 output tokens reached 29.04 tokens/s on the RX 6700 XT. The 35 tokens/s target remains open.
 +
-+The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If all chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
++The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. When a participant fails, fill that slot from the remaining checked roles in Laya's order. Keep successful replies and identify any replacements inside their details. Keep the original slot count, report any unresolved errors in plain language and pass only actual answers to the main model.
++
++On Windows, Kilo peers request low reasoning effort and up to 2048 tokens. A successful response without visible text gets one retry with 4096 tokens under the original deadline. Recheck chat privacy and provider availability first. Keep hidden reasoning out of both the streamed preview and the result. Do not retry the same provider request on HTTP errors or explicit stream failures. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 +
 +## Windows model controls
 +
@@ -8847,6 +8879,21 @@ index 399515eb9f42c5006287ed28ba1b96813ad22796..c38a43fa8906f47b6e0b5490fe73af79
  `[Desktop reworked 2026-12-07 for onboarding v8 (#4775, under #4737): the three-slide modal is replaced by the first chat's own greeting, starters and coach line; the gate and starter picking are unit-tested; checked in a hidden, off-screen Electron fixture of the full App; not yet tried in the packaged app or with a real first launch through the rewritten setup]`
  
  Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
+diff --git a/spec/chat/plan-sheet-on-the-composer.md b/spec/chat/plan-sheet-on-the-composer.md
+index 5597d4a865641af2e0da89c8d663820fb0ba2b9a..c24fd2c6d482b2ecc9d3c7d149e00b07eae5f659 100644
+--- a/spec/chat/plan-sheet-on-the-composer.md
++++ b/spec/chat/plan-sheet-on-the-composer.md
+@@ -7,6 +7,10 @@ area: chat
+ 
+ Issue: [#1149](https://github.com/nekko-labs/nekko-agent/issues/1149).
+ 
++## Completed plans on Windows (FeraVolt)
++
++Keep the composer clear when the final step finishes. In the default and timeline modes, fold to the clickable header with its count when all steps are done or skipped and no reported check is active. Opening the plan during work does not pin it after completion. The user can reopen or close the finished list. Preserve explicit full and hidden display preferences and independent child cards. The fold is local view state and changes no saved steps. Checked on a synthetic Windows desktop plan in hidden Electron.
++
+ ## Intent
+ 
+ The agent's plan was split from the place the user works: it sat in the Agent Monitor column, while verification and PR state sat under the composer. The user wants the full plan of the session tied to the composer, with fewer lines and borders.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
 index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb97979d375 100644
 --- a/spec/context/mode-panel-and-saved-modes.md
@@ -8971,6 +9018,19 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..0082f31c5b39fe41262ddf0a8f0cc1e4
 +If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
 +
 +On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step leaves VAE tile options unset. Only a bundled runtime whose atomic/version.txt identifies Vulkan Polaris requests ace_step.mem_saver on Vulkan. On a Vulkan allocation failure it retries once on CPU without this option, preserving prompt, seed and duration. On RX 580 2048SP a short instrumental request failed twice without the saver and succeeded with it. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.
+diff --git a/spec/models/server-model-browser-and-desktop-tray.md b/spec/models/server-model-browser-and-desktop-tray.md
+index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c532413b057 100644
+--- a/spec/models/server-model-browser-and-desktop-tray.md
++++ b/spec/models/server-model-browser-and-desktop-tray.md
+@@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
+ 
+ # Server, model browser and desktop tray
+ 
++In the FeraVolt desktop build, both the first close hint and the brief tray farewell take their surface, text, secondary text and accent from the main window at each close. Changing the theme or accent takes effect on the next close without restarting. Only opaque hexadecimal colours enter the sandboxed document. Missing values use system colours. Windows still paints its own native notifications.
++
+ Requested 2026-10-01. The Model server and Agent server cards share a row above the model library on wide screens and stack on narrow screens. The model server uses the same power icon as existing runtime controls. Server settings save automatically after two seconds without edits or when a field loses focus; invalid values and failed saves remain visible without discarding the draft.
+ 
+ Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
 index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md
