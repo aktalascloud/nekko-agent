@@ -424,6 +424,23 @@ Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
 Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
 Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
 
+### NeoHorse Precision on Polaris (2026-12-29)
+
+RX 580 2048SP, Xeon E5-2696 v3, b13792, DIO, Turbo4, 131072 slots, 44 Q6_K prefill matrices, 8 IQ3 rows. Run `scripts/polaris/bench-neo.py` with `--chat` and separately with `--full`. The order task uses 2330 input tokens. Story rates are decode only, 512 output tokens. The fixed-length tests suppress EOS.
+
+| Test (tokens/s) | Original | Sparse suppression only |
+| --- | ---: | ---: |
+| Story, normal EOS | 29.800634339451737 | 29.78836966445704 |
+| Story, forced continuation | 27.105100957218497 | 29.78846169877126 |
+| 2048 + 128, prefill / decode | 181.46 / 26.87 | 181.45 / 29.86 |
+| Order prefill, three requests | 182.81429504218616 / 182.4072940371134 / 182.574351641649 | 167.68533709754527 / 182.79381438284491 / 182.52542332385065 |
+
+The forced test formerly took a full-vocabulary path because of the negative-infinity biases. Retaining extra candidates for suppressed IDs keeps top-k exact under the same non-increasing penalties. No measurable benefit in normal story generation. The 1048 sampler comparisons matched IDs and scores. The story SHA-256 starts with `7422d29715` in all four runs. The 12 calibration answers and 9 checks at three seeds scored 11/12 and 7/9, 6/9, 7/9 in both builds. Their combined text hash starts with `a4533c24d7`. All six lookups returned SKU155. This is a regression check, not a general quality score.
+
+Screened 46 configurations including batch size, thread count, shader tiles, IQ3 row count and checkpoint offsets. The 196.86 codegen result returned repeated digits and was rejected. A 1024 microbatch gave 189.42 and 188.28 on orders, but previous long-window regressions rule it out. Kept 512. The [GCN tile PR](https://github.com/ggml-org/llama.cpp/pull/34972) targets a different quant and driver. Tested local IQ3 tiles instead.
+
+With both patches, warm order prefill reached 186.384045525703 and 186.25856269782977 after 170.31216319033715. All three orders were correct. Story decode reached 30.082866818321207 normal and 30.002184699202854 forced. The 39 answers and story hashes matched. The 2048 + 128 runs gave 184.39 / 29.91, 184.64 / 29.83 and 184.57 / 29.91. At 130944 + 128 the previous 59.25 / 17.86 became 60.13 / 18.99 with the same output hash prefix 9d33335607. One full run each, 966 vs 994 MiB occupied at launch, 944 vs 912 MiB scratch. Clock variation and background load can affect small differences. No claim of sustained 30 tokens/s at 128K.
+
 ### Polaris b13792 at 128K (2026-12-29)
 Area: Windows x64, RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Vulkan.
 Result: no demonstrated throughput gain. The update retains the Valight residual shader for reordered Q4_K and Q6_K weights after upstream changed its matmul epilogues.

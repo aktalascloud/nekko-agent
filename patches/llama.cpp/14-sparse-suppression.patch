@@ -1,0 +1,51 @@
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 14580a621344d9352eefb1aa83dffb42fa8a796b..7b7ab3571f6551a73beb481f2af3defa7ad84f87 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -342,6 +342,8 @@ struct common_sampler * common_sampler_init(
+         }
+     }
+ 
++    llama_sampler * suppression = nullptr;
++    int32_t suppressed = 0;
+     // logit bias: user biases + model suppress tokens (-INFINITY)
+     {
+         std::vector<llama_logit_bias> merged = params.logit_bias;
+@@ -354,6 +356,13 @@ struct common_sampler * common_sampler_init(
+ 
+         if (!merged.empty()) {
+             samplers.push_back(llama_sampler_init_logit_bias(llama_vocab_n_tokens(vocab), merged.size(), merged.data()));
++            // End-token suppression can only remove candidates. Do not
++            // enable this shortcut for finite biases or arbitrary boosts.
++            if (merged.size() <= 128 && std::getenv("NEKKO_SPARSE_PENALTIES") &&
++                std::all_of(merged.begin(), merged.end(), [](const llama_logit_bias & b) { return b.bias == -INFINITY; })) {
++                suppression = samplers.back();
++                suppressed = static_cast<int32_t>(merged.size());
++            }
+         }
+     }
+ 
+@@ -458,15 +467,21 @@ struct common_sampler * common_sampler_init(
+                 k_first = params.top_k + extra;
+                 break;
+             }
++            // Count even duplicate bans. At least k predecessors remain
++            // after removing the suppressed and penalized IDs together.
++            if (smpl == suppression && params.top_k <= 128 - suppressed) {
++                extra += suppressed;
++                continue;
++            }
+             // At most last_n *distinct* IDs are penalized. No candidate can
+             // increase. Each skipped logit had k + last_n predecessors >= it,
+             // so at least k still precede it after applying the penalties.
+             // Preserve order and let the actual chain handle ties and sorting.
+             if (smpl == smpl_penalties && params.penalty_last_n > 0 &&
+-                params.penalty_last_n <= 128 - params.top_k &&
++                params.penalty_last_n <= 128 - extra - params.top_k &&
+                 params.penalty_repeat >= 1.0f && params.penalty_freq >= 0.0f &&
+                 params.penalty_present >= 0.0f && std::getenv("NEKKO_SPARSE_PENALTIES")) {
+-                extra = params.penalty_last_n;
++                extra += params.penalty_last_n;
+                 continue;
+             }
+             if (llama_sampler_name(smpl)[0] != '?') {

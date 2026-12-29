@@ -11,7 +11,43 @@ import urllib.error
 import urllib.request
 
 
-def measure(port, full):
+def chat_checks(request):
+    from compare import CALIBRATION, CHECKS
+
+    def chat(prompt, seed=777, limit=32, force=False):
+        result = request("v1/chat/completions", {
+            "model": "neo", "messages": [{"role": "user", "content": prompt}],
+            "temperature": .7, "top_k": 20, "top_p": .8, "min_p": 0,
+            "presence_penalty": 1.5, "repeat_penalty": 1.0, "cache_prompt": False,
+            "seed": seed, "max_tokens": limit, "ignore_eos": force,
+            "chat_template_kwargs": {"enable_thinking": False},
+        })
+        return (result["choices"][0]["message"]["content"] or "").strip(), result["timings"]
+
+    tasks = [("Сколько будет 17 + 25? Напиши только число.", "42")]
+    tasks += [(q + " Напиши только ответ без пояснений и точки.", answer) for q, answer in CHECKS]
+    texts = []
+    for seed, cases in [(9001, CALIBRATION), (42, tasks), (777, tasks), (123, tasks)]:
+        score = 0
+        for prompt, expected in cases:
+            text, _ = chat(prompt, seed, 12 if seed == 9001 else 32)
+            score += text.casefold() == expected.casefold()
+            texts.append(text)
+        print(json.dumps(dict(seed=seed, correct=score, total=len(cases))), flush=True)
+    print(json.dumps(dict(answers_sha256=hashlib.sha256(json.dumps(texts).encode()).hexdigest())), flush=True)
+    for i in range(3):
+        lines = [f"order {i}-{j:03d}, qty {j%9+1}, code SKU{(j*67+13)%997:03d}" for j in range(128)]
+        text, t = chat("\n".join(lines) + f"\nВерни только код SKU для заказа {i}-017.", limit=16)
+        print(json.dumps(dict(prompt=t["prompt_n"], prefill_tps=t["prompt_per_second"],
+                              correct=text == "SKU155")), flush=True)
+    for force in (False, True):
+        text, t = chat("Напиши длинную увлекательную историю о том, как в горах впервые выпал снег. "
+                       "Пиши подробно, без заголовков, не менее тысячи слов.", limit=512, force=force)
+        print(json.dumps(dict(ignore_eos=force, generated=t["predicted_n"], decode_tps=t["predicted_per_second"],
+                              output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
+
+
+def measure(port, full, checks):
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def request(path, payload):
@@ -26,10 +62,14 @@ def measure(port, full):
         " Для проверки скорости обработки длинного контекста измеряем время вычислений на видеокарте."
         " The quick brown fox jumps over the lazy dog. 12345."
     )})["tokens"]
-    samples = [(128, 16), (2048, 128), (2048, 128)]
+    samples = [(128, 16), (2048, 128)]
+    if not checks:
+        samples.append((2048, 128))
     if full:
         samples.append((130944, 128))
     for length, count in samples:
+        if checks and length == 2048:
+            chat_checks(request)
         ids = (tokens * (length // len(tokens) + 1))[:length]
         result = request("completion", {
             "prompt": ids, "n_predict": count, "seed": 42, "temperature": 0,
@@ -51,6 +91,7 @@ def main():
     parser.add_argument("runtime", type=Path, help="Directory containing launch.py and bin/")
     parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
     parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
+    parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
     args = parser.parse_args()
     model = args.model.resolve(strict=True)
     if model.name != "NeoHorse_Precision.gguf":
@@ -77,7 +118,7 @@ def main():
             time.sleep(1)
         else:
             raise TimeoutError("Server failed to become ready")
-        measure(port, args.full)
+        measure(port, args.full, args.chat)
     finally:
         # launch.py owns the server in a Windows job with kill-on-close.
         proc.terminate()
