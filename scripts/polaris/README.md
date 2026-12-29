@@ -96,7 +96,7 @@ git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac
 
 ## Сборка
 
-База оболочки — feravolt/nekko-agent e15a0e4a6. Проверки движков проводились на переносимом пакете 0.12.1029.
+База оболочки — feravolt/nekko-agent 80ee94b5a. Проверки движков проводились на переносимом пакете 0.12.1029.
 Проверено на Windows x64. Для сборки нужны PowerShell 7, Python 3.11+, Node 24 с npm,
 Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, MinGW-w64, Vulkan headers и glslc, 7-Zip.
 Сценарии по умолчанию используют переносимые инструменты из C:/AI/KoboldCpp/build.

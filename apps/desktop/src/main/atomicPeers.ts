@@ -26,9 +26,10 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   if (job.kind === 'route') {
     signal.throwIfAborted();
     const request = routingRequest(job.input, job.candidates ?? []);
-    const result = await service.call<{answers?: {lead?: {choice?: string}}}>('decide:run', request);
+    const result = await service.call<{answers?: {lead?: {choice?: string; probabilities?: Record<string, number>}}}>('decide:run', request);
     signal.throwIfAborted();
-    return result?.answers?.lead?.choice ?? '';
+    const answer = result?.answers?.lead;
+    return JSON.stringify({ choice: answer?.choice, probabilities: answer?.probabilities });
   }
   if (job.kind === 'embed') {
     signal.throwIfAborted();

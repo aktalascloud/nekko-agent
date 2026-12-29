@@ -93,6 +93,7 @@ it('names local and cloud participants and never offers cloud to an offline chat
     await click('[data-swarm-mode=cloud]');
     for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
     expect(panel().textContent).not.toContain('RSI');
+    expect(panel().textContent).toContain('Laya выберет троих');
     expect(kiloAgents).toHaveLength(7);
     expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(kiloAgents.length);
     expect(panel().querySelectorAll('input')).toHaveLength(kiloAgents.length + 1);
