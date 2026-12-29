@@ -172,7 +172,7 @@ export function marketWorkflow(skill: MarketplaceSkill): SkillWorkflow {
  */
 export function marketSkillInstructions(m: MarketplaceSkill): string {
   const body = ((m.markdown ? parseSkillMarkdown(m.markdown).body : '') || (m.instructions ?? '')).trim();
-  if (!body || m.template.includes(body)) return '';
+  if (!body || m.template?.includes(body)) return '';
   return body;
 }
 
@@ -184,7 +184,9 @@ export function marketSkillInstructions(m: MarketplaceSkill): string {
  */
 export function marketSkillPrompt(m: MarketplaceSkill): string {
   const body = marketSkillInstructions(m);
-  if (!body) return m.template;
+  if (!body) return m.template ?? '';
+  // Packaged Windows skills such as Ponytail may have only a SKILL.md body.
+  if (!m.template) return body;
   return [`Use the "${m.name}" skill. Its instructions:`, '', body, '', 'Task:', m.template].join('\n');
 }
 
