@@ -1,3 +1,4 @@
+import { LAN } from '../../../atomic/lan.js';
 import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
 import { AUTO_MODEL_ID, isLocalProvider } from '@nekko-agent/shared';
 
@@ -17,8 +18,8 @@ export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
  * server, or a connected computer's Model Server. The latter is an
  * openai-compat provider on loopback, so its kind alone would file it under Cloud.
  */
-export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'>): boolean =>
-  isLocalProvider(provider.kind) || !!provider.computerId;
+export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'> & {id?: string}): boolean =>
+  isLocalProvider(provider.kind) || !!provider.computerId || (provider.id === LAN && provider.kind === 'openai-compat');
 
 /**
  * Whether the picker lists this provider at all. A connected computer's Model

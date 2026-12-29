@@ -1,6 +1,6 @@
 import type { PeerBridge, PeerJob } from './bridge.js';
 import { localModelName, assignedRoles } from './dispatch.js';
-import { kiloAgents } from './kilo.js';
+import { kiloAgents, workerRoles, LAN_ROLES } from './kilo.js';
 import { cloudRules, localAdvice, relevantNotes, type Note } from './rsi.js';
 
 export type Worker = {
@@ -20,6 +20,8 @@ export async function swarm(
   const lan = !cloud && options?.lan;
   const label = (role: number) => roles[role] + ' · ' + (cloud ? kiloAgents[role].name :
     lan ? 'LAN' : localModelName(options?.localModel ?? '') ?? 'На ПК');
+  const limit = cloud ? kiloAgents.length : lan ? LAN_ROLES : workerRoles.length;
+  selected = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < limit);
   let assigned = selected;
   if (options?.auto && selected.length > 1) {
     signal.throwIfAborted();
@@ -87,7 +89,7 @@ export async function swarm(
     }
   }
   signal.throwIfAborted();
-  const answers = workers.filter(w => w.status === 'done').map(w => ({role:kiloAgents[w.role].role, answer:w.answer.slice(0,2600)}));
+  const answers = workers.filter(w => w.status === 'done').map(w => ({role:workerRoles[w.role].role, answer:w.answer.slice(0,2600)}));
   if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');
   return answers;
 }

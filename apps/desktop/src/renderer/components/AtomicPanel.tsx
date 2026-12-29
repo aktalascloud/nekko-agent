@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Session } from '@nekko-agent/shared';
 import { lanProvider, LAN, LAN_MODEL } from '../../atomic/lan.js';
 import { localModelName } from '../../atomic/dispatch.js';
-import { KILO, kiloAgents } from '../../atomic/kilo.js';
+import { KILO, kiloAgents, LAN_ROLES } from '../../atomic/kilo.js';
 import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes } from '../../atomic/rsi.js';
 import { roles, swarm, type Worker } from '../../atomic/swarm.js';
 import { pickerPlacement } from './agent-console/pickerPlacement.js';
@@ -23,8 +23,12 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const bridge = typeof window === 'undefined' ? undefined : window.nekkoChrome?.atomic;
   const [profile, setProfile] = useState('');
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<number[]>(() => kiloAgents.map((_, i) => i));
+  const [choices, setChoices] = useState<Record<string,number[]>>({});
   const [mode, setMode] = useState<'off'|'local'|'lan'|'cloud'>('off');
+  const roster = mode === 'cloud' ? kiloAgents : roles.slice(0, mode === 'lan' ? LAN_ROLES : roles.length)
+    .map(name => ({id:name, name, score:null, hle:null}));
+  const selected = choices[mode] ?? roster.map((_, i) => i);
+  const setSelected = (rows: number[]) => setChoices(prev => ({...prev, [mode]:rows}));
   const [automatic, setAutomatic] = useState(true);
   const [routed, setRouted] = useState<boolean | null>(null);
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -238,7 +242,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
           </span>
         </label>}
         <div role="group" aria-label={cloud ? 'Модели' : 'Роли'} className="mt-1">
-          {kiloAgents.map((a,i) => {
+          {roster.map((a,i) => {
             const checked = selected.includes(i);
             const metric = a.score != null ? 'AA ' + a.score.toFixed(1).replace('.', ',')
               : a.hle != null ? 'HLE ' + (a.hle * 100).toFixed(1).replace('.', ',') + '%' : '';

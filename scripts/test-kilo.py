@@ -34,7 +34,7 @@ class Roster(unittest.TestCase):
         ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
         ordered = module['candidates'](catalog, ranked)
         roster = module['select'](ordered, lambda x: x['slug'] != 'm2')
-        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6', 'm5', 'm4'], [m['slug'] for m in roster])
+        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6'], [m['slug'] for m in roster])
         with self.assertRaises(RuntimeError):
             module['select'](ordered, lambda x: False)
 

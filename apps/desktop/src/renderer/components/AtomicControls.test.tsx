@@ -50,6 +50,22 @@ it('keeps the slower local catalog alive when a cloud default answers first', as
   expect(pick).toHaveBeenCalled();
 });
 
+it('lists LAN beside NeoHorse and selects its real provider and model as primary', async () => {
+  const local = {id:'nekko-engine',label:'Local',enabled:true,kind:'llamacpp',baseUrl:'http://127.0.0.1:11500/v1'} as ProviderConfig;
+  const lan = {id:'lan',label:'LAN',enabled:true,kind:'openai-compat',baseUrl:'http://10.0.0.2:8000/v1'} as ProviderConfig;
+  const neo = {id:'local/NeoHorse_Precision',providerId:local.id,name:'NeoHorse Precision'};
+  const glimmer = {id:'glimmer-open-gsq',providerId:lan.id,name:'glimmer-open-gsq'};
+  const pick = vi.fn();
+  vi.stubGlobal('nekko',{listModels:async (id:string) => id === local.id ? [neo] : [glimmer]});
+  await act(async () => root.render(<ModelPicker expanded open providers={[local,lan]} providerId={local.id}
+    models={[neo]} modelId={neo.id} onModel={pick} onProvider={vi.fn()} onOpenChange={vi.fn()}/>));
+  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-column="local"] [data-model-name]'));
+  const row = rows.find(el => el.textContent?.includes(glimmer.id));
+  expect(row).toBeDefined();
+  await act(async () => row!.click());
+  expect(pick).toHaveBeenCalledWith(lan.id, glimmer.id);
+});
+
 it('uses Atomic groups, discards a stale generic split and actually reloads with the selected KV', async () => {
   const engineSaveModelPreset = vi.fn(async () => {});
   const runtimeLoad = vi.fn(async () => ({ok:true}));

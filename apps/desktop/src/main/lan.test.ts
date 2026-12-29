@@ -38,6 +38,7 @@ it('uses the selected LAN roles without personal notes, core prompt or fallback'
 it('blocks restricted sessions, public addresses and disabled providers before fetching', async () => {
   const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected'));
   try {
+    await expect(consult(service(),{id:'a',sessionId:'s',kind:'lan',role:3,input:'test'},signal,vi.fn())).rejects.toThrow();
     for (const s of [service({offline:true}), service({cloudOnly:true}), service({incognito:true}),
       service({privacy:{mode:'strict'}}),service({}, {...provider,enabled:false}),
       service({}, {...provider,baseUrl:'http://10.0.0.2.example.org/v1'})]) {

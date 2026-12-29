@@ -200,6 +200,25 @@ impl OpenAiCompatProvider {
             body.insert("top_p".into(), json!(0.95));
             body.insert("top_k".into(), json!(64));
             body.insert("reasoning_effort".into(), json!("xhigh"));
+        } else if self.config.id == "nekko-engine"
+            && self.config.kind == ProviderKind::Llamacpp
+            && self.base().starts_with("http://127.0.0.1:")
+            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| {
+                let stem = id.trim_end_matches(".gguf");
+                stem.eq_ignore_ascii_case("NeoHorse_Precision")
+                    || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
+            })
+        {
+            let budget = match openai_effort(req) {
+                Some("low") => 256,
+                Some("medium") => 1024,
+                Some("high") => 4096,
+                Some("xhigh") => 8192,
+                _ => 0,
+            };
+            body.insert("temperature".into(), json!(0.7));
+            body.insert("chat_template_kwargs".into(), json!({"enable_thinking":budget > 0}));
+            body.insert("thinking_budget_tokens".into(), json!(budget));
         } else if let (Some(think), true) = (req.think, local) {
             body.insert("chat_template_kwargs".into(), json!({ "enable_thinking": think }));
         }
@@ -1009,6 +1028,23 @@ mod cache_policy_tests {
             assert_eq!(body["stream"], true);
             assert_eq!(body.get("chat_template_kwargs").is_some(), base.starts_with("http://localhost"));
             assert!(!body["messages"].as_array().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn neohorse_budget_follows_effort_on_the_bundled_server() {
+        let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
+        let mut req: ChatRequest = serde_json::from_value(fixtures["requests"]["cache-default"].clone()).unwrap();
+        let config = json!({"id":"nekko-engine", "kind":"llamacpp", "label":"Local",
+            "baseUrl":"http://127.0.0.1:11500/v1", "enabled":true});
+        let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
+        req.model = "local/NeoHorse_Precision".into();
+        req.think = Some(false);
+        for (level, cap) in [("off", 0), ("low", 256), ("medium", 1024), ("high", 4096), ("xhigh", 8192)] {
+            req.effort = Some(serde_json::from_value(json!(level)).unwrap());
+            let body = provider.chat_request(&req).body.unwrap();
+            assert_eq!(body["thinking_budget_tokens"], cap);
+            assert_eq!(body["chat_template_kwargs"]["enable_thinking"], cap > 0);
         }
     }
 

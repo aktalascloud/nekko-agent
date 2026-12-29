@@ -6,12 +6,13 @@ import { ipcMain } from 'electron';
 import type { EngineProcess } from './engine-process.js';
 import { routingRequest, localPeer } from '../atomic/dispatch.js';
 import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
-import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
+import { KILO, KILO_URL, kiloAgents, kiloSampling, workerRoles, LAN_ROLES } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
   if (!['local','lan','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
-      !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
+      !workerRoles[job.role] || (job.kind === 'cloud' && !kiloAgents[job.role]) ||
+      (job.kind === 'lan' && job.role >= LAN_ROLES) || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
     throw new Error('Invalid peer request');
   }
   const chat = await service.call<Session | null>(IpcChannels.sessionGet, job.sessionId, { pictures: 'refs' });
@@ -39,7 +40,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     const result = await service.call<{data: {embedding: number[]}[]}>('decide:embed', {input});
     return JSON.stringify(result.data.map(row => row.embedding));
   }
-  const peer = kiloAgents[job.role];
+  const peer = workerRoles[job.role];
   const headers: Record<string,string> = { 'Content-Type':'application/json' };
   let url: string, model: string;
   if (lan) {
@@ -51,7 +52,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   } else if (cloud) {
     if (!settings.providers.some(p => p.enabled && p.id === KILO && p.baseUrl === KILO_URL)) throw new Error('Kilo Free отключён.');
     url = KILO_URL;
-    model = peer.id;
+    model = kiloAgents[job.role].id;
   } else {
     const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
     const local = localPeer(models, job.localModel ?? settings.defaultModelId);

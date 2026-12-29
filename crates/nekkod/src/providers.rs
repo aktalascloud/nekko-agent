@@ -545,7 +545,20 @@ fn catalog_cache() -> &'static CatalogCache {
 // the same contract, even if the user sends before opening the menu.
 fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
     let base = config["baseUrl"].as_str()?.trim_end_matches('/');
-    let profile = if cfg!(windows)
+    let neo = cfg!(windows)
+        && config["id"] == "nekko-engine"
+        && config["kind"] == "llamacpp"
+        && base.starts_with("http://127.0.0.1:")
+        && nekko_engine::launch::is_neohorse(model_id);
+    let profile = if neo {
+        json!({"levels":[
+            {"effort":"off","description":"Без отдельного рассуждения"},
+            {"effort":"low","description":"До 256 токенов рассуждения"},
+            {"effort":"medium","description":"До 1024 токенов рассуждения"},
+            {"effort":"high","description":"До 4096 токенов рассуждения"},
+            {"effort":"xhigh","description":"До 8192 токенов рассуждения"}
+        ],"default":"off"})
+    } else if cfg!(windows)
         && config["id"] == "nekko-engine"
         && config["kind"] == "llamacpp"
         && base.starts_with("http://127.0.0.1:")

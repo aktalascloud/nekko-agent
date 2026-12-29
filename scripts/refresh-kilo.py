@@ -16,8 +16,8 @@ ALIASES = {
     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
     'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 }
-COUNT = 7
-# Last resort when fewer than seven reachable routes have either AA metric.
+COUNT = 5
+# Last resort when fewer than five reachable routes have either AA metric.
 # Keep explicit text peers only. Never treat a missing benchmark as a score.
 UNRANKED = {
     'prime-intellect/intellect-4:free': ('intellect-4', 'INTELLECT-4'),

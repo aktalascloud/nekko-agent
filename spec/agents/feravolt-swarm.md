@@ -5,6 +5,10 @@ area: agents
 
 # FeraVolt Windows swarm
 
+## Polaris model selection and effort
+
+List the configured LAN provider under Local alongside the built-in engine. Selecting its model passes both provider and model IDs. Keep network restrictions intact. Allow three LAN roles, five ranked Kilo participants and seven on-device roles, with independent selections. The built-in NeoHorse profiles advertise off by default and low, medium, high and xhigh reasoning budgets of 256, 1024, 4096 and 8192 tokens. Apply the budget to the local model only. No change to LAN sampling or personal memory isolation.
+
 ## LAN on Windows
 
 An enabled OpenAI-compatible provider with id `lan` and a private IPv4 API endpoint ending in `/v1` offers `glimmer-open-gsq` as a main model and independently as a swarm worker for the built-in engine or Kilo. The daemon accepts suggestions for the exact LAN provider, model and private endpoint, so LAN can also lead a swarm. Keep local notes out of the LAN lead’s worker inputs. Both paths request temperature 1, top_p 0.95, top_k 64 and xhigh reasoning. Preserve the existing default. Never select LAN automatically.
@@ -55,7 +59,7 @@ Opening Agents must render the swarm controls with the selected chat provider al
 
 ## Windows fork on Nekko 0.12.1020
 
-Reuse matching Swift context in the local worker across short alternating chats. Allow ten conversation slots starting at 512 tokens within the automatic RAM budget and a 768 MiB shared prefix cache. Keep the cache in memory only. The seven free cloud routes still require user selection. The refresh checks a synthetic prompt without transmitting local conversations. Roster availability is only established at probe time.
+Reuse matching Swift context in the local worker across short alternating chats. Allow ten conversation slots starting at 512 tokens within the automatic RAM budget and a 768 MiB shared prefix cache. Keep the cache in memory only. The five free cloud routes still require user selection. The refresh checks a synthetic prompt without transmitting local conversations. Roster availability is only established at probe time.
 
 ## Windows local dispatch and upgrades
 
@@ -69,7 +73,7 @@ The swarm starts off. Inside an enabled swarm automatic assignment uses the loca
 
 ## Windows model controls
 
-On Polaris, keep the standard Vulkan load drawer. Keep the inventory of readable NeoHorse Precision models available when the built-in worker is idle, deduplicate model IDs and never insert local entries into LAN or Kilo. Keep the seven Kilo entries and LAN sampling defaults.
+On Polaris, keep the standard Vulkan load drawer. Keep the inventory of readable NeoHorse Precision models available when the built-in worker is idle, deduplicate model IDs and never insert local entries into LAN or Kilo. Keep five verified Kilo entries and the LAN sampling defaults.
 
 List the installed local chat model independently of the active cloud selection. Preserve a pending local lookup across unrelated catalogue refreshes. Offer low, medium, high and extra high for bundled Muse, with extra high as the model default and sampling 1.0 / 0.95 / 64 (temperature, top_p, top_k). Offer low through high for the curated Kilo routes. Preserve provider sampling profiles and explicit user overrides. A gateway accepting the parameter does not guarantee the backend honors it.
 
