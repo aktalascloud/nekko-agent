@@ -128,7 +128,7 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..19ff8319e1f59b4905b6d192762915e00b94f718 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..07d30c5a712d4aa2910c059dea2e4f7e8227e405 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,161 @@
@@ -154,10 +154,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..19ff8319e1f59b4905b6d192762915e0
 +## Текущая сборка
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
-+[Обновление FeraVolt №42](https://github.com/feravolt/nekko-agent/pull/42) сохраняет список локальных моделей при переключении провайдера. На Polaris в нём остаётся NeoHorse Precision, даже когда локальный сервер простаивает. В режиме «Рой» Laya выбирает до трёх отмеченных ролей. В списке Kilo остаются семь моделей. Для второго компьютера используйте [LAN](docs/aio-gpt.md#lan). Настройки размещения Muse для ROCm на RX 6700 XT к этому серверу не применяются.
++[Обновление FeraVolt №42](https://github.com/feravolt/nekko-agent/pull/42) сохраняет список локальных моделей при переключении провайдера. На Polaris в нём остаётся NeoHorse Precision, даже когда локальный сервер простаивает. В режиме «Рой» Laya выбирает до трёх отмеченных ролей. В списке Kilo остаются пять проверенных моделей. Для LAN доступны три роли. Для второго компьютера используйте [LAN](docs/aio-gpt.md#lan). Настройки размещения Muse для ROCm на RX 6700 XT к этому серверу не применяются.
  
 -## Highlights
-+База [FeraVolt 80ee94b5a](https://github.com/feravolt/nekko-agent/commit/80ee94b5a081a60309c1b0e63851a27e619702eb) включает PR 37–42. Для RX 580 сохранены семь участников Kilo и Vulkan. В этой сборке можно положить `NeoHorse_Precision.gguf` и проектор Q8 прямо в папку `text`. Добавлены сворачиваемый список участников роя, память по ответам и локальное распознавание Whisper с резервным запуском CLI. Оптимизации Muse для HIP остаются в серии исходных патчей. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
++База [FeraVolt 80ee94b5a](https://github.com/feravolt/nekko-agent/commit/80ee94b5a081a60309c1b0e63851a27e619702eb) включает PR 37–42. Для RX 580 сохранены пять участников Kilo и Vulkan. В этой сборке можно положить `NeoHorse_Precision.gguf` и проектор Q8 прямо в папку `text`. Добавлены сворачиваемый список участников роя, память по ответам и локальное распознавание Whisper с резервным запуском CLI. Оптимизации Muse для HIP остаются в серии исходных патчей. Для Wan сохранено декодирование полосами без принудительного ограничения VRAM. MOSS учитывает выбор выгрузки на CPU в профиле. На RX 580 для ACE-Step сохранён параметр `ace_step.mem_saver=true` на Vulkan. Размер плиток VAE выбирает движок. При нехватке видеопамяти запрос повторяется на CPU. Для E5 и Laya сохранены локальные INT8 и FP16. Поле ввода, его положение при отправке и стили взяты из этой ревизии. Для весов llama.cpp, проектора и тензоров stable-diffusion.cpp в Windows запрашивается DIO. При несовместимости с диском или отдельным чтением остаётся буферизованный путь.
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -343,8 +343,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..19ff8319e1f59b4905b6d192762915e0
 +`aktalascloud/nekko-agent` и `latest.yml`. Установщик без цифровой подписи устанавливает
 +приложение в профиль Windows. Для переносимой версии обновляйте файлы из ZIP вручную.
 +
-+Семь моделей Kilo Free на 26.12.2026 — Solar Mini 4.5, Beam Contributor,
-+Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni, INTELLECT-4 и Flint 1.1.
++Пять моделей Kilo Free на 29.12.2026 — Solar Mini 4.5, Beam 1.0,
++Nemotron 3.5 Super VL, Nemotron 3.5 Lightning и Nemotron 3 Nano Omni. Для первых трёх есть AA Intelligence Index, для остальных использован HLE.
 +Доступность и тарифы могут измениться.
 +
 +1. Разместите модели в `C:\AI\MODELS` или задайте переменную `NEKKO_MODELS`.
@@ -3905,10 +3905,10 @@ index 8396365be5fa78696aeb61e7e696fa499ca43ec4..384cfbad8e000ff87c101f1bb106b199
      const requester = `renderer ${event.sender.id} (${event.sender.getURL()})`;
 diff --git a/apps/desktop/src/main/lan.test.ts b/apps/desktop/src/main/lan.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e8de1e02c6da6a6e0dd0c99e3bbacd65ccf7709
+index 0000000000000000000000000000000000000000..69dba35efbf10bebc9cb56cecd1dc2373ad18f64
 --- /dev/null
 +++ b/apps/desktop/src/main/lan.test.ts
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,49 @@
 +import { expect, it, vi } from 'vitest';
 +import type { EngineProcess } from './engine-process.js';
 +import { consult } from './atomicPeers.js';
@@ -3949,6 +3949,7 @@ index 0000000000000000000000000000000000000000..9e8de1e02c6da6a6e0dd0c99e3bbacd6
 +it('blocks restricted sessions, public addresses and disabled providers before fetching', async () => {
 +  const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected'));
 +  try {
++    await expect(consult(service(),{id:'a',sessionId:'s',kind:'lan',role:3,input:'test'},signal,vi.fn())).rejects.toThrow();
 +    for (const s of [service({offline:true}), service({cloudOnly:true}), service({incognito:true}),
 +      service({privacy:{mode:'strict'}}),service({}, {...provider,enabled:false}),
 +      service({}, {...provider,baseUrl:'http://10.0.0.2.example.org/v1'})]) {
@@ -4913,10 +4914,10 @@ index 0000000000000000000000000000000000000000..2f915ae49aed23157deedcb355bc6574
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..d56f940141e495f104297170484945749cdcd85e
+index 0000000000000000000000000000000000000000..ba6d46cf47ec38bccc5f88055f5adfb28cd1cab3
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,111 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot, type Root } from 'react-dom/client';
@@ -4967,6 +4968,22 @@ index 0000000000000000000000000000000000000000..d56f940141e495f10429717048494574
 +  expect(row?.textContent).toContain('Muse Glimmer');
 +  await act(async () => row!.click());
 +  expect(pick).toHaveBeenCalled();
++});
++
++it('lists LAN beside NeoHorse and selects its real provider and model as primary', async () => {
++  const local = {id:'nekko-engine',label:'Local',enabled:true,kind:'llamacpp',baseUrl:'http://127.0.0.1:11500/v1'} as ProviderConfig;
++  const lan = {id:'lan',label:'LAN',enabled:true,kind:'openai-compat',baseUrl:'http://10.0.0.2:8000/v1'} as ProviderConfig;
++  const neo = {id:'local/NeoHorse_Precision',providerId:local.id,name:'NeoHorse Precision'};
++  const glimmer = {id:'glimmer-open-gsq',providerId:lan.id,name:'glimmer-open-gsq'};
++  const pick = vi.fn();
++  vi.stubGlobal('nekko',{listModels:async (id:string) => id === local.id ? [neo] : [glimmer]});
++  await act(async () => root.render(<ModelPicker expanded open providers={[local,lan]} providerId={local.id}
++    models={[neo]} modelId={neo.id} onModel={pick} onProvider={vi.fn()} onOpenChange={vi.fn()}/>));
++  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-column="local"] [data-model-name]'));
++  const row = rows.find(el => el.textContent?.includes(glimmer.id));
++  expect(row).toBeDefined();
++  await act(async () => row!.click());
++  expect(pick).toHaveBeenCalledWith(lan.id, glimmer.id);
 +});
 +
 +it('uses Atomic groups, discards a stale generic split and actually reloads with the selected KV', async () => {
@@ -5805,12 +5822,13 @@ index 6961f62012013f3b7dce156b627adbcf64706d82..f636784af97175c278d055d735a21686
      );
 diff --git a/apps/desktop/src/renderer/components/PrimaryModel.tsx b/apps/desktop/src/renderer/components/PrimaryModel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..8ff7c35fcaab2a23ef460d187cb0577d9b89b1ae
+index 0000000000000000000000000000000000000000..c05b65b8172d2302516f53a7efd243822b998b59
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/PrimaryModel.tsx
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,65 @@
 +import { useEffect, useState } from 'react';
 +import type { ProviderConfig } from '@nekko-agent/shared';
++import { LAN, LAN_MODEL, lanProvider } from '../../atomic/lan.js';
 +import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../../atomic/kilo.js';
 +import { localModelName } from '../../atomic/dispatch.js';
 +import { russian } from '../russian.js';
@@ -5843,6 +5861,7 @@ index 0000000000000000000000000000000000000000..8ff7c35fcaab2a23ef460d187cb0577d
 +  }, [local]);
 +  const options = [
 +    ...(local ? localOptions : []),
++    ...(!offline && !cloudOnly && lanProvider(providers) ? [{pid:LAN, id:LAN_MODEL, label:'LAN · ' + LAN_MODEL}] : []),
 +    ...(cloud ? kiloAgents.map(a => ({ pid: KILO, id: a.id, label: 'Kilo · ' + a.name })) : []),
 +  ];
 +  if (!options.length) return null;
@@ -7451,6 +7470,26 @@ index 0000000000000000000000000000000000000000..b7673d76d871b59b0959ffd905f8336a
 +  const localAction = restore ? 'enhance' as const : mix ? 'combine' as const : modify ? 'edit' as const : 'generate' as const;
 +  return { localAction, params: { modelId: MOSS_ID, ...MOSS_DEFAULTS, upscale4x } };
 +}
+diff --git a/apps/desktop/src/renderer/components/agent-console/modelPickerInteractions.ts b/apps/desktop/src/renderer/components/agent-console/modelPickerInteractions.ts
+index 1fbcceac60da97bc3fd1bee51db2692c74f27f49..79e249c58243eb16cadaa90ca2239bd036b3204f 100644
+--- a/apps/desktop/src/renderer/components/agent-console/modelPickerInteractions.ts
++++ b/apps/desktop/src/renderer/components/agent-console/modelPickerInteractions.ts
+@@ -1,3 +1,4 @@
++import { LAN } from '../../../atomic/lan.js';
+ import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
+ import { AUTO_MODEL_ID, isLocalProvider } from '@nekko-agent/shared';
+ 
+@@ -17,8 +18,8 @@ export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  * server, or a connected computer's Model Server. The latter is an
+  * openai-compat provider on loopback, so its kind alone would file it under Cloud.
+  */
+-export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'>): boolean =>
+-  isLocalProvider(provider.kind) || !!provider.computerId;
++export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'> & {id?: string}): boolean =>
++  isLocalProvider(provider.kind) || !!provider.computerId || (provider.id === LAN && provider.kind === 'openai-compat');
+ 
+ /**
+  * Whether the picker lists this provider at all. A connected computer's Model
 diff --git a/apps/desktop/src/renderer/components/agent-console/mossProfile.ts b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..048415475294c227f2a5a34ca55b4738f03822dc
@@ -14116,7 +14155,7 @@ index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45
  
      fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde1a2ccda2 100644
+index 591eeb8cbe53a2af656cdc589560982972cd88c6..f554ec32cbada40377cebf4988094d6ff7297218 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
 @@ -247,16 +247,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
@@ -14242,7 +14281,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde
      // Keep every live listing as admission evidence, without changing which
      // providers reuse their listing instead of querying their server.
      catalog_cache().put(id, key, &models);
-@@ -454,10 +541,30 @@ fn catalog_cache() -> &'static CatalogCache {
+@@ -454,10 +541,43 @@ fn catalog_cache() -> &'static CatalogCache {
      CACHE.get_or_init(CatalogCache::default)
  }
  
@@ -14250,7 +14289,20 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde
 +// the same contract, even if the user sends before opening the menu.
 +fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
 +    let base = config["baseUrl"].as_str()?.trim_end_matches('/');
-+    let profile = if cfg!(windows)
++    let neo = cfg!(windows)
++        && config["id"] == "nekko-engine"
++        && config["kind"] == "llamacpp"
++        && base.starts_with("http://127.0.0.1:")
++        && nekko_engine::launch::is_neohorse(model_id);
++    let profile = if neo {
++        json!({"levels":[
++            {"effort":"off","description":"Без отдельного рассуждения"},
++            {"effort":"low","description":"До 256 токенов рассуждения"},
++            {"effort":"medium","description":"До 1024 токенов рассуждения"},
++            {"effort":"high","description":"До 4096 токенов рассуждения"},
++            {"effort":"xhigh","description":"До 8192 токенов рассуждения"}
++        ],"default":"off"})
++    } else if cfg!(windows)
 +        && config["id"] == "nekko-engine"
 +        && config["kind"] == "llamacpp"
 +        && base.starts_with("http://127.0.0.1:")
@@ -14274,7 +14326,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde
  }
  
  /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).
-@@ -494,6 +601,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
+@@ -494,6 +614,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
  /// with on this provider when the server reports one, else the id guess.
  /// Never blocks a turn for long, and never fails it.
  pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
@@ -14284,7 +14336,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde
      let guess = crate::context::guess_context_window(Some(model_id));
      let Some((windows, _)) = listing(ctx, provider).await else { return guess };
      windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
-@@ -565,6 +675,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
+@@ -565,6 +688,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
  /// `knownContextWindow` (context-window.ts): the window a turn last found for
  /// `model_id` on this provider, without asking anyone; else the id's guess.
  pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {
@@ -14294,7 +14346,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..74c7e3449764added8af735419b50fde
      let guess = crate::context::guess_context_window(Some(model_id));
      let id = provider.get("id").and_then(Value::as_str).unwrap_or("");
      let cache = window_cache().lock().unwrap_or_else(|e| e.into_inner());
-@@ -670,6 +783,26 @@ async fn lms_installed() -> bool {
+@@ -670,6 +796,26 @@ async fn lms_installed() -> bool {
  mod tests {
      use super::*;
  

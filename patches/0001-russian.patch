@@ -478,7 +478,7 @@ index 7c146cde0937991db7b3d669d0999ad28d06a36b..8bda9c25fd338c78027b6abc80fc3736
    it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
      const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.tsx b/apps/desktop/src/renderer/components/ChatMetrics.tsx
-index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c88707e149e1e 100644
+index e389e49bf552e546547f855829f6ca8ec36de136..d51803554b9f518b5bc6a253d68e570de0cf55d9 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.tsx
 @@ -1,4 +1,5 @@
@@ -498,12 +498,13 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
          data-context-meter
        >
          <span className="leading-none text-ink-soft" style={pct >= 60 ? { color: fillTone(pct) } : undefined}>
-@@ -161,7 +164,14 @@ export function ContextGauge({
+@@ -161,7 +164,16 @@ export function ContextGauge({
    );
  }
  
 -export const EFFORT_LABEL: Record<EffortLevel, string> = {
 +export const EFFORT_LABEL: Record<EffortLevel, string> = russian ? {
++  off: 'Выкл.',
 +  low: 'Низкая',
 +  medium: 'Средняя',
 +  normal: 'Обычная',
@@ -511,10 +512,11 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
 +  xhigh: 'Очень высокая',
 +  max: 'Максимальная',
 +} : {
++  off: 'Off',
    low: 'Low',
    medium: 'Medium',
    normal: 'Normal',
-@@ -177,7 +187,9 @@ export function effortRungs(saved: EffortLevel, modelId: string | undefined, met
+@@ -177,7 +189,9 @@ export function effortRungs(saved: EffortLevel, modelId: string | undefined, met
    const options = modelEffortLevels(modelId, metadata);
    const effective = effectiveEffort(saved, modelId, metadata);
    const index = options.indexOf(effective);
@@ -525,7 +527,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
  }
  
  type EffortProps = {
-@@ -317,7 +329,7 @@ export function EffortSection(props: EffortProps) {
+@@ -317,7 +331,7 @@ export function EffortSection(props: EffortProps) {
        <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
          <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>
          {options.length > 0 && index < 0 && (
@@ -534,7 +536,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
          )}
        </div>
      </div>
-@@ -386,7 +398,7 @@ export function EffortSlider(props: EffortProps) {
+@@ -386,7 +400,7 @@ export function EffortSlider(props: EffortProps) {
              <div className="flex w-full justify-between gap-1 text-2xs text-ink-faint" aria-hidden="true">
                {options.map((o) => <span key={o} className="min-w-0 break-words text-center" title={metadata?.levels.find((level) => level.effort === o)?.description}>{effortLabel(o)}</span>)}
              </div>
