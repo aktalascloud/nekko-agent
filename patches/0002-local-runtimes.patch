@@ -128,7 +128,7 @@ index 0000000000000000000000000000000000000000..3e1d28b70001e9bbbfec00588a5232b4
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..7a9da8c53727f2e1675667947a19591e3f8d017d 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..92c0e0b90c3412dbf2d06cbb25a26dd50226dd39 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,165 @@
@@ -148,7 +148,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..7a9da8c53727f2e1675667947a19591e
 +**Проверка установленной сборки на базе FeraVolt #39.** На трёх ответах по 512 токенов медиана генерации составила 29,61 ток/с, с учётом ожидания первого токена — 28,59 ток/с. Медиана обработки трёх запросов по 2330 токенов без кэша — 146,36 ток/с. Поиск кода заказа в таблице дал 27/35, как и на #38. Работали DIO и проектор Q8 на CPU. На этом прогоне 30 ток/с не достигнуты.
  
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+На b13792 с 44 дополнительными матрицами запрос на 130 944 токена и ответ на 128 токенов заняли всё окно. Префилл — 59,25 ток/с, генерация — 17,86 ток/с. На b13743 в том же тесте — 59,58 и 18,08 ток/с соответственно. [Методика и результаты](docs/perf-history.md#polaris-b13792-at-128k-2026-12-29).
++На b13792 с 44 дополнительными матрицами запрос на 130 944 токена и ответ на 128 токенов заняли всё окно. После патчей 14 и 15 префилл вырос с 59,25 до 60,13 ток/с, генерация — с 17,86 до 18,99 ток/с. На коротком запросе в чате получено 30,08 ток/с за 512 токенов. На b13743 в том же тесте — 59,58 и 18,08 ток/с соответственно. [Методика и результаты](docs/perf-history.md#neohorse-precision-on-polaris-2026-12-29).
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
 +В более раннем прогоне с 8 дополнительными матрицами получены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
@@ -396,10 +396,10 @@ index 5bd679d512f0d5dcbdd90016c008de29be555fcc..2e4dc9a068bf0cb075ee27a6410691cf
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..504fb1eac46a47128604c2d9b4ae2b4eb2142187
+index 0000000000000000000000000000000000000000..300a157f4b8d93d3650221590adb6d7816722de7
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,323 @@
 +"""Nekko's supervised loopback endpoint for llama.cpp Vulkan on Polaris."""
 +import argparse
 +import ctypes
@@ -639,7 +639,7 @@ index 0000000000000000000000000000000000000000..504fb1eac46a47128604c2d9b4ae2b4e
 +def configure_neo(model, weights=None):
 +    for key in ("NEKKO_PRECISE_PREFILL", "NEKKO_PREFILL_ALLOW", "GGML_VK_VALIGHT", "NEKKO_GDN", "GGML_VK_VALIGHT_GDN_LANES",
 +                "NEKKO_T4_PREFILL", "NEKKO_T4_DECODE", "NEKKO_T4_SCRATCH_MIB", "NEKKO_IQ3S", "LLAMA_KV_ROWS_DISABLE",
-+                "NEKKO_CHECKPOINT_TAIL", "POL_TILE",
++                "NEKKO_CHECKPOINT_TAIL", "NEKKO_ALIGN_TAIL", "POL_TILE",
 +                "POL_W4", "POL_W6", "POL_MV", "GGML_VK_VALIGHT_MM_MIN"):
 +        os.environ.pop(key, None)
 +    if model.name.casefold() in (NEO.casefold(), FLAT_PRECISION.casefold()):
@@ -677,6 +677,8 @@ index 0000000000000000000000000000000000000000..504fb1eac46a47128604c2d9b4ae2b4e
 +                # Keep the last two cache snapshots close to long prompt suffixes.
 +                os.environ.update(POL_TILE="4", NEKKO_CHECKPOINT_TAIL="32",
 +                                  GGML_VK_IQ3_ROWS="8" if weights.name in (PRECISION, FLAT_PRECISION) and tuned else "4")
++                if tuned and weights.name in (PRECISION, FLAT_PRECISION):
++                    os.environ.update(POL_TILE="6", NEKKO_ALIGN_TAIL="1")
 +                # The Fast profiles use four waves for Q4_K. Other weights retain the reference reduction.
 +                os.environ.update(POL_MV="0", POL_W4="4" if tuned else "8", POL_W6="8", GGML_VK_VALIGHT_MM_MIN="48")
 +                if os.getenv("NEKKO_NEO_PROFILE") != "baseline":

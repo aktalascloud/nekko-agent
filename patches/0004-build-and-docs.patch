@@ -683,10 +683,10 @@ index e64f6f108202370ef27beec9f5796fa90d6419c8..7d84205a74e57f115cdacb146d176387
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 46656e82382916a3ded1a131c6ddf6b15be6287d..c28533b9ab06f40961a5a0befd615f3b35c56586 100644
+index 46656e82382916a3ded1a131c6ddf6b15be6287d..6da14cbe9669be26d87f0ae01aaab4f23ec2b56a 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -177,6 +177,418 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -177,6 +177,435 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -937,6 +937,23 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..c28533b9ab06f40961a5a0befd615f3b
 +Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
 +Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
 +
++### NeoHorse Precision on Polaris (2026-12-29)
++
++RX 580 2048SP, Xeon E5-2696 v3, b13792, DIO, Turbo4, 131072 slots, 44 Q6_K prefill matrices, 8 IQ3 rows. Run `scripts/polaris/bench-neo.py` with `--chat` and separately with `--full`. The order task uses 2330 input tokens. Story rates are decode only, 512 output tokens. The fixed-length tests suppress EOS.
++
++| Test (tokens/s) | Original | Sparse suppression only |
++| --- | ---: | ---: |
++| Story, normal EOS | 29.800634339451737 | 29.78836966445704 |
++| Story, forced continuation | 27.105100957218497 | 29.78846169877126 |
++| 2048 + 128, prefill / decode | 181.46 / 26.87 | 181.45 / 29.86 |
++| Order prefill, three requests | 182.81429504218616 / 182.4072940371134 / 182.574351641649 | 167.68533709754527 / 182.79381438284491 / 182.52542332385065 |
++
++The forced test formerly took a full-vocabulary path because of the negative-infinity biases. Retaining extra candidates for suppressed IDs keeps top-k exact under the same non-increasing penalties. No measurable benefit in normal story generation. The 1048 sampler comparisons matched IDs and scores. The story SHA-256 starts with `7422d29715` in all four runs. The 12 calibration answers and 9 checks at three seeds scored 11/12 and 7/9, 6/9, 7/9 in both builds. Their combined text hash starts with `a4533c24d7`. All six lookups returned SKU155. This is a regression check, not a general quality score.
++
++Screened 46 configurations including batch size, thread count, shader tiles, IQ3 row count and checkpoint offsets. The 196.86 codegen result returned repeated digits and was rejected. A 1024 microbatch gave 189.42 and 188.28 on orders, but previous long-window regressions rule it out. Kept 512. The [GCN tile PR](https://github.com/ggml-org/llama.cpp/pull/34972) targets a different quant and driver. Tested local IQ3 tiles instead.
++
++With both patches, warm order prefill reached 186.384045525703 and 186.25856269782977 after 170.31216319033715. All three orders were correct. Story decode reached 30.082866818321207 normal and 30.002184699202854 forced. The 39 answers and story hashes matched. The 2048 + 128 runs gave 184.39 / 29.91, 184.64 / 29.83 and 184.57 / 29.91. At 130944 + 128 the previous 59.25 / 17.86 became 60.13 / 18.99 with the same output hash prefix 9d33335607. One full run each, 966 vs 994 MiB occupied at launch, 944 vs 912 MiB scratch. Clock variation and background load can affect small differences. No claim of sustained 30 tokens/s at 128K.
++
 +### Polaris b13792 at 128K (2026-12-29)
 +Area: Windows x64, RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Vulkan.
 +Result: no demonstrated throughput gain. The update retains the Valight residual shader for reordered Q4_K and Q6_K weights after upstream changed its matmul epilogues.
@@ -1105,7 +1122,7 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..c28533b9ab06f40961a5a0befd615f3b
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -1854,6 +2266,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -1854,6 +2283,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1125,7 +1142,7 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..c28533b9ab06f40961a5a0befd615f3b
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3279,3 +3704,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3279,3 +3721,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5042,15 +5059,28 @@ index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9dbb463d9452da4ee1e03ce6ec083b8c25053593
+index 0000000000000000000000000000000000000000..bd75d49384a5f067a7cd2bfbcd7513927cb2a012
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,230 @@
 +# Локальная сборка Polaris
 +
 +## Проверка NeoHorse при 128К
 +
 +Ветка Polaris использует [llama.cpp b13792](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
++
++Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
++
++Патч 15 добавляет для Precision на Polaris второй размер блока IQ3_XXS. При POL_TILE=6 движок может использовать блок 64×128 для длинных входов и 128×64 для коротких. NEKKO_ALIGN_TAIL=1 выравнивает границу перед последними контрольными точками по 128 токенам, если хвост остаётся в диапазоне 8–32. Все токены обрабатываются.
++
++Для проверки соберите `scripts/polaris/test-sparse.cpp` тем же компилятором, что и сервер. Из корня пропатченного llama.cpp выполните команду, где `$repo` указывает на корень Неко
++
++```powershell
++g++ -std=c++17 -O2 -Iinclude -Icommon -Iggml/include "$repo/scripts/polaris/test-sparse.cpp" -o build/bin/check-sparse.exe build/bin/libllama-common.dll build/bin/libllama.dll
++& ./build/bin/check-sparse.exe
++```
++
++Параметр `--chat` вместо `--full` запускает короткие задания из `compare.py`, три поиска по заказам и два ответа по 512 токенов с разными настройками завершения. Сравнивайте хеши ответов, число правильных решений и скорость отдельно.
 +
 +Для отдельного замера выгрузите модель, оставьте GPU свободным и выполните из корня проекта
 +
@@ -5203,7 +5233,7 @@ index 0000000000000000000000000000000000000000..9dbb463d9452da4ee1e03ce6ec083b8c
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 13 патчей — `fc0d5c2b06a7a02fa410a1101656d0b399936f7f`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 15 патчей — `35bcd8c621c595b42d48956c691b6c340d149ed3`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -5285,10 +5315,10 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +Get-ChildItem runtime/resources/bin -Name
 diff --git a/scripts/polaris/bench-neo.py b/scripts/polaris/bench-neo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7b388b564
+index 0000000000000000000000000000000000000000..04976d80783f2521bcf3b1a6aa9070cb08276be1
 --- /dev/null
 +++ b/scripts/polaris/bench-neo.py
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,129 @@
 +"""Run an isolated 128K NeoHorse Precision benchmark through the Polaris launcher."""
 +import argparse
 +import hashlib
@@ -5302,7 +5332,43 @@ index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7
 +import urllib.request
 +
 +
-+def measure(port, full):
++def chat_checks(request):
++    from compare import CALIBRATION, CHECKS
++
++    def chat(prompt, seed=777, limit=32, force=False):
++        result = request("v1/chat/completions", {
++            "model": "neo", "messages": [{"role": "user", "content": prompt}],
++            "temperature": .7, "top_k": 20, "top_p": .8, "min_p": 0,
++            "presence_penalty": 1.5, "repeat_penalty": 1.0, "cache_prompt": False,
++            "seed": seed, "max_tokens": limit, "ignore_eos": force,
++            "chat_template_kwargs": {"enable_thinking": False},
++        })
++        return (result["choices"][0]["message"]["content"] or "").strip(), result["timings"]
++
++    tasks = [("Сколько будет 17 + 25? Напиши только число.", "42")]
++    tasks += [(q + " Напиши только ответ без пояснений и точки.", answer) for q, answer in CHECKS]
++    texts = []
++    for seed, cases in [(9001, CALIBRATION), (42, tasks), (777, tasks), (123, tasks)]:
++        score = 0
++        for prompt, expected in cases:
++            text, _ = chat(prompt, seed, 12 if seed == 9001 else 32)
++            score += text.casefold() == expected.casefold()
++            texts.append(text)
++        print(json.dumps(dict(seed=seed, correct=score, total=len(cases))), flush=True)
++    print(json.dumps(dict(answers_sha256=hashlib.sha256(json.dumps(texts).encode()).hexdigest())), flush=True)
++    for i in range(3):
++        lines = [f"order {i}-{j:03d}, qty {j%9+1}, code SKU{(j*67+13)%997:03d}" for j in range(128)]
++        text, t = chat("\n".join(lines) + f"\nВерни только код SKU для заказа {i}-017.", limit=16)
++        print(json.dumps(dict(prompt=t["prompt_n"], prefill_tps=t["prompt_per_second"],
++                              correct=text == "SKU155")), flush=True)
++    for force in (False, True):
++        text, t = chat("Напиши длинную увлекательную историю о том, как в горах впервые выпал снег. "
++                       "Пиши подробно, без заголовков, не менее тысячи слов.", limit=512, force=force)
++        print(json.dumps(dict(ignore_eos=force, generated=t["predicted_n"], decode_tps=t["predicted_per_second"],
++                              output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
++
++
++def measure(port, full, checks):
 +    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 +
 +    def request(path, payload):
@@ -5317,10 +5383,14 @@ index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7
 +        " Для проверки скорости обработки длинного контекста измеряем время вычислений на видеокарте."
 +        " The quick brown fox jumps over the lazy dog. 12345."
 +    )})["tokens"]
-+    samples = [(128, 16), (2048, 128), (2048, 128)]
++    samples = [(128, 16), (2048, 128)]
++    if not checks:
++        samples.append((2048, 128))
 +    if full:
 +        samples.append((130944, 128))
 +    for length, count in samples:
++        if checks and length == 2048:
++            chat_checks(request)
 +        ids = (tokens * (length // len(tokens) + 1))[:length]
 +        result = request("completion", {
 +            "prompt": ids, "n_predict": count, "seed": 42, "temperature": 0,
@@ -5342,6 +5412,7 @@ index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7
 +    parser.add_argument("runtime", type=Path, help="Directory containing launch.py and bin/")
 +    parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
 +    parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
++    parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
 +    args = parser.parse_args()
 +    model = args.model.resolve(strict=True)
 +    if model.name != "NeoHorse_Precision.gguf":
@@ -5368,7 +5439,7 @@ index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7
 +            time.sleep(1)
 +        else:
 +            raise TimeoutError("Server failed to become ready")
-+        measure(port, args.full)
++        measure(port, args.full, args.chat)
 +    finally:
 +        # launch.py owns the server in a Windows job with kill-on-close.
 +        proc.terminate()
@@ -6406,12 +6477,74 @@ index 0000000000000000000000000000000000000000..31712a8ddb5fb4a46564e8f09fa06111
 +    path.write_text(src,encoding='utf8')
 +    subprocess.run(['g++','-O3','-march=haswell','-std=c++17',path,'-o',path.with_suffix('.exe')],check=True)
 +    subprocess.run([path.with_suffix('.exe')],cwd=tmp,check=True)
+diff --git a/scripts/polaris/test-sparse.cpp b/scripts/polaris/test-sparse.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..808611ca23e44f8d5a0139b5355b56d2faebe671
+--- /dev/null
++++ b/scripts/polaris/test-sparse.cpp
+@@ -0,0 +1,56 @@
++// Link against the same llama and llama-common as the local server.
++#include "llama.h"
++#include "sampling.h"
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <random>
++#include <vector>
++
++static void apply(std::vector<llama_token_data> & values, int k, int n,
++                  const std::vector<llama_logit_bias> & bans, const std::vector<int> & history) {
++    auto * bias = llama_sampler_init_logit_bias(n, static_cast<int>(bans.size()), bans.data());
++    auto * penalties = llama_sampler_init_penalties(n, static_cast<int>(history.size()), 1.0f, 0.0f, 1.5f);
++    auto * top = llama_sampler_init_top_k(k);
++    for (int token : history) llama_sampler_accept(penalties, token);
++    llama_token_data_array candidates{values.data(), values.size(), -1, false};
++    for (auto * sampler : {bias, penalties, top}) {
++        llama_sampler_apply(sampler, &candidates);
++        llama_sampler_free(sampler);
++    }
++    values.resize(candidates.size);
++}
++
++int main() {
++    std::mt19937 rng(777);
++    int count = 0;
++    for (const int n : {256, 4096, 248320}) {
++        std::vector<float> logits(n);
++        for (int rep = 0; rep < (n == 248320 ? 24 : 512); ++rep) {
++            for (auto & l : logits) {
++                l = (static_cast<int>(rng() % 20001) - 10000) / 1024.0f;
++                if (rep % 2) l = std::round(l);
++            }
++            const int k = rep % 3 == 0 ? 1 : rep % 3 == 1 ? 20 : 60;
++            const int highest = static_cast<int>(std::max_element(logits.begin(), logits.end()) - logits.begin());
++            const std::vector<llama_logit_bias> bans{
++                {highest, -INFINITY}, {0, -INFINITY}, {n - 1, -INFINITY}, {highest, -INFINITY}};
++            std::vector<int> history(64);
++            for (int & id : history) id = static_cast<int>(rng() % n);
++            std::vector<llama_token_data> full, sparse;
++            for (int i = 0; i < n; ++i) full.push_back({i, logits[i], 0});
++            if (!common_sampler_top_k_logits(logits.data(), n, k + 68, sparse)) return 1;
++            apply(full, k, n, bans, history);
++            apply(sparse, k, n, bans, history);
++            if (full.size() != sparse.size()) return 2;
++            for (size_t i = 0; i < full.size(); ++i) {
++                if (full[i].id != sparse[i].id || full[i].logit != sparse[i].logit) {
++                    std::fprintf(stderr, "Mismatch at n=%d rep=%d rank=%zu\n", n, rep, i);
++                    return 3;
++                }
++            }
++            ++count;
++        }
++    }
++    std::printf("%d full and sparse candidate lists matched\n", count);
++}
 diff --git a/scripts/polaris/test_launch.py b/scripts/polaris/test_launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a744b4713ae1cb293256064681eb5e83c3e1996
+index 0000000000000000000000000000000000000000..1a87030a1d6908ee5d89ae86940da74373cb4c85
 --- /dev/null
 +++ b/scripts/polaris/test_launch.py
-@@ -0,0 +1,346 @@
+@@ -0,0 +1,348 @@
 +"""Check the exact launcher command without loading model weights."""
 +from pathlib import Path
 +import os
@@ -6731,6 +6864,8 @@ index 0000000000000000000000000000000000000000..8a744b4713ae1cb293256064681eb5e8
 +            usage.return_value = 920
 +            configure_neo(self.model)
 +            self.assertEqual(os.environ["GGML_VK_IQ3_ROWS"], "8")
++            self.assertEqual(os.environ["POL_TILE"], "6")
++            self.assertEqual(os.environ["NEKKO_ALIGN_TAIL"], "1")
 +            self.assertIn(",blk.4.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
 +            self.assertNotIn(",blk.10.attn_qkv.prefill,", os.environ["NEKKO_PREFILL_ALLOW"])
 +        usage.return_value = 500
