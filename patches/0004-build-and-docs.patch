@@ -683,10 +683,10 @@ index e64f6f108202370ef27beec9f5796fa90d6419c8..7d84205a74e57f115cdacb146d176387
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 46656e82382916a3ded1a131c6ddf6b15be6287d..845daf87e3ca1e089d1f2e0ef7d0b63a742a0fd7 100644
+index 46656e82382916a3ded1a131c6ddf6b15be6287d..c28533b9ab06f40961a5a0befd615f3b35c56586 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -177,6 +177,405 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -177,6 +177,418 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -937,6 +937,19 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..845daf87e3ca1e089d1f2e0ef7d0b63a
 +Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
 +Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
 +
++### Polaris b13792 at 128K (2026-12-29)
++Area: Windows x64, RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Vulkan.
++Result: no demonstrated throughput gain. The update retains the Valight residual shader for reordered Q4_K and Q6_K weights after upstream changed its matmul epilogues.
++Conditions: NeoHorse Precision, 44/48 additional Q6_K matrices, one 131072-token slot, Turbo4 K/V, 4 CPU threads, DIO, Q8 projector on CPU, batch 1024, microbatch 512, no speculation. Repeated bilingual IDs, no prompt reuse, seed 42, greedy, EOS ignored. See [bench-neo.py](../scripts/polaris/bench-neo.py). Numbers are server timings, excluding launch.
++
++| Input + output | b13743 prefill / decode (t/s) | b13792 prefill / decode (t/s) |
++| --- | --- | --- |
++| 2048 + 128, first pass | 178.24 / 26.62, 180.81 / 26.81 | 163.63 / 26.90, 181.85 / 26.84 |
++| 130944 + 128 | 59.58 / 18.08 | 59.25 / 17.86 |
++| 2048 + 128, repeat in reverse order | 181.56 / 27.04, 181.86 / 27.00 | 181.83 / 26.87, 181.70 / 26.84 |
++
++One full-window run per binary. Initial adapter use was 839 vs 966 MiB, allowing 1024 vs 944 MiB of expansion scratch. The earlier run overlapped CPU compilation. Both repeats had 1019 MiB occupied and 896 MiB scratch. Differences cannot be attributed to the patches alone. The output SHA-256 prefixes matched across builds (8187adba57 short, 9d33335607 full). The split-buffer check also matched 64 generated tokens after 6080 inputs. This does not measure reasoning quality.
++
 +### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
 +Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
 +Result: faster long prefill under a cap. No sustained 30 t/s at full context.
@@ -1092,7 +1105,7 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..845daf87e3ca1e089d1f2e0ef7d0b63a
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -1854,6 +2253,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -1854,6 +2266,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1112,7 +1125,7 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..845daf87e3ca1e089d1f2e0ef7d0b63a
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3279,3 +3691,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3279,3 +3704,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5029,11 +5042,25 @@ index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..cf9f8fe8b6e124bc27ec3aabe7cde64d6a12399d
+index 0000000000000000000000000000000000000000..9dbb463d9452da4ee1e03ce6ec083b8c25053593
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,217 @@
 +# Локальная сборка Polaris
++
++## Проверка NeoHorse при 128К
++
++Ветка Polaris использует [llama.cpp b13792](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
++
++Для отдельного замера выгрузите модель, оставьте GPU свободным и выполните из корня проекта
++
++```powershell
++python -B scripts/polaris/bench-neo.py runtime/resources/bin/atomic "$env:NEKKO_MODELS/text/NeoHorse_Precision.gguf" --full
++```
++
++Если переменная `NEKKO_MODELS` не задана, укажите полный путь к файлу. Прогрев занимает 128 входных и 16 выходных токенов. После двух прогонов 2048 + 128 флаг `--full` добавляет 130944 + 128. Вход состоит из повторённого русско-английского фрагмента. Скрипт отключает повторное использование промпта, передаёт токены напрямую и проверяет фактические счётчики сервера. Скорость префилла вычисляется по всему входу, скорость генерации по ответу. Проверка хеша служит для сравнения детерминированных ответов и не измеряет качество рассуждений.
++
++Путь `atomic` сохранён для совместимости. Сервер для Vulkan в нём — llama.cpp. На ревизии [Atomic fe80adb](https://github.com/AtomicBot-ai/atomic-engine/tree/fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea) скомпилированы CPU-компоненты на Haswell и прочитан каталог GGUF. Текстовый Vulkan-бэкенд для этой карты отсутствует, сравнения скорости с Atomic нет.
 +
 +## Профиль NeoHorse для RX 580 2048SP
 +
@@ -5078,7 +5105,7 @@ index 0000000000000000000000000000000000000000..cf9f8fe8b6e124bc27ec3aabe7cde64d
 +
 +### Перестановка весов Q4_K и Q6_K
 +
-+Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13743. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
++Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13792. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
 +
 +После сборки сервера с патчами из `patches/llama.cpp/series` соберите шейдеры из каталога проекта. Замените `$serverBin` на каталог с собранным `llama-server.exe`. Для повторного использования оставьте каталог `valight` рядом с входными DLL сборщика `stage.ps1`.
 +
@@ -5112,7 +5139,7 @@ index 0000000000000000000000000000000000000000..cf9f8fe8b6e124bc27ec3aabe7cde64d
 +
 +### GDN и TurboQuant4
 +
-+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `7635c1fd4`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `4ce0974e7`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 +
 +- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 +- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -5159,7 +5186,7 @@ index 0000000000000000000000000000000000000000..cf9f8fe8b6e124bc27ec3aabe7cde64d
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
 +   Этот каталог нужен для статической линковки ONNX Runtime.
-+5. Соберите b13743 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++5. Соберите b13792 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
 +   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
 +   Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
 +   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -5170,13 +5197,13 @@ index 0000000000000000000000000000000000000000..cf9f8fe8b6e124bc27ec3aabe7cde64d
 +   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
 +     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
 +     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-+     -DLLAMA_BUILD_NUMBER=13743 -DLLAMA_BUILD_COMMIT=7635c1fd4-polaris `
++     -DLLAMA_BUILD_NUMBER=13792 -DLLAMA_BUILD_COMMIT=4ce0974e7-polaris `
 +     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 12 патчей — `075be6a869b220fee3305b3e4cc4af29e7078f67`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 13 патчей — `fc0d5c2b06a7a02fa410a1101656d0b399936f7f`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -5256,6 +5283,100 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +if(!$payload){throw 'Missing payload'}
 +& $SevenZip x $payload.FullName '-oruntime' -y | Out-Null
 +Get-ChildItem runtime/resources/bin -Name
+diff --git a/scripts/polaris/bench-neo.py b/scripts/polaris/bench-neo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e3579c87bd7eb994185ce05e9b532f7b388b564
+--- /dev/null
++++ b/scripts/polaris/bench-neo.py
+@@ -0,0 +1,88 @@
++"""Run an isolated 128K NeoHorse Precision benchmark through the Polaris launcher."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import socket
++import subprocess
++import sys
++import time
++import urllib.error
++import urllib.request
++
++
++def measure(port, full):
++    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
++
++    def request(path, payload):
++        req = urllib.request.Request(
++            f"http://127.0.0.1:{port}/{path}", json.dumps(payload).encode(),
++            {"Content-Type": "application/json"},
++        )
++        with client.open(req, timeout=7200) as response:
++            return json.load(response)
++
++    tokens = request("tokenize", {"content": (
++        " Для проверки скорости обработки длинного контекста измеряем время вычислений на видеокарте."
++        " The quick brown fox jumps over the lazy dog. 12345."
++    )})["tokens"]
++    samples = [(128, 16), (2048, 128), (2048, 128)]
++    if full:
++        samples.append((130944, 128))
++    for length, count in samples:
++        ids = (tokens * (length // len(tokens) + 1))[:length]
++        result = request("completion", {
++            "prompt": ids, "n_predict": count, "seed": 42, "temperature": 0,
++            "cache_prompt": False, "ignore_eos": True, "stream": False,
++        })
++        stats = result["timings"]
++        if stats["prompt_n"] != length or stats["predicted_n"] != count:
++            raise RuntimeError(f"Unexpected token counts: {stats}")
++        print(json.dumps({
++            "prompt": length, "generated": count,
++            "prefill_tps": round(stats["prompt_per_second"], 2),
++            "decode_tps": round(stats["predicted_per_second"], 2),
++            "output_sha256": hashlib.sha256(result["content"].encode()).hexdigest(),
++        }), flush=True)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("runtime", type=Path, help="Directory containing launch.py and bin/")
++    parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
++    parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
++    args = parser.parse_args()
++    model = args.model.resolve(strict=True)
++    if model.name != "NeoHorse_Precision.gguf":
++        parser.error("Expected NeoHorse_Precision.gguf")
++    with socket.socket() as sock:
++        sock.bind(("127.0.0.1", 0))
++        port = sock.getsockname()[1]
++    proc = subprocess.Popen([
++        sys.executable, "-B", args.runtime.resolve(strict=True) / "launch.py",
++        "--model", model, "--name", "neo", "--port", str(port),
++        "--kv", "turbo4", "--context", "131072",
++    ])
++    try:
++        client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
++        for _ in range(240):
++            if proc.poll() is not None:
++                raise RuntimeError(f"Launcher exited with {proc.returncode}")
++            try:
++                with client.open(f"http://127.0.0.1:{port}/health", timeout=3) as response:
++                    if json.load(response)["status"] == "ok":
++                        break
++            except (urllib.error.URLError, TimeoutError):
++                pass
++            time.sleep(1)
++        else:
++            raise TimeoutError("Server failed to become ready")
++        measure(port, args.full)
++    finally:
++        # launch.py owns the server in a Windows job with kill-on-close.
++        proc.terminate()
++        proc.wait()
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/scripts/polaris/build-valight.ps1 b/scripts/polaris/build-valight.ps1
 new file mode 100644
 index 0000000000000000000000000000000000000000..519d18a894b949838932e9be85b50b978f948cb7
@@ -6099,7 +6220,7 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c116fcc7bb69fd4d667741051f4593d1993998a5
+index 0000000000000000000000000000000000000000..289edf54c71641e59a7b2ce7efe8b66a3d0dc852
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,47 @@
@@ -6133,7 +6254,7 @@ index 0000000000000000000000000000000000000000..c116fcc7bb69fd4d667741051f4593d1
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    'b13743 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
++    'b13792 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
 +    '400a530 Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
