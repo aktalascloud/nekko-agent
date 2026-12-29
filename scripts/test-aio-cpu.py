@@ -139,6 +139,22 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
         catalog = api('models:listStatus', 'nekko-engine')
         assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see the default model'
         assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
+        engine_status = api('engine:status')
+        for kind, prefix in [('install', 'Atomic Engine '), ('diffusionInstall', 'stable-diffusion.cpp ')]:
+            item = engine_status[kind]
+            assert item['version'].startswith(prefix) and item['backend'] == 'hip'
+            print(kind, item['version'], item['backend'], flush=True)
+        if any(p['id'] == 'kilo-free' and p.get('enabled', True) for p in api('providers:list')):
+            cloud = api('models:listStatus', 'kilo-free')['models']
+            assert len(cloud) == 5
+            assert all([r['effort'] for r in m['effort']['levels']] == ['low', 'medium', 'high'] for m in cloud)
+            api('settings:update', {'defaultProviderId':'kilo-free', 'defaultModelId':cloud[0]['id']})
+            assert api('settings:get')['defaultProviderId'] == 'kilo-free'
+            assert selected in [m['id'] for m in api('models:listStatus', 'nekko-engine')['models']]
+            api('settings:update', {'defaultProviderId':'nekko-engine', 'defaultModelId':selected})
+            print('All five Kilo models have effort levels and Muse remains available', flush=True)
+        else:
+            print('Kilo disabled in sample profile', flush=True)
         assert not any(secret == p.get('apiKey') for p in api('providers:list'))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
         assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
@@ -192,6 +208,9 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
         if muse:
             assert selected == 'muse/' + stem + '-R3', selected
             assert [m['id'] for m in catalog['models']].count(selected) == 1
+            effort = next(m for m in catalog['models'] if m['id'] == selected)['effort']
+            assert [row['effort'] for row in effort['levels']] == ['low', 'medium', 'high', 'xhigh']
+            assert effort['default'] == 'xhigh'
             reply = post(port, 'v1/chat/completions', {
                 'model': selected,
                 'messages': [{'role': 'user', 'content': 'Сколько будет 23 + 19? Ответь только числом.'}],

@@ -470,7 +470,8 @@ fn js_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
 
 /// A reload with the same settings is not a reload (`sameParams`).
 fn same_params(a: &Value, b: &Value) -> bool {
-    const KEYS: [&str; 24] = [
+    const KEYS: [&str; 25] = [
+        "museCpuFfn",
         "contextTokens",
         "gpuLayers",
         "kvCacheDtype",
@@ -507,6 +508,14 @@ fn placement_for(
     gpu_capable: bool,
 ) -> (Option<Value>, Option<Value>, Option<&'static str>) {
     let total = model.get("layers").filter(|l| !l.is_null()).cloned();
+    if cfg!(windows) && model["path"].as_str().is_some_and(crate::launch::is_muse) {
+        // The auto planner decides at load time. No inferred GPU layer count.
+        return match params["museCpuFfn"].as_u64() {
+            Some(0) => (total.clone(), total, Some("gpu")),
+            Some(_) => (total, None, Some("gpu+cpu")),
+            None => (total, None, None),
+        };
+    }
     if model.get("format").and_then(Value::as_str) == Some("mlx") {
         return (total.clone(), total, Some("gpu"));
     }
@@ -1879,6 +1888,22 @@ impl ModelServer {
         self.daemon.kill(id.to_string()).await;
         self.say(format!("Unloaded {id}."));
         reply(true, format!("Unloaded {id}."))
+    }
+
+    /// Load a running model again with the settings it has, once it is not
+    /// answering anything: one started before its projector was fetched runs
+    /// without it, and refuses the pictures its row now says it takes.
+    pub async fn reload_when_idle(&self, id: &str) {
+        loop {
+            self.sync().await;
+            let Some(child) = get(&self.state.lock().unwrap().children, id).cloned() else { return };
+            if child.active_requests == 0.0 {
+                self.unload(id).await;
+                self.load(id, child.params).await;
+                return;
+            }
+            tokio::time::sleep(SYNC_INTERVAL).await;
+        }
     }
 
     fn ttl_ms(&self, child: &Child) -> f64 {

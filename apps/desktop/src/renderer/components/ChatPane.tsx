@@ -2076,12 +2076,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // equivalent model elsewhere. Never in offline chats, which must stay local.
   const autoSwitch = fusionEnabled(session);
 
+  // Earlier photos go to the model with every turn, so they count as much as the ones being sent.
+  const chatHasPhotos = pendingImages.length > 0 || !!session?.messages.some((m) => m.role === 'user' && m.images?.length);
+
   /**
    * Resolve Fusion against a prompt, with the reasoning for the chip. Across
    * every provider when the chat may switch; otherwise the same Approach and
    * model list on this chat's provider alone (#4527).
    */
-  const autoPickFor = (text: string, cross = crossModels, load?: Record<string, number>): AutoProviderPick | null => {
+  const autoPickFor = (text: string, cross = crossModels, load?: Record<string, number>, photos = chatHasPhotos): AutoProviderPick | null => {
     const favSet = new Set(settings?.favoriteModels ?? []);
     const legacy = () => {
       const favs = new Set(models.filter((m) => favSet.has(`${providerId}::${m.id}`)).map((m) => m.id));
@@ -2107,6 +2110,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       lead: autoSwitch ? fusionLead(settings?.fusion) : undefined,
       excluded,
       primary: session?.fusionPrimary,
+      photos,
     });
     // A provider whose models have no tier yet (a custom server) still answers on its own provider.
     return fused ?? (autoSwitch || !pools.length || (session?.fusionPrimary && excluded.size) ? null : legacy());
@@ -2114,12 +2118,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // Read account counts only when dispatching a Fusion turn, not on renders or
   // token events. Quota comes from the existing cached limits hooks.
-  const autoPickForSend = async (text: string): Promise<AutoProviderPick | null> => {
+  const autoPickForSend = async (text: string, photos = chatHasPhotos): Promise<AutoProviderPick | null> => {
     const cross = await ensureCrossModels();
     const hasSubscription = providers.some((p) => p.enabled && subscriptionKeyFor(p) && (autoSwitch || p.id === providerId));
     const load = hasSubscription && !session?.incognito
       ? await window.nekko.subscriptionLoad?.(sessionId).catch(() => undefined) : undefined;
-    return autoPickFor(text, cross, load);
+    return autoPickFor(text, cross, load, photos);
   };
 
   // The provider + concrete model this turn will run on: the picked ones, or,
@@ -2709,7 +2713,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     const text = queueItemText(item);
     // Resolve Auto for the queued text, not for the unsent draft. The host
     // receives a concrete provider and model before it stops the current turn.
-    const pick = modelId === AUTO_MODEL_ID ? await autoPickForSend(text) : null;
+    const pick = modelId === AUTO_MODEL_ID ? await autoPickForSend(text, chatHasPhotos || (typeof item !== 'string' && !!item.images?.length)) : null;
     const brain = requireBrain(text, pick);
     if (!brain) return;
     try {
@@ -3352,8 +3356,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     && providerKind !== CLAUDE_CODE_PROVIDER_KIND && providerKind !== 'acp-agent';
   const applyWorkflow = (text: string) => workflowText(allowWorkflow ? settings?.agentWorkflow : undefined, text);
   // What the picked model can look at. Drives the Photo / Video menu row and
-  // the note under it; Auto is treated as sighted, since the pick happens at
-  // send time and the common cloud picks all take images.
+  // the note under it; Auto is treated as sighted: with a photo it picks
+  // a model that can see (`photos` in pickAcrossProviders).
   const activeModel = models.find((m) => m.id === modelId) ?? null;
   const mediaSupport = useMemo(
     () => modelId === AUTO_MODEL_ID
@@ -4114,11 +4118,14 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // The message box as a panel: not on a new chat's greeting.
   const panel = panelWanted && !cleanStart;
   const unified = !panel && !!window.nekkoChrome?.atomic;
-  const singleBar = unified && !imageMode && !videoMode && !voiceMode && surface !== 'transcript';
+  const singleBar = unified && !imageMode && !voiceMode && surface !== 'transcript';
   // The box's bottom row (Run on, folder, Configurations, the model, the context meter). Under the bar on the card; in the bar of a panel.
   // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
   const agentRow = !imageMode && !voiceMode;
   // Video keeps the folder and the chat's own model (its agent still talks); its Configurations chip replaces the Mode chip.
+  const [videoEngine, videoDetail, videoModeLabel] = videoRoute === 'online' ? ['LTX', ' Video', 'Онлайн']
+    : videoRoute === 'auto' ? ['Wan', ' → LTX', 'Авто'] : ['Wan', ' 2.2 TI2V 5B', '720p'];
+  const wanLabel = videoEngine + videoDetail + ' · ' + videoModeLabel;
   const footRow = <>
                 {agentRow && <FleetRefused sessionId={sessionId} onSend={() => void send()} onRestore={(text) => { setDraft(text); composerRef.current?.focus(); }} />}
                 <div className="composer-foot-row flex min-w-0 items-center gap-2 px-2 pb-2 empty:hidden" data-composer-mode-row>
@@ -4127,7 +4134,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                   </>}
                   {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
-                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>{videoRoute === 'online' ? 'LTX Video · Онлайн' : videoRoute === 'auto' ? 'Wan → LTX · Авто' : 'Wan 2.2 TI2V 5B · 720p'}</button>}
+                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready title={wanLabel} aria-label={wanLabel} aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}><span className="truncate">{videoEngine}<span data-wan-detail>{videoDetail}</span><span data-wan-mode> · {videoModeLabel}</span></span></button>}
                   {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
                   {modelInRow ? modelControls : agentRow && atomic.control}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
