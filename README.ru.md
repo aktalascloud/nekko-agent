@@ -32,6 +32,8 @@
 - **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 - **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
 
+**Kilo Free** · Solar Mini 4.5, Beam 1.0, Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni 30B A3B Reasoning. [Каталог / Roster](apps/desktop/src/atomic/kilo-models.json). Доступность меняется. Availability may change.
+
 <a id="bench"></a>
 
 ## Замеры / Benchmarks
@@ -40,21 +42,21 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 | Модель / Model | Условие / Workload | Результат / Result |
 | --- | --- | ---: |
-| NeoHorse Precision · Turbo4 | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
+| NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 | MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 | E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
 | Laya multilingual FP16 | English account intent, 5 warm calls, CPU, median | 60.08 ms |
 | TinyASR | 8 RU/EN commands, CPU, median | 69.6 ms · 8/8 |
 | Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 | Kokoro RU v2 | 2.73 s speech, warm | 0.804 s |
-| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 39.22 s |
+| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
 | Wan 2.2 + RIFE † | 1 s, 1280 × 720, 24 fps | 212.5 s |
 | ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 | SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 
-† Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
+‡ NeoHorse — предыдущая проверка того же b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 
-† Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
+‡ NeoHorse was measured previously on the same b13792 binary. † Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
 
 [Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
 

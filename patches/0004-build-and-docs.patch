@@ -732,10 +732,10 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index aa457e066d0a35b55234682d5951205a11caf05a..53601c8ae389ee5807875a8c9bec8c810dd53627 100644
+index aa457e066d0a35b55234682d5951205a11caf05a..2d0e08f16a44880ca6394911fdf23f9d0a4d2808 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -15,6 +15,19 @@ Any PR that measures a performance change adds an entry here in the same PR (see
+@@ -15,6 +15,21 @@ Any PR that measures a performance change adds an entry here in the same PR (see
  AGENTS.md). Newest first, under the month. Keep to this shape:
  
  ```
@@ -750,12 +750,14 @@ index aa457e066d0a35b55234682d5951205a11caf05a..53601c8ae389ee5807875a8c9bec8c81
 +
 +During the same build, Kokoro generated a 2.73 s Russian clip in 0.804 s after warm-up. In an isolated profile of the packaged daemon, E5 single-input median over 11 calls was 6.11 ms. Laya's warm English account classification median over five calls was 60.08 ms. SA3 generated 2.0 s of 44.1 kHz audio in 9.254757499991683 s and ACE-Step Turbo Q8 on Vulkan generated 5.12 s of 48 kHz audio for a four-second request in 116.45845239999471 s. Both timings include launching the generator, seed 1230. These are functional checks under concurrent compilation, not performance deltas.
 +
++MOSS Qizhen V4 Q8_0, Flux2 VAE, CPU text encoder and Vulkan on the same RX 580. The earlier 256 × 256 eight-step graph took 39.22 s. A single run of the rebuilt 400a53052 with 11 patches and Polaris DIO, seed 1230, CFG 1 and CPU offload took 40.20 s, including 15.50 s prompt encoding, 19.90 s sampling and 629.79 ms VAE decode. The PNG showed the requested red apple. Different prompts and cache states prevent attributing the difference to these patches. No measured image speedup.
++
 +The smaller CPU model avoids GPU contention. This checks the local worker protocol and synthetic commands only. It does not test a microphone, noisy speech or long dictation. The concurrent builds may affect latency.
 +
  ### #6036 Agents stays ready behind every page (2026-12-29)
  Area: renderer, Agents
  Result: mixed: faster return, a little more memory and CPU while away
-@@ -192,6 +205,504 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -192,6 +207,504 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1260,7 +1262,7 @@ index aa457e066d0a35b55234682d5951205a11caf05a..53601c8ae389ee5807875a8c9bec8c81
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -1869,6 +2380,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -1869,6 +2382,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1280,7 +1282,7 @@ index aa457e066d0a35b55234682d5951205a11caf05a..53601c8ae389ee5807875a8c9bec8c81
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3087,6 +3611,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3087,6 +3613,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1289,7 +1291,7 @@ index aa457e066d0a35b55234682d5951205a11caf05a..53601c8ae389ee5807875a8c9bec8c81
  - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
  - iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.
  
-@@ -3294,3 +3820,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3294,3 +3822,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5379,7 +5381,7 @@ index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..dbe2673d47f5d7a78c321389ed6270581df8f238
+index 0000000000000000000000000000000000000000..74bc15e1e9a6d73fa235c1bdf02ed2b07f1d57c3
 --- /dev/null
 +++ b/scripts/polaris/README.md
 @@ -0,0 +1,236 @@
@@ -5389,7 +5391,7 @@ index 0000000000000000000000000000000000000000..dbe2673d47f5d7a78c321389ed627058
 +
 +Выполнено слияние истории FeraVolt до d7a563512, включая 11 патчей stable-diffusion.cpp и локальный TinyASR. Для следующих синхронизаций сохраняйте оба родителя слияния. Squash отбрасывает связь с upstream. Проверка после обновления — `git rev-list --left-right --count origin/main...upstream/main`, справа должен быть ноль на момент слияния.
 +
-+Проверены на RX 580 2048SP и Xeon E5-2696 v3 запуск NeoHorse с E5 и Laya в отдельном профиле, RU/EN через локальные процессы Kokoro и TinyASR, генерация WAV в SA3 и ACE-Step. Физический микрофон, удалённые ответы Kilo и LAN и приложение телефона не проверены. Набор для распознавания загружается отдельно. Запустите `python -B scripts/install-tinyasr.py` из корня проекта.
++Проверены на RX 580 2048SP и Xeon E5-2696 v3 запуск NeoHorse с E5 и Laya в отдельном профиле, RU/EN через локальные процессы Kokoro и TinyASR, генерация WAV в SA3 и ACE-Step, а также PNG 256 × 256 через MOSS (8 шагов, 40,20 с на граф). Физический микрофон, удалённые ответы Kilo и LAN и приложение телефона не проверены. Набор для распознавания загружается отдельно. Запустите `python -B scripts/install-tinyasr.py` из корня проекта.
 +
 +## Проверка NeoHorse при 128К
 +
