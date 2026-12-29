@@ -11867,7 +11867,7 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
 diff --git a/crates/nekko-import/src/grok.rs b/crates/nekko-import/src/grok.rs
-index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754fb16f7f6 100644
+index 1fc93d081c27089882235c539b6176f5f40b0d2b..93fe5c26cb231b55804611fd64e7e41f57001cd5 100644
 --- a/crates/nekko-import/src/grok.rs
 +++ b/crates/nekko-import/src/grok.rs
 @@ -158,8 +158,10 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
@@ -11883,7 +11883,7 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
          if text.trim().is_empty() {
              no_text += 1;
              continue;
-@@ -189,6 +191,57 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+@@ -189,6 +191,60 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
      }))
  }
  
@@ -11914,7 +11914,10 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
 +        // Grok also uses render blocks for other content. Preserve those verbatim.
 +        let block = &rest[after..after + len];
 +        let Some((attrs, _)) = block.split_once('>') else { break };
-+        if !attrs.split_whitespace().any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'")) {
++        if !attrs
++            .split_whitespace()
++            .any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'"))
++        {
 +            let end = after + len + RENDER_CLOSE.len();
 +            out.push_str(&rest[..end]);
 +            rest = &rest[end..];
@@ -11941,7 +11944,7 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
  #[cfg(test)]
  mod tests {
      use super::*;
-@@ -528,4 +581,122 @@ mod tests {
+@@ -528,4 +584,122 @@ mod tests {
          assert_eq!(out.chats.iter().map(|c| c.external_id.as_str()).collect::<Vec<_>>(), ["conv-ok"]);
          assert_eq!(out.counts.unreadable, 2);
      }
