@@ -541,7 +541,7 @@ fn catalog_cache() -> &'static CatalogCache {
     CACHE.get_or_init(CatalogCache::default)
 }
 
-// Capabilities of the two bundled routes. Cold admission and the picker use
+// Capabilities of the bundled routes. Cold admission and the picker use
 // the same contract, even if the user sends before opening the menu.
 fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
     let base = config["baseUrl"].as_str()?.trim_end_matches('/');
@@ -558,11 +558,12 @@ fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEf
             {"effort":"high","description":"До 4096 токенов рассуждения"},
             {"effort":"xhigh","description":"До 8192 токенов рассуждения"}
         ],"default":"off"})
-    } else if cfg!(windows)
-        && config["id"] == "nekko-engine"
-        && config["kind"] == "llamacpp"
-        && base.starts_with("http://127.0.0.1:")
-        && nekko_engine::launch::is_muse(model_id)
+    } else if (config["id"] == "lan" && config["kind"] == "openai-compat" && model_id == "glimmer-open-gsq")
+        || (cfg!(windows)
+            && config["id"] == "nekko-engine"
+            && config["kind"] == "llamacpp"
+            && base.starts_with("http://127.0.0.1:")
+            && nekko_engine::launch::is_muse(model_id))
     {
         json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"}],"default":"xhigh"})
     } else if config["id"] == "kilo-free" && base == "https://ai-gateway.kilo.ai/api/v1" {

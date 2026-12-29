@@ -35,6 +35,21 @@ it('uses the selected LAN roles without personal notes, core prompt or fallback'
   } finally { fetcher.mockRestore(); }
 });
 
+it('follows the LAN lead effort only for Glimmer chats', async () => {
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    new Response('data: {"choices":[{"delta":{"content":"42"}}]}\n\ndata: [DONE]\n'));
+  try {
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'off']) {
+      for (const providerId of ['lan', 'other']) {
+        const chat = {providerId, modelId:'glimmer-open-gsq', effort};
+        await consult(service(chat), {id:'a',sessionId:'s',kind:'lan',role:0,input:'test'}, signal, vi.fn());
+        const payload = JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body));
+        expect(payload.reasoning_effort).toBe(providerId === 'lan' && effort !== 'off' ? effort : 'xhigh');
+      }
+    }
+  } finally { fetcher.mockRestore(); }
+});
+
 it('blocks restricted sessions, public addresses and disabled providers before fetching', async () => {
   const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected'));
   try {

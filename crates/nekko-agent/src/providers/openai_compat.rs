@@ -199,7 +199,11 @@ impl OpenAiCompatProvider {
             body.insert("temperature".into(), json!(1.0));
             body.insert("top_p".into(), json!(0.95));
             body.insert("top_k".into(), json!(64));
-            body.insert("reasoning_effort".into(), json!("xhigh"));
+            let level = match openai_effort(req) {
+                Some(level @ ("low" | "medium" | "high" | "xhigh")) => level,
+                _ => "xhigh",
+            };
+            body.insert("reasoning_effort".into(), json!(level));
         } else if self.config.id == "nekko-engine"
             && self.config.kind == ProviderKind::Llamacpp
             && self.base().starts_with("http://127.0.0.1:")
@@ -1057,6 +1061,22 @@ mod cache_policy_tests {
         let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
         req.model = "glimmer-open-gsq".into();
         req.think = Some(false);
+        for (choice, expected) in [
+            ("low", "low"),
+            ("medium", "medium"),
+            ("high", "high"),
+            ("xhigh", "xhigh"),
+            ("normal", "xhigh"),
+            ("off", "xhigh"),
+        ] {
+            req.effort = Some(serde_json::from_value(json!(choice)).unwrap());
+            let body = provider.chat_request(&req).body.unwrap();
+            assert_eq!(body["reasoning_effort"], expected);
+            assert_eq!(body["temperature"], 1.0);
+            assert_eq!(body["top_p"], 0.95);
+            assert_eq!(body["top_k"], 64);
+        }
+        req.effort = None;
         let body = provider.chat_request(&req).body.unwrap();
         assert_eq!(body["temperature"], 1.0);
         assert_eq!(body["top_p"], 0.95);

@@ -125,7 +125,7 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..da10ad8e9cde303a485897036a0f967e
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3035d111b49fad6282ec9e722672ab1b4743ff7f
+index 0000000000000000000000000000000000000000..d063ce6f0375a0f4f2512899b55e40d117dd59b2
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,128 @@
@@ -145,7 +145,7 @@ index 0000000000000000000000000000000000000000..3035d111b49fad6282ec9e722672ab1b
 +- Для консультаций оставьте основной моделью NeoHorse или Kilo. В меню **Рой → LAN** отметьте роли. Второй ПК получит только текущий вопрос и инструкции роли. При выборе Kilo ответы помощников войдут в запрос к Kilo.
 +- Когда основная модель находится в LAN, можно выбрать **Рой → На ПК**. Ответы локальных помощников получит LAN. В автономном и приватном режимах сетевые помощники недоступны.
 +
-+Для этой модели чат и помощники используют [настройки Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF#best-practices) `temperature=1.0`, `top_p=0.95`, `top_k=64`, `reasoning_effort=xhigh`. Применение этих параметров зависит от сервера.
++Для этой модели чат и помощники используют [настройки Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF#best-practices) `temperature=1.0`, `top_p=0.95`, `top_k=64`. В меню модели выберите глубину рассуждений для чата — `low`, `medium`, `high` или `xhigh` (по умолчанию). Если LAN ведёт рой, её помощники используют этот же уровень. При другой основной модели помощники LAN используют `xhigh`. Уровень задаёт режим рассуждения, точное число токенов выбирает модель.
 +
 +## Файлы на этом ПК
 +
@@ -8297,7 +8297,7 @@ index 0000000000000000000000000000000000000000..f0c63af3c1fdcec2627e1fabb7ae0fae
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b355153a02693ea439f4d71fee7a926ebe88e417
+index 0000000000000000000000000000000000000000..1dccc26e8965f0e8b0133208bd721666f9c303ee
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,98 @@
@@ -8314,7 +8314,7 @@ index 0000000000000000000000000000000000000000..b355153a02693ea439f4d71fee7a926e
 +
 +## LAN on Windows
 +
-+An enabled OpenAI-compatible provider with id `lan` and a private IPv4 API endpoint ending in `/v1` offers `glimmer-open-gsq` as a main model and independently as a swarm worker for the built-in engine or Kilo. The daemon accepts suggestions for the exact LAN provider, model and private endpoint, so LAN can also lead a swarm. Keep local notes out of the LAN lead’s worker inputs. Both paths request temperature 1, top_p 0.95, top_k 64 and xhigh reasoning. Preserve the existing default. Never select LAN automatically.
++An enabled OpenAI-compatible provider with id `lan` and a private IPv4 API endpoint ending in `/v1` offers `glimmer-open-gsq` as a main model and independently as a swarm worker for the built-in engine or Kilo. The daemon accepts suggestions for the exact LAN provider, model and private endpoint, so LAN can also lead a swarm. Keep local notes out of the LAN lead’s worker inputs. Both paths request temperature 1, top_p 0.95, top_k 64 and default to xhigh reasoning. The Glimmer picker offers low, medium, high and xhigh. Send the selected reasoning_effort on the next turn, including after changing back to low. LAN workers follow the Glimmer lead’s level and otherwise use xhigh. Keep unsupported settings out of requests. The server controls actual reasoning length. Never select LAN automatically.
 +
 +Send only the current question and role instructions to the LAN worker. Run selected roles sequentially. Keep notes, custom instructions and history out of worker requests. The normal main chat sends its usual context. Reject offline, cloud-only and private sessions for LAN workers. Never accept an endpoint or key from the job or follow redirects. Verified a main turn and two worker roles with a test question on Windows. Model quality and concurrent load are unverified.
 +

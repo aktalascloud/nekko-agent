@@ -967,14 +967,14 @@ index 0000000000000000000000000000000000000000..0c35acd8262a73d8239f351a5488d3db
 +}, 300000);
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..59a4807fd16bdd2c6dfd67682a50db3a49cc9cfa
+index 0000000000000000000000000000000000000000..2a258401c1bd47dfa3e5496023653dfd4c4323bd
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,125 @@
 +import { lanProvider, LAN_MODEL } from '../atomic/lan.js';
 +import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import type { AppSettings, Session } from '@nekko-agent/shared';
-+import { IpcChannels } from '@nekko-agent/shared';
++import { chatEffort, IpcChannels } from '@nekko-agent/shared';
 +import { ipcMain } from 'electron';
 +import type { EngineProcess } from './engine-process.js';
 +import { routingRequest, localPeer } from '../atomic/dispatch.js';
@@ -997,6 +997,8 @@ index 0000000000000000000000000000000000000000..59a4807fd16bdd2c6dfd67682a50db3a
 +      (lan && chat.offline) || (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
 +    throw new Error('Режим приватности чата не разрешает этот запрос.');
 +  }
++  const effort = lan && chat.providerId === 'lan' && chat.modelId === LAN_MODEL
++    ? chatEffort(chat, settings.effort) : undefined;
 +  if (job.kind === 'route') {
 +    signal.throwIfAborted();
 +    const request = routingRequest(job.input, job.candidates ?? []);
@@ -1045,7 +1047,7 @@ index 0000000000000000000000000000000000000000..59a4807fd16bdd2c6dfd67682a50db3a
 +    method:'POST', headers, redirect:'error', signal,
 +    body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
 +      stream:true, max_tokens:job.kind === 'review' ? 768 : lan ? 4096 : 1024,
-+      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort:'xhigh'} :
++      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort: effort === 'low' || effort === 'medium' || effort === 'high' ? effort : 'xhigh'} :
 +        cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
 +  });
 +  if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
@@ -2594,7 +2596,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd6af621e6 100644
+index 93258ce224e0d716c9ff4dae0d8fe9d487856980..e9af928e461b6c972cbb509ba8bd08ff4b8f76fa 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2670,7 +2672,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -156,10 +193,57 @@ impl OpenAiCompatProvider {
+@@ -156,10 +193,61 @@ impl OpenAiCompatProvider {
          if req.must_call && local && req.tools.as_ref().is_some_and(|t| !t.is_empty()) {
              body.insert("tool_choice".into(), json!("required"));
          }
@@ -2681,7 +2683,11 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd
 +            body.insert("temperature".into(), json!(1.0));
 +            body.insert("top_p".into(), json!(0.95));
 +            body.insert("top_k".into(), json!(64));
-+            body.insert("reasoning_effort".into(), json!("xhigh"));
++            let level = match openai_effort(req) {
++                Some(level @ ("low" | "medium" | "high" | "xhigh")) => level,
++                _ => "xhigh",
++            };
++            body.insert("reasoning_effort".into(), json!(level));
 +        } else if self.config.id == "nekko-engine"
 +            && self.config.kind == ProviderKind::Llamacpp
 +            && self.base().starts_with("http://127.0.0.1:")
@@ -2730,7 +2736,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd
              match knob.unwrap() {
                  EffortKnob::ReasoningEffort => {
                      body.insert("reasoning_effort".into(), json!(rung));
-@@ -310,6 +394,24 @@ impl OpenAiCompatProvider {
+@@ -310,6 +398,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2755,7 +2761,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -929,6 +1031,70 @@ mod cache_policy_tests {
+@@ -929,6 +1035,86 @@ mod cache_policy_tests {
          }
      }
  
@@ -2785,6 +2791,22 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..911002235d7233c057a0fcd446839fbd
 +        let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
 +        req.model = "glimmer-open-gsq".into();
 +        req.think = Some(false);
++        for (choice, expected) in [
++            ("low", "low"),
++            ("medium", "medium"),
++            ("high", "high"),
++            ("xhigh", "xhigh"),
++            ("normal", "xhigh"),
++            ("off", "xhigh"),
++        ] {
++            req.effort = Some(serde_json::from_value(json!(choice)).unwrap());
++            let body = provider.chat_request(&req).body.unwrap();
++            assert_eq!(body["reasoning_effort"], expected);
++            assert_eq!(body["temperature"], 1.0);
++            assert_eq!(body["top_p"], 0.95);
++            assert_eq!(body["top_k"], 64);
++        }
++        req.effort = None;
 +        let body = provider.chat_request(&req).body.unwrap();
 +        assert_eq!(body["temperature"], 1.0);
 +        assert_eq!(body["top_p"], 0.95);

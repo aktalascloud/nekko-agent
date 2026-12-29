@@ -1,7 +1,7 @@
 import { lanProvider, LAN_MODEL } from '../atomic/lan.js';
 import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 import type { AppSettings, Session } from '@nekko-agent/shared';
-import { IpcChannels } from '@nekko-agent/shared';
+import { chatEffort, IpcChannels } from '@nekko-agent/shared';
 import { ipcMain } from 'electron';
 import type { EngineProcess } from './engine-process.js';
 import { routingRequest, localPeer } from '../atomic/dispatch.js';
@@ -24,6 +24,8 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
       (lan && chat.offline) || (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
     throw new Error('Режим приватности чата не разрешает этот запрос.');
   }
+  const effort = lan && chat.providerId === 'lan' && chat.modelId === LAN_MODEL
+    ? chatEffort(chat, settings.effort) : undefined;
   if (job.kind === 'route') {
     signal.throwIfAborted();
     const request = routingRequest(job.input, job.candidates ?? []);
@@ -72,7 +74,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
       stream:true, max_tokens:job.kind === 'review' ? 768 : lan ? 4096 : 1024,
-      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort:'xhigh'} :
+      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort: effort === 'low' || effort === 'medium' || effort === 'high' ? effort : 'xhigh'} :
         cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
   });
   if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
