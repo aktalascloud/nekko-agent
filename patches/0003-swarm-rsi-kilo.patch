@@ -42,7 +42,7 @@ index 0000000000000000000000000000000000000000..5610554b3fd93a448395f82623273d32
 +}
 diff --git a/apps/desktop/src/atomic/dispatch.ts b/apps/desktop/src/atomic/dispatch.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..5574796a621f5d15aef0dfd415e89f1eb9ff5b99
+index 0000000000000000000000000000000000000000..f9f2ecea20ac97847073d46fdd77df00dd77ea26
 --- /dev/null
 +++ b/apps/desktop/src/atomic/dispatch.ts
 @@ -0,0 +1,72 @@
@@ -75,7 +75,7 @@ index 0000000000000000000000000000000000000000..5574796a621f5d15aef0dfd415e89f1e
 +  };
 +}
 +
-+export function assignedRoles(choice: unknown, allowed: number[]) {
++export function assignedRoles(choice: unknown, allowed: number[], limit = 3) {
 +  // A single Laya pass returns a probability for each eligible role.
 +  let result: { choice?: string; probabilities?: Record<string, number> } = {};
 +  if (typeof choice !== 'string') return [];
@@ -90,7 +90,7 @@ index 0000000000000000000000000000000000000000..5574796a621f5d15aef0dfd415e89f1e
 +    return typeof value === 'number' && Number.isFinite(value) ? value : -1;
 +  };
 +  const rest = eligible.filter(i => i !== lead).sort((a, b) => score(b) - score(a));
-+  return [lead, ...rest.slice(0, 2)];
++  return [lead, ...rest].slice(0, limit);
 +}
 +
 +export function localPack(model: string) {
@@ -600,15 +600,33 @@ index 0000000000000000000000000000000000000000..ba9bf6d105a6aa4800f78d083dada76b
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c5f7330695a29ba6b490a22fe68859f5c4cf3ccc
+index 0000000000000000000000000000000000000000..f75cf1d6fc67dbdb27c430f8d99a070c2c721666
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,206 @@
 +import { assignedRoles, localModelName, localPeer, routingRequest } from './dispatch.js';
 +import { describe, expect, it, vi } from 'vitest';
 +import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
 +import { swarm } from './swarm.js';
 +import type { PeerBridge, PeerJob } from './bridge.js';
++
++it('coalesces streamed previews while keeping the first token and complete answer', async () => {
++  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
++  const seen: string[] = [];
++  try {
++    const bridge: PeerBridge = {run: async (_, push) => {
++      push('a');
++      push('b');
++      clock.mockReturnValue(17);
++      push('c');
++      push('d');
++      return 'abcd';
++    }, cancel: vi.fn()};
++    await swarm(bridge, 's', true, [0], 'test', [], new AbortController().signal,
++      rows => seen.push(rows[0].answer));
++    expect(seen.filter(Boolean)).toEqual(['a', 'abc', 'abcd']);
++  } finally { clock.mockRestore(); }
++});
 +
 +it('recalls across languages, reuses only current passages and falls back when E5 is absent', async () => {
 +  const car: Note = {kind:'solution', key:'ремонт', text:'Машину обслуживает механик.'};
@@ -689,6 +707,52 @@ index 0000000000000000000000000000000000000000..c5f7330695a29ba6b490a22fe68859f5
 +});
 +
 +describe('automatic assignment', () => {
++  const ranking = JSON.stringify({choice:'writing',probabilities:{testing:.3,review:.2,research:.1,analysis:.01}});
++  it('fills just the empty slot from the next ranked role and preserves both successes', async () => {
++    const seen: number[] = [];
++    const bridge: PeerBridge = { run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      if (job.role === 1) throw Error("Error invoking remote method 'nekko:atomic-peer': Error: Модель не вернула текст.");
++      return 'answer-' + job.role;
++    }, cancel:vi.fn() };
++    const report = vi.fn();
++    const results = await swarm(bridge,'s',true,[0,1,2,3,4],question,[],new AbortController().signal,report,
++      undefined,{auto:true,onRoute:vi.fn()});
++    expect(seen).toEqual([1,4,2,3]);
++    expect(results.map(x=>x.answer)).toEqual(['answer-3','answer-4','answer-2']);
++    const final = report.mock.lastCall![0];
++    expect(final).toHaveLength(3);
++    expect(final[0]).toMatchObject({role:3,status:'done',replaced:[expect.stringMatching(/^№2 /)]});
++    expect(JSON.stringify(report.mock.calls)).not.toContain('nekko:atomic-peer');
++  });
++  it('uses each checked reserve once and reports an actual shortfall after exhaustion', async () => {
++    const seen: number[] = [];
++    const report = vi.fn();
++    const bridge: PeerBridge = { run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      return job.role === 3 ? 'ok' : ' ';
++    }, cancel:vi.fn() };
++    const replies = await swarm(bridge,'s',true,[1,2,3,4],question,[],new AbortController().signal,report,
++      undefined,{auto:true,onRoute:vi.fn()});
++    expect(replies).toHaveLength(1);
++    expect(seen).toEqual([1,4,2,3]);
++    expect(report.mock.lastCall![0].map((w: {status:string})=>w.status)).toEqual(['done','failed','failed']);
++  });
++  it('does not start a reserve after cancellation', async () => {
++    const ctrl = new AbortController();
++    const seen: number[] = [];
++    const bridge: PeerBridge = {run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      ctrl.abort();
++      throw Error('cancel');
++    }, cancel:vi.fn()};
++    await expect(swarm(bridge,'s',true,[0,1,2,3,4],question,[],ctrl.signal,vi.fn(),
++      undefined,{auto:true,onRoute:vi.fn()})).rejects.toThrow();
++    expect(seen).toEqual([1]);
++  });
 +  it('bounds the local choice to active roles and never sends instructions or notes to the classifier', async () => {
 +    const jobs: PeerJob[] = [];
 +    const bridge: PeerBridge = {run: async job => {
@@ -748,10 +812,10 @@ index 0000000000000000000000000000000000000000..c5f7330695a29ba6b490a22fe68859f5
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d85c485a1
+index 0000000000000000000000000000000000000000..aed358882cefc653f03dbf0fa03692321eacc23b
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,124 @@
 +import type { PeerBridge, PeerJob } from './bridge.js';
 +import { localModelName, assignedRoles } from './dispatch.js';
 +import { kiloAgents, workerRoles, LAN_ROLES } from './kilo.js';
@@ -762,8 +826,22 @@ index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d
 +  label: string;
 +  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 +  answer: string;
++  replaced?: string[];
 +};
 +export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Архитектор', 'Редактор', 'Тестировщик'];
++
++function failureMessage(error: unknown) {
++  const detail = String(error);
++  if (/HTTP 429\b/.test(detail)) return 'Слишком много запросов. Попробуйте позже.';
++  if (/timeout|timed out/i.test(detail)) return 'Модель не успела ответить.';
++  if (/HTTP 5\d\d\b/.test(detail)) return 'Сервис временно недоступен.';
++  for (const message of [
++    'Модель не вернула текст.', 'Сервис прервал ответ модели.', 'Слишком длинный ответ модели.',
++    'Режим приватности чата не разрешает этот запрос.', 'Kilo Free отключён.',
++    'Подключите Muse Glimmer в библиотеке моделей.',
++  ]) if (detail.endsWith(message)) return message;
++  return 'Не удалось получить ответ модели.';
++}
 +
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -777,6 +855,7 @@ index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d
 +  const limit = cloud ? kiloAgents.length : lan ? LAN_ROLES : workerRoles.length;
 +  selected = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < limit);
 +  let assigned = selected;
++  let reserves: number[] = [];
 +  if (options?.auto && selected.length > 1) {
 +    signal.throwIfAborted();
 +    const id = crypto.randomUUID();
@@ -787,8 +866,11 @@ index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d
 +        id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
 +      }, () => {});
 +      signal.throwIfAborted();
-+      const ranked = assignedRoles(answer, selected);
-+      if (ranked.length) assigned = ranked;
++      const ranked = assignedRoles(answer, selected, selected.length);
++      if (ranked.length) {
++        assigned = ranked.slice(0, 3);
++        reserves = ranked.slice(3);
++      }
 +    } catch {
 +      signal.throwIfAborted();
 +      // A missing decision model preserves the user's manual roster.
@@ -797,19 +879,23 @@ index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d
 +    }
 +    options.onRoute(assigned !== selected);
 +  }
-+  const workers: Worker[] = assigned.map(role => ({
++  const participant = (role: number): Worker => ({
 +    role, label: label(role),
 +    status: 'queued', answer: '',
-+  }));
++  });
++  const workers = assigned.map(participant);
 +  const publish = () => report(workers.map(row => ({ ...row })));
++  // Share one frame budget across participants. Status changes always flush.
++  let lastPreview = -Infinity;
++  const input = cloud || lan ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n');
++  const rules = cloud ? cloudRules(notes, question) : [];
 +  publish();
 +  async function run(worker: Worker) {
 +    if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
 +    const job: PeerJob = {
 +      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : lan ? 'lan' : 'local',
 +      ...(!cloud && !lan && options?.localModel ? {localModel: options.localModel} : {}),
-+      input: cloud || lan ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
-+      rules: cloud ? cloudRules(notes, question) : [],
++      input, rules,
 +    };
 +    const cancel = () => bridge.cancel(job.id);
 +    signal.addEventListener('abort', cancel, { once:true });
@@ -818,30 +904,37 @@ index 0000000000000000000000000000000000000000..902dd0ce26c40c74c4562eb70bc4db8d
 +    try {
 +      worker.answer = await bridge.run(job, token => {
 +        if (signal.aborted) return;
++        const first = !worker.answer;
 +        worker.answer += token;
-+        publish();
++        const now = performance.now();
++        if (first || now - lastPreview >= 16) {
++          lastPreview = now;
++          publish();
++        }
 +      });
++      if (!worker.answer.trim()) throw new Error('Модель не вернула текст.');
 +      worker.status = signal.aborted ? 'cancelled' : 'done';
 +    } catch (e) {
 +      worker.status = signal.aborted ? 'cancelled' : 'failed';
-+      worker.answer = signal.aborted ? '' : String(e);
++      worker.answer = signal.aborted ? '' : failureMessage(e);
 +    } finally {
 +      signal.removeEventListener('abort', cancel);
 +      publish();
 +    }
 +  }
-+  if (cloud) await Promise.all(workers.map(run));
-+  else for (const worker of workers) await run(worker);
-+  // If all assigned specialists failed, try remaining allowed roles until one succeeds.
-+  if (assigned !== selected && workers.every(w => w.status === 'failed')) {
-+    for (const role of selected.filter(i => !assigned.includes(i))) {
-+      signal.throwIfAborted();
-+      const worker: Worker = {role, label: label(role), status: 'queued', answer: ''};
-+      workers.push(worker);
++  // Each failed slot can draw only from the remaining checked roles, in Laya's order.
++  async function fill(worker: Worker) {
++    await run(worker);
++    while (worker.status === 'failed' && !signal.aborted) {
++      const role = reserves.shift();
++      if (role === undefined) return;
++      const replaced = [...(worker.replaced ?? []), cloud ? kiloAgents[worker.role].name : roles[worker.role]];
++      Object.assign(worker, participant(role), { replaced });
 +      await run(worker);
-+      if (worker.status === 'done') break;
 +    }
 +  }
++  if (cloud) await Promise.all(workers.map(fill));
++  else for (const worker of workers) await fill(worker);
 +  signal.throwIfAborted();
 +  const answers = workers.filter(w => w.status === 'done').map(w => ({role:workerRoles[w.role].role, answer:w.answer.slice(0,2600)}));
 +  if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');
@@ -965,24 +1058,120 @@ index 0000000000000000000000000000000000000000..0c35acd8262a73d8239f351a5488d3db
 +    await rm(dir, {recursive:true,force:true,maxRetries:3});
 +  }
 +}, 300000);
+diff --git a/apps/desktop/src/main/atomicPeers.test.ts b/apps/desktop/src/main/atomicPeers.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d138075714cdd4c79ae1994ecf2e3dd367e53e19
+--- /dev/null
++++ b/apps/desktop/src/main/atomicPeers.test.ts
+@@ -0,0 +1,79 @@
++import { afterEach, expect, it, vi } from 'vitest';
++import { IpcChannels } from '@nekko-agent/shared';
++import { KILO, KILO_URL, kiloAgents } from '../atomic/kilo.js';
++import type { EngineProcess } from './engine-process.js';
++import { consult } from './atomicPeers.js';
++import { peerText } from './peerText.js';
++
++vi.mock('electron', () => ({ ipcMain: {} }));
++afterEach(() => vi.unstubAllGlobals());
++
++const job = { kind: 'cloud', id: 'test', sessionId: 'chat', role: 1, input: 'Дважды два?' } as const;
++const service = (offline = () => false) => ({
++  call: async (channel: string) => channel === IpcChannels.sessionGet ? { offline: offline() } :
++    { providers: [{ enabled: true, id: KILO, baseUrl: KILO_URL }] },
++}) as EngineProcess;
++const chunk = (content: string) => 'data: ' + JSON.stringify({choices: [{delta: {content}}]});
++const empty = () => new Response('data: {"choices":[{"delta":{"reasoning":"private"},"finish_reason":"length"}]}\n\ndata: [DONE]');
++
++it('retries an empty Beam stream once within the same job, preserving sampling', async () => {
++  const fetch = vi.fn().mockResolvedValueOnce(empty()).mockResolvedValueOnce(new Response(chunk('Четыре')));
++  vi.stubGlobal('fetch', fetch);
++  const emit = vi.fn();
++  const {signal} = new AbortController();
++  expect(await consult(service(), job, signal, emit)).toBe('Четыре');
++  expect(emit.mock.calls).toEqual([['Четыре']]);
++  expect(fetch).toHaveBeenCalledTimes(2);
++  for (const [i, [url, options]] of fetch.mock.calls.entries()) {
++    expect(url).toBe(KILO_URL + '/chat/completions');
++    expect(options.signal).toBe(signal);
++    expect(JSON.parse(options.body)).toMatchObject({
++      model: kiloAgents[1].id, temperature: 0.7, max_tokens: i ? 4096 : 2048, reasoning: {effort:'low'},
++    });
++  }
++});
++
++it('stops after two empty results and never retries a provider rejection', async () => {
++  const fetch = vi.fn(async () => empty());
++  vi.stubGlobal('fetch', fetch);
++  const send = () => consult(service(), job, new AbortController().signal, vi.fn());
++  await expect(send()).rejects.toThrow('Модель не вернула текст.');
++  expect(fetch).toHaveBeenCalledTimes(2);
++  fetch.mockResolvedValueOnce(new Response(null, {status:429}));
++  await expect(send()).rejects.toThrow('HTTP 429');
++  fetch.mockResolvedValueOnce(new Response('data: {"error":{"message":"private"}}'));
++  await expect(send()).rejects.toThrow('Сервис прервал ответ модели.');
++  expect(fetch).toHaveBeenCalledTimes(4);
++});
++
++it.each(['abort','offline'])('checks %s again before sending a retry', async mode => {
++  const ctrl = new AbortController();
++  let offline = false;
++  const fetch = vi.fn(async () => {
++    if (mode === 'abort') ctrl.abort();
++    else offline = true;
++    return empty();
++  });
++  vi.stubGlobal('fetch', fetch);
++  await expect(consult(service(() => offline), job, ctrl.signal, vi.fn())).rejects.toThrow();
++  expect(fetch).toHaveBeenCalledTimes(1);
++});
++
++it('never streams private blocks and accepts a final SSE event without a newline', async () => {
++  const emit = vi.fn();
++  const stream = ['<thi','nk>hidden','</thin','k>Да',' < 3','<think>secret'].map(chunk).join('\r\n\r\n');
++  const bytes = new TextEncoder().encode(stream);
++  const response = new Response(new ReadableStream({ start(c) {
++    for (const b of bytes) c.enqueue(Uint8Array.of(b));
++    c.close();
++  } }));
++  expect(await peerText(response,emit)).toBe('Да < 3');
++  expect(emit.mock.calls.flat().join('')).toBe('Да < 3');
++});
++
++it('reads text parts in a non-streamed reply without using reasoning as the answer', async () => {
++  const response = Response.json({choices:[{message:{content:[
++    {type:'reasoning',text:'hidden'}, {type:'text',text:'Ответ'},
++  ]}}]});
++  expect(await peerText(response)).toBe('Ответ');
++});
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a258401c1bd47dfa3e5496023653dfd4c4323bd
+index 0000000000000000000000000000000000000000..58ac5050bf27e94571e2004fc0d228133dfbe246
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,116 @@
 +import { lanProvider, LAN_MODEL } from '../atomic/lan.js';
 +import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import type { AppSettings, Session } from '@nekko-agent/shared';
 +import { chatEffort, IpcChannels } from '@nekko-agent/shared';
 +import { ipcMain } from 'electron';
 +import type { EngineProcess } from './engine-process.js';
++import { peerText } from './peerText.js';
 +import { routingRequest, localPeer } from '../atomic/dispatch.js';
 +import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
 +import { KILO, KILO_URL, kiloAgents, kiloSampling, workerRoles, LAN_ROLES } from '../atomic/kilo.js';
 +import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 +
 +export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
++  let answer = await attempt(service, job, signal, delta, false);
++  // A reasoning model may exhaust its budget before producing a visible answer.
++  // Retry only an empty success, rechecking permissions under the same timeout.
++  if (!answer && job.kind === 'cloud') answer = await attempt(service, job, signal, delta, true);
++  if (!answer) throw new Error('Модель не вернула текст.');
++  return answer;
++}
++
++async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void, retry: boolean) {
++  signal.throwIfAborted();
 +  if (!['local','lan','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
 +      !workerRoles[job.role] || (job.kind === 'cloud' && !kiloAgents[job.role]) ||
 +      (job.kind === 'lan' && job.role >= LAN_ROLES) || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
@@ -1046,31 +1235,11 @@ index 0000000000000000000000000000000000000000..2a258401c1bd47dfa3e5496023653dfd
 +  const res = await fetch(url + '/chat/completions', {
 +    method:'POST', headers, redirect:'error', signal,
 +    body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-+      stream:true, max_tokens:job.kind === 'review' ? 768 : lan ? 4096 : 1024,
++      stream:true, max_tokens:cloud ? (retry ? 4096 : 2048) : job.kind === 'review' ? 768 : lan ? 4096 : 1024,
 +      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort: effort === 'low' || effort === 'medium' || effort === 'high' ? effort : 'xhigh'} :
-+        cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
++        cloud ? { ...kiloSampling(model), reasoning: { effort: 'low' } } : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
 +  });
-+  if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
-+  let pending = '', result = '';
-+  const decoder = new TextDecoder();
-+  for await (const bytes of res.body as unknown as AsyncIterable<Uint8Array>) {
-+    pending += decoder.decode(bytes, {stream:true});
-+    const lines = pending.split('\n');
-+    pending = lines.pop()!;
-+    for (const line of lines) {
-+      if (!line.startsWith('data:')) continue;
-+      const data = line.slice(5).trim();
-+      if (!data || data === '[DONE]') continue;
-+      const text = JSON.parse(data).choices?.[0]?.delta?.content;
-+      if (typeof text !== 'string' || !text) continue;
-+      result += text;
-+      if (result.length > 24000) throw new Error('Peer output too large');
-+      if (job.kind !== 'review') delta(text);
-+    }
-+  }
-+  result = result.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
-+  if (!result) throw new Error('Модель не вернула текст.');
-+  return result;
++  return peerText(res, job.kind === 'review' ? undefined : delta);
 +}
 +
 +export function registerPeers(getService: () => EngineProcess | null, trusted: (e: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) => boolean) {
@@ -1097,7 +1266,7 @@ index 0000000000000000000000000000000000000000..2a258401c1bd47dfa3e5496023653dfd
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab62682ddea270 100644
+index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..7d9b6185d7997a312d73f950ae657162f496c6ba 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,10 @@
@@ -1127,7 +1296,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
  import { createScreenAccess } from './screenAccess.js';
  import { setScreenGate } from './windowCapture.js';
  import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
-@@ -140,7 +147,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env:
+@@ -61,6 +68,7 @@ let quitting = false;
+ let mainWindow: BrowserWindow | null = null;
+ let launchReady: number | undefined;
+ let trayCompanion: ReturnType<typeof createTrayCompanion> | undefined;
++let trayColors: TitleBarOverlayTheme['tray'];
+ let memoryWatch: ReturnType<typeof createMemoryWatch> | undefined;
+ let stopNotifications: (() => void) | undefined;
+ let nativeNotifications: ReturnType<typeof createNativeNotificationPoster> | undefined;
+@@ -140,7 +148,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env:
  }
  
  const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
@@ -1137,7 +1314,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
  // Before any window or notification, which would otherwise carry Electron's default.
  if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
  registerDevLaunch(app);
-@@ -161,6 +169,8 @@ if (profileMove) {
+@@ -161,6 +170,8 @@ if (profileMove) {
    preservePackagedProfile(app);
    clearStagingProfile();
  }
@@ -1146,7 +1323,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
  
  /**
   * What the native buttons look like before the renderer has told us the theme.
-@@ -282,7 +292,7 @@ function savedLanguage(dir: string): unknown {
+@@ -282,7 +293,7 @@ function savedLanguage(dir: string): unknown {
  }
  
  function resolveWindowIcon(): string | undefined {
@@ -1155,7 +1332,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
  }
  
  /** A Windows toast loads its image itself, so a packaged icon has to leave app.asar. */
-@@ -332,12 +342,13 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
+@@ -332,12 +343,13 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
        // Enable <webview> for the in-app browser pane (BrowserPane).
        webviewTag: true,
        additionalArguments: [
@@ -1170,7 +1347,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
    return win;
  }
  
-@@ -451,6 +462,7 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
+@@ -451,6 +463,7 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
  }
  
  function createWindow(): void {
@@ -1178,7 +1355,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
    if (mainWindow && !mainWindow.isDestroyed()) { showWindow(); return; }
    // A first launch is sized to the screen before the window exists, so it
    // appears at that size rather than visibly growing into it.
-@@ -560,6 +572,33 @@ function registerDisplayWindows(dataDir: string): void {
+@@ -560,6 +573,33 @@ function registerDisplayWindows(dataDir: string): void {
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
    setScreenGate((sessionId) => screenAccess.need(sessionId));
@@ -1212,7 +1389,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
    ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
    ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
    ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
-@@ -750,6 +789,14 @@ if (!isPrimary) app.quit();
+@@ -633,6 +673,7 @@ function macSpaces(): SpacesApi {
+  */
+ function registerTitleBarOverlaySync(): void {
+   ipcMain.on(TITLEBAR_OVERLAY_CHANNEL, (e, theme: TitleBarOverlayTheme) => {
++    if (e.sender === mainWindow?.webContents && e.senderFrame === e.sender.mainFrame) trayColors = theme.tray;
+     // Kept for the next launch's window colours; validated as hex before it is written.
+     void writeThemeMirror(app.getPath('userData'), theme);
+     if (process.platform === 'darwin') return;
+@@ -750,6 +791,14 @@ if (!isPrimary) app.quit();
  
  app.whenReady().then(async () => {
    if (!isPrimary) return;
@@ -1227,7 +1412,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..8df72ca4dbde0189bb73404a14ab6268
    if (process.env.NEKKO_LAUNCH_TIMING === '1') launchReady = Date.now();
    // No File/Edit/View/Window bar: it cost a whole strip of chrome above the UI
    // to duplicate shortcuts the app already owns. macOS keeps its menu — there
-@@ -950,6 +997,7 @@ app.whenReady().then(async () => {
+@@ -932,6 +981,7 @@ app.whenReady().then(async () => {
+     const service = engine;
+     trayCompanion = createTrayCompanion({
+       tray: desktopTray.tray,
++      colors: () => trayColors,
+       // A stopped service must not prevent hiding or shutting down the UI.
+       settings: async () => service.running
+         ? service.call<AppSettings>(IpcChannels.settingsGet)
+@@ -950,6 +1000,7 @@ app.whenReady().then(async () => {
  });
  
  app.on('window-all-closed', () => {
@@ -1470,10 +1663,10 @@ index 0000000000000000000000000000000000000000..4ed527ee1cf67de48733ffeabb037f3e
 +});
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..d042b6636226aeca2bc56e9d82363d55a97d25fa
+index 0000000000000000000000000000000000000000..84c355c11d6667347fd39c3750674b8a32c1e6ee
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,275 @@
 +import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 +import { createPortal } from 'react-dom';
 +import type { Session } from '@nekko-agent/shared';
@@ -1743,6 +1936,7 @@ index 0000000000000000000000000000000000000000..d042b6636226aeca2bc56e9d82363d55
 +    {routed !== null && <p className="my-1">{routed ? 'Участников выбрала Laya на ПК.' : 'Laya недоступна. Выбраны все отмеченные участники.'}</p>}
 +    {workers.map(w => <details key={w.role} className="mt-1">
 +      <summary className="cursor-pointer break-words">{w.label} · {status[w.status]}</summary>
++      {w.replaced && <p className="text-ink-faint">Замена для {w.replaced.join(', ')}</p>}
 +      {w.answer && <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{w.answer}</p>}
 +    </details>)}
 +  </details>;
@@ -2583,10 +2777,16 @@ index 5f09de2e88ee7762bbf18a9eb10bd4c5f5f43f76..7bb2505d294bb19169f8712c66c7f301
        reportLanguage?: (lang: string, pack?: Readonly<Record<string, string>>) => void;
        deepLinksReady?: () => void;
 diff --git a/apps/desktop/src/windowChrome.ts b/apps/desktop/src/windowChrome.ts
-index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743e0fe8d57 100644
+index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..d6f5082e448bd9e666e2c49a6f36b5bf0d81630c 100644
 --- a/apps/desktop/src/windowChrome.ts
 +++ b/apps/desktop/src/windowChrome.ts
-@@ -65,6 +65,8 @@ export interface TitleBarOverlayTheme {
+@@ -61,10 +61,14 @@ export interface TitleBarOverlayTheme {
+   symbolColor: string;
+   /** The theme's `--paper`, for the next launch's window background (#5017). Not part of the overlay. */
+   paper?: string;
++  /** Resolved colours for the separate, sandboxed close-to-tray window. */
++  tray?: { surface: string; ink: string; muted: string; accent: string };
+ }
  
  /** What the preload bridge exposes as `window.nekkoChrome`. */
  export interface WindowChromeBridge {
