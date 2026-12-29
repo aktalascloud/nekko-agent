@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/electron.vite.config.ts b/apps/desktop/electron.vite.config.ts
-index b84ae2380513ec0b2e47ac60ad1f3bfebcd26662..92f0ef655c795d281fdcdb7df7b5fbd4a9a91070 100644
+index 812f90cb67151f40cb5379ca8e86e7f805a64e53..09746850576b918d0a04fecc4082e04b2b4229dd 100644
 --- a/apps/desktop/electron.vite.config.ts
 +++ b/apps/desktop/electron.vite.config.ts
 @@ -3,6 +3,7 @@ import { resolve } from 'path';
@@ -19,7 +19,7 @@ index b84ae2380513ec0b2e47ac60ad1f3bfebcd26662..92f0ef655c795d281fdcdb7df7b5fbd4
      build: {
        // Keep ws bundled as before; native optional helpers remain external below.
        externalizeDeps: { exclude: [...workspacePackages, 'ws'] },
-@@ -87,7 +88,7 @@ export default defineConfig({
+@@ -89,7 +90,7 @@ export default defineConfig({
          input: { index: resolve(__dirname, 'src/renderer/index.html') },
        },
      },
@@ -1064,10 +1064,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572d6488aa5
+index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92a9718758
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4769 @@
+@@ -0,0 +1,4867 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -2980,7 +2980,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Looking for picture models…": "Поиск моделей картин…",
 +  "Looking for {name}…": "Искать {name}…",
 +  "Looking through chats…": "Смотреть через чат…",
-+  "Looks for a new version at startup when App updates is on, and downloads it.": "При запуске проверяет наличие обновлений и скачивает новую версию, если обновления включены.",
 +  "Looks good": "Выглядит хорошо",
 +  "Lookup table on disk": "Поиск на диске",
 +  "Lookup table: {size} on SSD.": "Таблица поиска занимает {size} на SSD. ",
@@ -3788,8 +3787,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Ready to create and edit photos": "Готовы создавать и редактировать фотографии",
 +  "Ready to create pictures": "Готовы к созданию фотографий",
 +  "Ready to edit photos": "Готовы к редактированию фотографий",
-+  "Ready to install": "Готовы к установке",
-+  "Ready to install v{version}": "Версия {version} готова к установке.",
 +  "Ready to install v{version}.": "Версия {version} готова к установке.",
 +  "Ready to make short clips (experimental)": "Готовы сделать короткие клипы (экспериментальные)",
 +  "Ready to use": "Готовы к использованию",
@@ -4861,8 +4858,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Up to {tokens} fits in {place}": "Помещается до {tokens} в {place}",
 +  "Update": "Обновить",
 +  "Update OpenClaw": "Обновить OpenClaw",
-+  "Update available": "Обновленная информация имеется",
-+  "Update available v{version}": "Доступно обновление v{version}",
 +  "Update available: v{version}": "Доступна версия {version}",
 +  "Update card": "Обновить карточку",
 +  "Update channel": "Канал обновлений",
@@ -5835,7 +5830,110 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Deleted an automation": "Автоматизация удалена",
 +  "Stopped an automation’s run": "Выполнение автоматизации остановлено",
 +  "From your Nekko Cloud account": "Из Вашей учётной записи Nekko Cloud",
-+  "Phone automations": "Управление автоматизациями с телефона"
++  "Phone automations": "Управление автоматизациями с телефона",
++  "{n} weeks old": "Недель с выпуска — {n}",
++  "Bringing you {version}": "Загружаю версию {version}",
++  "Check": "Проверить",
++  "Current version {version}": "Текущая версия {version}",
++  "Keep working": "Продолжить работу",
++  "Looks for a new version, and what it brings, at startup and every 6 hours when App updates is on.": "При включённых обновлениях Неко проверяет наличие новой версии и список изменений при запуске и каждые 6 часов.",
++  "Restart": "Перезапустить",
++  "Restart to update": "Перезапустить и обновить",
++  "Restarting when your agents finish.": "Неко перезапустится, когда агенты закончат работу.",
++  "See every change": "Все изменения",
++  "Update to {version}": "Обновить до {version}",
++  "Waiting for agents": "Ждём завершения работы агентов",
++  "You're all caught up.": "У Вас последняя версия.",
++  "Your chats and settings stay put.": "Чаты и настройки сохранятся.",
++  "Every day at {time}": "Ежедневно в {time}",
++  "Monday to Friday at {time}": "По будням в {time}",
++  "{days} at {time}": "{days} в {time}",
++  "On day {day} of every month at {time}": "Каждый месяц, {day}-го числа в {time}",
++  "Once, {when}": "Один раз, {when}",
++  "Every minute": "Каждую минуту",
++  "Every hour": "Каждый час",
++  "Every {n} minutes": "Раз в {n} мин",
++  "Every {n} hours": "Раз в {n} ч",
++  "When a pull request opens in {repo}": "При открытии PR в {repo}",
++  "When a pull request changes in {repo}": "При изменении PR в {repo}",
++  "When checks fail in {repo}": "При сбое проверок в {repo}",
++  "Nothing but answer. It has no tools.": "Только отвечать, без доступа к инструментам.",
++  "Read files in its folder. It changes nothing.": "Читать файлы в своей папке без внесения изменений.",
++  "Read files, web pages, git and GitHub. It changes nothing.": "Читать файлы, веб-страницы и данные Git и GitHub без внесения изменений.",
++  "Read and change files, run commands and use your connected apps. Anything that would need your OK is refused.": "Читать и менять файлы, выполнять команды и пользоваться подключёнными приложениями. Действия, требующие Вашего согласия, блокируются.",
++  "Only the tools its steps list: {tools}": "Только инструменты из шагов — {tools}",
++  "After every run": "После каждого запуска",
++  "Only when a run fails": "Только при ошибке",
++  "If it fails, back to {step}": "При ошибке вернуться к шагу «{step}»",
++  "If it fails, go on anyway": "При ошибке продолжить",
++  "{name} does not run on its own: its plan is for a person using it.": "Тариф {name} допускает работу только с участием пользователя.",
++  "It was not saved. Try again.": "Не удалось сохранить. Попробуйте ещё раз.",
++  "This automation no longer exists.": "Этой автоматизации больше нет.",
++  "It was changed after this was proposed. Ask again to work from how it is now.": "Автоматизация изменилась. Повторите запрос, чтобы учесть изменения.",
++  "Before: {value}": "Было — {value}",
++  "not set": "не задано",
++  "That time has passed. Ask for a later one.": "Это время уже прошло. Укажите более позднее время.",
++  "{name} was not turned on.": "Вы не включили «{name}».",
++  "{name} stays as it was.": "«{name}» без изменений.",
++  "Show it again": "Показать снова",
++  "{why} Pick another model.": "{why} Выберите другую модель.",
++  "Pick the model it runs on.": "Выберите модель для запуска.",
++  "New automation": "Новая автоматизация",
++  "Change to an automation": "Изменение автоматизации",
++  "When": "Когда",
++  "What it does": "Задача",
++  "What it may do": "Разрешения",
++  "Tells you": "Уведомления",
++  "You turned this on.": "Автоматизация включена.",
++  "You kept this change.": "Изменения сохранены.",
++  "Open Automations": "Открыть автоматизации",
++  "A newer draft is below.": "Ниже есть более свежий вариант.",
++  "Open this chat on its own computer to answer.": "Чтобы ответить, откройте чат на том компьютере, где он создан.",
++  "New step": "Новый шаг",
++  "Changed step": "Шаг изменён",
++  "Removed step": "Шаг удалён",
++  "Its commands and actions run as they are written.": "Команды и действия выполняются в точности как указано.",
++  "If it fails, the run ends there without an error": "При сбое завершить запуск без ошибки",
++  "If it fails, stop": "При ошибке остановиться",
++  "After it: the next step": "Затем перейти к следующему шагу",
++  "After it: {step}": "Затем перейти к шагу «{step}»",
++  "After it: the run ends": "Затем завершить запуск",
++  "Tries again after a failure: {n}": "Повторных попыток при ошибке — {n}",
++  "May use: {tools}": "Доступные инструменты — {tools}",
++  "May use no tools of its own": "Без собственных инструментов",
++  "Order before: {steps}": "Прежний порядок — {steps}",
++  "\"{name}\" stopped at \"{step}\".": "«{name}» — остановка на шаге «{step}».",
++  "\"{name}\" stopped before it was done.": "Выполнение «{name}» прервано.",
++  "\"{name}\" was cancelled.": "Запуск «{name}» отменён.",
++  "\"{step}\" couldn't connect": "На шаге «{step}» не удалось подключиться",
++  "\"{step}\" needs {name}": "Для шага «{step}» нужно подключить {name}",
++  "{n} things to connect": "Осталось подключить — {n}",
++  "{name} needs you to sign in again": "Войдите в {name} ещё раз",
++  "A model": "Модель",
++  "Allow {name}": "Разрешить доступ к {name}",
++  "Ask Nekko to look": "Попросить Неко разобраться",
++  "Finish setup": "Завершить настройку",
++  "For: {steps}": "Для шагов «{steps}»",
++  "It starts by itself once this is done.": "После настройки автоматизация запустится сама.",
++  "It stopped at \"{step}\"": "Остановка на шаге «{step}»",
++  "It stopped before it was done": "Выполнение прервано",
++  "It went in circles, so it stopped": "Выполнение остановлено из-за повторения шагов",
++  "My automation \"{name}\" stopped at \"{step}\". Find out why and suggest a fix. Don't run it.": "Автоматизация «{name}» остановилась на шаге «{step}». Выясни причину и предложи решение. Не запускай автоматизацию.",
++  "Needs {name}": "Нужно подключить {name}",
++  "needs setup": "нужна настройка",
++  "needs you": "требуется Ваше участие",
++  "no connection": "нет связи",
++  "no connection, trying again {when}": "нет связи, следующая попытка {when}",
++  "One thing to connect": "Осталось одно подключение",
++  "Run it again": "Запустить снова",
++  "Runs a command": "Выполняет команду",
++  "Sign in to {name}": "Войти в {name}",
++  "stopped": "остановлено",
++  "Technical details": "Технические сведения",
++  "The internet, or the service it uses, didn't answer.": "Нет связи с интернетом или сервис не отвечает.",
++  "The steps after it didn't run.": "Следующие шаги не выполнялись.",
++  "trying again": "повторная попытка",
++  "When you press Run": "При нажатии «Запустить»"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644
@@ -15969,10 +16067,10 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +}
 diff --git a/apps/desktop/src/renderer/ruEngine.json b/apps/desktop/src/renderer/ruEngine.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..fc18c53db12774abfe1866b3cce959a4e390d190
+index 0000000000000000000000000000000000000000..6411cf8dab1f84bf90e481723f1bec0597d4ea9e
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ruEngine.json
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,136 @@
 +{
 +  "A recent AMD GPU with ROCm support.": "Современная видеокарта AMD с поддержкой ROCm.",
 +  "Always ask": "Всегда спрашивать",
@@ -16066,7 +16164,48 @@ index 0000000000000000000000000000000000000000..fc18c53db12774abfe1866b3cce959a4
 +  "other chats off": "доступ к другим чатам отключён",
 +  "rules off": "правила отключены",
 +  "sandbox": "песочница",
-+  "worktree": "отдельная рабочая копия Git"
++  "worktree": "отдельная рабочая копия Git",
++  "This would spend money": "Потребуется оплата",
++  "This would type a password": "Ввод пароля",
++  "This would send or post something": "Отправка или публикация",
++  "This would delete or cancel something": "Удаление или отмена",
++  "This would run a script in the page": "Запуск скрипта на странице",
++  "Use another site?": "Перейти на другой сайт?",
++  "Allow this payment": "Разрешить платёж",
++  "Allow this once": "Разрешить один раз",
++  "Use this site": "Перейти на сайт",
++  "Web task": "Задача в браузере",
++  "Start": "Начать",
++  "Not now": "Не сейчас",
++  "Skip this step": "Пропустить шаг",
++  "Save": "Сохранить",
++  "Save this file?": "Сохранить файл?",
++  "Don’t save": "Не сохранять",
++  "Open the sign-in window": "Открыть окно входа",
++  "I didn’t ask for this": "Этого не было в запросе",
++  "Wrong amount or item": "Ошибка в сумме или товаре",
++  "I’ll do it myself": "Сделаю сам",
++  "I don’t trust it with this": "Не хочу это поручать",
++  "Not one of the sites you approved, and Nekko’s browser is signed in there.": "Вы не разрешали этот сайт. В браузере Неко уже выполнен вход.",
++  "Not one of the sites you approved for this task.": "Вы не разрешали этот сайт для данной задачи.",
++  "Nekko works on these sites without asking at each step. It still asks before paying, typing a password, sending, deleting, saving a file or using another site.": "На этих сайтах Неко работает самостоятельно. Для оплаты, ввода пароля, отправки, удаления, сохранения файла или перехода на другой сайт потребуется Ваше разрешение.",
++  "This kind of file can run or unpack other files, so Nekko always asks before saving it.": "Такие файлы могут запускать или распаковывать другие файлы. Неко всегда спрашивает перед сохранением.",
++  "A window opens on its page. Sign in, then close the window. Nekko cannot see the page while the window is open, and the sign-in is kept on this computer only.": "Войдите на сайт в открывшемся окне и закройте его. Пока окно открыто, Неко не видит страницу. Данные входа сохранятся только на этом компьютере.",
++  "Save, and stop asking for documents, images and spreadsheets from any site of a task. Programs and archives still ask.": "Сохранить и больше не спрашивать о документах, изображениях и таблицах с сайтов задачи. Для программ и архивов подтверждение обязательно.",
++  "Always save safe files": "Всегда сохранять безопасные файлы",
++  "Or say why not:": "Причина отказа",
++  "Automations can save drafts here, and send one only after a step asks you first. It can't read, move or delete your mail, and chats never use it.": "Автоматизации могут сохранять черновики и отправлять письма с Вашего подтверждения. Это разрешение не даёт права читать, перемещать и удалять письма. В чатах оно не используется.",
++  "Off. Nekko stopped using it. Google still lists the permission until you remove it at myaccount.google.com/permissions.": "Неко больше не использует разрешение. Чтобы отозвать его и в Google, откройте myaccount.google.com/permissions.",
++  "Google didn't allow it. Gmail stays read-only.": "Google не дал разрешения. В Gmail доступно только чтение.",
++  "The sign-in did not finish.": "Вход не завершён.",
++  "Could not start the sign-in.": "Не удалось начать вход.",
++  "Could not save that.": "Не удалось сохранить изменения.",
++  "Finish in your browser": "Завершите вход в браузере",
++  "On": "Включено",
++  "Off. Nekko can only read this mailbox.": "Выключено. Неко может только читать письма в этом ящике.",
++  "Google will ask about this one permission.": "Google запросит только это разрешение.",
++  "Save drafts and send email": "Сохранять черновики и отправлять письма",
++  "Cancel": "Отмена"
 +}
 diff --git a/apps/desktop/src/renderer/russian.ts b/apps/desktop/src/renderer/russian.ts
 new file mode 100644
@@ -16275,7 +16414,7 @@ index d7492f7ba513a736226843504d2e1c7d21dc6888..0fc8f4edf5411b9a9a5e5c312a042f35
  
  /** One text in the language in use now. The page that shows it calls `useTexts`, so it follows a change. */
 diff --git a/apps/desktop/src/renderer/views/agentPanelView.ts b/apps/desktop/src/renderer/views/agentPanelView.ts
-index a7e87983209fda30b0cbfa5ffa8d8fc555b2169f..ab226d85d6fa73a0627f12397c1642177d369a0e 100644
+index d36f928ac4192f6ecce931423eb10fbed63fbb95..1d3d59f6e27b6b64e0599a1f34f21e53814a7fbb 100644
 --- a/apps/desktop/src/renderer/views/agentPanelView.ts
 +++ b/apps/desktop/src/renderer/views/agentPanelView.ts
 @@ -1,3 +1,4 @@
@@ -16313,10 +16452,10 @@ index a7e87983209fda30b0cbfa5ffa8d8fc555b2169f..ab226d85d6fa73a0627f12397c164217
  
 diff --git a/apps/desktop/src/shellLocales/ru.json b/apps/desktop/src/shellLocales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..50b03b3c6c1c9a650a572e44b9f6bfee306cdf45
+index 0000000000000000000000000000000000000000..fbcb47cb2a1f7d20300774cd18a39227b39056cc
 --- /dev/null
 +++ b/apps/desktop/src/shellLocales/ru.json
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,82 @@
 +{
 +  "A chat": "Чат",
 +  "A step failed.": "Не удалось выполнить шаг.",
@@ -16394,5 +16533,8 @@ index 0000000000000000000000000000000000000000..50b03b3c6c1c9a650a572e44b9f6bfee
 +  "{name} finished": "Завершено — {name}",
 +  "Let {name} change automations?": "Разрешить устройству «{name}» менять автоматизации?",
 +  "your phone": "Ваш телефон",
-+  "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере."
++  "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере.",
++  "{name} needs setup": "«{name}» — нужна настройка",
++  "{name} needs you": "«{name}» — требуется Ваше участие",
++  "{name} stopped": "«{name}» — выполнение остановлено"
 +}

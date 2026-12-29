@@ -1,5 +1,11 @@
 # Локальная сборка Polaris
 
+## Выпуск 0.12.1031
+
+Выполнено слияние истории FeraVolt до d7a563512, включая 11 патчей stable-diffusion.cpp и локальный TinyASR. Для следующих синхронизаций сохраняйте оба родителя слияния. Squash отбрасывает связь с upstream. Проверка после обновления — `git rev-list --left-right --count origin/main...upstream/main`, справа должен быть ноль на момент слияния.
+
+Проверены на RX 580 2048SP и Xeon E5-2696 v3 запуск NeoHorse с E5 и Laya в отдельном профиле, RU/EN через локальные процессы Kokoro и TinyASR, генерация WAV в SA3 и ACE-Step. Физический микрофон, удалённые ответы Kilo и LAN и приложение телефона не проверены. Набор для распознавания загружается отдельно. Запустите `python -B scripts/install-tinyasr.py` из корня проекта.
+
 ## Проверка NeoHorse при 128К
 
 Ветка Polaris использует [llama.cpp b13792](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
@@ -33,7 +39,7 @@ python -B scripts/polaris/bench-neo.py runtime/resources/bin/atomic "$env:NEKKO_
 
 Старый каталог `text/NeoHorse-Polaris` с `.companions` поддерживается для ранее установленных профилей. Для нового варианта не создавайте второе имя. Проверка файлов — `python -B scripts/check-aio.py --sha256`.
 
-Whisper.net 1.9.6 использует Vulkan при занятой видеопамяти от 1 до 5631 МиБ на момент старта. При более высокой загрузке и без данных счётчика выбран CPU. Проверка на RX 580 с синтетической русской записью прошла на обоих путях. Физический микрофон не проверялся. PR FeraVolt 41 для Muse HIP проверен наложением патчей без аппаратного теста на RDNA2.
+TinyASR и Kokoro прогреваются на CPU. Файлы для распознавания установите через `python -B scripts/install-tinyasr.py` в `C:/AI/MODELS/audio/stt/tinyasr`. Проверены восемь синтетических команд на русском и английском. Физический микрофон не проверялся. Whisper CLI нужен только для проверки русского вокала в студии.
 
 ### Архивный вариант для сравнения
 
@@ -140,14 +146,14 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
 3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
    `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
    `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-   `5b91115e0339a11c227eb15cf6cd56e1dcb7a24f`. Примените через git apply патч
+   `77304a2263889e4d70c31910d6ac8f4032c34557`. Примените через git apply патч
    `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
    (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
    выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
    Патч из сборки Atomic Chat Polaris ограничивает специальные настройки очереди
    картами GCN Wave64 с идентификаторами 67df и 6fdf.
 4. Из корня выполните по очереди `pwsh -File scripts/polaris/daemon.ps1`,
-   `pwsh -File scripts/polaris/diffusion.ps1`, `pwsh -File scripts/polaris/whisper.ps1`.
+   `python -B scripts/build-tinyasr.py`, `pwsh -File scripts/polaris/diffusion.ps1`, `pwsh -File scripts/polaris/whisper.ps1`.
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
    Этот каталог нужен для статической линковки ONNX Runtime.
@@ -219,12 +225,12 @@ qwen4exp. В engine/CMakeLists.txt нет Vulkan-бэкенда Strata. Пара
 ```powershell
 $v = (Get-Content VERSION.txt -Raw).Trim()
 makensis "/DVERSION=$v" scripts/polaris/installer.nsi
-7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py
+7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py scripts/install-tinyasr.py
 7z t "outputs/Nekko-Polaris-$v-win-x64.zip"
 7z t "outputs/Nekko-Polaris-$v-Setup.exe"
 pwsh -File scripts/polaris/feed.ps1
 ```
 
-Загрузите EXE, ZIP, latest.yml и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
+Загрузите EXE, ZIP, latest.yml, whats-new.json и SHA256SUMS.txt в один релиз aktalascloud/nekko-agent.
 Для проверки обновлений нужен опубликованный стабильный релиз с меткой Latest.
 При обновлении списка Kilo пересобирайте оболочку и nekkod вместе.

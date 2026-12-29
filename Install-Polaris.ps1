@@ -18,7 +18,7 @@ if ($PSScriptRoot -ne $dest) {
         if (Test-Path $source) {
             if ($name -eq 'docs' -or $name -eq 'scripts') {
                 New-Item -ItemType Directory -Path "$dest\$name" -Force | Out-Null
-                $files = if ($name -eq 'docs') { 'aio-gpt.md','aio-gpt.sha256' } else { 'check-aio.py' }
+                $files = if ($name -eq 'docs') { 'aio-gpt.md','aio-gpt.sha256' } else { 'check-aio.py','install-tinyasr.py' }
                 foreach ($file in $files) { Copy-Item -LiteralPath "$source\$file" -Destination "$dest\$name" -Force }
             } else {
                 Copy-Item -LiteralPath $source -Destination $dest -Recurse -Force
