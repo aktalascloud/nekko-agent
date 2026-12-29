@@ -13,6 +13,14 @@ describe("an installed skill's text", () => {
     );
   });
 
+  it('loads the bundled Windows skill without a task template', () => {
+    const installed = skill({ id: 'feravolt-ponytail', name: 'ponytail', markdown: 'Check the code.' });
+    Reflect.deleteProperty(installed, 'template');
+    const prompt = marketToSkillDef(installed).template;
+    expect(prompt).toContain('<marketplace-skill>\nCheck the code.\n</marketplace-skill>');
+    expect(prompt).not.toContain('undefined');
+  });
+
   it('leaves a skill the user saved as it is', () => {
     expect(marketToSkillDef(skill({ id: 'custom:tidy', name: 'tidy', author: 'You', instructions: '' })).template).toBe('Run nyaa.\n\n');
   });
