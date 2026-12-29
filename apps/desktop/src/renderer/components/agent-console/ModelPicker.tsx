@@ -216,19 +216,21 @@ export function ModelPicker({
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open, expanded]);
 
+  // Keep the same request alive while a faster provider is painting its rows.
+  const catalogIds = JSON.stringify(providers.map(p => p.id));
   // Each provider fills in as it answers. Waiting for all of them let one
   // unreachable server (a LAN box that is off) hold every other list, the
   // default model included, at "loading…" for as long as its connect hung.
   useEffect(() => {
     if (!open && !expanded) return;
     let live = true;
-    for (const p of providers) {
-      void withTimeout(window.nekko.listModels(p.id), MODEL_LIST_TIMEOUT_MS)
+    for (const pid of JSON.parse(catalogIds) as string[]) {
+      void withTimeout(window.nekko.listModels(pid), MODEL_LIST_TIMEOUT_MS)
         .then((m) => m, () => null)
-        .then((m) => { if (live) setByProvider((prev) => ({ ...prev, [p.id]: m })); });
+        .then((m) => { if (live) setByProvider((prev) => ({ ...prev, [pid]: m })); });
     }
     return () => { live = false; };
-  }, [open, expanded, providers]);
+  }, [open, expanded, catalogIds]);
   const pending = providers.some((p) => byProvider[p.id] === undefined && p.id !== providerId);
 
   const favSet = new Set(settings?.favoriteModels ?? []);
