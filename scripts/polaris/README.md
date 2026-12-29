@@ -1,5 +1,19 @@
 # Локальная сборка Polaris
 
+## Проверка NeoHorse при 128К
+
+Ветка Polaris использует [llama.cpp b13792](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
+
+Для отдельного замера выгрузите модель, оставьте GPU свободным и выполните из корня проекта
+
+```powershell
+python -B scripts/polaris/bench-neo.py runtime/resources/bin/atomic "$env:NEKKO_MODELS/text/NeoHorse_Precision.gguf" --full
+```
+
+Если переменная `NEKKO_MODELS` не задана, укажите полный путь к файлу. Прогрев занимает 128 входных и 16 выходных токенов. После двух прогонов 2048 + 128 флаг `--full` добавляет 130944 + 128. Вход состоит из повторённого русско-английского фрагмента. Скрипт отключает повторное использование промпта, передаёт токены напрямую и проверяет фактические счётчики сервера. Скорость префилла вычисляется по всему входу, скорость генерации по ответу. Проверка хеша служит для сравнения детерминированных ответов и не измеряет качество рассуждений.
+
+Путь `atomic` сохранён для совместимости. Сервер для Vulkan в нём — llama.cpp. На ревизии [Atomic fe80adb](https://github.com/AtomicBot-ai/atomic-engine/tree/fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea) скомпилированы CPU-компоненты на Haswell и прочитан каталог GGUF. Текстовый Vulkan-бэкенд для этой карты отсутствует, сравнения скорости с Atomic нет.
+
 ## Профиль NeoHorse для RX 580 2048SP
 
 Скачайте два файла из [TalasCloud](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF). В папке `text` под `NEKKO_MODELS` сохраните веса под именем `NeoHorse_Precision.gguf` и рядом положите `Qwen3.5-9B.mmproj-Q8_0.gguf`. В имени модели используйте подчёркивание после NeoHorse. Выберите `local/NeoHorse_Precision`. Профиль использует 4 потока, 131072 позиции, Turbo4, DIO и проектор на CPU.
@@ -43,7 +57,7 @@ Whisper.net 1.9.6 использует Vulkan при занятой видеоп
 
 ### Перестановка весов Q4_K и Q6_K
 
-Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13743. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
+Патч 04 адаптирует [однокарточный вариант Rosetta Valight](https://github.com/yuyoi/Rosetta-Valight/tree/4e7027c6e132bff56366bfb69823459eac976bf9/llama_patch) для Vulkan в b13792. Лицензия MIT находится рядом с патчем. Изменение касается копии весов в видеопамяти. GGUF остаётся исходным. Исходные настройки Valight используют 8 строк IQ3_XXS и 4 строки Q6_K. Профиль Wave64 ниже обрабатывает по 4 строки для обоих форматов. Перестановка IQ3 и режим INT8 отключены. Для переставленных весов требуется `GGML_VK_DISABLE_CODEGEN=1`, иначе сгенерированные операции могут прочитать данные в неверном порядке. Скрипт запуска выставляет его автоматически.
 
 После сборки сервера с патчами из `patches/llama.cpp/series` соберите шейдеры из каталога проекта. Замените `$serverBin` на каталог с собранным `llama-server.exe`. Для повторного использования оставьте каталог `valight` рядом с входными DLL сборщика `stage.ps1`.
 
@@ -77,7 +91,7 @@ git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac
 
 ### GDN и TurboQuant4
 
-Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `7635c1fd4`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `4ce0974e7`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 
 - При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 - Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -124,7 +138,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
    Этот каталог нужен для статической линковки ONNX Runtime.
-5. Соберите b13743 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
+5. Соберите b13792 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
    Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
    Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
    для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -135,13 +149,13 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
      "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
      -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-     -DLLAMA_BUILD_NUMBER=13743 -DLLAMA_BUILD_COMMIT=7635c1fd4-polaris `
+     -DLLAMA_BUILD_NUMBER=13792 -DLLAMA_BUILD_COMMIT=4ce0974e7-polaris `
      -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
      -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
    ninja -C build -j 8 llama-server
    ```
 
-   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 12 патчей — `075be6a869b220fee3305b3e4cc4af29e7078f67`.
+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 13 патчей — `fc0d5c2b06a7a02fa410a1101656d0b399936f7f`.
 
    Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
    Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),

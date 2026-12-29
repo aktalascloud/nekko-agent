@@ -10,3 +10,4 @@
 10-topk-penalties.patch
 11-precise-prefill.patch
 12-turbo4-scratch.patch
+13-valight-residual.patch

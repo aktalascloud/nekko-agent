@@ -1,0 +1,41 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 063844a7d93b1a22560fabedf74c9e735fba7230..2959edbc86bfcbd5e881e23c855b0bd3c3387dcf 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -4143,7 +4143,6 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+ 
+     // the number of rows computed per shader depends on GPU model and quant
+     uint32_t rm_stdq = 1;
+-    // #34721: multi-column Q8_0 on GCN.
+     uint32_t rm_kq = 2;
+     uint32_t rm_stdq_int = 1;
+     uint32_t rm_kq_int = 1;
+@@ -19307,6 +19306,16 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
+         return false;
+     }
+ 
++    // The generated epilogue cannot read Valight's reordered Q4_K/Q6_K
++    // weights. Keep the single-token residual in the specialized shader.
++    if (ops.size() == 2 && base->op == GGML_OP_MUL_MAT && ops.begin()[1] == GGML_OP_ADD) {
++        const ggml_tensor * add = cgraph->nodes[node_idx + 1];
++        const ggml_tensor * residual = add->src[0] == base ? add->src[1] : add->src[0];
++        return ggml_nrows(base) == 1 && valight_wants(ctx, base) && valight_can_fuse_add(ctx, base) &&
++               base->type == residual->type && ggml_are_same_shape(base, residual) &&
++               ggml_are_same_stride(base, residual) && get_misalign_bytes(ctx, residual) == 0;
++    }
++
+     if ((ops.size() == 2 || ops.size() == 3 || ops.size() == 4) &&
+         ops.begin()[0] == GGML_OP_RMS_NORM && ops.begin()[1] == GGML_OP_MUL) {
+         // additional constraints specific to this fusion
+@@ -20343,6 +20352,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+                 ctx->num_additional_fused_ops = 9;
+                 fusion_string = "VALIGHT_GDN_PREP";
+                 std::fill_n(op_srcs_fused_elementwise, 10, false);
++            } else if (reordered_mat && ggml_vk_can_fuse(ctx, cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_ADD })) {
++                ctx->num_additional_fused_ops = 1;
++                fusion_string = "VALIGHT_MUL_MAT_ADD";
++                op_srcs_fused_elementwise[0] = false;
++                op_srcs_fused_elementwise[1] = true;
+             } else if (fused_epilogue) {
+                 const vk_epilogue & epilogue = *ctx->epilogue;
+                 fusion_string = (vk_perf_logger_enabled || ctx->device->fusion_stats_enabled.load(std::memory_order_relaxed)) ?
