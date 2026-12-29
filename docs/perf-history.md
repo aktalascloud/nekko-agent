@@ -2253,6 +2253,19 @@ Threads worth an article, with the entries that tell each story:
   real avoidable work without mistaking it for resolution of the user-facing
   performance problem.
 
+## 2026-12
+
+### Polaris swarm preview updates (2026-12-29)
+
+Windows x64, Xeon E5-2696 v3, desktop Vitest. Five concurrent synthetic workers each sent 2,048 one-character deltas, yielding a microtask every 16. The report callback counted snapshots and read the first answer. Baseline ff825cea7 and the FeraVolt #43–45 integration with shared preview throttling ran in ABBA order. Each sample is the median of 11 runs after three warmups.
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Report calls per burst | 10,251 | 16 |
+| Dispatch and reporting, ms | 1.457 / 1.338 | 0.926 / 0.889 |
+
+The shared 16 ms interval avoids copying all five rows on every fragment. First fragments and status changes bypass it. This measures burst processing only. Model generation, IPC and rendering were outside the test.
+
 ## 2026-11
 
 ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)

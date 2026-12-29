@@ -17,6 +17,10 @@ Send only the current question and role instructions to the LAN worker. Run sele
 
 The Windows composer has a single swarm button. Pick the main model separately. Cloud rows display a model name and either the index or an explicitly labelled HLE percentage. Local rows show the seven Polaris roles. The worker list remains collapsed until opened. Stop is available while routing and waiting for participants.
 
+## Polaris streaming
+
+Show the first fragment and status changes immediately. During bursts, share a 16 ms preview interval across workers and publish complete answers on completion. Preserve worker selection, privacy checks and cancellation. Covered by a deterministic streaming test.
+
 ## Polaris runtime
 
 The RX 580 build recognizes `local/NeoHorse_Precision` from a single GGUF at the text root, with its adjacent CPU projector. Keep the existing subfolder layout readable. A fresh profile should select the flat file when present, retain the 131072 token context and avoid loading it alongside MOSS on the same GPU. Local Whisper selects CPU when dedicated memory usage is unknown or already at least 5632 MiB. The local test used synthetic speech without microphone access.
@@ -69,7 +73,9 @@ The Windows RDNA2 profile processes short uncached continuations in compact proj
 
 The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. A fresh profile prefers R3 over GSQ and R2 when available. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Six 130880-token prompts with 192 output tokens reached 29.04 tokens/s on the RX 6700 XT. The 35 tokens/s target remains open.
 
-The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If all chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
+The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. When a participant fails, fill that slot from the remaining checked roles in Laya's order. Keep successful replies and identify any replacements inside their details. Keep the original slot count, report any unresolved errors in plain language and pass only actual answers to the main model.
+
+On Windows, Kilo peers request low reasoning effort and up to 2048 tokens. A successful response without visible text gets one retry with 4096 tokens under the original deadline. Recheck chat privacy and provider availability first. Keep hidden reasoning out of both the streamed preview and the result. Do not retry the same provider request on HTTP errors or explicit stream failures. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 
 ## Windows model controls
 
