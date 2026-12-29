@@ -15099,6 +15099,49 @@ index 34985afed6a27dc42b8e8bd5f20de518638f044d..b70db7346ec57af72d2efa84b76b9e52
      auto?: boolean;
      models?: Record<string, import('./context.js').PromptProfileName | 'auto'>;
      providers?: Record<string, import('./context.js').PromptProfileName | 'auto'>;
+diff --git a/packages/shared/src/skills-market.test.ts b/packages/shared/src/skills-market.test.ts
+index 1eac4d71662403a89556bb121db983b93a11fd46..aafb8a6b4e0b9d9fd3ba398cc3fe0f7130226cfb 100644
+--- a/packages/shared/src/skills-market.test.ts
++++ b/packages/shared/src/skills-market.test.ts
+@@ -13,6 +13,14 @@ describe("an installed skill's text", () => {
+     );
+   });
+ 
++  it('loads the bundled Windows skill without a task template', () => {
++    const installed = skill({ id: 'feravolt-ponytail', name: 'ponytail', markdown: 'Check the code.' });
++    Reflect.deleteProperty(installed, 'template');
++    const prompt = marketToSkillDef(installed).template;
++    expect(prompt).toContain('<marketplace-skill>\nCheck the code.\n</marketplace-skill>');
++    expect(prompt).not.toContain('undefined');
++  });
++
+   it('leaves a skill the user saved as it is', () => {
+     expect(marketToSkillDef(skill({ id: 'custom:tidy', name: 'tidy', author: 'You', instructions: '' })).template).toBe('Run nyaa.\n\n');
+   });
+diff --git a/packages/shared/src/skills-market.ts b/packages/shared/src/skills-market.ts
+index 829a434ff14a3efb0009a9c8b9291d37f1571955..c3ce3dd97b755695f037a43c75d41d7a52cfda82 100644
+--- a/packages/shared/src/skills-market.ts
++++ b/packages/shared/src/skills-market.ts
+@@ -172,7 +172,7 @@ export function marketWorkflow(skill: MarketplaceSkill): SkillWorkflow {
+  */
+ export function marketSkillInstructions(m: MarketplaceSkill): string {
+   const body = ((m.markdown ? parseSkillMarkdown(m.markdown).body : '') || (m.instructions ?? '')).trim();
+-  if (!body || m.template.includes(body)) return '';
++  if (!body || m.template?.includes(body)) return '';
+   return body;
+ }
+ 
+@@ -184,7 +184,9 @@ export function marketSkillInstructions(m: MarketplaceSkill): string {
+  */
+ export function marketSkillPrompt(m: MarketplaceSkill): string {
+   const body = marketSkillInstructions(m);
+-  if (!body) return m.template;
++  if (!body) return m.template ?? '';
++  // Packaged Windows skills such as Ponytail may have only a SKILL.md body.
++  if (!m.template) return body;
+   return [`Use the "${m.name}" skill. Its instructions:`, '', body, '', 'Task:', m.template].join('\n');
+ }
+ 
 diff --git a/packages/shared/src/tool-categories.ts b/packages/shared/src/tool-categories.ts
 index c532a4e7b303f09b681a4deac8b6b9792df82725..010320e2502a1cbf0ad93bea14f5f58444ff2887 100644
 --- a/packages/shared/src/tool-categories.ts
