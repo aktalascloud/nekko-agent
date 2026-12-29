@@ -4,7 +4,7 @@ See [Polaris build instructions](../scripts/polaris/README.md) for the Windows V
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [7d9a514da](https://github.com/nekko-labs/nekko-agent/commit/7d9a514da9b12d29fc8ec2dbb04676b6cf8febaf) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [34e7c0982](https://github.com/nekko-labs/nekko-agent/commit/34e7c0982c58905ae633d8a5005b9e6a79d31a37) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | llama.cpp | [4ce0974e7](https://github.com/ggml-org/llama.cpp/commit/4ce0974e706b419540b3b3e94d08210963761654) | [Polaris](llama.cpp/series) | Haswell, Vulkan, TurboQuant, MiniCPM5 T2, NeoHorse · Valight Q4_K/Q6_K, GDN, IQ3_S, Turbo4 GQA, Windows DIO for weights and mtmd, bounded top-k, optional mixed-precision prefill, head-wise FP32 Turbo4 staging and the Valight residual path |
 | Atomic Engine | [39ed679c9](https://github.com/AtomicBot-ai/atomic-engine/commit/39ed679c9c54e102c622bb73afbdf0fd3f011bdd) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
