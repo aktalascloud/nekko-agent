@@ -15,6 +15,19 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### Polaris voice on CPU (2026-12-30)
+
+Windows x64, Xeon E5-2696 v3 and RX 580 2048SP, NeoHorse unloaded. Kokoro synthesized four Russian and four English short commands. The same mono signed 16-bit 16 kHz frames, with 250 ms trailing silence, went to the two packaged workers through their private pipes. Time from writing a frame to receiving text after ready, one pass per worker, builds running in parallel.
+
+| Recognizer | Median | Exact ignoring case and punctuation |
+| --- | ---: | ---: |
+| Whisper Large v3 Turbo Q8 Vulkan | 942.0 ms | 8/8 |
+| TinyASR CPU with TinyLID and Silero VAD | 69.6 ms | 8/8 |
+
+During the same build, Kokoro generated a 2.73 s Russian clip in 0.804 s after warm-up. In an isolated profile of the packaged daemon, E5 single-input median over 11 calls was 6.11 ms. Laya's warm English account classification median over five calls was 60.08 ms. SA3 generated 2.0 s of 44.1 kHz audio in 9.254757499991683 s and ACE-Step Turbo Q8 on Vulkan generated 5.12 s of 48 kHz audio for a four-second request in 116.45845239999471 s. Both timings include launching the generator, seed 1230. These are functional checks under concurrent compilation, not performance deltas.
+
+The smaller CPU model avoids GPU contention. This checks the local worker protocol and synthetic commands only. It does not test a microphone, noisy speech or long dictation. The concurrent builds may affect latency.
+
 ### #6036 Agents stays ready behind every page (2026-12-29)
 Area: renderer, Agents
 Result: mixed: faster return, a little more memory and CPU while away
@@ -192,7 +205,74 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
-<a id="muse-vision-r9"></a>
+<a id="tinyasr"></a>
+### FeraVolt Windows 0.12.1023-feravolt.6 · Voice on CPU (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB. The installed Whisper Large v3 Turbo Q8 Vulkan worker (automatic language, beam 5) and [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) INT4 (Rust c2e03f2, Haswell, O3, full LTO, eight CPU threads, beam 4) received the same mono 16 kHz PCM. Timings cover the request through receipt of text, including language detection and excluding model load and audio capture. TinyLID chose between English and Russian per recording. The CPU recognizer leaves the GPU available for chat.
+
+| Input | Whisper median | TinyASR median | Whisper word errors | TinyASR word errors |
+|---|---:|---:|---:|---:|
+| Russian, 30 recorded clips | 566.8 ms | 172.4 ms | 110/546 | 55/546 |
+| English, 30 recorded clips | 440.6 ms | 167.0 ms | 57/647 | 46/647 |
+| Russian, 12 synthetic commands | 208.0 ms | 60.0 ms | 4/42 | 2/42 |
+| English, 12 synthetic commands | 195.8 ms | 48.9 ms | 6/56 | 0/56 |
+
+The recorded sample used the first 30 distinct sentence IDs with 2–18 seconds of audio in each test archive from [Google FLEURS](https://huggingface.co/datasets/google/fleurs/tree/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data) (CC BY 4.0), 323.52 seconds in Russian and 283.56 in US English. Word edits use the normalized transcript field, lowercase Unicode letters and numbers, folded Russian ё and ignored apostrophes. Repetitions count as insertions. These are small samples. The command set used local Kokoro voices. Timings exclude waiting for silence, chat generation and playback.
+
+Startup to ready took 2926.95 ms for Whisper including its warmup and 388 ms for TinyASR during simultaneous Kokoro startup. With both CPU workers warm, one Russian command took 56.9 ms to transcribe and 430.6 ms to synthesize a fixed reply. An English command took 50.6 ms and 337.6 ms respectively. The microphone was not opened. The release worker returned the same text as the test harness for all 84 inputs. The four-, six- and eight-thread probes had the same error counts. Their Russian medians were 211.5, 187.8 and 184.3 ms respectively.
+
+<a id="sd-r13"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · SD CPU kernels (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3, ROCm clang, O3, Haswell, one thread during concurrent builds. [CPU test](../scripts/test-sd-cpu.py) uses a fixed seed, one warmup and nine alternating timed pairs. Times are medians. Lanczos uses the original loop from 400a53052. Matrix references are scalar C++ dot products built with the same flags.
+
+| Microbenchmark | Reference | Patched |
+|---|---:|---:|
+| INT8, 64 × 1024 by 512 output columns | 3.761 ms | 1.164 ms |
+| Packed W4, same dimensions | 30.987 ms | 1.206 ms |
+| Antialiased RGB Lanczos, 832 × 480 to 1280 × 720 | 100.299 ms | 25.308 ms |
+
+The AVX2 path reuses unpacked weights across rows. Both integer results matched including signed −128. Separable filtering reuses partial sums. Maximum absolute difference across the twelve normalized float resize cases was 5.96046448e-08. Temporal VAE tile assembly passed the ordering and failure checks. Its latency remains unmeasured. The timings exclude the full chat pipeline, HIP sampling, LightVAE Pro and RIFE.
+
+The packaged RIFE v4.6 Vulkan CLI interpolated 13 RGB PNGs to 25 at 1280 × 720 in 3.973 s including cold start, read and write. One run on the RX 6700 XT while compiling. The inputs used the same seeded random texture shifted horizontally by four pixels per frame. All 25 output files decoded at the expected resolution. This isolates interpolation and file handling from Wan generation and video encoding.
+
+<a id="media-onnx"></a>
+### Windows media components · DirectML probes (2026-12-29)
+
+RX 6700 XT, Windows x64, .4 runtime during compilation. [Reproduce](../scripts/benchmark-media-onnx.py) with synthetic FP32 tensors and the packaged Python. Median of five warm synchronous inference calls per network. All returned finite tensors. Session creation, image preparation, face selection, tile assembly and file encoding are excluded. A single probe is a baseline only.
+
+| Model | One input | Time |
+|---|---|---:|
+| YuNet | 640 × 640 | 3.183 ms |
+| GPEN BFR | 512 × 512 | 72.419 ms |
+| SFace | 112 × 112 | 2.398 ms |
+| GaterV3 Restore | 496 × 496 | 133.776 ms |
+| ClearReality 4× | 432 × 432 | 36.156 ms |
+| MODNet | 512 × 512 | 24.954 ms |
+| Wav2Lip | 96 × 96 and 80 × 16 mel | 4.374 ms |
+| LightVAE Pro start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
+
+<a id="helpers-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Packaged agent (2026-12-29)
+
+Windows, Xeon E5-1680 v3 and RX 6700 XT, fresh profiles, [CPU and vision check](../scripts/test-aio-cpu.py) with `--muse --vision`. These are timings through the daemon, including request handling. The initial run overlapped two ThinLTO links. The second ran from win-unpacked after both finished, while Rust tests were still compiling. The load differed, so the following is a check of the packaged app and not a controlled comparison of engines.
+
+| Task | Staged | Unpacked installer |
+|---|---:|---:|
+| E5 R1, median of 11 single inputs via decide:embed | 9.06 ms | 6.14 ms |
+| Laya R1, Russian billing decision via local HTTP, median of five warm calls | 133.1 ms | 55.36 ms |
+| Laya R1, English account decision, same conditions | 117.32 ms | 54.73 ms |
+| Muse R3, icon colour, first reply including vision and generation | 15.957 s | 15.829 s |
+| Same image and question repeated | 3.142 s | 3.146 s |
+
+Both runs passed bilingual retrieval, routing, scoped API access and rejection checks. Both returned the expected colour. R3 CPU projector only and the full image reply are separate measurements.
+
+<a id="muse-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
+
+A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings during compilation. The first order lookup had 500019.2 ms of prefill. Five of six visible answers around 130K included the correct amount. Then six prompts of 130880 tokens each shared a long prefix and generated 192 tokens each, ending at position 131072. The worker streamed **28.76104264672394 tokens/s** overall with a minimum of 28.746011679009282. Four of the six visible replies contained the expected amount. The answer for order 3133 was incorrect, and order 3333 yielded no visible answer within budget. Throughput includes reasoning. The earlier r8 boundary run reported 29.04 tokens/s under different load. No speedup is established.
 
 ### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
 
@@ -208,6 +288,8 @@ Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context
 | Auto | Q4_0 / Q8_0 | 33.10957709562987 |
 
 Moving two FFN groups per layer to the CPU reduced the reported GPU allocation from 10,728,967,948 to 10,566,508,300 bytes. Changing global KV precision changed the generated text. Retain automatic placement and Q8_0. This measures the modes exposed by the new controls, without establishing a build-to-build speedup, quality parity or throughput at full context.
+
+<a id="muse-vision-r9"></a>
 
 ### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
 
@@ -3528,6 +3610,8 @@ first token excluded). The model was never slow; we were reporting half its
 speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 
 ## Unmeasured
+
+- Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
 - iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.

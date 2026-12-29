@@ -33,7 +33,7 @@ function Get-UpstreamSnapshot {
 }
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-$atomicPin='fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea'
+$atomicPin='b563bd21fbc8c1541e64163bb1429558175708d7'
 $sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
 if ($Pinned) {
     $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
@@ -69,8 +69,8 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '73d692e0819935cac749f7e3ca5bfd1e80b0cc0b'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5b91115e0339a11c227eb15cf6cd56e1dcb7a24f'){throw 'Check the diffusion checkout'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '584621dab92c55df6fb8a36b9cba2cdd9e244550'){throw 'Check the Atomic patch series'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '77304a2263889e4d70c31910d6ac8f4032c34557'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -125,7 +125,7 @@ node apps/desktop/scripts/stage-daemon.mjs
 $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS
 $env:PYTHONUTF8="1"
-python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs 4
+python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs ([Environment]::ProcessorCount)
 python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --check
 python -B scripts/stage-atomic.py
 $oldPath=$env:PATH
@@ -143,16 +143,26 @@ $env:CXXFLAGS=$env:CFLAGS
 $rp=$rocm.Replace('\','/')
 
 cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON -DSD_OPUS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
-cmake --build $build --target sd-server sd-cli -j 3
+cmake --build $build --target sd-server sd-cli --parallel ([Environment]::ProcessorCount)
 python -B scripts/build-media.py
+python -B scripts/build-tinyasr.py
 $env:PATH=$oldPath
 $env:CFLAGS=$null
 $env:CXXFLAGS=$null
 python -B scripts/stage-diffusion.py $rocm
 foreach ($dir in "diffusion","atomic/bin"){node scripts/vc-runtime.mjs --copy "target/release/$dir" --arch x64}
 foreach ($output in 'target/release','apps/desktop/resources/bin') {
-    $obsolete=Join-Path $output 'diffusion/media/audio/model_specs/yue2.json'
-    if(Test-Path -LiteralPath $obsolete){Remove-Item -LiteralPath $obsolete -Force}
+    $dir=Join-Path $PWD "$output/diffusion"
+    if (!(Test-Path -LiteralPath $dir)) { continue }
+    if ((Get-Item -LiteralPath $dir).LinkType) { throw 'Unexpected staging link' }
+    foreach ($name in 'media/audio/model_specs/yue2.json','listen.py','LICENSE.whisper-net',
+            'whisper-vulkan/whisper.dll','whisper-vulkan/ggml-base-whisper.dll','whisper-vulkan/ggml-whisper.dll',
+            'whisper-vulkan/ggml-cpu-whisper.dll','whisper-vulkan/ggml-vulkan-whisper.dll') {
+        $stale=Join-Path $dir $name
+        if ((Test-Path -LiteralPath $stale -PathType Leaf) -and !(Get-Item -LiteralPath (Split-Path $stale)).LinkType) {
+            Remove-Item -LiteralPath $stale
+        }
+    }
 }
 python -B scripts/archive-gfx1031.py
 $bin="$PWD\apps\desktop\resources\bin"

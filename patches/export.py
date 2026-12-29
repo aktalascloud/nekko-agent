@@ -76,6 +76,6 @@ diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists():
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
-           expected_tree="5b91115e0339a11c227eb15cf6cd56e1dcb7a24f")
+           expected_tree="77304a2263889e4d70c31910d6ac8f4032c34557")
     print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")

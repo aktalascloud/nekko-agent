@@ -180,9 +180,17 @@ def exercise(exe, profile, mode, photos=None, output=None):
                 'type': 'choice', 'instructions': 'Which team should handle this request?',
                 'criteria': {'account': 'Login, password and account access', 'billing': 'Payments and refunds'}
             }}}
-            answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
-            print('Laya', answer, flush=True)
-            assert answer == expected
+            # Warm once, then time the same HTTP path a local client uses.
+            samples = []
+            key = scoped('laya-multilingual', True)
+            payload = dict(request, model='laya-multilingual')
+            for attempt in range(6):
+                then = time.perf_counter()
+                answer = post(port, 'v1/decisions', payload, key)['answers']['team']['choice']
+                if attempt:
+                    samples.append(1000 * (time.perf_counter() - then))
+                assert answer == expected
+            print('Laya', answer, 'median ms', round(statistics.median(samples), 2), flush=True)
         if mode:
             answer = post(port, 'v1/chat/completions', {
                 'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],

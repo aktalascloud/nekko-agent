@@ -14,6 +14,7 @@ path: $($exe.Name)
 sha512: $sha
 releaseDate: '$([DateTime]::UtcNow.ToString("o"))'
 "@ | Set-Content outputs/latest.yml -Encoding utf8NoBOM
-Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName,$zip.FullName,'outputs/latest.yml' |
+Copy-Item scripts/polaris/whats-new.json outputs/whats-new.json -Force
+Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName,$zip.FullName,'outputs/latest.yml','outputs/whats-new.json' |
     ForEach-Object { $_.Hash.ToLowerInvariant() + '  ' + (Split-Path $_.Path -Leaf) } |
     Set-Content outputs/SHA256SUMS.txt -Encoding ascii

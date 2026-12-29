@@ -22,6 +22,7 @@ ready:
   File "docs\aio-gpt.sha256"
   SetOutPath "$INSTDIR\scripts"
   File "scripts\check-aio.py"
+  File "scripts\install-tinyasr.py"
   SetOutPath "$INSTDIR\runtime"
   File /r "runtime\*.*"
   SetOutPath "$INSTDIR"

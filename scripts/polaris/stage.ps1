@@ -41,7 +41,5 @@ if($Prepare){
     Copy-Item .scratch/sd/bin/sd-cli.exe,.scratch/sd/bin/sd-server.exe $sd -Force
 }
 Copy-Item apps/desktop/atomic/launch.py $atomic -Force
-New-Item -Type Directory -Path "$sd/whisper-vulkan" -Force | Out-Null
-Copy-Item .scratch/whisper-vulkan/*.dll "$sd/whisper-vulkan" -Force
-Copy-Item vendor/model-licenses/whisper-net-MIT.txt "$sd/LICENSE.whisper-net" -Force
-Copy-Item apps/desktop/diffusion/listen.py,apps/desktop/diffusion/online_media.py,apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
+Copy-Item apps/desktop/resources/bin/nekko-tinyasr.exe,apps/desktop/resources/bin/LICENSE.tinyasr,apps/desktop/resources/bin/LICENSE.silero-vad $bin -Force
+Copy-Item apps/desktop/diffusion/online_media.py,apps/desktop/diffusion/moss.py,apps/desktop/diffusion/speech.py,apps/desktop/diffusion/studio.py $sd -Force
