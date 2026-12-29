@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index bb892b2..16262a7 100644
+index 9de12007162113a78c416a78c89580d2b6af4ac0..9d5fb838270d8de11f77845c044d53fafc262990 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1464,6 +1464,15 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
+@@ -1490,6 +1490,15 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
          }
      }
  
@@ -18,7 +18,7 @@ index bb892b2..16262a7 100644
      return result;
  }
  
-@@ -10059,11 +10068,741 @@ vk_mul_mat_path ggml_vk_mul_mat_path(const ggml_backend_vk_context * ctx, const
+@@ -10098,11 +10107,741 @@ vk_mul_mat_path ggml_vk_mul_mat_path(const ggml_backend_vk_context * ctx, const
      return VK_MUL_MAT_MAT;
  }
  
@@ -760,7 +760,7 @@ index bb892b2..16262a7 100644
  
      bool folded = false;
  
-@@ -11241,6 +11980,9 @@ void ggml_vk_mul_mat_id(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -11258,6 +11997,9 @@ void ggml_vk_mul_mat_id(ggml_backend_vk_context * ctx, vk_context& subctx, const
      ggml_tensor * src1 = dst->src[1];
      ggml_tensor * src2 = dst->src[2];
      VK_LOG_DEBUG("ggml_vk_mul_mat_id(" << src0 << ", " << src1 << ", " << src2 << ", " << dst << ")");
@@ -770,7 +770,7 @@ index bb892b2..16262a7 100644
      bool folded = false;
      if (ggml_vk_use_mul_mat_vec_id(ctx, cgraph, node_idx)) {
          ggml_vk_mul_mat_vec_id_q_f16(ctx, subctx, cgraph, node_idx);
-@@ -11507,6 +12249,7 @@ static vk_fa_fp8_sel ggml_vk_fa_fp8_select(ggml_backend_vk_context * ctx, const
+@@ -11524,6 +12266,7 @@ static vk_fa_fp8_sel ggml_vk_fa_fp8_select(ggml_backend_vk_context * ctx, const
  }
  
  void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_tensor * q, const ggml_tensor * k, const ggml_tensor * v, const ggml_tensor * mask, const ggml_tensor * sinks, ggml_tensor * dst) {
@@ -778,7 +778,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_vk_flash_attn((" << q << ", name=" << q->name << ", type=" << q->type << ", ne0=" << q->ne[0] << ", ne1=" << q->ne[1] << ", ne2=" << q->ne[2] << ", ne3=" << q->ne[3] << ", nb0=" << q->nb[0] << ", nb1=" << q->nb[1] << ", nb2=" << q->nb[2] << ", nb3=" << q->nb[3];
      std::cerr << "), (" << k << ", name=" << k->name << ", type=" << k->type << ", ne0=" << k->ne[0] << ", ne1=" << k->ne[1] << ", ne2=" << k->ne[2] << ", ne3=" << k->ne[3] << ", nb0=" << k->nb[0] << ", nb1=" << k->nb[1] << ", nb2=" << k->nb[2] << ", nb3=" << k->nb[3];
      std::cerr << "), (" << v << ", name=" << v->name << ", type=" << v->type << ", ne0=" << v->ne[0] << ", ne1=" << v->ne[1] << ", ne2=" << v->ne[2] << ", ne3=" << v->ne[3] << ", nb0=" << v->nb[0] << ", nb1=" << v->nb[1] << ", nb2=" << v->nb[2] << ", nb3=" << v->nb[3];
-@@ -14166,6 +14909,7 @@ void ggml_vk_multi_add(ggml_backend_vk_context * ctx, vk_context& subctx, ggml_c
+@@ -14188,6 +14931,7 @@ void ggml_vk_multi_add(ggml_backend_vk_context * ctx, vk_context& subctx, ggml_c
  }
  
  void ggml_vk_add(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
@@ -786,7 +786,7 @@ index bb892b2..16262a7 100644
      const uint32_t src0_type_size = ggml_type_size(src0->type);
      const uint32_t src1_type_size = ggml_type_size(src1->type);
      const uint32_t dst_type_size = ggml_type_size(dst->type);
-@@ -14214,6 +14958,7 @@ void ggml_vk_sub(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_t
+@@ -14236,6 +14980,7 @@ void ggml_vk_sub(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_t
  }
  
  void ggml_vk_mul(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
@@ -794,7 +794,7 @@ index bb892b2..16262a7 100644
      const uint32_t src0_type_size = ggml_type_size(src0->type);
      const uint32_t src1_type_size = ggml_type_size(src1->type);
      const uint32_t dst_type_size = ggml_type_size(dst->type);
-@@ -17438,6 +18183,7 @@ bool ggml_backend_buffer_is_vk(ggml_backend_buffer_t buffer) {
+@@ -17477,6 +18222,7 @@ bool ggml_backend_buffer_is_vk(ggml_backend_buffer_t buffer) {
  }
  
  void ggml_backend_vk_buffer_free_buffer(ggml_backend_buffer_t buffer) {
@@ -802,7 +802,7 @@ index bb892b2..16262a7 100644
      VK_LOG_MEMORY("ggml_backend_vk_buffer_free_buffer()");
      ggml_backend_vk_buffer_context * ctx = (ggml_backend_vk_buffer_context *)buffer->context;
      ggml_vk_destroy_buffer(ctx->dev_buffer);
-@@ -17459,6 +18205,7 @@ enum ggml_status ggml_backend_vk_buffer_init_tensor(ggml_backend_buffer_t buffer
+@@ -17498,6 +18244,7 @@ enum ggml_status ggml_backend_vk_buffer_init_tensor(ggml_backend_buffer_t buffer
  }
  
  void ggml_backend_vk_buffer_memset_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, uint8_t value, size_t offset, size_t size) {
@@ -810,7 +810,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_buffer_memset_tensor(" << buffer << ", " << tensor << ", " << value << ", " << offset << ", " << size << ")");
      ggml_backend_vk_buffer_context * buf_ctx = (ggml_backend_vk_buffer_context *)buffer->context;
      vk_buffer buf = buf_ctx->dev_buffer;
-@@ -17472,6 +18219,7 @@ void ggml_backend_vk_buffer_memset_tensor(ggml_backend_buffer_t buffer, ggml_ten
+@@ -17511,6 +18258,7 @@ void ggml_backend_vk_buffer_memset_tensor(ggml_backend_buffer_t buffer, ggml_ten
  }
  
  void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
@@ -818,7 +818,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_buffer_set_tensor(" << buffer << ", " << tensor << ", " << data << ", " << offset << ", " << size << ")");
      ggml_backend_vk_buffer_context * buf_ctx = (ggml_backend_vk_buffer_context *)buffer->context;
      vk_buffer buf = buf_ctx->dev_buffer;
-@@ -17485,6 +18233,7 @@ void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor
+@@ -17524,6 +18272,7 @@ void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor
  
  void ggml_backend_vk_buffer_set_tensor_2d(ggml_backend_buffer_t buffer, ggml_tensor * tensor, const void * data, size_t offset,
                                                   size_t size, size_t n_copies, size_t stride_tensor, size_t stride_data) {
@@ -826,7 +826,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_buffer_set_tensor_2d(" << buffer << ", " << tensor << ", " << data << ", " << offset << ", " << size << ", " <<
                   n_copies << ", " << stride_tensor << ", " << stride_data << ")");
      ggml_backend_vk_buffer_context * buf_ctx = (ggml_backend_vk_buffer_context *)buffer->context;
-@@ -17526,6 +18275,7 @@ void ggml_backend_vk_buffer_get_tensor_2d(ggml_backend_buffer_t buffer, const gg
+@@ -17565,6 +18314,7 @@ void ggml_backend_vk_buffer_get_tensor_2d(ggml_backend_buffer_t buffer, const gg
  }
  
  bool ggml_backend_vk_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * src, ggml_tensor * dst) {
@@ -834,7 +834,7 @@ index bb892b2..16262a7 100644
      if (ggml_nbytes(src) == 0) {
          return true;
      }
-@@ -17553,6 +18303,7 @@ static vk_buffer & ggml_vk_tensor_dev_buffer(const ggml_tensor * tensor) {
+@@ -17592,6 +18342,7 @@ static vk_buffer & ggml_vk_tensor_dev_buffer(const ggml_tensor * tensor) {
  
  void ggml_backend_vk_buffer_set_tensor_n(ggml_backend_buffer_t buffer, ggml_tensor * const * tensors, const void * const * data,
                                           const size_t * offsets, const size_t * sizes, size_t n_tensors) {
@@ -842,7 +842,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_buffer_set_tensor_n(" << buffer << ", " << n_tensors << ")");
      std::vector<vk_buffer_region> regions(n_tensors);
      for (size_t i = 0; i < n_tensors; i++) {
-@@ -17576,6 +18327,7 @@ void ggml_backend_vk_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggm
+@@ -17615,6 +18366,7 @@ void ggml_backend_vk_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggm
  }
  
  bool ggml_backend_vk_buffer_cpy_tensor_n(ggml_backend_buffer_t buffer, const ggml_tensor * const * srcs, ggml_tensor * const * dsts, size_t n_tensors) {
@@ -850,7 +850,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_buffer_cpy_tensor_n(" << buffer << ", " << n_tensors << ")");
      for (size_t i = 0; i < n_tensors; i++) {
          if (!ggml_backend_buffer_is_vk(srcs[i]->view_src ? srcs[i]->view_src->buffer : srcs[i]->buffer)) {
-@@ -17595,6 +18347,7 @@ bool ggml_backend_vk_buffer_cpy_tensor_n(ggml_backend_buffer_t buffer, const ggm
+@@ -17634,6 +18386,7 @@ bool ggml_backend_vk_buffer_cpy_tensor_n(ggml_backend_buffer_t buffer, const ggm
  }
  
  void ggml_backend_vk_buffer_clear(ggml_backend_buffer_t buffer, uint8_t value) {
@@ -858,15 +858,15 @@ index bb892b2..16262a7 100644
      ggml_backend_vk_buffer_context * ctx = (ggml_backend_vk_buffer_context *)buffer->context;
  
      // set all bytes of a u32 to the same 1 byte value
-@@ -17741,6 +18494,7 @@ static ggml_backend_buffer_type_t ggml_backend_vk_get_default_buffer_type(ggml_b
+@@ -17795,6 +18548,7 @@ static ggml_backend_buffer_type_t ggml_backend_vk_get_default_buffer_type(ggml_b
  
  static void ggml_backend_vk_set_tensor_2d_async(ggml_backend_t backend, ggml_tensor * tensor, const void * data, size_t offset,
                                                  size_t size, size_t n_copies, size_t stride_tensor, size_t stride_data) {
 +    valight_on_write(tensor->buffer, tensor, offset, (n_copies ? stride_tensor * (n_copies - 1) : 0) + size);   // Valight
      VK_LOG_DEBUG("ggml_backend_vk_set_tensor_2d_async(" << size << ", " << n_copies << ")");
      ggml_backend_vk_context * ctx = (ggml_backend_vk_context *)backend->context;
-     GGML_ASSERT((tensor->buffer->buft == ggml_backend_vk_get_default_buffer_type(backend) || tensor->buffer->buft == ggml_backend_vk_host_buffer_type()) && "unsupported buffer type");
-@@ -17798,6 +18552,7 @@ static void ggml_backend_vk_set_tensor_2d_async(ggml_backend_t backend, ggml_ten
+     GGML_ASSERT((tensor->buffer->buft == ggml_backend_vk_get_default_buffer_type(backend) || tensor->buffer->buft->iface.get_name == ggml_backend_vk_host_buffer_type_name) && "unsupported buffer type");
+@@ -17852,6 +18606,7 @@ static void ggml_backend_vk_set_tensor_2d_async(ggml_backend_t backend, ggml_ten
  }
  
  static void ggml_backend_vk_set_tensor_async(ggml_backend_t backend, ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
@@ -874,7 +874,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_set_tensor_async(" << size << ")");
      ggml_backend_vk_set_tensor_2d_async(backend, tensor, data, offset, size, 1, size, size);
  }
-@@ -17859,6 +18614,7 @@ static void ggml_backend_vk_get_tensor_async(ggml_backend_t backend, const ggml_
+@@ -17913,6 +18668,7 @@ static void ggml_backend_vk_get_tensor_async(ggml_backend_t backend, const ggml_
  }
  
  static bool ggml_backend_vk_cpy_tensor_async(ggml_backend_t backend_src, ggml_backend_t backend_dst, const ggml_tensor * src, ggml_tensor * dst) {
@@ -882,7 +882,7 @@ index bb892b2..16262a7 100644
      VK_LOG_DEBUG("ggml_backend_vk_cpy_tensor_async(" << src << " -> " << dst << ", size=" << ggml_nbytes(src) << ")");
      ggml_backend_vk_context * ctx = (ggml_backend_vk_context *)backend_dst->context;
  
-@@ -18016,6 +18772,7 @@ static void ggml_backend_vk_synchronize(ggml_backend_t backend) {
+@@ -18070,6 +18826,7 @@ static void ggml_backend_vk_synchronize(ggml_backend_t backend) {
      ggml_backend_vk_context * ctx = (ggml_backend_vk_context *)backend->context;
  
      ggml_vk_synchronize(ctx);
@@ -890,37 +890,7 @@ index bb892b2..16262a7 100644
  
      ggml_vk_graph_cleanup(ctx);
  }
-@@ -18206,6 +18963,9 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
-     };
- 
-     if ((ops.size() == 2 || ops.size() == 3) && ops.begin()[0] == GGML_OP_MUL_MAT && ops.begin()[1] == GGML_OP_ADD) {
-+        if (valight_wants(ctx, cgraph->nodes[node_idx]) && !(ops.size() == 2 && valight_can_fuse_add(ctx, cgraph->nodes[node_idx]))) {
-+            return false;
-+        }
-         // additional constraints specific to this fusion
-         const ggml_tensor *mul = cgraph->nodes[node_idx];
-         const ggml_tensor *add = cgraph->nodes[node_idx + 1];
-@@ -18256,6 +19016,9 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
-     };
- 
-     if ((ops.size() == 2 || ops.size() == 3) && ops.begin()[0] == GGML_OP_MUL_MAT_ID && ops.begin()[1] == GGML_OP_ADD_ID) {
-+        if (valight_wants_id(ctx, cgraph->nodes[node_idx])) {
-+            return false;
-+        }
-         // additional constraints specific to this fusion
-         const ggml_tensor *mul = cgraph->nodes[node_idx];
-         const ggml_tensor *add = cgraph->nodes[node_idx + 1];
-@@ -18295,6 +19058,9 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
-     }
- 
-     if (ops.size() == 2 && ops.begin()[0] == GGML_OP_MUL_MAT_ID && ops.begin()[1] == GGML_OP_MUL) {
-+        if (valight_wants_id(ctx, cgraph->nodes[node_idx])) {
-+            return false;
-+        }
-         // additional constraints specific to this fusion
-         const ggml_tensor *mmid = cgraph->nodes[node_idx];
-         const ggml_tensor *mul = cgraph->nodes[node_idx + 1];
-@@ -19022,6 +19788,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -18954,6 +19711,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
          return GGML_STATUS_FAILED;
      }
  
@@ -928,7 +898,7 @@ index bb892b2..16262a7 100644
      ctx->device->diag_cgraph = nullptr;
      ctx->device->diag_prev_start = -1;
      ctx->device->diag_prev_end = -1;
-@@ -19256,7 +20023,10 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -19188,7 +19946,10 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
              const bool moe_ok = moe_n > 0 && ggml_vk_moe_tensors_ok(ctx, cgraph, i, moe_n, moe, moe_ds);
              // Generated epilogues take precedence over the hand-written fusions they overlap with, except the MoE kernels.
              // An epilogue on the first expert mat-vec would take the chain that the MoE kernel fuses as a whole.

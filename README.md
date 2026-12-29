@@ -3,11 +3,13 @@
 Windows x64 · Xeon E5-2696 v3 (Haswell, AVX2) · Radeon RX 580 8 ГБ · Vulkan
 
 Русскоязычный форк [FeraVolt AIO](https://github.com/feravolt/nekko-agent) на основе
-[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Текущий [профиль NeoHorse Precision](scripts/polaris/README.md) для RX 580 2048SP работает с [llama.cpp Polaris b13743](patches/llama.cpp), контекстом 131072 и проектором Q8 на CPU. Скачайте [NeoHorse Precision и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) и [привяжите модель к профилю](scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp). Движок выбирает дополнительные матрицы Q6_K по свободной видеопамяти. Для MOSS используется [stable-diffusion.cpp 400a53052](patches/stable-diffusion.cpp).
+[Nekko Agent](https://github.com/nekko-labs/nekko-agent). Текущий [профиль NeoHorse Precision](scripts/polaris/README.md) для RX 580 2048SP работает с [llama.cpp Polaris b13792](patches/llama.cpp), контекстом 131072 и проектором Q8 на CPU. Скачайте [NeoHorse Precision и проектор Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) и [привяжите модель к профилю](scripts/polaris/README.md#профиль-neohorse-для-rx-580-2048sp). Движок выбирает дополнительные матрицы Q6_K по свободной видеопамяти. Для MOSS используется [stable-diffusion.cpp 400a53052](patches/stable-diffusion.cpp).
 Контрольные суммы весов и размещение файлов приведены в [каталоге моделей](docs/aio-gpt.md).
 Веса и личный профиль в Git не входят.
 
 **Проверка установленной сборки на базе FeraVolt #39.** На трёх ответах по 512 токенов медиана генерации составила 29,61 ток/с, с учётом ожидания первого токена — 28,59 ток/с. Медиана обработки трёх запросов по 2330 токенов без кэша — 146,36 ток/с. Поиск кода заказа в таблице дал 27/35, как и на #38. Работали DIO и проектор Q8 на CPU. На этом прогоне 30 ток/с не достигнуты.
+
+На b13792 с 44 дополнительными матрицами запрос на 130 944 токена и ответ на 128 токенов заняли всё окно. Префилл — 59,25 ток/с, генерация — 17,86 ток/с. На b13743 в том же тесте — 59,58 и 18,08 ток/с соответственно. [Методика и результаты](docs/perf-history.md#polaris-b13792-at-128k-2026-12-29).
 
 В более раннем прогоне с 8 дополнительными матрицами получены 30,45 ток/с на коротких ответах и 30,39 ток/с на 512 токенах. С учётом ожидания первого токена — 29,44 ток/с. При заполнении окна 131008 + 64 с 44 матрицами — 61,35 ток/с на входе и 17,95 ток/с на выходе. [Условия, качество и ограничения](docs/perf-history.md#polaris-b13743-and-head-wise-turbo4-scratch-2026-12-28).
 

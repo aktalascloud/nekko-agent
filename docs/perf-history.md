@@ -424,6 +424,19 @@ Area: Windows Vulkan on RX 580 2048SP, 8192 MiB, ACE-Step 1.5 Turbo Q8_0.
 Result: the default without memory options ran out of device memory on two attempts. The first attempt recovered on CPU. Enabling only ace_step.mem_saver=true completed on Vulkan. Both files decoded to 5.12 seconds of audio. No throughput comparison was made.
 Conditions: same four-second instrumental request, seed 1228, offline, 12 CPU threads. The Rust build was running concurrently. The first run also overlapped renderer tests. The second no-saver probe stopped at the CPU retry to retain the Vulkan failure log. Keep the saver only on Vulkan Polaris. Leave VAE tile sizes unset.
 
+### Polaris b13792 at 128K (2026-12-29)
+Area: Windows x64, RX 580 2048SP 8 GiB, Xeon E5-2696 v3, Vulkan.
+Result: no demonstrated throughput gain. The update retains the Valight residual shader for reordered Q4_K and Q6_K weights after upstream changed its matmul epilogues.
+Conditions: NeoHorse Precision, 44/48 additional Q6_K matrices, one 131072-token slot, Turbo4 K/V, 4 CPU threads, DIO, Q8 projector on CPU, batch 1024, microbatch 512, no speculation. Repeated bilingual IDs, no prompt reuse, seed 42, greedy, EOS ignored. See [bench-neo.py](../scripts/polaris/bench-neo.py). Numbers are server timings, excluding launch.
+
+| Input + output | b13743 prefill / decode (t/s) | b13792 prefill / decode (t/s) |
+| --- | --- | --- |
+| 2048 + 128, first pass | 178.24 / 26.62, 180.81 / 26.81 | 163.63 / 26.90, 181.85 / 26.84 |
+| 130944 + 128 | 59.58 / 18.08 | 59.25 / 17.86 |
+| 2048 + 128, repeat in reverse order | 181.56 / 27.04, 181.86 / 27.00 | 181.83 / 26.87, 181.70 / 26.84 |
+
+One full-window run per binary. Initial adapter use was 839 vs 966 MiB, allowing 1024 vs 944 MiB of expansion scratch. The earlier run overlapped CPU compilation. Both repeats had 1019 MiB occupied and 896 MiB scratch. Differences cannot be attributed to the patches alone. The output SHA-256 prefixes matched across builds (8187adba57 short, 9d33335607 full). The split-buffer check also matched 64 generated tokens after 6080 inputs. This does not measure reasoning quality.
+
 ### Polaris b13743 and head-wise Turbo4 scratch (2026-12-28)
 Area: Windows Vulkan, NeoHorse Precision, 8 GiB Radeon RX 580 2048SP, Xeon E5-2696 v3
 Result: faster long prefill under a cap. No sustained 30 t/s at full context.

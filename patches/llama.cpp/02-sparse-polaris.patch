@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 14f24c3..f2be9a6 100644
+index 05dab239b33cf5cd3f8d3acf764be78ef1aace16..8b2a9ae63e2140c3afb4bd871c0f900f065b93b5 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -3795,6 +3795,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -3814,6 +3814,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
  
          std::vector<vk_tile_config> tc_id = {{s_warptile_id, s_wg_denoms, s_align}, {m_warptile_id, m_wg_denoms, m_align}, {l_warptile_id, l_wg_denoms, l_align}};
          std::vector<vk_tile_config> tc_mmqid = {{s_warptile_mmqid, s_mmq_wg_denoms, s_align}, {m_warptile_mmqid, m_mmq_wg_denoms, m_align}, {l_warptile_mmqid, l_mmq_wg_denoms, l_align}};
@@ -14,27 +14,7 @@ index 14f24c3..f2be9a6 100644
  
          if (device->fp16) {
              // FP16 subgroup path - with dot2 runtime selection
-@@ -3990,8 +3995,8 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
- 
- #undef MATMUL_SHADERS
- 
--    // Set up tile selector functions
--    if (device->coopmat2) {
-+    // Publish the selectors only on device creation (llama.cpp #35902).
-+    if (!requested && device->coopmat2) {
-         device->matmul_tile_selector = [](ggml_type /*type_b*/, uint32_t m, uint32_t n, uint32_t /*rows_per_expert*/, uint32_t shader_core_count,
-                                           const std::vector<vk_matmul_pipeline_pair>& configs) -> uint32_t {
-             if (configs.size() <= 1) return 0;
-@@ -4031,7 +4036,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
-             if (n > crossover_medium) return 1;
-             return 0;
-         };
--    } else {
-+    } else if (!requested) {
-         device->matmul_tile_selector = [](ggml_type /*type_b*/, uint32_t m, uint32_t n, uint32_t /*rows_per_expert*/, uint32_t /*shader_core_count*/,
-                                           const std::vector<vk_matmul_pipeline_pair>& configs) -> uint32_t {
-             if (configs.size() <= 1) return 0;
-@@ -10237,12 +10242,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -10276,12 +10281,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
  
      const bool batch_aligned = ggml_vk_matmul_batch_aligned(ctx->device, qx_needs_dequant ? f16_type : src0->type, y_kernel_type,
                                                              ne02, stride_batch_x, ne12, stride_batch_y);
