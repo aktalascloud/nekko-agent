@@ -10,7 +10,7 @@ if(!(Test-Path $zip)){
 if((Get-FileHash $zip).Hash -ne 'b30a7eb598a85356d85ef31e1116b2dd22edeeb45393262cc2ee40ba64745011'){
     throw 'Whisper source hash mismatch'
 }
-tar.exe -xf $zip -C .scratch
+& "$env:SystemRoot/System32/tar.exe" -xf $zip -C .scratch
 $cpu='.scratch/whisper.cpp-1.9.6/ggml/src/ggml-cpu/ggml-cpu.c'
 (Get-Content $cpu -Raw).Replace('#if _WIN32_WINNT >= 0x0602','#if _WIN32_WINNT >= 0x0602 && defined(THREAD_POWER_THROTTLING_CURRENT_VERSION)') | Set-Content $cpu -NoNewline
 $flags='-O3 -DNDEBUG -mtune=haswell -mstackrealign'

@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 16262a7..845d010 100644
+index 0d59153b6abc81b49cf1af4b9030de2d3e1c2d62..e79d8cf9863d81d564138118dd91a9009acd2bfe 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -3922,11 +3922,25 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -3983,11 +3983,25 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              sg_create({GGML_TYPE_F16, GGML_TYPE_F32, false, false}, tc_mm, "matmul_f16_f32", MATMUL_SHADERS(matmul_f16_f32_fp32), sizeof(vk_mat_mat_push_constants), 3);
              sg_create({GGML_TYPE_BF16, GGML_TYPE_BF16, false, false}, tc_mm, "matmul_bf16",  BF16_MATMUL_SHADERS(matmul_bf16_native_fp32, matmul_bf16_fp32),    sizeof(vk_mat_mat_push_constants), 3);
  
@@ -30,7 +30,7 @@ index 16262a7..845d010 100644
              FOR_EACH_LUT_TYPE(X_SG_FP32)
  #undef X_SG_FP32
              sg_create({GGML_TYPE_F8_E4M3, GGML_TYPE_F32, false, false}, tc_mmq, "matmul_f8_e4m3_f32", MATMUL_SHADERS(matmul_f8_e4m3_f32_fp32), sizeof(vk_mat_mat_push_constants), 3);
-@@ -4163,6 +4177,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4224,6 +4238,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
                                   disable_robustness, require_full_subgroups, required_subgroup_size);
          // NUM_COLS defaults to 1 for MUL_MAT_ID. B_IS_BF16 uses constant ID 3.
          specialization_constants.resize(4, 1);
@@ -38,7 +38,7 @@ index 16262a7..845d010 100644
          create_mat_vec_pipelines(pipelines[1], shaders, parameter_count, push_constant_size, wg_denoms, specialization_constants,
                                   disable_robustness, require_full_subgroups, required_subgroup_size, true);
      };
-@@ -4207,7 +4222,9 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4268,7 +4283,9 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ2_XXS][i], arr_dmmv_iq2_xxs_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ2_XS][i], arr_dmmv_iq2_xs_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ2_S][i], arr_dmmv_iq2_s_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
@@ -49,7 +49,7 @@ index 16262a7..845d010 100644
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ3_S][i], arr_dmmv_iq3_s_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ4_XS][i], arr_dmmv_iq4_xs_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {(i == 0 ? iq4_rows : rm_iq), 1, 1}, {wg_size_subgroup16, (i == 0 ? iq4_rows : rm_iq), i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ4_NL][i], arr_dmmv_iq4_nl_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
-@@ -10087,7 +10104,39 @@ struct valight_binop_push { uint32_t n4, mode, op, row4, plane4, C, bN, pad; };
+@@ -10281,7 +10298,39 @@ struct valight_binop_push { uint32_t n4, mode, op, row4, plane4, C, bN, pad; };
  struct valight_fa_push { uint32_t N, KV, ratio, hk0, qs1, qs2, qoff, H, h0, ooff; float scale; uint32_t KVP, mrow4, moff4; };
  struct valight_kvf_push { uint32_t KV, s1, s2, base, hk0, f32in, KVP, pad; };
  
@@ -89,7 +89,7 @@ index 16262a7..845d010 100644
      bool tried = false;
      bool ok = false;
      std::vector<uint32_t> spv_q4k, spv_q6k, spv_rp, spv_mm_q4k, spv_mm_q6k;
-@@ -10251,13 +10300,20 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
+@@ -10445,13 +10494,20 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
              if (valight_read_spv(d + "/valight_q4k.spv", J.spv_q4k) && valight_read_spv(d + "/valight_q6k.spv", J.spv_q6k) &&
                  valight_read_spv(d + "/valight_repack.spv", J.spv_rp)) {
                  for (uint32_t n = 1; n <= 8; n++) {
@@ -114,7 +114,7 @@ index 16262a7..845d010 100644
                      J.mm = true;
                      const char * mmin = getenv("GGML_VK_VALIGHT_MM_MIN");
                      if (mmin && *mmin) {
-@@ -10296,8 +10352,8 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
+@@ -10490,8 +10546,8 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
                  }
                  if (getenv("GGML_VK_VALIGHT_NO_FUSE_ADD") == nullptr &&
                      valight_read_spv(d + "/valight_q4k_add.spv", J.spv_q4k_add) && valight_read_spv(d + "/valight_q6k_add.spv", J.spv_q6k_add)) {
@@ -125,7 +125,7 @@ index 16262a7..845d010 100644
                      J.add_fuse_on = true;
                  }
                  if (getenv("GGML_VK_VALIGHT_NO_BINOP") == nullptr && valight_read_spv(d + "/valight_binop.spv", J.spv_binop)) {
-@@ -10645,7 +10701,7 @@ static bool valight_try_mul_mat(ggml_backend_vk_context * ctx, vk_context & subc
+@@ -10839,7 +10895,7 @@ static bool valight_try_mul_mat(ggml_backend_vk_context * ctx, vk_context & subc
          // GEMM v3: x tile in LDS, 16 tokens x 512 rows per workgroup
          vk_pipeline & mp = q6 ? J->mm_q6k : J->mm_q4k;
          ggml_pipeline_request_descriptor_sets(ctx, mp, 1);
@@ -134,7 +134,7 @@ index 16262a7..845d010 100644
          return true;
      }
      const uint32_t nc = std::min<uint32_t>(n, 8);
-@@ -17380,6 +17436,181 @@ bool ggml_vk_add_rms_partials(ggml_backend_vk_context * ctx, const ggml_cgraph *
+@@ -17616,6 +17672,181 @@ bool ggml_vk_add_rms_partials(ggml_backend_vk_context * ctx, const ggml_cgraph *
      return true;
  }
  
@@ -316,7 +316,7 @@ index 16262a7..845d010 100644
  bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, int node_idx, ggml_tensor *node_begin, int node_idx_begin, bool last_node, bool almost_ready, bool submit){
      ggml_tensor * node = cgraph->nodes[node_idx];
      if (ggml_is_empty(node) || ggml_op_is_empty(node->op) || !node->buffer) {
-@@ -17510,7 +17741,9 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
+@@ -17746,7 +17977,9 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
      // closed explicitly below, and by the destructor on the early returns
      ggml_vk_debug_label dbg(compute_ctx, cgraph, node_idx, ctx->num_additional_fused_ops);
  
@@ -327,7 +327,7 @@ index 16262a7..845d010 100644
      case GGML_OP_REPEAT:
          ggml_vk_repeat(ctx, compute_ctx, src0, node);
  
-@@ -20028,7 +20261,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -20138,7 +20371,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
              const bool reordered_mat = valight_wants(ctx, cgraph->nodes[i]) || valight_wants_id(ctx, cgraph->nodes[i]);
              const bool fused_epilogue = !moe_ok && !reordered_mat && ggml_vk_fuse_epilogue(ctx, cgraph, i);
              uint32_t num_adds = fused_epilogue ? 0 : ggml_vk_fuse_multi_add(ctx, cgraph, i);
@@ -340,7 +340,7 @@ index 16262a7..845d010 100644
                  const vk_epilogue & epilogue = *ctx->epilogue;
                  fusion_string = (vk_perf_logger_enabled || ctx->device->fusion_stats_enabled.load(std::memory_order_relaxed)) ?
                                  ggml_vk_codegen_name(cgraph->nodes[i], epilogue) : "EPILOGUE";
-@@ -20866,6 +21103,41 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph,
+@@ -20949,6 +21186,41 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph,
      for (int i = 0; i < graph->n_nodes; ++i) {
          graph->nodes[i] = new_order[i];
      }
@@ -383,7 +383,7 @@ index 16262a7..845d010 100644
  
  static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_event_t event) {
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
-index 32a02a3..75f8e13 100644
+index 32a02a380cdc912446e8f279786979720c458c91..75f8e13ae60f244713d9e683b0eaed32ea56a198 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
 @@ -5,16 +5,19 @@
@@ -464,10 +464,10 @@ index 32a02a3..75f8e13 100644
      [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
          [[unroll]] for (uint i = 0; i < NUM_ROWS; ++i) {
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 0be126f..fec6b30 100644
+index e9b8000d26502aee11417eeed7434079805dceba..fa809871ad7954a5572546d10c1e1e72aeab9e89 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -4881,11 +4881,12 @@ private:
+@@ -4889,11 +4889,12 @@ private:
  
                          // process the last few tokens of the prompt separately in order to allow for a checkpoint to be created.
                          // create checkpoints that many tokens before the end of the prompt:

@@ -1,0 +1,46 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 415938d..49e60ea 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -21836,20 +21836,18 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+                         return false;
+                     }
+                 }
+                 switch (src0_type) {
+                     case GGML_TYPE_F32:
+                     case GGML_TYPE_F16:
+                     case GGML_TYPE_BF16:
+                     case GGML_TYPE_Q1_0:
+                     case GGML_TYPE_Q2_0:
+-                    case GGML_TYPE_TURBO3:
+-                    case GGML_TYPE_TURBO4:
+                     case GGML_TYPE_Q4_0:
+                     case GGML_TYPE_Q4_1:
+                     case GGML_TYPE_Q5_0:
+                     case GGML_TYPE_Q5_1:
+                     case GGML_TYPE_Q8_0:
+                     case GGML_TYPE_Q2_K:
+                     case GGML_TYPE_Q3_K:
+                     case GGML_TYPE_Q4_K:
+                     case GGML_TYPE_Q5_K:
+@@ -22027,18 +22025,20 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+                     (op->src[1]->type != GGML_TYPE_I32 && op->src[1]->type != GGML_TYPE_I64)) {
+                     return false;
+                 }
+                 switch (op->type) {
+                     case GGML_TYPE_F32:
+                     case GGML_TYPE_F16:
+                     case GGML_TYPE_BF16:
+                     case GGML_TYPE_Q1_0:
+                     case GGML_TYPE_Q2_0:
++                    case GGML_TYPE_TURBO3:
++                    case GGML_TYPE_TURBO4:
+                     case GGML_TYPE_Q4_0:
+                     case GGML_TYPE_Q4_1:
+                     case GGML_TYPE_Q5_0:
+                     case GGML_TYPE_Q5_1:
+                     case GGML_TYPE_Q8_0:
+                     case GGML_TYPE_IQ4_NL:
+                     case GGML_TYPE_F8_E4M3:
+                         return true;
+                     default:

@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 913fc39..f904b1a 100644
+index 74eb25f80f9aad9250cafc1d1a16dbaa9919b6db..0f1d4642c387dbf00617b9fbeb30f64928306397 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1464,16 +1464,16 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
+@@ -1490,16 +1490,16 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
          }
      }
  
@@ -24,7 +24,7 @@ index 913fc39..f904b1a 100644
          staged.row_split = 4;
          staged.workgroup_size = 256;
          staged.q_in_regs = false;
-@@ -4243,7 +4243,9 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4304,7 +4304,9 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              // bit 0 selects 32 lanes per block, bit 1 a pair of dot products, bit 2 permits contraction.
              const unsigned pol_mode = polaris_mmv && i == 0 && getenv("POL_MV") ? std::min(7u,(unsigned)atoi(getenv("POL_MV"))) : 0;
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ3_XXS][i], arr_dmmv_iq3_xxs_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {(i == 0 ? iq3_rows : rm_iq), 1, 1}, {wg_size_subgroup16, (i == 0 ? iq3_rows : rm_iq), i+1, 0, pol_mode}, true, use_subgroups16, force_subgroup_size16);
@@ -35,7 +35,7 @@ index 913fc39..f904b1a 100644
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ4_XS][i], arr_dmmv_iq4_xs_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {(i == 0 ? iq4_rows : rm_iq), 1, 1}, {wg_size_subgroup16, (i == 0 ? iq4_rows : rm_iq), i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_IQ4_NL][i], arr_dmmv_iq4_nl_f32[reduc16], mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
              create_mat_vec_f32_bf16_pipelines(device->pipeline_dequant_mul_mat_vec_f32_bf16[w][GGML_TYPE_MXFP4][i], OCP_DMMV_SHADERS(arr_dmmv_mxfp4_f32, reduc16), mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_iq, 1, 1}, {wg_size_subgroup16, rm_iq, i+1}, true, use_subgroups16, force_subgroup_size16);
-@@ -10148,6 +10150,8 @@ static uint32_t valight_gdn_packed() {
+@@ -10342,6 +10344,8 @@ static uint32_t valight_gdn_packed() {
  struct valight_dev {
      std::vector<uint32_t> spv_t4;
      vk_pipeline t4_expand;
@@ -44,7 +44,7 @@ index 913fc39..f904b1a 100644
      std::vector<uint32_t> spv_gdn_prep;
      vk_pipeline gdn_prep;           // delta-net + its prep jobs
      bool gdn_fuse = false;
-@@ -10328,6 +10332,11 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
+@@ -10522,6 +10526,11 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
                      valight_read_spv(d + "/neo_t4_expand.spv", J.spv_t4)) {
                      valight_make_pipe(ctx->device, J.t4_expand, "neo_t4_expand", J.spv_t4, 2, sizeof(uint32_t), {});
                  }
@@ -56,7 +56,7 @@ index 913fc39..f904b1a 100644
                  if (getenv("NEKKO_GDN") && getenv("GGML_VK_VALIGHT_NO_GDN_FUSE") == nullptr && ctx->device->subgroup_size == 64 &&
                      ctx->device->subgroup_arithmetic && ctx->device->subgroup_clustered &&
                      valight_read_spv(d + "/valight_gdn_prep.spv", J.spv_gdn_prep)) {
-@@ -12829,7 +12838,26 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13044,7 +13053,26 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
          }
      }
  
@@ -84,7 +84,7 @@ index 913fc39..f904b1a 100644
          assert(pipeline);
          // Compile early to initialize wg_denoms.
          ggml_pipeline_request_descriptor_sets(ctx, pipeline, 1);
-@@ -12840,7 +12868,7 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13055,7 +13083,7 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
      const uint32_t Br = fa_pipeline_state.Br;
      const uint32_t Bc = fa_pipeline_state.Bc;
  
@@ -93,7 +93,7 @@ index 913fc39..f904b1a 100644
          GGML_ASSERT(Br == pipeline->wg_denoms[0]);
      }
      const uint32_t Tr = CEIL_DIV(N, Br);
-@@ -12882,6 +12910,11 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13097,6 +13125,11 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
          split_k = CEIL_DIV(KV, split_kv);
      }
  
@@ -105,7 +105,7 @@ index 913fc39..f904b1a 100644
      if (xe_fa_opt) {
          // Bypass mask_opt and split_k buffer grow when they are not in use
          use_mask_opt = false;
-@@ -13172,7 +13205,9 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13387,7 +13420,9 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
          // We reuse workgroups_x to mean the number of splits, so we need to
          // cancel out the divide by wg_denoms[0].
          uint32_t dispatch_x;
@@ -116,7 +116,7 @@ index 913fc39..f904b1a 100644
              workgroups_x *= pipeline->wg_denoms[0];
              dispatch_x = split_k * workgroups_x;
          } else {
-@@ -13180,9 +13215,16 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13395,9 +13430,16 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
          }
  
          vk_subbuffer split_k_buf = ggml_vk_subbuffer(ctx, ctx->prealloc_split_k, 0);
@@ -137,7 +137,7 @@ index 913fc39..f904b1a 100644
          ggml_vk_sync_buffers(ctx, subctx);
          const vk_op_flash_attn_split_k_reduce_push_constants pc2 = { HSV, (uint32_t)ne1, (uint32_t)ne2, (uint32_t)ne3, split_k, (sinks != nullptr) };
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
-index 965674e..fa2b925 100644
+index b5ff9882b0cb57ff5ba5b38a8d1d073ab0397f39..775a135d9cea69b7782d5ab31c977baf63c53657 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
 @@ -5,11 +5,19 @@

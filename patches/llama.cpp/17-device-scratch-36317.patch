@@ -1,0 +1,48 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp b/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp
+index 21d8f5d014bf8886edd8ad4b6cc855713e816ff2..ce86758006d43ac2a681b2d8d90bed4cf80600d5 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp
+@@ -260,6 +260,18 @@ vk_buffer ggml_vk_create_buffer_device(vk_device& device, size_t size) {
+     return buf;
+ }
+ 
++vk_buffer ggml_vk_create_buffer_device_scratch(vk_device& device, size_t size) {
++    // Scratch buffers are only accessed by the GPU, so prefer a device-local
++    // memory type that is not host-visible. With a host-visible type on a
++    // discrete GPU, WDDM may place a large allocation in shared system memory
++    // when VRAM is tight, turning shader accesses into PCIe transfers.
++    try {
++        return ggml_vk_create_buffer(device, size, {vk::MemoryPropertyFlagBits::eDeviceLocal});
++    } catch (const vk::SystemError&) {
++        return ggml_vk_create_buffer_device(device, size);
++    }
++}
++
+ void ggml_vk_destroy_buffer(vk_buffer& buf) {
+     if (buf == nullptr) {
+         return;
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+index 7543542799494493718d93063d3f9eaa173d0bc4..19ad98a7c00f441fe93d71cc1f3d330672c7b819 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+@@ -52,6 +52,7 @@ bool ggml_vk_flash_attn_coopmat_shmem_support(const vk_device& device, const vk_
+ // buffers
+ vk_buffer ggml_vk_create_buffer_check(vk_device& device, size_t size, vk::MemoryPropertyFlags req_flags, vk::MemoryPropertyFlags fallback_flags = vk::MemoryPropertyFlags(0));
+ vk_buffer ggml_vk_create_buffer_device(vk_device& device, size_t size);
++vk_buffer ggml_vk_create_buffer_device_scratch(vk_device& device, size_t size);
+ void ggml_vk_destroy_buffer(vk_buffer& buf);
+ void * ggml_vk_host_malloc(vk_device& device, size_t size);
+ void ggml_vk_host_free(void * ptr);
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 96ce8bfda5cefdbcf463dda267f58ac55b19aa67..4c214380239651adec6a7aa889cd1206fa398d33 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -17779,7 +17779,7 @@ void ggml_vk_preallocate_buffers(ggml_backend_vk_context * ctx, vk_context subct
+         if (ctx->prealloc_x != nullptr) {
+             ggml_vk_destroy_buffer(ctx->prealloc_x);
+         }
+-        ctx->prealloc_x = ggml_vk_create_buffer_device(ctx->device, ctx->prealloc_size_x);
++        ctx->prealloc_x = ggml_vk_create_buffer_device_scratch(ctx->device, ctx->prealloc_size_x);
+     }
+     if (ctx->prealloc_y == nullptr || (ctx->prealloc_size_y > 0 && ctx->prealloc_y->size < ctx->prealloc_size_y)) {
+         VK_LOG_MEMORY("ggml_vk_preallocate_buffers(y_size: " << ctx->prealloc_size_y << ")");

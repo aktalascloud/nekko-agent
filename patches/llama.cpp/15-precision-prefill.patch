@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 2959edbc86bfcbd5e881e23c855b0bd3c3387dcf..217268ae1970a31f11a9d4ad1d82a91a30071982 100644
+index 8c259ee81434c77b097ba33fc38145850a3e68ff..3bcf3e40cf9b6547bc0c0bec30c9e8059c70b0ab 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -3826,10 +3826,17 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -3868,10 +3868,17 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
  #endif  // defined(VK_KHR_cooperative_matrix)
      {
          // Helper for subgroup path with dot2 selection and filtering
@@ -20,7 +20,7 @@ index 2959edbc86bfcbd5e881e23c855b0bd3c3387dcf..217268ae1970a31f11a9d4ad1d82a91a
              if (!tc.empty()) create_mm_pipelines(key, tc, name, shaders, pc_size, pc,
                  [&](const std::vector<uint32_t>& wt, bool a) { return ggml_vk_mul_mm_spec(wt, a); },
                  false, rsgs > 0, rsgs);
-@@ -3961,7 +3968,8 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4003,7 +4010,8 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
  
              auto pol_tiles = tc_mmq;
              if (const char * choice = getenv("POL_TILE"); choice && wave64_polaris(device) && tc_mmq.size() == 3) {
@@ -30,7 +30,7 @@ index 2959edbc86bfcbd5e881e23c855b0bd3c3387dcf..217268ae1970a31f11a9d4ad1d82a91a
                  // Wave64 FP32. Each wave covers one WM x WN fragment. Stay below 32 KiB with LDS padding.
                  const uint32_t bm = id == 1 || id == 4 ? 128 : 64;
                  const uint32_t bn = id == 2 || id == 5 ? 128 : 64;
-@@ -3970,6 +3978,14 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4012,6 +4020,14 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
                  std::vector<uint32_t> tile = {256,bm,bn,32,wm,wn,iters,4,4,1,64};
                  if (id >= 1 && id <= 5 && ggml_vk_matmul_shmem_support(device, tile, false, GGML_TYPE_IQ3_XXS)) {
                      pol_tiles[2] = pol_tiles[1] = {tile,{bm,bn,1},m_align};
@@ -46,7 +46,7 @@ index 2959edbc86bfcbd5e881e23c855b0bd3c3387dcf..217268ae1970a31f11a9d4ad1d82a91a
                  }
              }
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index f09e0a72ced2c55a976e0a989d7b4d5a8a5fa623..d2a0a95e5036bbeba45c4866b5dc0910643295e9 100644
+index fa809871ad7954a5572546d10c1e1e72aeab9e89..a9d8b9ec200eb2305d4bb0aa59aa2d2c6c7afe25 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
 @@ -4894,7 +4894,14 @@ private:

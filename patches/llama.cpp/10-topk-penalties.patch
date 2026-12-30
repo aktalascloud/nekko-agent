@@ -1,5 +1,5 @@
 diff --git a/common/sampling.cpp b/common/sampling.cpp
-index 6278ec2..14580a6 100644
+index 6278ec2d09f0853dbe784e39491723e97d16a9fe..14580a621344d9352eefb1aa83dffb42fa8a796b 100644
 --- a/common/sampling.cpp
 +++ b/common/sampling.cpp
 @@ -226,6 +226,7 @@ struct common_sampler * common_sampler_init(

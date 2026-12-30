@@ -1,5 +1,11 @@
 # Локальная сборка Polaris
 
+## Выпуск 0.12.1032
+
+FeraVolt #54 (2f7edfce7), llama.cpp 46974534e, TinyASR c2e03f264 с повторным использованием фильтров Mel и памяти VAD, stable-diffusion.cpp 400a53052 с 12 патчами. Atomic остаётся архивом. Для проверки архива задайте NEKKO_ATOMIC_SOURCE. DeskDive собирается отдельно для локального MCP и в установщик не входит.
+
+Патчи Vulkan 16–18 переносят [выбор строк Flash Attention](https://github.com/ggml-org/llama.cpp/pull/36233), [выделение временной памяти](https://github.com/ggml-org/llama.cpp/pull/36317) и [события устройства](https://github.com/ggml-org/llama.cpp/pull/36318). После обновления ggml проверяйте, что типы Turbo3 и Turbo4 разрешены в SET_ROWS (патч 19). Одной проверки применения серии недостаточно. Запускайте bench-neo.py с реальным GGUF.
+
 ## Выпуск 0.12.1031
 
 Выполнено слияние истории FeraVolt до d7a563512, включая 11 патчей stable-diffusion.cpp и локальный TinyASR. Для следующих синхронизаций сохраняйте оба родителя слияния. Squash отбрасывает связь с upstream. Проверка после обновления — `git rev-list --left-right --count origin/main...upstream/main`, справа должен быть ноль на момент слияния.
@@ -110,7 +116,7 @@ git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac
 
 ### GDN и TurboQuant4
 
-Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `4ce0974e7`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `46974534e`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 
 - При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 - Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -146,7 +152,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
 3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
    `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
    `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-   `77304a2263889e4d70c31910d6ac8f4032c34557`. Примените через git apply патч
+   `3eb547cccfc8fc95c1c0fde4169951b6d3521204`. Примените через git apply патч
    `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
    (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
    выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -157,24 +163,24 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
    Этот каталог нужен для статической линковки ONNX Runtime.
-5. Соберите b13792 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
+5. Соберите 46974534e из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
    Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
    Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
    для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
-   Для w64devkit GCC 16.2, Vulkan SDK и Ninja из каталога исходников движка
+   Для w64devkit GCC 16.2, Vulkan SDK с glslc и SPIRV-Headers (укажите префикс установки через CMAKE_PREFIX_PATH) и Ninja из каталога исходников движка
 
    ```powershell
    $flags = '-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
      "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
      -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-     -DLLAMA_BUILD_NUMBER=13792 -DLLAMA_BUILD_COMMIT=4ce0974e7-polaris `
+     -DLLAMA_BUILD_COMMIT=46974534e-polaris `
      -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
      -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
    ninja -C build -j 8 llama-server
    ```
 
-   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 15 патчей — `35bcd8c621c595b42d48956c691b6c340d149ed3`.
+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `cc3adcb2613870d29f7a124231b5c252587ead6f`.
 
    Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
    Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),

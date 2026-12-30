@@ -1,8 +1,8 @@
 {
   "0.12": {
     "highlights": [
-      {"title": "NeoHorse Precision", "detail": "Vulkan on RX 580 8 GB, Turbo4 128K and a CPU vision projector."},
-      {"title": "TinyASR + Kokoro", "detail": "Local voice on CPU in Russian and English."},
+      {"title": "NeoHorse Precision", "detail": "Updated Vulkan runtime for RX 580, Turbo4 128K and Q8 vision on CPU."},
+      {"title": "TinyASR + Kokoro", "detail": "TinyASR reuses Mel filters and voice activity buffers on CPU."},
       {"title": "LAN + Kilo Free", "detail": "Choose a second computer for chat or swarm roles, or one of five free Kilo models."},
       {"title": "Studio", "detail": "MOSS, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
     ]

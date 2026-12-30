@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..289f0bde96a64f4f93fba47ffa15119f9e93fcf7 100644
+index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..9e00e7d41b0e0e8edbaec071d246df450e4c2ec2 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -18,7 +18,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..289f0bde96a64f4f93fba47ffa15119f
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
-+| TinyASR | Windows voice and dictation | c2e03f2 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) |
++| TinyASR | Windows voice and dictation, [filter bank and VAD adaptation](https://github.com/dkaraush/tinyasr/pull/123) | c2e03f2 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) |
 +| TinyASR en-ru-uk and TinyLID | External speech and language models | 0b8ad96 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) |
 +| Silero VAD | External speech detector for TinyASR | 0b8ad96 | MIT | vendor/model-licenses/silero-vad-MIT.txt | [Silero Team](https://github.com/snakers4/silero-vad) |
 +| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
@@ -49,10 +49,10 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..289f0bde96a64f4f93fba47ffa15119f
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/Cargo.lock b/Cargo.lock
-index ae9ca09b091746eea5ee4fd40f24df7e1b3897ed..4e718589942bbd16ababa15642b4db19a7a23e83 100644
+index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b28830d63e37a 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2529,8 +2529,10 @@ name = "nekko-infer"
+@@ -2531,8 +2531,10 @@ name = "nekko-infer"
  version = "0.10.1004"
  dependencies = [
   "axum",
@@ -63,7 +63,7 @@ index ae9ca09b091746eea5ee4fd40f24df7e1b3897ed..4e718589942bbd16ababa15642b4db19
   "http-body",
   "http-body-util",
   "hyper",
-@@ -2539,6 +2541,7 @@ dependencies = [
+@@ -2541,6 +2543,7 @@ dependencies = [
   "reqwest",
   "serde",
   "serde_json",
@@ -142,10 +142,10 @@ index 0000000000000000000000000000000000000000..a8a458b9a561e5b5fdabf8903d8420e6
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa368c9d8e1 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..8c85301abd03acd513b6db25297ac4fcbd90e36c 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,94 +1,89 @@
+@@ -1,94 +1,94 @@
 -# Nekko Agent
 +# Nekko Polaris · RX 580 8 GB
  
@@ -168,7 +168,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa3
 +### Быстрый старт
  
 -## Highlights
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/Nekko-Polaris-0.12.1031-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/Nekko-Polaris-0.12.1031-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/Nekko-Polaris-0.12.1032-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/Nekko-Polaris-0.12.1032-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки нужен отдельный комплект Kokoro.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
  
@@ -187,17 +187,17 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa3
 +**Основа Nekko Agent** — чат, код, работа с папками и Git, инструменты, правила доступа, автоматизации, веб-задачи с подтверждениями, подключаемые сервисы, локальный API, CLI и MCP. Поддерживаются вложения, управление контекстом и выбор основной модели.
  
 -## Install
-+**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В версии №53 есть русские карточки веб-задач и запрос разрешения на сохранение загрузок.
++**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В версии №54 обновлены список моделей Fusion и отображение контекста в новом чате.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
 +**Изменения Polaris поверх FeraVolt**
  
 -### Install from npm
-+- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp b13792 с [15 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp 46974534e с [19 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [11 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [12 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
  
@@ -227,18 +227,18 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa3
 +### Features and origin
  
 -### Prerequisites
-+**Nekko Agent** provides chat, projects, Git, scoped permissions, automations, web tasks, connectors, context management, local API, CLI and MCP. **FeraVolt** adds the Russian UI, AIO model guide, voice mode, swarm recovery, per-reply RSI memory and the Windows media tools. This build integrates [FeraVolt #53](https://github.com/feravolt/nekko-agent/pull/53), including localized web task cards and download approvals.
++**Nekko Agent** provides chat, projects, Git, scoped permissions, automations, web tasks, connectors, context management, local API, CLI and MCP. **FeraVolt** adds the Russian UI, AIO model guide, voice mode, swarm recovery, per-reply RSI memory and the Windows media tools. This build integrates [FeraVolt #54](https://github.com/feravolt/nekko-agent/pull/54), including fixes to the Fusion list and the new chat context breakdown.
  
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
 +**Polaris changes and supported configurations**
  
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
-+- **Chat and vision.** Vulkan llama.cpp b13792 with [15 patches](patches/llama.cpp/series), a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
++- **Chat and vision.** Vulkan llama.cpp 46974534e with [19 patches](patches/llama.cpp/series), a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 +- **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
-+- **Media.** [11 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
++- **Media.** [12 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
 +- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Kokoro reads responses. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 +- **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
  
@@ -270,6 +270,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa3
 -```
 +| Модель / Model | Условие / Workload | Результат / Result |
 +| --- | --- | ---: |
++| NeoHorse Precision · 0.12.1032 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat | 185.79 prefill / 30.10 decode tok/s |
 +| NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 +| MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 +| E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
@@ -283,28 +284,30 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa3
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
  
 -Or with Docker:
-+‡ NeoHorse — предыдущая проверка того же b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
++На одинаковых заданиях 0.12.1031 и 0.12.1032 дали одинаковые ответы (11/12, 20/27 и 3/3 в таблицах). Замер 0.12.1032 выполнен на коротком запросе.
  
 -```bash
 -docker compose up    # same, in a container
 -```
-+‡ NeoHorse was measured previously on the same b13792 binary. † Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
++Both builds produced identical answers (11/12, 20/27 and 3/3 lookups). The 0.12.1032 result uses a short prompt.
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
-+[Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
++‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
  
 -## License
--
++‡ NeoHorse was measured previously on the older b13792 binary. † Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
+ 
 -MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
--
++[Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
+ 
 -The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a5158a203b7
+index 0000000000000000000000000000000000000000..3406ec42b868c1c57a33715cb211612ff1481a46
 --- /dev/null
 +++ b/README.ru.md
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,68 @@
 +# Nekko Polaris · RX 580 8 GB
 +
 +[Русский](#ru) · [English](README.md#en) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
@@ -319,7 +322,7 @@ index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a51
 +
 +### Быстрый старт
 +
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/Nekko-Polaris-0.12.1031-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/Nekko-Polaris-0.12.1031-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1031/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/Nekko-Polaris-0.12.1032-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/Nekko-Polaris-0.12.1032-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1032/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки нужен отдельный комплект Kokoro.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 +
@@ -327,15 +330,15 @@ index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a51
 +
 +**Основа Nekko Agent** — чат, код, работа с папками и Git, инструменты, правила доступа, автоматизации, веб-задачи с подтверждениями, подключаемые сервисы, локальный API, CLI и MCP. Поддерживаются вложения, управление контекстом и выбор основной модели.
 +
-+**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В версии №53 есть русские карточки веб-задач и запрос разрешения на сохранение загрузок.
++**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В версии №54 обновлены список моделей Fusion и отображение контекста в новом чате.
 +
 +**Изменения Polaris поверх FeraVolt**
 +
-+- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp b13792 с [15 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp 46974534e с [19 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [11 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [12 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
 +
@@ -349,6 +352,7 @@ index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a51
 +
 +| Модель / Model | Условие / Workload | Результат / Result |
 +| --- | --- | ---: |
++| NeoHorse Precision · 0.12.1032 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat | 185.79 prefill / 30.10 decode tok/s |
 +| NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 +| MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 +| E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
@@ -361,9 +365,13 @@ index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a51
 +| ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 +
-+‡ NeoHorse — предыдущая проверка того же b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
++На одинаковых заданиях 0.12.1031 и 0.12.1032 дали одинаковые ответы (11/12, 20/27 и 3/3 в таблицах). Замер 0.12.1032 выполнен на коротком запросе.
 +
-+‡ NeoHorse was measured previously on the same b13792 binary. † Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
++Both builds produced identical answers (11/12, 20/27 and 3/3 lookups). The 0.12.1032 result uses a short prompt.
++
++‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
++
++‡ NeoHorse was measured previously on the older b13792 binary. † Historical runs. MiniCPM5 used short prompts while NeoHorse filled all 131,072 positions. Their rates are not directly comparable. CPU and audio timings overlap compilation. Voice inputs were synthetic, with no microphone test. LAN and Kilo have no comparable on-device figures.
 +
 +[Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
 +
@@ -386,11 +394,11 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/VERSION.txt b/VERSION.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2efe4cf8e0e96f756f3d415a34e955006d2939e6
+index 0000000000000000000000000000000000000000..ac4258dc16e7b018880c9c196640df535bbc7feb
 --- /dev/null
 +++ b/VERSION.txt
 @@ -0,0 +1 @@
-+0.12.1031
++0.12.1032
 diff --git a/apps/android/app/src/main/res/values-b+zh+Hans/automation_office.xml b/apps/android/app/src/main/res/values-b+zh+Hans/automation_office.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..1ba0b23b917d750509b0fab9697d00f239deea8a
@@ -3546,10 +3554,10 @@ index 0000000000000000000000000000000000000000..848b541c5ae19ec1f200e5c47179cd0c
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/tinyasr.rs b/apps/desktop/diffusion/tinyasr.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4e7fc9213719d0044cebd373d03d9aa9e4c0d74d
+index 0000000000000000000000000000000000000000..492ce9f2ed164feb51e5d5ec19a60ad69ed9ad0f
 --- /dev/null
 +++ b/apps/desktop/diffusion/tinyasr.rs
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,63 @@
 +//! Private pipe for the Windows desktop. No microphone, files from callers or network.
 +use std::fs::{metadata, read};
 +use std::io::{self, Read, Write};
@@ -3576,15 +3584,18 @@ index 0000000000000000000000000000000000000000..4e7fc9213719d0044cebd373d03d9aa9
 +    writeln!(output, "{{\"ready\":true,\"gpu\":false}}")?;
 +    output.flush()?;
 +    let mut header = [0; 4];
++    let mut bytes = Vec::new();
++    let mut pcm = Vec::new();
 +    while input.read_exact(&mut header).is_ok() {
 +        let n = u32::from_le_bytes(header) as usize;
 +        if !(2..=4_000_000).contains(&n) || n % 2 != 0 {
 +            return Err("invalid PCM frame".into());
 +        }
-+        let mut bytes = vec![0; n];
++        bytes.resize(n, 0);
 +        input.read_exact(&mut bytes)?;
-+        let pcm: Vec<_> = bytes.chunks_exact(2)
-+            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0).collect();
++        pcm.clear();
++        pcm.extend(bytes.chunks_exact(2)
++            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
 +        let mut text = String::new();
 +        if let Some((lang, _)) = lid.detect(&pcm, &["ru", "en"]) {
 +            let mut tr = Transcription::new(&models, &lang, DEFAULT_BEAM)?;
@@ -4072,7 +4083,7 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..39e08f89d8650109769dc7e67091c171
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index 937a89761c95c32cf7238cb6814f26c26ff4780b..db086315b60289a055d18055af90e637ff5de007 100644
+index ed6868570ac37e2c22ddd9417e155f0c84c74667..3cacf5c9c35e3984cf746ffc0e4ab0df501661f4 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
 @@ -1,8 +1,10 @@
@@ -5314,10 +5325,10 @@ index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2
 +  return entries;
 +}
 diff --git a/apps/desktop/src/renderer/automationProposal.ts b/apps/desktop/src/renderer/automationProposal.ts
-index a881666e03d61f3b08519bb18f9c749a99219307..8c92eda2e1c252b784581a97e724a8af0d13b8d7 100644
+index 1ecc0b37b3d917f765be710b2e0834ce531db302..c2c35c8a93c6e72feacd0062f1300be31162fd8a 100644
 --- a/apps/desktop/src/renderer/automationProposal.ts
 +++ b/apps/desktop/src/renderer/automationProposal.ts
-@@ -198,4 +198,3 @@ export async function keepProposal(p: Extract<AutomationProposal, { kind: 'chang
+@@ -214,4 +214,3 @@ export async function keepProposal(p: Extract<AutomationProposal, { kind: 'chang
    if (!saved) throw new Error(tx('It was not saved. Try again.'));
    return saved;
  }
@@ -5355,10 +5366,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 5c7f436925e2099e2f8669cc80602d59f6def345..3eb5c2f9034b84f78bf8d97123e47de0cd8ac61c 100644
+index 661b5265801c6bba164124be730aaabdb9ca506a..5f1d24fc0a84fceedd0f5f43a8e2f57ca5379661 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -371,7 +371,6 @@
+@@ -373,7 +373,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -5366,7 +5377,7 @@ index 5c7f436925e2099e2f8669cc80602d59f6def345..3eb5c2f9034b84f78bf8d97123e47de0
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -382,7 +381,6 @@
+@@ -384,7 +383,6 @@
    "Sync",
    "System automations",
    "Tag name",
@@ -5374,7 +5385,7 @@ index 5c7f436925e2099e2f8669cc80602d59f6def345..3eb5c2f9034b84f78bf8d97123e47de0
    "Telegram bot token",
    "The agent is asking a question",
    "This chat",
-@@ -400,7 +398,6 @@
+@@ -402,7 +400,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -5382,7 +5393,7 @@ index 5c7f436925e2099e2f8669cc80602d59f6def345..3eb5c2f9034b84f78bf8d97123e47de0
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -722,5 +719,7 @@
+@@ -725,5 +722,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -5480,7 +5491,7 @@ index 0000000000000000000000000000000000000000..45c5cfc66d3256ec959bc031c3ca73ac
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..ba6d46cf47ec38bccc5f88055f5adfb28cd1cab3
+index 0000000000000000000000000000000000000000..51032995cd0a9413598350e1f157a4ffe20a0ead
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 @@ -0,0 +1,111 @@
@@ -5495,7 +5506,7 @@ index 0000000000000000000000000000000000000000..ba6d46cf47ec38bccc5f88055f5adfb2
 +
 +const refreshSessions = vi.fn(async () => {});
 +vi.mock('../store.js', () => {
-+  const state = { settings: {}, refreshSessions: () => refreshSessions(), pushToast: vi.fn() };
++  const state = { settings: {}, computers: [], refreshSessions: () => refreshSessions(), pushToast: vi.fn() };
 +  return {useStore:Object.assign((select: (s: typeof state) => unknown) => select(state), { getState: () => state })};
 +});
 +vi.mock('../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({byToken:{}, answered:new Set()}) }));
@@ -5648,7 +5659,7 @@ index 16976b3591cffcfa2ee1634a6dffdfc5564a504c..643c73645cb32feaab45a28fbff10d11
        aria-label={title}
        aria-hidden={title ? undefined : true}
 diff --git a/apps/desktop/src/renderer/components/ChatControls.tsx b/apps/desktop/src/renderer/components/ChatControls.tsx
-index 7a4c044b456b565a8434c6512769875c8a48b728..bdf8e9a572bc6b93b72116cbf6fb724cc62e2aa8 100644
+index 7e554d7e773c6fe6f4daa7e0c0fbdbacd249c972..3bad6c8ed552cd6ce0407497197542904448d650 100644
 --- a/apps/desktop/src/renderer/components/ChatControls.tsx
 +++ b/apps/desktop/src/renderer/components/ChatControls.tsx
 @@ -1,3 +1,4 @@
@@ -5656,7 +5667,7 @@ index 7a4c044b456b565a8434c6512769875c8a48b728..bdf8e9a572bc6b93b72116cbf6fb724c
  import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
  import { createPortal } from 'react-dom';
  import type { ChatMode, McpServerStatus, Session } from '@nekko-agent/shared';
-@@ -466,7 +467,7 @@ export function ChatControls({
+@@ -467,7 +468,7 @@ export function ChatControls({
    useLayoutEffect(() => {
      if (!modeOpen) return;
      const position = () => {
@@ -5843,7 +5854,7 @@ index 1f686957206654564ddc561abc1e38c80f04629d..6061115b42410f3cbd3230009849350c
    );
  }
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx b/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
-index 5a67e51365ac5cbbbf9d250e3ba5334df2392c86..3a6b4184b820a6168b0e4a2292721e72f9bfb195 100644
+index 538d10192ad71ca04229d7618b263656a3451eba..e2ea599618c5a3aba2052f43080ef6509b2aa333 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
 @@ -1,3 +1,4 @@
@@ -5851,7 +5862,7 @@ index 5a67e51365ac5cbbbf9d250e3ba5334df2392c86..3a6b4184b820a6168b0e4a2292721e72
  import React, { useCallback, useEffect, useRef, useState } from 'react';
  import {
    ACCOUNT_PROVIDERS,
-@@ -310,7 +311,7 @@ export function ConnectorAccountWizard({
+@@ -314,7 +315,7 @@ export function ConnectorAccountWizard({
                      <AccountProviderIcon provider={p.id} size={20} />
                      <span className="flex min-w-0 flex-1 flex-col" style={{ gap: 'var(--q-tight)' }}>
                        <span className="truncate text-sm font-medium">{p.label}</span>
@@ -5861,7 +5872,7 @@ index 5a67e51365ac5cbbbf9d250e3ba5334df2392c86..3a6b4184b820a6168b0e4a2292721e72
                      {n > 0 && <span className="shrink-0 text-xs text-ink-faint">{countWord(p.id, n)}</span>}
                      <span className="text-ink-faint" aria-hidden>›</span>
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccounts.tsx b/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
-index 01d7a2a6b465a6683d4bf448f004d021ed88bd4c..9c72354452a11a362efebc229bf204e5e5a394fe 100644
+index f3cea8eae068777d2439f5a979b9a492bcace7a8..42a92cba6a4a37b4f23b2ef9a3ab0ecd8e5e467e 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
 @@ -1,3 +1,4 @@
@@ -5869,7 +5880,7 @@ index 01d7a2a6b465a6683d4bf448f004d021ed88bd4c..9c72354452a11a362efebc229bf204e5
  import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  import type { AccountProviderAvailability, ConnectorAccount, ConnectorKind } from '@nekko-agent/shared';
  import { AccountProviderIcon, ConnectorIcon } from '../connectorIcons.js';
-@@ -136,7 +137,7 @@ export function ConnectorAccountsSection({ state, setup }: { state: ConnectorAcc
+@@ -137,7 +138,7 @@ export function ConnectorAccountsSection({ state, setup }: { state: ConnectorAcc
                data-account-provider={p}
                leading={<AccountProviderIcon provider={p} size={20} />}
                title={providerMeta(p).label}
@@ -5899,7 +5910,7 @@ index dca64d11596871861d687b008151becd3b71b249..d16c0d4b339d730ccb426a0fa65b46eb
      </SettingsSection>
    );
 diff --git a/apps/desktop/src/renderer/components/ConnectorGrid.tsx b/apps/desktop/src/renderer/components/ConnectorGrid.tsx
-index 7c8547f3f85293a68dc0ed2a3dddcab222117e4f..5ee77c9d2a6daabe5b8deccdeb2c4c9fc9b3ce40 100644
+index 600bfa71f17b44f68ec37832df8fb9ac78681031..7711f1e557e4a35f0665d35ef0c4bcf06d45cce7 100644
 --- a/apps/desktop/src/renderer/components/ConnectorGrid.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorGrid.tsx
 @@ -1,3 +1,4 @@
@@ -6253,7 +6264,7 @@ index 0000000000000000000000000000000000000000..45a57aa9e33bea947cfaabcb8b0f1601
 +  </div>;
 +}
 diff --git a/apps/desktop/src/renderer/components/MonitorsDock.tsx b/apps/desktop/src/renderer/components/MonitorsDock.tsx
-index d1d2faa9340636aab886e91f3933662ab27aea37..1ec96c10d00a2ceaed9785583cb0fb1828fc793b 100644
+index d4d55148706b21679407b8d41e4ea54f0dea26a3..159ba9863431ecea0e21920beaec125638af981a 100644
 --- a/apps/desktop/src/renderer/components/MonitorsDock.tsx
 +++ b/apps/desktop/src/renderer/components/MonitorsDock.tsx
 @@ -1,3 +1,4 @@
@@ -6648,7 +6659,7 @@ index 2952b5c16148b8008d358a2b1ddb0a3216680bc8..87f410d1b145948ad7466914b90e3ee5
          )}
          {monitors.memory && (
 diff --git a/apps/desktop/src/renderer/components/RunningMonitor.tsx b/apps/desktop/src/renderer/components/RunningMonitor.tsx
-index 8909414ea92ed039165b1141d63582c79ef5620f..9602d5176f5aa85ba65b8c6a36e5de4cbcce8a16 100644
+index 913816113b04daa1eafbbc8b6803d06cffe6f02d..efab74e45cfb9b0ae737bd3c13b084d8ee0a89d7 100644
 --- a/apps/desktop/src/renderer/components/RunningMonitor.tsx
 +++ b/apps/desktop/src/renderer/components/RunningMonitor.tsx
 @@ -1,3 +1,4 @@
@@ -6665,7 +6676,7 @@ index 8909414ea92ed039165b1141d63582c79ef5620f..9602d5176f5aa85ba65b8c6a36e5de4c
    const computer = useWatchedComputer();
    const sessions = useStore(sessionsSel);
    const openChatPane = useStore((s) => s.openChatPane);
-@@ -376,6 +377,11 @@ function Usage({ bytes, cpu = 0, gpu, rate }: { bytes?: number; cpu?: number; gp
+@@ -377,6 +378,11 @@ function Usage({ bytes, cpu = 0, gpu, rate }: { bytes?: number; cpu?: number; gp
  const isVm = (name: string) => name.toLowerCase().startsWith('com.apple.virtualization.virtua');
  
  /** Only classify service helpers. A Git process in a chat is still that chat's work. */
@@ -6677,7 +6688,7 @@ index 8909414ea92ed039165b1141d63582c79ef5620f..9602d5176f5aa85ba65b8c6a36e5de4c
  function helperKind(name: string) {
    const exe = name.toLowerCase().replace(/\.exe$/, '');
    if (/^(nekkod|nekko agent( service)?)$/.test(exe)) return 'Nekko engine';
-@@ -426,7 +432,7 @@ function NekkoSection({ view }: { view: ProcessesState['view'] }) {
+@@ -427,7 +433,7 @@ function NekkoSection({ view }: { view: ProcessesState['view'] }) {
      {view.window && <div key="window" className="running-monitor__row running-monitor__item" data-running-core="window"><span className="running-monitor__name">App window</span><Usage {...view.window} /></div>}
      {['Nekko engine', 'Git manager', 'Connections', 'Terminals', 'Hardware', 'Shells', 'Other helpers'].map((label) => {
        const items = groups.get(label);
@@ -7295,7 +7306,7 @@ index 5f6f25f3a5beb2980e45ce5fcd4b6e317ef09a3c..7b1f1e05a44721ffe64fbcb8b86495fa
        if (next) onReady(next);
      } catch (e) {
 diff --git a/apps/desktop/src/renderer/components/agent-console/FusionColumn.tsx b/apps/desktop/src/renderer/components/agent-console/FusionColumn.tsx
-index 3ec9d71cc1774bfca0ed8d6e85ae177f8ec8717f..3f1aef7fcb79e66c7baa4c472222d9fbde6d72a0 100644
+index 798ac75f095345cc325a7115abb5c6bb13b29d18..6069a54a24ca7b94b2d9ca4fd43cfbb0b4befc92 100644
 --- a/apps/desktop/src/renderer/components/agent-console/FusionColumn.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/FusionColumn.tsx
 @@ -1,3 +1,4 @@
@@ -7751,7 +7762,7 @@ index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..3cd4107b5016e6742c89f9d03ac528af
      expect(out).toContain('>lmstudio/lmstudio-community</span>');
      expect(out).not.toContain('data-model-name="true">lmstudio/');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88fae18ad98 100644
+index c3a92bd709d048d7b55709d3191711a5ad8501a8..341bebadb73052b4ad66ad28c3103c8ef2230bfb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7763,7 +7774,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, nextFavoriteModels, pickerListsProvider, pickerModels, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -115,9 +118,12 @@ export function ModelPicker({
+@@ -118,9 +121,12 @@ export function ModelPicker({
    // A connected computer's Model Server is another machine's: when this machine
    // runs its own Model Server, the picker lists the local one and hides the
    // other machine's models (the daemon records which id is this machine's).
@@ -7778,8 +7789,8 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
 +  }, [allProviders, filterProviders]);
    const [menu, setMenu] = useState<{x: number; y: number; pid: string; mid: string} | null>(null);
    // Only what the picker shows: the whole settings object is replaced on every save.
-   const settings = useStore(useShallow((s) => s.settings && { favoriteModels: s.settings.favoriteModels, defaultProviderId: s.settings.defaultProviderId, defaultModelId: s.settings.defaultModelId }));
-@@ -178,7 +184,10 @@ export function ModelPicker({
+   const localSettings = useStore(useShallow((s) => s.settings && { favoriteModels: s.settings.favoriteModels, defaultProviderId: s.settings.defaultProviderId, defaultModelId: s.settings.defaultModelId }));
+@@ -201,7 +207,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7791,7 +7802,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
      };
      position();
      window.addEventListener('resize', position);
-@@ -188,7 +197,7 @@ export function ModelPicker({
+@@ -211,7 +220,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7800,7 +7811,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -207,19 +216,21 @@ export function ModelPicker({
+@@ -230,19 +239,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7823,10 +7834,10 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
      return () => { live = false; };
 -  }, [open, expanded, providers]);
 +  }, [open, expanded, catalogIds]);
-   const pending = providers.some((p) => byProvider[p.id] === undefined && p.id !== providerId);
- 
-   const favSet = new Set(settings?.favoriteModels ?? []);
-@@ -354,7 +365,7 @@ export function ModelPicker({
+   const awayActions = useModelRowActions(ENGINE_PROVIDER_ID, async () => {
+     const pid = `@${own?.id}:${ENGINE_PROVIDER_ID}`;
+     const list = await window.nekko.listModels(pid).catch(() => null);
+@@ -388,7 +399,7 @@ export function ModelPicker({
      const detail = blocked ? why : local && m.config?.draftModelId ? draftLine(m, label.name) : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7835,7 +7846,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -377,8 +388,8 @@ export function ModelPicker({
+@@ -411,8 +422,8 @@ export function ModelPicker({
          >
            {m.loaded && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--success)' }} title={tx('Loaded in memory')} />}
            <span className={`flex min-w-0 flex-1 ${detail && local ? 'flex-col' : 'items-baseline gap-2'}`}>
@@ -7846,7 +7857,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
            </span>
            {answersNext && <span className="shrink-0 text-2xs text-accent" title={next.reason} data-fusion-next>{tx('Next reply')}</span>}
            {key === defaultKey && <span className="shrink-0 text-2xs text-accent">{tx('Default')}</span>}
-@@ -422,7 +433,11 @@ export function ModelPicker({
+@@ -456,7 +467,11 @@ export function ModelPicker({
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
      for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
@@ -7859,7 +7870,7 @@ index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..b2664bf87ffdc8e7854a648b1d72a88f
        : curateProviderModels(matches, { local: servesLocalModels(p), keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
-@@ -463,7 +478,7 @@ export function ModelPicker({
+@@ -497,7 +512,7 @@ export function ModelPicker({
    };
  
    // Group headings: the family is what you scan for, in ink a size up from the rows.
@@ -8638,20 +8649,20 @@ index 0000000000000000000000000000000000000000..dbdcc7715d2c5d8ca81a73fe999e8a61
 +  </details>;
 +}
 diff --git a/apps/desktop/src/renderer/components/engine/ModelRowActions.tsx b/apps/desktop/src/renderer/components/engine/ModelRowActions.tsx
-index 9993b37c8fdee43c4de73a5733548ec6095fb838..9ea9a072cc75c6cca9503cffc42e0b4745ef6d92 100644
+index a492dac392243aa28a979ebcde923205a8baa5a8..ec5ee3081a75358c46f51b2369e9a3fc68349653 100644
 --- a/apps/desktop/src/renderer/components/engine/ModelRowActions.tsx
 +++ b/apps/desktop/src/renderer/components/engine/ModelRowActions.tsx
 @@ -1,3 +1,4 @@
 +import { russian } from '../../russian.js';
  import { useRef, useState } from 'react';
- import { AUTO_MODEL_ID, MODEL_FOLDER_PROVIDERS, cannotLoadReason, modelModality, type AppSettings, type LocalModel } from '@nekko-agent/shared';
+ import { AUTO_MODEL_ID, MODEL_FOLDER_PROVIDERS, cannotLoadReason, modelModality, type AppSettings, type ComputerStatus, type LocalModel } from '@nekko-agent/shared';
  import { CheckIcon, StarIcon, TrashIcon } from '../../icons.js';
-@@ -11,6 +12,17 @@ import { tx, useTexts } from '../../texts.js';
+@@ -12,6 +13,17 @@ import { tx, useTexts } from '../../texts.js';
  
- function deletionPrompt(model: LocalModel) {
+ function deletionPrompt(model: LocalModel, computer?: string) {
    const folder = model.format === 'mlx' || model.format === 'safetensors';
 +  if (russian) {
-+    if (model.managed !== false && !folder) return `Удалить «${model.name}» с компьютера? Чтобы пользоваться моделью, её придётся скачать или импортировать заново.`;
++    if (model.managed !== false && !folder) return `Удалить «${model.name}» с компьютера${computer ? ` «${computer}»` : ''}? Чтобы пользоваться моделью, её придётся скачать или импортировать заново.`;
 +    const app = model.folderProvider && MODEL_FOLDER_PROVIDERS[model.folderProvider]?.label;
 +    const source = model.managed !== false ? '' : app ? `Модель добавлена из ${app}. ` : 'Возможно, модель скачало другое приложение. ';
 +    const action = model.folderProvider === 'ollama'
@@ -8659,9 +8670,9 @@ index 9993b37c8fdee43c4de73a5733548ec6095fb838..9ea9a072cc75c6cca9503cffc42e0b47
 +      : folder ? 'Удалятся веса модели или ссылки на кеш. Папка и общий кеш сохранятся.'
 +        : 'Удалится файл модели со всеми частями или ссылка на кеш.';
 +    const warning = model.managed === false && model.folderProvider !== 'ollama' ? ' Другие приложения могут потерять доступ к модели.' : '';
-+    return `Удалить «${model.name}»? ${source}${action}${warning} Проверьте путь перед удалением.\n\n${model.path}`;
++    return `Удалить «${model.name}»${computer ? ` с компьютера «${computer}»` : ''}? ${source}${action}${warning} Проверьте путь перед удалением.\n\n${model.path}`;
 +  }
-   if (model.managed !== false && !folder) return `Delete ${model.name} from this computer? You’ll need to download or import it again to use it.`;
+   if (model.managed !== false && !folder) return `Delete ${model.name} from ${computer ?? 'this computer'}? You’ll need to download or import it again to use it.`;
    const provider = model.folderProvider && MODEL_FOLDER_PROVIDERS[model.folderProvider]?.label;
    const source = model.managed !== false ? '' : provider ? `This model came from ${provider}. ` : 'This model may have been downloaded by another app. ';
 diff --git a/apps/desktop/src/renderer/components/engine/MuseLoadDrawer.tsx b/apps/desktop/src/renderer/components/engine/MuseLoadDrawer.tsx
@@ -9454,7 +9465,7 @@ index 0000000000000000000000000000000000000000..f058037ecbf136ff31d89bf46d9248e4
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index c856d15f6571491ef2508a96e4023bb8535b8241..b278568a81d0c4cbadd743a820418331b2821662 100644
+index d4b9ec238c3ca758c184b7b0bc61aa6e1075aa6c..89f8a16635856709e25af2894b3417a401b49158 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9479,7 +9490,7 @@ index c856d15f6571491ef2508a96e4023bb8535b8241..b278568a81d0c4cbadd743a820418331
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -9487,7 +9498,7 @@ index c856d15f6571491ef2508a96e4023bb8535b8241..b278568a81d0c4cbadd743a820418331
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9497,7 +9508,7 @@ index c856d15f6571491ef2508a96e4023bb8535b8241..b278568a81d0c4cbadd743a820418331
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index e7719e1f76fd2e684916c2ba88237176a58c5c1d..741e0a56e5a2b677b5e327d1b88a51f6b4df005f 100644
+index acd8fddf6602a8dde4f82af7857966ae92e9f893..fad9f2d3c45c32e4d765ed5c5b421a567b4dd19d 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9522,7 +9533,7 @@ index e7719e1f76fd2e684916c2ba88237176a58c5c1d..741e0a56e5a2b677b5e327d1b88a51f6
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -9530,7 +9541,7 @@ index e7719e1f76fd2e684916c2ba88237176a58c5c1d..741e0a56e5a2b677b5e327d1b88a51f6
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9540,7 +9551,7 @@ index e7719e1f76fd2e684916c2ba88237176a58c5c1d..741e0a56e5a2b677b5e327d1b88a51f6
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index d11fff847c09254cd84b65605080650454ed68b6..38ea653d9c14e7a9c5eecd783bea6127230c0dec 100644
+index 85a1048d935b3169f85374618517316536892874..9211acdccf78fc42cae222a7fc4ff1aa74b44142 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9565,7 +9576,7 @@ index d11fff847c09254cd84b65605080650454ed68b6..38ea653d9c14e7a9c5eecd783bea6127
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -9573,7 +9584,7 @@ index d11fff847c09254cd84b65605080650454ed68b6..38ea653d9c14e7a9c5eecd783bea6127
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9583,7 +9594,7 @@ index d11fff847c09254cd84b65605080650454ed68b6..38ea653d9c14e7a9c5eecd783bea6127
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 071da0b130b826e7f20da0d304ee3db98fe6aaf0..76b2ab74be3460b847fe860b5368a2c476c92f1d 100644
+index 5d2013d26fef3dc6581b5f10835f49a9efed1362..1bf6be8bc5f31c94afa8de68f3e1da3820c8dfbf 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9608,7 +9619,7 @@ index 071da0b130b826e7f20da0d304ee3db98fe6aaf0..76b2ab74be3460b847fe860b5368a2c4
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -9616,7 +9627,7 @@ index 071da0b130b826e7f20da0d304ee3db98fe6aaf0..76b2ab74be3460b847fe860b5368a2c4
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9626,7 +9637,7 @@ index 071da0b130b826e7f20da0d304ee3db98fe6aaf0..76b2ab74be3460b847fe860b5368a2c4
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index db58b4d7aaac96a1dbb017e2cce8f463828404ed..809e176a04d54b7c1135b655f15163f848de4aa2 100644
+index 844858e11f998746f4fc23f5ad3c9a9ed0aeb3a7..05ae6c4d1a8750af3442377d783d238c6edf911e 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9651,7 +9662,7 @@ index db58b4d7aaac96a1dbb017e2cce8f463828404ed..809e176a04d54b7c1135b655f15163f8
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -9659,7 +9670,7 @@ index db58b4d7aaac96a1dbb017e2cce8f463828404ed..809e176a04d54b7c1135b655f15163f8
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9669,7 +9680,7 @@ index db58b4d7aaac96a1dbb017e2cce8f463828404ed..809e176a04d54b7c1135b655f15163f8
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index e9a45ad52d129ae625096b6ce8e4249ea48ee749..e07b7f0e1c181878e272a22da3ad4dbf3e6b8cb9 100644
+index 0a4ce8ed55db3de0b94bd72d8c314ca6a0be8992..399d6b19c2895ecdee53f884c02215f618713acd 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9694,7 +9705,7 @@ index e9a45ad52d129ae625096b6ce8e4249ea48ee749..e07b7f0e1c181878e272a22da3ad4dbf
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -907,6 +924,7 @@
+@@ -917,6 +934,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -9702,7 +9713,7 @@ index e9a45ad52d129ae625096b6ce8e4249ea48ee749..e07b7f0e1c181878e272a22da3ad4dbf
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -4003,7 +4021,7 @@
+@@ -4056,7 +4074,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9958,10 +9969,10 @@ index 71114c9c2a100b115996f145752badd1be62af19..1d7712c40b0cb590ae1579a10d363553
 +export const MID_PATH = 'M5.110 1.504h16.733v1.024h-16.733ZM5.110 2.488h15.749v1.024h-15.749ZM5.110 3.473h14.764v1.024h-14.764ZM4.125 4.457h15.749v1.024h-15.749ZM4.125 5.441h14.765v1.024h-14.765ZM3.141 6.425h6.890v1.024h-6.890ZM3.141 7.410h5.906v1.024h-5.906ZM3.141 8.394h14.765v1.024h-14.765ZM2.157 9.378h14.764v1.024h-14.764ZM2.157 10.363h12.796v1.024h-12.796ZM2.157 11.347h11.811v1.024h-11.811ZM8.063 12.331h4.921v1.024h-4.921ZM8.063 13.316h2.952v1.024h-2.952ZM7.078 14.300h2.953v1.024h-2.953ZM7.078 15.284h1.969v1.024h-1.969ZM6.094 16.269h0.984v1.024h-0.984ZM5.110 17.253h0.984v1.024h-0.984Z';
 +export const FINE_PATH = 'M5.934 1.238h16.175v0.545h-16.175ZM5.429 1.743h16.680v0.545h-16.680ZM5.429 2.249h16.174v0.545h-16.174ZM4.924 2.754h16.174v0.545h-16.174ZM4.924 3.260h15.668v0.545h-15.668ZM4.924 3.765h15.163v0.545h-15.163ZM4.418 4.271h15.669v0.545h-15.669ZM4.418 4.776h15.163v0.545h-15.163ZM4.418 5.281h14.658v0.545h-14.658ZM3.913 5.787h6.065v0.545h-6.065ZM3.913 6.292h6.065v0.545h-6.065ZM3.407 6.798h6.065v0.545h-6.065ZM3.407 7.303h6.065v0.545h-6.065ZM3.407 7.809h5.560v0.545h-5.560ZM2.902 8.314h15.163v0.545h-15.163ZM2.902 8.820h14.658v0.545h-14.658ZM2.396 9.325h14.658v0.545h-14.658ZM2.396 9.831h13.647v0.545h-13.647ZM2.396 10.336h13.142v0.545h-13.142ZM1.891 10.841h13.141v0.545h-13.141ZM1.891 11.347h12.130v0.545h-12.130ZM1.385 11.853h12.131v0.545h-12.131ZM8.462 12.358h4.548v0.545h-4.548ZM8.462 12.863h3.538v0.545h-3.538ZM7.956 13.369h3.538v0.545h-3.538ZM7.956 13.874h3.033v0.545h-3.033ZM7.451 14.380h3.032v0.545h-3.032ZM6.945 14.885h2.527v0.545h-2.527ZM6.945 15.391h2.022v0.545h-2.022ZM6.440 15.896h2.021v0.545h-2.021ZM6.440 16.402h1.010v0.545h-1.010ZM5.934 16.907h1.011v0.545h-1.011ZM5.429 17.413h1.010v0.545h-1.010Z';
 diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
-index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c760941b1 100644
+index 258c2267cbd5fe9bc70555519dda8e59ebcc509a..0bfef1a13b5410da548ca7cdd09ddf70f59c6bbb 100644
 --- a/apps/desktop/src/renderer/store.ts
 +++ b/apps/desktop/src/renderer/store.ts
-@@ -137,7 +137,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
+@@ -139,7 +139,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
  export function shouldAutoOpenOnboarding(settings: AppSettings | null | undefined): boolean {
    if (!settings || settings.onboarding?.completedAt) return false;
    if (settings.onboarding?.step) return true;
@@ -9979,19 +9990,20 @@ index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 518ccd9617bc8150e6e3dbf1ad70ebe420ae8182..5b97c5d580601cf5c3819cf3bd20ff2a92ddf64d 100644
+index 29040c41715c0a95e45182e57596d94110c24540..a7a26f947b76c83527c390760db2cdcc3b7eb072 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
-@@ -5010,7 +5010,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5010,8 +5010,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); }
  .mode-rail-item[aria-checked="true"] .mode-glyph { background: var(--accent); border-color: transparent; color: #fff; }
  .mode-glyph svg { width: 14px; height: 14px; }
--.mode-rail-n { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+-/* A saved configuration's whole name: a long one takes another line. */
+-.mode-rail-n { display: block; overflow-wrap: anywhere; font-weight: 500; }
 +.mode-rail-n { display: block; white-space: normal; overflow-wrap: anywhere; font-weight: 500; }
  .mode-rail-d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-faint); }
  .mode-remove, .mode-star { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--ink-faint); opacity: 0; }
  .mode-rail-item[aria-checked="true"] .mode-star, .mode-star.is-on, .mode-star:focus-visible { opacity: 1; }
-@@ -5068,7 +5068,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5069,7 +5068,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-panel:not(.is-simple) > .mode-rail { padding-top: 60px; }
  .mode-view::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px; background: var(--accent); box-shadow: var(--shadow-sm); transition: transform var(--dur-med) var(--ease-out); }
  .mode-view[data-mode-view="detailed"]::before { transform: translateX(100%); }
@@ -10000,7 +10012,7 @@ index 518ccd9617bc8150e6e3dbf1ad70ebe420ae8182..5b97c5d580601cf5c3819cf3bd20ff2a
  .mode-view button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  .mode-view button[aria-checked="true"] { color: var(--on-accent); }
  .mode-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@@ -5157,7 +5157,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5158,7 +5157,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  
  .mode-tiles { display: flex; flex-basis: 100%; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-2); }
  .mode-tiles button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px 4px; border-radius: 7px; font-size: var(--text-2xs); color: var(--ink-soft); }
@@ -10363,7 +10375,7 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index 0f5ae9f767b19a8920ca1c0913cc70aef165f9c4..c9abeb52b4748753313bd7bd6e928a12425f3254 100644
+index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bfba3fb97b 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
 @@ -1,5 +1,11 @@
@@ -11360,7 +11372,7 @@ index 3a0b79cc489432034afe8b458885a11e5127d001..a7d4da044d807ccf6c37985caf895e05
          call(d, "sync:now", json!([])).await.unwrap();
      }
 diff --git a/crates/nekko-connectors/src/gmail_compose.rs b/crates/nekko-connectors/src/gmail_compose.rs
-index 2fef34d0bceeae60437e7645cb8d436cd0e55d10..b8d851b1e712f26328ebea9d6cd806f7fe8defbc 100644
+index b540b47ce660d7a29657d8c6aded05bb8d127ffd..6c930d9d496edd7913168f02d0b63f215e26575e 100644
 --- a/crates/nekko-connectors/src/gmail_compose.rs
 +++ b/crates/nekko-connectors/src/gmail_compose.rs
 @@ -72,7 +72,14 @@ pub fn read_attachments(root: Option<&Path>, spec: &str) -> Result<Vec<Attachmen
@@ -13635,7 +13647,7 @@ index d2a82c77068f8338d4745158c402cdc59eaa6706..039f872c2e71aca47c5a4e386ce86094
    "generate_video": "media"
   },
 diff --git a/crates/nekko-turn/src/plan.rs b/crates/nekko-turn/src/plan.rs
-index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56118256fe 100644
+index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a8523284f98 100644
 --- a/crates/nekko-turn/src/plan.rs
 +++ b/crates/nekko-turn/src/plan.rs
 @@ -3,7 +3,7 @@
@@ -13656,7 +13668,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
          tools.push(c.decide.clone());
      }
      // Local picture models: nothing leaves the computer, so offline keeps them.
-@@ -193,7 +193,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
+@@ -196,7 +196,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
  
  /// Tools that come and go with this computer's state (a decision model or a
  /// picture model loaded), the same for every chat at that moment.
@@ -13665,7 +13677,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
  
  /// How likely a tool is to differ between two chats' requests: 0 never (the
  /// built-in tools and the chat tools every chat gets), 1 with the MCP servers
-@@ -476,6 +476,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
+@@ -479,6 +479,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
  
  /// `routingPrompt(providers, orchestration)`: ids and labels only, secrets and URLs redacted.
  pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> String {
@@ -13680,7 +13692,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
      let secrets: Vec<&str> = providers
          .iter()
          .flat_map(|p| [p.get("apiKey"), p.get("baseUrl")])
-@@ -496,6 +504,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
+@@ -499,6 +507,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
          .map(|p| serde_json::json!({ "id": safe(&field(p, "id")), "label": safe(&field(p, "label")) }))
          .collect();
      let route = orchestration.and_then(|o| o.get("delegationRoute")).filter(|v| !v.is_null()).unwrap_or(&Value::Null);
@@ -13700,7 +13712,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
      [
          "Sub-agent routing: enabled configured providers (IDs and labels only):".to_string(),
          js::stringify(&Value::Array(enabled)),
-@@ -610,7 +631,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -618,7 +639,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
      .filter(|s| !s.is_empty())
      .collect::<Vec<_>>()
      .join("\n\n");
@@ -13710,7 +13722,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
          c.default_turn_wrapper.as_str()
      } else {
          match settings.get("turnWrapper") {
-@@ -636,36 +658,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -644,36 +666,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
              _ => &c.default_orchestration,
          };
          let providers = settings.get("providers").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -13779,7 +13791,7 @@ index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56
  }
  
  /// The most bytes one picked skill template or saved prompt body adds to the system prompt.
-@@ -1060,6 +1089,17 @@ mod tests {
+@@ -1068,6 +1097,17 @@ mod tests {
          turn_tools(&input).iter().map(|t| name(t).to_string()).collect()
      }
  
@@ -13992,10 +14004,10 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..b268f6b2b00f20ba8966e05b5715bbec
      if !sandbox
          && let Some(text) = crate::prompt_profile::model_instructions(&settings, s(&provider, "id"), kind, model_id)
 diff --git a/crates/nekkod/src/boot.rs b/crates/nekkod/src/boot.rs
-index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..a9fd264d4b25f9915f05c446731e6c95daeabb04 100644
+index 8880138a55ffa2b681a6ffd295b70b6ef45df415..cb170c79e4c5fcb1752941fe7c13d6e224cf843d 100644
 --- a/crates/nekkod/src/boot.rs
 +++ b/crates/nekkod/src/boot.rs
-@@ -168,6 +168,23 @@ fn interrupted_reply() -> Value {
+@@ -181,6 +181,23 @@ fn interrupted_reply() -> Value {
  async fn start_engine(ctx: &Ctx, auto_start: bool) {
      let settings = crate::settings::current(ctx).await;
      let engine = crate::library::engine_settings(&settings);
@@ -14019,7 +14031,7 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..a9fd264d4b25f9915f05c446731e6c95
      let base_url = format!("http://127.0.0.1:{}/v1", nekko_js::display(engine.get("port").unwrap_or(&json!(11500))));
      // Every profile's provider list gets the Model Server.
      for stores in ctx.profiles.each() {
-@@ -176,6 +193,37 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
+@@ -189,6 +206,37 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
      // Opt-in only, and never fatal: a port taken by something else leaves a
      // line in the engine's log for the Models tab, not a failed launch.
      if auto_start && nekko_js::truthy(engine.get("autoStart")) {
@@ -14327,10 +14339,10 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index 69cf5b736de3c3e31d2bd5de7d1affe68c3f247c..bd2d8f0e7a559b1b44d2bc20e6665505aabe4419 100644
+index caf803e03a7888e59f94ed6b9240390d251aa747..385d859a486131e8bd61fa3e74d669ef6fc486f3 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -97,11 +97,13 @@ mod messaging;
+@@ -98,11 +98,13 @@ mod messaging;
  mod model_feed;
  mod model_server;
  mod model_tunnel;
@@ -15433,10 +15445,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..c046a2362ce00249c47e42bfa697f747
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 4281528ab4d89f6dc8ac309d7336a51951d060f5..281270305b219e1dd8e19d3e86cec9a83f3603ad 100644
+index 9cf1a275ce673eb3a8aba07b41092cc9fc628bed..f34fb1bf4c245cdaf309c99368fdc968168736dd 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -584,6 +584,7 @@ pub const MACHINE: &[&str] = &[
+@@ -586,6 +586,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -15444,7 +15456,7 @@ index 4281528ab4d89f6dc8ac309d7336a51951d060f5..281270305b219e1dd8e19d3e86cec9a8
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -788,6 +789,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -790,6 +791,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
@@ -15548,10 +15560,10 @@ index 07dd6fe5f8d81e3747c5d3e05b5a41084a11f398..fa30a5ab51125e19312134d8d74746c9
    moeCacheMiB?: number;
    /** False keeps the KV cache in system RAM (`--no-kv-offload`). */
 diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
-index 34985afed6a27dc42b8e8bd5f20de518638f044d..b70db7346ec57af72d2efa84b76b9e52be7c82a1 100644
+index 83d40ddf77829ff77adde9d37428d53940036ff3..6c4141c9cf4261fa8778929f7352e15e1c50a14e 100644
 --- a/packages/shared/src/settings.ts
 +++ b/packages/shared/src/settings.ts
-@@ -348,6 +348,8 @@ export interface AppSettings {
+@@ -350,6 +350,8 @@ export interface AppSettings {
    systemInstructions?: string;
    /** System prompt sizing (decision 0095). Keys: `<providerId>::<modelId>` and `<providerId>`; a missing key or `auto` is automatic. */
    promptProfiles?: {

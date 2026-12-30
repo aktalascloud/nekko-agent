@@ -62,20 +62,20 @@ if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     directory = PATCHES / "llama.cpp"
     ordered = (directory / "series").read_text(encoding="utf8").splitlines()
     replay(llama, (directory / "base-commit").read_text().strip(), [directory / name for name in ordered],
-           expected_tree="35bcd8c621c595b42d48956c691b6c340d149ed3")
+           expected_tree="cc3adcb2613870d29f7a124231b5c252587ead6f")
     print("llama.cpp Polaris replay OK")
-engine = ROOT / "vendor/atomic-engine"
+engine = Path(os.environ.get("NEKKO_ATOMIC_SOURCE", ROOT / "vendor/atomic-engine"))
 atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
 emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
 if (engine / ".git").exists():
     replay(engine, (PATCHES / "atomic-engine/base-commit").read_text().strip(), atomic,
-           expected_tree="1c9010935c1c6c58c2eb7125b0147940be3895da")
+           expected_tree="6111bee64a326a0b2655d14ce5426c4673f82873")
     print("Atomic Engine replay OK")
 sd = ROOT / "vendor/stable-diffusion.cpp"
 diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists():
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
-           expected_tree="77304a2263889e4d70c31910d6ac8f4032c34557")
+           expected_tree="3eb547cccfc8fc95c1c0fde4169951b6d3521204")
     print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")
