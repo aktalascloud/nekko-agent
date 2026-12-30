@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index f904b1a..93a0e7d 100644
+index 0f1d4642c387dbf00617b9fbeb30f64928306397..cd0c678a821e272acf2c2617519d8d550da77879 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -21204,7 +21204,9 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph,
+@@ -21287,7 +21287,9 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph,
          for (int idx = 9; idx < graph->n_nodes; ++idx) {
              auto * g = graph->nodes[idx];
              const ggml_tensor * prep[9];

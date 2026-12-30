@@ -1,5 +1,5 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab590ec7ae 100644
+index e79d8cf9863d81d564138118dd91a9009acd2bfe..74eb25f80f9aad9250cafc1d1a16dbaa9919b6db 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 @@ -1490,6 +1490,24 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
@@ -27,7 +27,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
      // Valight: tile shapes measured on Polaris (RX 470) for big batches (prompts, image models): 1.2-1.33x
      static const bool valight_fa_tiles = getenv("GGML_VK_VALIGHT") != nullptr && getenv("GGML_VK_VALIGHT_NO_FA_TILES") == nullptr;
      if (valight_fa_tiles && n_rows >= 64 && device->vendor_id == VK_VENDOR_ID_AMD && device->architecture == AMD_GCN) {
-@@ -10167,6 +10185,8 @@ static uint32_t valight_gdn_packed() {
+@@ -10322,6 +10340,8 @@ static uint32_t valight_gdn_packed() {
      return v;
  }
  struct valight_dev {
@@ -36,7 +36,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
      std::vector<uint32_t> spv_gdn_prep;
      vk_pipeline gdn_prep;           // delta-net + its prep jobs
      bool gdn_fuse = false;
-@@ -10343,6 +10363,10 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
+@@ -10498,6 +10518,10 @@ static valight_dev * valight_get(ggml_backend_vk_context * ctx) {
                      valight_make_pipe(ctx->device, J.q6k[n - 1], "valight_q6k_" + std::to_string(n), J.spv_q6k, 3, sizeof(valight_push), { 1, n, J.w6, 64*J.w6 });
                  }
                  valight_make_pipe(ctx->device, J.repack, "valight_repack", J.spv_rp, 2, sizeof(valight_repack_push), {});
@@ -47,7 +47,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
                  if (getenv("NEKKO_GDN") && getenv("GGML_VK_VALIGHT_NO_GDN_FUSE") == nullptr && ctx->device->subgroup_size == 64 &&
                      ctx->device->subgroup_arithmetic && ctx->device->subgroup_clustered &&
                      valight_read_spv(d + "/valight_gdn_prep.spv", J.spv_gdn_prep)) {
-@@ -12467,7 +12491,27 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -12627,7 +12651,27 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
                                 (uint64_t)neq3 * std::min<int64_t>(KV, nek1) >= 4 * (uint64_t)nek1 * nek3;
      // rows per head in the f16 scratch
      const uint32_t kv_scratch_rows = dequant_cache ? (uint32_t)nek1 : KV;
@@ -76,7 +76,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
      const uint64_t k_nel = (uint64_t)HSK * nek2 * kv_scratch_rows * (kv_rows && !dequant_cache ? neq3 : nek3);
      const uint64_t v_nel = (uint64_t)HSV * nev2 * kv_scratch_rows * (kv_rows && !dequant_cache ? neq3 : nev3);
      const uint64_t k_sz = k_nel * kv_scratch_ts;
-@@ -12492,7 +12536,7 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -12652,7 +12696,7 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
                                  k_sz <= ctx->device->properties.limits.maxStorageBufferRange &&
                                  v_sz <= ctx->device->properties.limits.maxStorageBufferRange &&
                                  dequant_kv_sz <= kv_scratch_limit &&
@@ -85,7 +85,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
                                  // f16 scalar FA is slower than int8 MMQ on Xe-HPG and Xe-LPG+
                                  (xe_fa_prefill || !ggml_vk_fa_scalar_uses_mmq(ctx->device, k->type, v->type) ||
                                   (ctx->device->architecture != INTEL_XE_HPG && ctx->device->architecture != INTEL_XE_LPG_PLUS)) &&
-@@ -12502,8 +12546,8 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -12662,8 +12706,8 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
      const bool compact_kv = kv_rows && use_dequant_kv && !dequant_cache;
      // RDNA4 direct flip is slower on the head-major scratch
      const bool compact_cell_major = compact_kv && kv_raw_strided && ctx->device->architecture == vk_device_architecture::AMD_RDNA4;
@@ -96,7 +96,7 @@ index 640187b4531ae16dcecd1f848e8637c57fa62211..b1cc7d39adcefb72a04c8582a126afab
  
      // N=32 avoids the cm1 prefill block_rows doubling
      vk_fa_tuning_params tuning_params = get_fa_tuning_params(ctx->device, HSK, HSV, 32, KV, nek2, k_type_eff, v_type_eff, f32acc, qk_ratio, use_kv_rows);
-@@ -12967,7 +13011,14 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -13160,7 +13204,14 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
          }
          vk_subbuffer k_dst = vk_subbuffer{ ctx->prealloc_x, 0,    k_sz };
          vk_subbuffer v_dst = vk_subbuffer{ ctx->prealloc_x, v_scratch_offset, v_sz };
