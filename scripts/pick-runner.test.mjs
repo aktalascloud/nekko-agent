@@ -85,7 +85,9 @@ test('ios_native_calls_the_picker_only_for_trusted_events', () => {
   assert.match(pickBlock(y), /org: \$\{\{ vars\.NEKKO_MAC_RUNNER_ORG \}\}/);
   assert.match(pickBlock(y), /\n    continue-on-error: true\n/);
   assert.match(y, /token: \$\{\{ secrets\.MAC_RUNNER_STATUS_TOKEN \}\}/);
-  assert.match(y, /runs-on: \$\{\{ fromJSON\(needs\.pick\.outputs\.runs-on \|\| '"xcode-27"'\) \}\}/);
+  // Both the diagnostic and suite use a hosted fallback when the trusted picker is unavailable.
+  const hosted = `runs-on: \${{ fromJSON(needs.pick.outputs.runs-on || (github.event.repository.fork && '"macos-latest"' || '"xcode-27"')) }}`;
+  assert.equal(y.split(hosted).length - 1, 2);
   assert.match(y, /needs: pick\n    # .*\n    if: \$\{\{ !inputs\.turn_details_diagnostic && !inputs\.streaming_baseline_ref && !inputs\.relay_baseline_ref && !inputs\.photos_baseline_ref && !inputs\.baseline_ref && !inputs\.groups_baseline_ref && !cancelled\(\) && /);
 });
 

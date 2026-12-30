@@ -11438,7 +11438,7 @@ index 81074c1c83a122069a8f5c7570b1e065b55096b7..605e5da792bbe36b2a89c18c53e82ac0
      } else {
 diff --git a/crates/nekko-decide/src/embedding.rs b/crates/nekko-decide/src/embedding.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..160771c52de9afe03d27b066372fac603644a171
+index 0000000000000000000000000000000000000000..bbb28522e76936d0fe6c24afb5d69002ccc3f83f
 --- /dev/null
 +++ b/crates/nekko-decide/src/embedding.rs
 @@ -0,0 +1,113 @@
@@ -11510,7 +11510,7 @@ index 0000000000000000000000000000000000000000..160771c52de9afe03d27b066372fac60
 +                .ok_or("Missing E5 output")?
 +                .try_extract_tensor::<f32>()
 +                .map_err(|e| e.to_string())?;
-+            if &dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
++            if dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
 +                return Err("Unexpected E5 output shape".into());
 +            }
 +            for (i, row) in rows.iter().enumerate() {

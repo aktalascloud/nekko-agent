@@ -89,9 +89,18 @@ index 231c2dd2677377e6a015046bf2ef3f3aed2cc4cc..eca5933d22eeb3eb6e6800b8a461ff90
              type=ref,event=tag
              type=raw,value=latest
 diff --git a/.github/workflows/installers.yml b/.github/workflows/installers.yml
-index a47340266cbdd4bd467468c21d008a9e6cbcf87c..5b866c12e2c81b4e61c9b190054cfa6e8fac7e6b 100644
+index a47340266cbdd4bd467468c21d008a9e6cbcf87c..a1fef3ad5572ddf34b8e22a7570db68def9eccba 100644
 --- a/.github/workflows/installers.yml
 +++ b/.github/workflows/installers.yml
+@@ -64,7 +64,7 @@ jobs:
+       # On a PR, only the labelled OS. (Each `cond && x || y` branch is non-empty.)
+       matrix:
+         os: ${{ fromJSON(github.event_name != 'pull_request' && '["windows-latest","xcode-27","ubuntu-latest"]' || (contains(github.event.pull_request.labels.*.name, 'deploy:windows') && contains(github.event.pull_request.labels.*.name, 'deploy:macos')) && '["windows-latest","xcode-27"]' || contains(github.event.pull_request.labels.*.name, 'deploy:windows') && '["windows-latest"]' || '["xcode-27"]') }}
+-    runs-on: ${{ matrix.os }}
++    runs-on: ${{ matrix.os == 'xcode-27' && github.event.repository.fork && 'macos-latest' || matrix.os }}
+     env:
+       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+     steps:
 @@ -142,7 +142,7 @@ jobs:
            "Installed to $dir"
            $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -102,7 +111,7 @@ index a47340266cbdd4bd467468c21d008a9e6cbcf87c..5b866c12e2c81b4e61c9b190054cfa6e
            if ($shortcuts.Count -lt 2) { throw 'Expected a Start Menu and a desktop shortcut.' }
            # runAfterFinish starts the app after a silent install too; stop it so
 diff --git a/.github/workflows/ios-native.yml b/.github/workflows/ios-native.yml
-index 64cd546a7f760638def65164a8ec36bf2600377c..b626b1f097360c3b3f7d5790df96a19933c9da21 100644
+index 64cd546a7f760638def65164a8ec36bf2600377c..8d5d04d4cb60ca7b1c855295e6198e2fbd88f5aa 100644
 --- a/.github/workflows/ios-native.yml
 +++ b/.github/workflows/ios-native.yml
 @@ -192,13 +192,13 @@ jobs:
@@ -110,14 +119,14 @@ index 64cd546a7f760638def65164a8ec36bf2600377c..b626b1f097360c3b3f7d5790df96a199
            token: ${{ secrets.MAC_RUNNER_STATUS_TOKEN }}
            org: ${{ vars.NEKKO_MAC_RUNNER_ORG }}
 -          fallback: xcode-27
-+          fallback: ${{ vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
++          fallback: ${{ github.event.repository.fork && 'macos-latest' || 'xcode-27' }}
    turn-details-diagnostic:
      needs: pick
      if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.turn_details_diagnostic != '' }}
      permissions:
        contents: read
 -    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || '"xcode-27"') }}
-+    runs-on: ${{ needs.pick.outputs.runs-on && fromJSON(needs.pick.outputs.runs-on) || vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
++    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || (github.event.repository.fork && '"macos-latest"' || '"xcode-27"')) }}
      timeout-minutes: 45
      env:
        DISPATCH_INPUTS: ${{ toJSON(inputs) }}
@@ -126,7 +135,7 @@ index 64cd546a7f760638def65164a8ec36bf2600377c..b626b1f097360c3b3f7d5790df96a199
      # !cancelled(): a skipped or failed picker must not skip this job.
      if: ${{ !inputs.turn_details_diagnostic && !inputs.streaming_baseline_ref && !inputs.relay_baseline_ref && !inputs.photos_baseline_ref && !inputs.baseline_ref && !inputs.groups_baseline_ref && !cancelled() && (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'deploy:ios') && contains(fromJSON('["deploy:ios","ci:theme"]'), github.event.label.name))) }}
 -    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || '"xcode-27"') }}
-+    runs-on: ${{ needs.pick.outputs.runs-on && fromJSON(needs.pick.outputs.runs-on) || vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
++    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || (github.event.repository.fork && '"macos-latest"' || '"xcode-27"')) }}
      # Isolate the fixture suites (four legs, #1165) from the themed pairing retries and
      # the remaining live journeys (#2035). Keep every leg's existing time budget.
      # A PR, a batch and a merge to main run the must-pass tests and the pairing journey.
@@ -327,6 +336,44 @@ index 63484e4e63e473e55ca4cb6cb05ed4fae86b3347..e5856422cb81fa6a6cdd62312ae67836
            RUNTIME: ${{ matrix.runtime }}
 -          GH_TOKEN: ${{ steps.app-token.outputs.token }}
 +          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+diff --git a/.github/workflows/team-auto-approve.yml b/.github/workflows/team-auto-approve.yml
+index 8b8e10a393d74f6ff7717c4567e48a1eb3f5afd0..34567c911f74ce664a7cce9b26e5c4f531c6d67f 100644
+--- a/.github/workflows/team-auto-approve.yml
++++ b/.github/workflows/team-auto-approve.yml
+@@ -5,9 +5,8 @@ name: Team auto-approve
+ # waits for a person with write access to approve it; auto-merge.yml has already
+ # armed auto-merge, so it merges once that review and `gate` are in.
+ #
+-# pull_request_target, so main's copy of this file runs, with secrets, even for
+-# a PR from a fork. It never checks out or runs the PR's code: it reads the PR
+-# number from the event and calls the API.
++# Never request privileged fork events. External contributions need manual
++# review. Only a configured GitHub App can review same-repository branches.
+ #
+ # Team membership needs the App's organization permission "Members: read".
+ # Without it the token step fails, nothing is approved and a warning says why:
+@@ -17,7 +16,7 @@ name: Team auto-approve
+ # the rule or the permission existed.
+ 
+ on:
+-  pull_request_target:
++  pull_request:
+     types: [opened, reopened, ready_for_review, synchronize]
+   workflow_dispatch:
+ 
+@@ -29,7 +28,11 @@ concurrency:
+ 
+ jobs:
+   approve:
+-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.base.ref == 'main' && !github.event.pull_request.draft) }}
++    if: >-
++      (vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID) &&
++      (github.event_name == 'workflow_dispatch' ||
++      (github.event.pull_request.head.repo.full_name == github.repository &&
++      github.event.pull_request.base.ref == 'main' && !github.event.pull_request.draft))
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     steps:
 diff --git a/.gitignore b/.gitignore
 index 21e6c780f47c10b16f6b916cff636d6ee6141065..fb464968d8fc03840a726b329830ceb5922f106b 100644
 --- a/.gitignore
@@ -5591,6 +5638,21 @@ index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd
 +                        '-c.buildNumber=' + revision, '-c.buildVersion=' + base + '.' + revision,
 +                        '-c.directories.output=release-private', '-c.electronDist=../../node_modules/electron/dist',
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
+diff --git a/scripts/pick-runner.test.mjs b/scripts/pick-runner.test.mjs
+index 451aabf9db2f8475453698466ae3242c5ffe98be..dbab1a0f2a3fbfdff668d3b8cefc130c5f6ccb9d 100644
+--- a/scripts/pick-runner.test.mjs
++++ b/scripts/pick-runner.test.mjs
+@@ -85,7 +85,9 @@ test('ios_native_calls_the_picker_only_for_trusted_events', () => {
+   assert.match(pickBlock(y), /org: \$\{\{ vars\.NEKKO_MAC_RUNNER_ORG \}\}/);
+   assert.match(pickBlock(y), /\n    continue-on-error: true\n/);
+   assert.match(y, /token: \$\{\{ secrets\.MAC_RUNNER_STATUS_TOKEN \}\}/);
+-  assert.match(y, /runs-on: \$\{\{ fromJSON\(needs\.pick\.outputs\.runs-on \|\| '"xcode-27"'\) \}\}/);
++  // Both the diagnostic and suite use a hosted fallback when the trusted picker is unavailable.
++  const hosted = `runs-on: \${{ fromJSON(needs.pick.outputs.runs-on || (github.event.repository.fork && '"macos-latest"' || '"xcode-27"')) }}`;
++  assert.equal(y.split(hosted).length - 1, 2);
+   assert.match(y, /needs: pick\n    # .*\n    if: \$\{\{ !inputs\.turn_details_diagnostic && !inputs\.streaming_baseline_ref && !inputs\.relay_baseline_ref && !inputs\.photos_baseline_ref && !inputs\.baseline_ref && !inputs\.groups_baseline_ref && !cancelled\(\) && /);
+ });
+ 
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..74bc15e1e9a6d73fa235c1bdf02ed2b07f1d57c3
