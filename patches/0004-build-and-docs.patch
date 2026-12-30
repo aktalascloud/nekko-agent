@@ -24,6 +24,19 @@ index 8af8680620f603f111002b9c83524d5863acd211..14127ce081cbe6d97647f6fb9992e488
 +/apps/desktop/electron-builder.yml text eol=lf
 +/scripts/muse/bf16-corpus.txt text eol=lf
 +/scripts/muse/bf16-manifest.json text eol=lf
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 59019e6aeb4ee17d6b4c035c15861b4823d5fd7d..c2d4b94e0a772f1c99e4abbadb5c324bdd4b4b86 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -472,7 +472,7 @@ jobs:
+           NATIVE_IOS_BLOCKING: ${{ vars.NATIVE_IOS_BLOCKING }}
+         run: node scripts/ci-label-gate.mjs pr --pr "$PR" --sha "$SHA"
+       - name: File the scheduled failure
+-        if: failure() && github.event_name == 'schedule'
++        if: github.event.repository.has_issues && failure() && github.event_name == 'schedule'
+         env:
+           GH_TOKEN: ${{ github.token }}
+           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 diff --git a/.github/workflows/decision-models.yml b/.github/workflows/decision-models.yml
 index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b416cc7f131 100644
 --- a/.github/workflows/decision-models.yml
@@ -53,6 +66,113 @@ index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b41
              done
            done
            : > want
+diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
+index 231c2dd2677377e6a015046bf2ef3f3aed2cc4cc..eca5933d22eeb3eb6e6800b8a461ff90e04d7ece 100644
+--- a/.github/workflows/docker.yml
++++ b/.github/workflows/docker.yml
+@@ -27,7 +27,7 @@ jobs:
+       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+         id: meta
+         with:
+-          images: ghcr.io/nekko-labs/nekko-agent
++          images: ghcr.io/${{ github.repository }}
+           tags: |
+             type=ref,event=tag
+             type=raw,value=latest
+@@ -56,7 +56,7 @@ jobs:
+       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+         id: meta
+         with:
+-          images: ghcr.io/nekko-labs/nekko-agent-relay
++          images: ghcr.io/${{ github.repository }}-relay
+           tags: |
+             type=ref,event=tag
+             type=raw,value=latest
+diff --git a/.github/workflows/installers.yml b/.github/workflows/installers.yml
+index a47340266cbdd4bd467468c21d008a9e6cbcf87c..5b866c12e2c81b4e61c9b190054cfa6e8fac7e6b 100644
+--- a/.github/workflows/installers.yml
++++ b/.github/workflows/installers.yml
+@@ -142,7 +142,7 @@ jobs:
+           "Installed to $dir"
+           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+           $desktop = [Environment]::GetFolderPath('Desktop')
+-          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'Nekko Agent.lnk') + @(Get-ChildItem $desktop -Filter 'Nekko Agent.lnk' -ErrorAction SilentlyContinue)
++          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'Nekko Polaris.lnk') + @(Get-ChildItem $desktop -Filter 'Nekko Polaris.lnk' -ErrorAction SilentlyContinue)
+           $shortcuts | ForEach-Object { "Shortcut: $($_.FullName)" }
+           if ($shortcuts.Count -lt 2) { throw 'Expected a Start Menu and a desktop shortcut.' }
+           # runAfterFinish starts the app after a silent install too; stop it so
+diff --git a/.github/workflows/ios-native.yml b/.github/workflows/ios-native.yml
+index 64cd546a7f760638def65164a8ec36bf2600377c..b626b1f097360c3b3f7d5790df96a19933c9da21 100644
+--- a/.github/workflows/ios-native.yml
++++ b/.github/workflows/ios-native.yml
+@@ -192,13 +192,13 @@ jobs:
+         with:
+           token: ${{ secrets.MAC_RUNNER_STATUS_TOKEN }}
+           org: ${{ vars.NEKKO_MAC_RUNNER_ORG }}
+-          fallback: xcode-27
++          fallback: ${{ vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
+   turn-details-diagnostic:
+     needs: pick
+     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.turn_details_diagnostic != '' }}
+     permissions:
+       contents: read
+-    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || '"xcode-27"') }}
++    runs-on: ${{ needs.pick.outputs.runs-on && fromJSON(needs.pick.outputs.runs-on) || vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
+     timeout-minutes: 45
+     env:
+       DISPATCH_INPUTS: ${{ toJSON(inputs) }}
+@@ -245,7 +245,7 @@ jobs:
+     needs: pick
+     # !cancelled(): a skipped or failed picker must not skip this job.
+     if: ${{ !inputs.turn_details_diagnostic && !inputs.streaming_baseline_ref && !inputs.relay_baseline_ref && !inputs.photos_baseline_ref && !inputs.baseline_ref && !inputs.groups_baseline_ref && !cancelled() && (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'deploy:ios') && contains(fromJSON('["deploy:ios","ci:theme"]'), github.event.label.name))) }}
+-    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || '"xcode-27"') }}
++    runs-on: ${{ needs.pick.outputs.runs-on && fromJSON(needs.pick.outputs.runs-on) || vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
+     # Isolate the fixture suites (four legs, #1165) from the themed pairing retries and
+     # the remaining live journeys (#2035). Keep every leg's existing time budget.
+     # A PR, a batch and a merge to main run the must-pass tests and the pairing journey.
+@@ -584,7 +584,12 @@ jobs:
+           GH_TOKEN: ${{ github.token }}
+           RESULT: ${{ needs.protocol-and-build.result }}
+           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+-        run: node scripts/ios-suite-shards.mjs nightly
++        run: |
++          if [ "${{ github.event.repository.has_issues }}" = true ]; then
++            node scripts/ios-suite-shards.mjs nightly
++          else
++            echo "Native iOS: $RESULT ($URL)" >> "$GITHUB_STEP_SUMMARY"
++          fi
+ 
+   report-main:
+     # A merge's own run on main failed: tell the PR that merged, so the fix comes from the
+diff --git a/.github/workflows/ios-testflight.yml b/.github/workflows/ios-testflight.yml
+index 04050257fa9cf4f4460c9df32f10f61eb27874f2..d6d6f3c8e40656313de48f08c164bed6eb03b880 100644
+--- a/.github/workflows/ios-testflight.yml
++++ b/.github/workflows/ios-testflight.yml
+@@ -95,9 +95,15 @@ jobs:
+         env:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+           FORCE: ${{ github.event_name == 'workflow_dispatch' && !inputs.only_if_changed }}
++          SIGNING_READY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
+           ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+         run: |
+           set -euo pipefail
++          if [ "${{ github.event_name }}" = schedule ] && [ "${{ github.event.repository.fork }}" = true ] && [ "$SIGNING_READY" != true ]; then
++            echo "Fork has no TestFlight signing key. No automatic upload."
++            echo ship=false >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
+           if [ "$FORCE" = true ]; then echo "By hand: uploading."; echo ship=true >> "$GITHUB_OUTPUT"; exit 0; fi
+           if [ "$ON_MAIN" != true ]; then echo "Automatic uploads are from main only."; echo ship=false >> "$GITHUB_OUTPUT"; exit 0; fi
+           # The last successful run on main: it uploaded, or found nothing new
+@@ -143,7 +149,7 @@ jobs:
+   upload:
+     needs: [changed, version]
+     if: needs.changed.outputs.ship == 'true'
+-    runs-on: xcode-27
++    runs-on: ${{ vars.IOS_RUNNER || (github.event.repository.fork && 'macos-latest' || 'xcode-27') }}
+     timeout-minutes: 60
+     env:
+       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
 diff --git a/.github/workflows/nightly-release.yml b/.github/workflows/nightly-release.yml
 index 11a7d9c717efbed3373206a660469d1e7c4d3165..cc3fa090f9c1cf44119084099ac3e052211513c5 100644
 --- a/.github/workflows/nightly-release.yml
@@ -78,6 +198,63 @@ index f84e03fb4f9847596f1c86e363d0777b033692ec..b74af914781cb2d352e73bccb93de245
      runs-on: ubuntu-latest
      steps:
        - name: Pick the nightly
+diff --git a/.github/workflows/queue-repair.yml b/.github/workflows/queue-repair.yml
+index 2c06580b78b3370900f89e8994406df466b7f3c3..52b5f24e780256990a4f57f613a9640f8fe9c9fc 100644
+--- a/.github/workflows/queue-repair.yml
++++ b/.github/workflows/queue-repair.yml
+@@ -73,6 +73,7 @@ jobs:
+       # and `gate` would never go green for auto-merge (same reason as docs-site.yml).
+       - name: Create repository-scoped App token
+         id: app-token
++        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
+         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+         with:
+           client-id: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+@@ -88,5 +89,5 @@ jobs:
+           PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
+           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+           PR: ${{ inputs.pr }}
+-          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
++          DRY_RUN: ${{ (inputs.dry-run || steps.app-token.outcome != 'success') && '--dry-run' || '' }}
+         run: node scripts/queue-repair.mjs $DRY_RUN
+diff --git a/.github/workflows/queue-sweeper.yml b/.github/workflows/queue-sweeper.yml
+index 60125e9f34dea05b0b704c246cdf479310400c80..ce639b2ea1994e0a93eea1e2367901f9f06b6769 100644
+--- a/.github/workflows/queue-sweeper.yml
++++ b/.github/workflows/queue-sweeper.yml
+@@ -64,6 +64,7 @@ jobs:
+       # GITHUB_TOKEN is read-only.
+       - name: Create repository-scoped App token
+         id: app-token
++        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
+         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+         with:
+           client-id: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+@@ -74,7 +75,8 @@ jobs:
+           permission-pull-requests: write
+       - name: Sweep ready PRs
+         env:
+-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
++          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
++          APP_READY: ${{ steps.app-token.outcome }}
+           ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+           GH_REPO: ${{ github.repository }}
+           OWNER: ${{ github.repository_owner }}
+@@ -112,6 +114,7 @@ jobs:
+             case "$gate" in
+               SUCCESS)
+                 if [ "$(jq -r .armed <<<"$pr")" = true ]; then echo "#$n: gate is green and auto-merge is armed."; continue; fi
++                if [ "$APP_READY" != success ]; then echo "#$n: ready, auto-merge requires the GitHub App."; continue; fi
+                 if gh pr merge --auto --squash "$n"; then
+                   echo "#$n: gate is green and auto-merge was not armed; armed it."
+                 else
+@@ -141,6 +144,7 @@ jobs:
+           done <<<"$prs"
+ 
+   close-linked-issues:
++    if: github.event.repository.has_issues
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     permissions:
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index 6e23ac50386352ca854aeaace57db90aaf20d3ba..6a49e6eb963b76e22b49dce6fc87795ed397c167 100644
 --- a/.github/workflows/release.yml
@@ -115,6 +292,41 @@ index 6e23ac50386352ca854aeaace57db90aaf20d3ba..6a49e6eb963b76e22b49dce6fc87795e
 -          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 \ No newline at end of file
 +          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+diff --git a/.github/workflows/runtime-updates.yml b/.github/workflows/runtime-updates.yml
+index 63484e4e63e473e55ca4cb6cb05ed4fae86b3347..e5856422cb81fa6a6cdd62312ae6783697ed3c5d 100644
+--- a/.github/workflows/runtime-updates.yml
++++ b/.github/workflows/runtime-updates.yml
+@@ -24,6 +24,7 @@ jobs:
+         runtime: [llama, diffusion]
+     steps:
+       - name: Check Nekko App credentials
++        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
+         env:
+           APP_CLIENT_ID: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+           APP_PRIVATE_KEY: ${{ vars.NEKKO_APP_CLIENT_ID && secrets.NEKKO_APP_PRIVATE_KEY || secrets.RUNTIME_UPDATE_APP_PRIVATE_KEY }}
+@@ -34,6 +35,7 @@ jobs:
+           fi
+       - name: Create repository-scoped App token
+         id: app-token
++        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
+         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+         with:
+           client-id: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+@@ -46,11 +48,11 @@ jobs:
+         with:
+           ref: main
+           fetch-depth: 0
+-          token: ${{ steps.app-token.outputs.token }}
++          token: ${{ steps.app-token.outputs.token || github.token }}
+       - uses: actions/setup-node@v7
+         with:
+           node-version: 22
+-      - run: node scripts/update-runtime-releases.mjs "$RUNTIME"
++      - run: node scripts/update-runtime-releases.mjs "$RUNTIME" ${{ steps.app-token.outcome != 'success' && '--dry-run' || '' }}
+         env:
+           RUNTIME: ${{ matrix.runtime }}
+-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
++          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
 diff --git a/.gitignore b/.gitignore
 index 21e6c780f47c10b16f6b916cff636d6ee6141065..fb464968d8fc03840a726b329830ceb5922f106b 100644
 --- a/.gitignore
