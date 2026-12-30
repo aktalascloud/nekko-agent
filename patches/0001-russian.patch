@@ -1064,10 +1064,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92a9718758
+index 0000000000000000000000000000000000000000..f341e9f093cc00d328bf20b6434485c859501744
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4867 @@
+@@ -0,0 +1,4864 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -2387,7 +2387,6 @@ index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92
 +  "Extra context for this step (optional)": "Дополнительный контекст для этого этапа (факультативно)",
 +  "Fail the run": "Не спешите",
 +  "Failed": "Ошибка",
-+  "Failed at \"{step}\"": "Сбой на «{step}»",
 +  "Failed on this computer": "Ошибка в этом компьютере",
 +  "Fast, with natural-looking pictures.": "Быстро, с реалистичными изображениями.",
 +  "Fastest": "Самый быстрый",
@@ -4435,7 +4434,6 @@ index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92
 +  "Step-up": "Повышение",
 +  "Steps": "Шаги",
 +  "Steps run in order unless a step routes elsewhere. Point a failure back at an earlier step to build a retry loop.": "Шаги идут в порядке, если только шаг не двигается куда-то еще.",
-+  "Steps · {status} run": "Шаги · {status}",
 +  "Still waiting. Check the details below.": "Всё ещё жду.",
 +  "Still waiting. Check the terminal below.": "Ожидание продолжается. Проверьте терминал ниже.",
 +  "Stock Qwen3.8-27B only. Use Full (f16) cache, which matched greedy output in tests.": "Оцените только Qwen3.8-27B. Используйте полный тайник (f16), который соответствует жадности в тестах.",
@@ -5251,7 +5249,6 @@ index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92
 +  "experts of {n} layers in RAM": "экспертов {n} слоя в RAM",
 +  "experts {n}% of the file": "эксперты {n}% файла",
 +  "f16 (full)": "f16 (полный)",
-+  "failed": "ошибка",
 +  "family: {name}": "семейство: {name}",
 +  "feed-forward of {n} layers in RAM": "прямой проход {n} слоёв в ОЗУ",
 +  "few": "немного",
@@ -16452,10 +16449,10 @@ index d36f928ac4192f6ecce931423eb10fbed63fbb95..1d3d59f6e27b6b64e0599a1f34f21e53
  
 diff --git a/apps/desktop/src/shellLocales/ru.json b/apps/desktop/src/shellLocales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..fbcb47cb2a1f7d20300774cd18a39227b39056cc
+index 0000000000000000000000000000000000000000..9346f4d681cba82585080aef1dd27474a951fde3
 --- /dev/null
 +++ b/apps/desktop/src/shellLocales/ru.json
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,81 @@
 +{
 +  "A chat": "Чат",
 +  "A step failed.": "Не удалось выполнить шаг.",
@@ -16529,7 +16526,6 @@ index 0000000000000000000000000000000000000000..fbcb47cb2a1f7d20300774cd18a39227
 +  "Your trial ends tomorrow": "Пробный период закончится завтра",
 +  "{chat}: continuing where it stopped.": "В чате «{chat}» работа продолжается с места остановки.",
 +  "{chat}: open it and press Retry to carry on.": "Откройте чат «{chat}» и нажмите «Повторить», чтобы продолжить.",
-+  "{name} failed": "Сбой при выполнении «{name}»",
 +  "{name} finished": "Завершено — {name}",
 +  "Let {name} change automations?": "Разрешить устройству «{name}» менять автоматизации?",
 +  "your phone": "Ваш телефон",
