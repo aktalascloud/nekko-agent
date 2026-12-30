@@ -72,10 +72,10 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/Dockerfile b/Dockerfile
-index 18095abfb37050356c18b9d4fa35939d59fd3900..174454f0ffef44681fd3b40c2b23c294aa157dd7 100644
+index 18095abfb37050356c18b9d4fa35939d59fd3900..f83447afbb4f953233460982bbc47d4582d95513 100644
 --- a/Dockerfile
 +++ b/Dockerfile
-@@ -12,6 +12,7 @@ RUN apt-get update \
+@@ -12,10 +12,11 @@ RUN apt-get update \
  # rust-toolchain.toml pins the compiler; rustup installs it on first use.
  COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
  COPY crates ./crates
@@ -83,6 +83,11 @@ index 18095abfb37050356c18b9d4fa35939d59fd3900..174454f0ffef44681fd3b40c2b23c294
  # The CI runner's provisioning scripts are compiled into nekkod (include_str!).
  COPY scripts/runner-image ./scripts/runner-image
  # nekko-messaging and nekko-usage embed the same model data as the app.
+-COPY packages/shared/src/model-*.json ./packages/shared/src/
++COPY packages/shared/src/model-*.json packages/shared/src/complex-prompt.json ./packages/shared/src/
+ RUN --mount=type=cache,target=/usr/local/cargo/registry \
+     --mount=type=cache,target=/src/target \
+     cargo build -p nekkod --release --locked \
 diff --git a/Install-Polaris.cmd b/Install-Polaris.cmd
 new file mode 100644
 index 0000000000000000000000000000000000000000..229112544f7977245de49aad9323417e3a72da61
