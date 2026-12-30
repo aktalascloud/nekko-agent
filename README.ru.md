@@ -60,4 +60,4 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 [Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
 
-Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code. Names, logos and model weights have separate terms.
+Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.

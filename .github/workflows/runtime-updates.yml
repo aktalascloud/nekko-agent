@@ -24,6 +24,7 @@ jobs:
         runtime: [llama, diffusion]
     steps:
       - name: Check Nekko App credentials
+        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
         env:
           APP_CLIENT_ID: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
           APP_PRIVATE_KEY: ${{ vars.NEKKO_APP_CLIENT_ID && secrets.NEKKO_APP_PRIVATE_KEY || secrets.RUNTIME_UPDATE_APP_PRIVATE_KEY }}
@@ -34,6 +35,7 @@ jobs:
           fi
       - name: Create repository-scoped App token
         id: app-token
+        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           client-id: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
@@ -46,11 +48,11 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/update-runtime-releases.mjs "$RUNTIME"
+      - run: node scripts/update-runtime-releases.mjs "$RUNTIME" ${{ steps.app-token.outcome != 'success' && '--dry-run' || '' }}
         env:
           RUNTIME: ${{ matrix.runtime }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}

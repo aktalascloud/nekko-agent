@@ -199,10 +199,8 @@ impl OpenAiCompatProvider {
             body.insert("temperature".into(), json!(1.0));
             body.insert("top_p".into(), json!(0.95));
             body.insert("top_k".into(), json!(64));
-            let level = match openai_effort(req) {
-                Some(level @ ("low" | "medium" | "high" | "xhigh")) => level,
-                _ => "xhigh",
-            };
+            let requested = openai_effort(req);
+            let level = requested.filter(|v| matches!(*v, "low" | "medium" | "high" | "xhigh")).unwrap_or("xhigh");
             body.insert("reasoning_effort".into(), json!(level));
         } else if self.config.id == "nekko-engine"
             && self.config.kind == ProviderKind::Llamacpp

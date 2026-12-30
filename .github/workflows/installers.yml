@@ -142,7 +142,7 @@ jobs:
           "Installed to $dir"
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $desktop = [Environment]::GetFolderPath('Desktop')
-          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'Nekko Agent.lnk') + @(Get-ChildItem $desktop -Filter 'Nekko Agent.lnk' -ErrorAction SilentlyContinue)
+          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'Nekko Polaris.lnk') + @(Get-ChildItem $desktop -Filter 'Nekko Polaris.lnk' -ErrorAction SilentlyContinue)
           $shortcuts | ForEach-Object { "Shortcut: $($_.FullName)" }
           if ($shortcuts.Count -lt 2) { throw 'Expected a Start Menu and a desktop shortcut.' }
           # runAfterFinish starts the app after a silent install too; stop it so

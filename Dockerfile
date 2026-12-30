@@ -12,6 +12,7 @@ RUN apt-get update \
 # rust-toolchain.toml pins the compiler; rustup installs it on first use.
 COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY apps/desktop/src/atomic/kilo-models.json apps/desktop/src/atomic/kilo-sampling.json ./apps/desktop/src/atomic/
 # The CI runner's provisioning scripts are compiled into nekkod (include_str!).
 COPY scripts/runner-image ./scripts/runner-image
 # nekko-messaging and nekko-usage embed the same model data as the app.
