@@ -64,7 +64,7 @@ jobs:
       # On a PR, only the labelled OS. (Each `cond && x || y` branch is non-empty.)
       matrix:
         os: ${{ fromJSON(github.event_name != 'pull_request' && '["windows-latest","xcode-27","ubuntu-latest"]' || (contains(github.event.pull_request.labels.*.name, 'deploy:windows') && contains(github.event.pull_request.labels.*.name, 'deploy:macos')) && '["windows-latest","xcode-27"]' || contains(github.event.pull_request.labels.*.name, 'deploy:windows') && '["windows-latest"]' || '["xcode-27"]') }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'xcode-27' && github.event.repository.fork && 'macos-latest' || matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:

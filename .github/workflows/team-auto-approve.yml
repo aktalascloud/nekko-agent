@@ -5,9 +5,8 @@ name: Team auto-approve
 # waits for a person with write access to approve it; auto-merge.yml has already
 # armed auto-merge, so it merges once that review and `gate` are in.
 #
-# pull_request_target, so main's copy of this file runs, with secrets, even for
-# a PR from a fork. It never checks out or runs the PR's code: it reads the PR
-# number from the event and calls the API.
+# Never request privileged fork events. External contributions need manual
+# review. Only a configured GitHub App can review same-repository branches.
 #
 # Team membership needs the App's organization permission "Members: read".
 # Without it the token step fails, nothing is approved and a warning says why:
@@ -17,7 +16,7 @@ name: Team auto-approve
 # the rule or the permission existed.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
   workflow_dispatch:
 
@@ -29,7 +28,11 @@ concurrency:
 
 jobs:
   approve:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.base.ref == 'main' && !github.event.pull_request.draft) }}
+    if: >-
+      (vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID) &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' && !github.event.pull_request.draft))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
