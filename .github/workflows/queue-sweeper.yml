@@ -64,6 +64,7 @@ jobs:
       # GITHUB_TOKEN is read-only.
       - name: Create repository-scoped App token
         id: app-token
+        if: vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           client-id: ${{ vars.NEKKO_APP_CLIENT_ID || vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
@@ -74,7 +75,8 @@ jobs:
           permission-pull-requests: write
       - name: Sweep ready PRs
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          APP_READY: ${{ steps.app-token.outcome }}
           ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
@@ -112,6 +114,7 @@ jobs:
             case "$gate" in
               SUCCESS)
                 if [ "$(jq -r .armed <<<"$pr")" = true ]; then echo "#$n: gate is green and auto-merge is armed."; continue; fi
+                if [ "$APP_READY" != success ]; then echo "#$n: ready, auto-merge requires the GitHub App."; continue; fi
                 if gh pr merge --auto --squash "$n"; then
                   echo "#$n: gate is green and auto-merge was not armed; armed it."
                 else
@@ -141,6 +144,7 @@ jobs:
           done <<<"$prs"
 
   close-linked-issues:
+    if: github.event.repository.has_issues
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

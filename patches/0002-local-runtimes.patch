@@ -71,6 +71,18 @@ index ae9ca09b091746eea5ee4fd40f24df7e1b3897ed..4e718589942bbd16ababa15642b4db19
   "tokio",
  ]
  
+diff --git a/Dockerfile b/Dockerfile
+index 18095abfb37050356c18b9d4fa35939d59fd3900..174454f0ffef44681fd3b40c2b23c294aa157dd7 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -12,6 +12,7 @@ RUN apt-get update \
+ # rust-toolchain.toml pins the compiler; rustup installs it on first use.
+ COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
+ COPY crates ./crates
++COPY apps/desktop/src/atomic/kilo-models.json apps/desktop/src/atomic/kilo-sampling.json ./apps/desktop/src/atomic/
+ # The CI runner's provisioning scripts are compiled into nekkod (include_str!).
+ COPY scripts/runner-image ./scripts/runner-image
+ # nekko-messaging and nekko-usage embed the same model data as the app.
 diff --git a/Install-Polaris.cmd b/Install-Polaris.cmd
 new file mode 100644
 index 0000000000000000000000000000000000000000..229112544f7977245de49aad9323417e3a72da61
@@ -130,7 +142,7 @@ index 0000000000000000000000000000000000000000..a8a458b9a561e5b5fdabf8903d8420e6
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..137b65a43e0ca458799bcb29356b9745573e05bc 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..af9cea5e03e6c34b901a1bb7995d0fa368c9d8e1 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,89 @@
@@ -286,10 +298,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..137b65a43e0ca458799bcb29356b9745
 -MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 -
 -The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
-+Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code. Names, logos and model weights have separate terms.
++Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd00d5c91dbce3f085bee7c0d33b9572516c4377
+index 0000000000000000000000000000000000000000..9cf556a8155daaca42d7c09ba2fd2a5158a203b7
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,63 @@
@@ -355,7 +367,7 @@ index 0000000000000000000000000000000000000000..bd00d5c91dbce3f085bee7c0d33b9572
 +
 +[Исходный Nekko / Upstream](https://github.com/nekko-labs/nekko-agent) · [FeraVolt](https://github.com/feravolt/nekko-agent) · [Polaris releases](https://github.com/aktalascloud/nekko-agent/releases) · [MIT](LICENSE) · [Сторонние компоненты / Credits](ASSETS.md) · [Товарные знаки / Trademarks](TRADEMARKS.md)
 +
-+Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code. Names, logos and model weights have separate terms.
++Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/Start-Polaris.cmd b/Start-Polaris.cmd
 new file mode 100644
 index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331df9f307a6

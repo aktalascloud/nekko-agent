@@ -2796,7 +2796,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..d6f5082e448bd9e666e2c49a6f36b5bf
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index aba5f273a5b11c29cf715b563722e1b87eb40ad6..5c7055d7bffd8f3702fe4d792541fde36b31f656 100644
+index aba5f273a5b11c29cf715b563722e1b87eb40ad6..c0597de23a8952cd560500c27dae9805f2220d1f 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2872,7 +2872,7 @@ index aba5f273a5b11c29cf715b563722e1b87eb40ad6..5c7055d7bffd8f3702fe4d792541fde3
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -156,10 +193,61 @@ impl OpenAiCompatProvider {
+@@ -156,10 +193,59 @@ impl OpenAiCompatProvider {
          if req.must_call && local && req.tools.as_ref().is_some_and(|t| !t.is_empty()) {
              body.insert("tool_choice".into(), json!("required"));
          }
@@ -2883,10 +2883,8 @@ index aba5f273a5b11c29cf715b563722e1b87eb40ad6..5c7055d7bffd8f3702fe4d792541fde3
 +            body.insert("temperature".into(), json!(1.0));
 +            body.insert("top_p".into(), json!(0.95));
 +            body.insert("top_k".into(), json!(64));
-+            let level = match openai_effort(req) {
-+                Some(level @ ("low" | "medium" | "high" | "xhigh")) => level,
-+                _ => "xhigh",
-+            };
++            let requested = openai_effort(req);
++            let level = requested.filter(|v| matches!(*v, "low" | "medium" | "high" | "xhigh")).unwrap_or("xhigh");
 +            body.insert("reasoning_effort".into(), json!(level));
 +        } else if self.config.id == "nekko-engine"
 +            && self.config.kind == ProviderKind::Llamacpp
@@ -2936,7 +2934,7 @@ index aba5f273a5b11c29cf715b563722e1b87eb40ad6..5c7055d7bffd8f3702fe4d792541fde3
              match knob.unwrap() {
                  EffortKnob::ReasoningEffort => {
                      body.insert("reasoning_effort".into(), json!(rung));
-@@ -310,6 +398,24 @@ impl OpenAiCompatProvider {
+@@ -310,6 +396,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2961,7 +2959,7 @@ index aba5f273a5b11c29cf715b563722e1b87eb40ad6..5c7055d7bffd8f3702fe4d792541fde3
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -936,6 +1042,86 @@ mod cache_policy_tests {
+@@ -936,6 +1040,86 @@ mod cache_policy_tests {
          }
      }
  
