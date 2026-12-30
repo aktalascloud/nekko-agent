@@ -9,6 +9,24 @@ Regressions, null results and measurement fixes belong here as much as wins: a
 change that made one number worse to make another better is the most useful kind
 of entry.
 
+## December 2026 · Windows Polaris
+
+### NeoHorse Precision on llama.cpp 46974534e (2026-12-30)
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, 44/48 Q6_K prefill matrices, Turbo4 K/V, Q8 CPU projector. `scripts/polaris/bench-neo.py`, seed 42, greedy decode, no prompt reuse. A 128+16 warm-up preceded each pair. The configured capacity was 131,072 positions. These are short requests, with 2,048 tokens in and 128 out.
+
+| Build | Prefill tok/s | Decode tok/s |
+|---|---|---|
+| 0.12.1031 | 184.43 / 185.48 | 30.08 / 29.92 |
+| 0.12.1032 first load while compiling | 165.2 / 186.01 | 29.88 / 29.87 |
+| Two values per iteration, scalar rows 8 | 183.11 / 183.86 | 29.8 / 29.79 |
+| Four values per iteration, scalar rows 4 | 183.63 / 183.5 | 29.8 / 29.93 |
+| 0.12.1032 after compilation | 185.76 / 185.84 | 30.08 / 30.11 |
+
+The Vulkan scratch and event updates shipped together with upstream changes. The small difference cannot be attributed to one change. Both experimental combinations were discarded. Every 128-token result had SHA-256 `8187adba57920f141c08bdacea56e0995d07c956675e3096bb3dbc8b60293415`.
+
+With `--chat`, both versions scored 11/12 on calibration, 20/27 on repeated short tasks and 3/3 on table lookups. All 39 short responses matched by digest. The 512-token decode went from 29.57 to 30.23 tok/s with identical output. Compilation overlapped the earlier chat test. No fresh full-window timing.
+
 ## Adding an entry
 
 Any PR that measures a performance change adds an entry here in the same PR (see

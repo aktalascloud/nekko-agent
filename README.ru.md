@@ -42,6 +42,7 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 | Модель / Model | Условие / Workload | Результат / Result |
 | --- | --- | ---: |
+| NeoHorse Precision · 0.12.1032 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat | 185.79 prefill / 30.10 decode tok/s |
 | NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 | MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 | E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
@@ -53,6 +54,10 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 | Wan 2.2 + RIFE † | 1 s, 1280 × 720, 24 fps | 212.5 s |
 | ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 | SA3 Small | 2 s WAV, 8 steps | 9.25 s |
+
+На одинаковых заданиях 0.12.1031 и 0.12.1032 дали одинаковые ответы (11/12, 20/27 и 3/3 в таблицах). Замер 0.12.1032 выполнен на коротком запросе.
+
+Both builds produced identical answers (11/12, 20/27 and 3/3 lookups). The 0.12.1032 result uses a short prompt.
 
 ‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 
