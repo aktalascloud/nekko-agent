@@ -31,6 +31,22 @@ Conditions: Windows 11 Pro desktop, headless Chromium at 1440x1000 and 60 Hz, pr
 
 Why: the board stays mounted under React Activity with its effects disconnected, so working chats add nothing. The page draws about 13 frames a second for its own decorations with or without the board, and a trace shows the hidden board adding about 1 ms of layout bookkeeping to each; almost none of it is script. More or longer chats on the board will cost more. Not measured in the packaged app.
 
+### #6143 Working status, its icons and the new-chat tint stop redrawing every frame (2026-12-30)
+Area: renderer, GPU/energy
+Result: improvement
+Conditions: Apple M1 Max, macOS 27.2, Playwright Chromium (new headless, Metal, 60 Hz), 2056x1290 at 2x, a page of the real components and styles with three plain panels, theme Winter. GPU process share of the GPU from the driver's `accumulatedGPUTime` (`ioreg -c IOAccelerator`) over 6 s. Run order after, before, after, two rounds each, on a Mac in normal use. The page is not committed.
+
+| GPU process, share of the GPU | Before | After |
+|---|---|---|
+| New chat, nothing else moving | 9.5%, 9.9% | 0.2%, 0.2%, 0.2%, 0.2% |
+| New chat, Winter's snow | 10.9%, 11.2% | 1.9%, 1.2%, 1.4%, 1.5% |
+| Shimmering status in two chats | 5.6%, 5.0% | 1.1%, 1.4%, 1.5%, 1.5% |
+| Thinking icon in two chats | 5.2%, 4.7% | 1.3%, 1.4%, 1.4%, 1.3% |
+| Status rocket in two chats | 3.1%, 2.7% | 1.7%, 1.8%, 1.7%, 1.7% |
+| All of a working chat's decorations, two chats | 8.7%, 9.1% | 2.9%, 2.7%, 2.9%, 2.5% |
+
+Why: the shimmer, the thinking and terminal icons and the new-chat tint had no steps and were not on the decoration clock, so each redrew the window on every display frame, and the new chat's glass blurred it again each time. The first three are now on the clock, which ticks 15 times a second instead of 30 (nothing left on it needs more), and the tint moves once a second. In the running app before the change the GPU process used 3.5 to 19% on a ProMotion display; the app itself has not been measured after.
+
 ### #6089 iPhone: dragging New chat up and down (2026-12-29)
 Area: iPhone app, main thread
 Result: improvement
@@ -191,6 +207,28 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+<a id="muse-r13"></a>
+### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
+
+Xeon E5-1680 v3, RX 6700 XT 12 GB (HIP gfx1031), Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, Q8_0 KV, context configured for 131,072, one slot, 512-token chunks, CPU INT4 projector, no draft. Compare the previous installed Atomic r12 with [Atomic 06df01ef3](https://github.com/AtomicBot-ai/atomic-engine/commit/06df01ef3) and the [r13 patches](../patches/atomic-engine/series). The new HIP code uses 16 or 96 rows for partial groups where padding to the next larger size wasted work. Only the R3 launcher opts in. Set `GLIMMER_ADAPTIVE_TILES=0` for the prior dispatch.
+
+Run [benchmark.py](../scripts/muse/benchmark.py) with the same GGUF and `--mmproj` for each runtime. The `tiles` suite changes the first token, checks zero reused tokens, rotates four lengths and records worker prefill time. One warm-up per length, then the median of seven. The first r13 build used b7f3026ce. The final update concerned DeepSeek, with no diff in the Glimmer source. These are sequential runs on a working desktop with some compilation and packaging overlap.
+
+| Input tokens | r12 (ms) | r13 before the final upstream sync (ms) | r13 release (ms) |
+|---:|---:|---:|---:|
+| 92 | 384.6 | 303.2 | 304.1 |
+| 144 | 552.7 | 482.0 | 483.4 |
+| 220 | 707.3 | 686.0 | 688.0 |
+| 512 | 1354.6 | 1354.8 | 1359.0 |
+
+The two generated token IDs matched r12 on all 32 release checks, including warm-ups.
+
+The `decode` suite measures the stream after the first token, including reasoning. Six Russian requests, 447 token intervals each. Throughput went from 33.29191014515433 to 33.24395564056968 tokens/s. All six visible answers matched between r12 and the final r13. The intermediate build during compilation ran at 30.07526398731188 tokens/s with five matching answers. No sustained decode improvement established. The tests use short prompts, with no claim about a full 128K window.
+
+Kernel checks against R3 included 38,195,200 bit-identical global attention values. The maximum normalized error in the sampled quantized products was 5.77e-8. In a separate HIP timing loop with five launches per sample and seven samples, q22, K=6656 and N=19968 took 1.8513 → 1.4306 ms for M=92 and 0.7297 → 0.4373 ms for M=12. M=512 took 6.9921 → 7.0669 ms, so full tiles retain the original path. A wider prototype slowed one q18 product from 0.7208 to 0.9446 ms and was discarded. These isolated kernels do not measure text generation.
+
+TinyASR reuses filter and voice activity buffers. Russian and English synthetic round trips passed. No separate latency claim for this change.
 
 <a id="tinyasr"></a>
 ### FeraVolt Windows 0.12.1023-feravolt.6 · Voice on CPU (2026-12-29)
