@@ -1,0 +1,302 @@
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
+index 6e22c7467433cb10dc7c0c89529e523fcaa806d6..1f8339d3f96bf527c99841bc26df8a0c78591667 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_s.comp
+@@ -1,6 +1,8 @@
+ #version 450
+ #extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+ 
++// Polaris Wave64 uses the actual tail row count to limit register pressure.
++#define ROW_COUNT num_rows
+ #include "mul_mat_vec_base.glsl"
+ 
+ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+@@ -17,10 +19,10 @@ vec4 signed_iq3s(uint id, uint sign) {
+ 
+ // invocations per superblock. with many columns, 8 invocations need too many
+ // registers and spill, so use 16 to halve the per-invocation B working set
+-layout (constant_id = 5) const uint TPB = 16;
++const uint TPB = pol_s != 0u ? 32 : (NUM_COLS <= 4 ? 8 : 16);
+ const uint NL  = 32 / TPB; // l steps per invocation
+ 
+-void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint col0) {
++void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows) {
+     const uint ib32 = itid / (TPB / 8);
+     const uint l0   = (itid % (TPB / 8)) * NL;
+     const uint y_idx = i * QUANT_K + 32 * ib32;
+@@ -31,7 +33,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+             inputs[d] = load_b_vec4((b_offset + y_idx)/4 + 2*l0 + d);
+     }
+     uint ibi = a_offset + first_row * num_blocks_per_row + i;
+-    [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
++    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
+         const float d = float(data_a[ibi].d);
+         const uint scale = (uint(data_a[ibi].scales[ib32/2]) >> (4 * (ib32 & 1))) & 0xF;
+         const float dscale = d * (1 + 2 * scale);
+@@ -45,7 +47,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+             const vec4 grid0 = pol_s != 0u ? signed_iq3s(id0,sign) : vec4(unpack8(iq3s_grid[id0]));
+             const vec4 grid1 = pol_s != 0u ? signed_iq3s(id1,sign >> 4) : vec4(unpack8(iq3s_grid[id1]));
+ 
+-            [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
++            [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+                 const vec4 b0 = pol_s != 0u ? inputs[2*ll] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 0);
+                 const vec4 b4 = pol_s != 0u ? inputs[2*ll+1] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 1);
+ 
+@@ -63,7 +65,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+                 temp[j][n] = fma(dscale, sum, temp[j][n]);
+             }
+         }
+-        ibi += n + 1 < num_rows ? num_blocks_per_row : 0;
++        ibi += num_blocks_per_row;
+     }
+ }
+ 
+@@ -85,9 +87,8 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+         }
+     }
+ 
+-    [[unroll]] for (uint c = 0; c < NUM_COLS; c += COL_CHUNK)
+-        [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
+-            calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows, c);
++    [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
++        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+ 
+     reduce_result(temp, d_offset, first_row, num_rows, tid);
+ }
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
+index c62c3a80d89fc17b431ca3dc03b0cc60f6d281a9..5dd3fa9eb825bcb6cff17d63593784271e72fe2c 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq3_xxs.comp
+@@ -1,6 +1,8 @@
+ #version 450
+ #extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+ 
++// Polaris Wave64 uses the actual tail row count to limit register pressure.
++#define ROW_COUNT num_rows
+ #include "mul_mat_vec_base.glsl"
+ 
+ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+@@ -10,7 +12,7 @@ const uint LANES = (pol_mode & 1u) != 0u ? 32 : 16;
+ const uint PAIRS = 32 / LANES;
+ FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
+ 
+-void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint col0) {
++void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows) {
+     const uint y_idx = i * QUANT_K + 8 * PAIRS * itid;
+     const uint ib32 = itid * PAIRS / 4; // 0..7
+ 
+@@ -22,7 +24,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+         }
+     }
+     uint ibi = a_offset + first_row * num_blocks_per_row + i;
+-    [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
++    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
+         const float d = float(data_a[ibi].d);
+         const uint signscale = pack32(u16vec2(
+             data_a_packed16[ibi].qs[QUANT_K / 8 + 2 * ib32],
+@@ -35,7 +37,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+             const vec4 grid0 = iq3xxs_signed_grid(pair & 255u, signs);
+             const vec4 grid1 = iq3xxs_signed_grid(pair >> 8, signs >> 4);
+ 
+-            [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
++            [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+                 const vec4 b0 = NUM_COLS == 1 ? inputs[2*l+0] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 0);
+                 const vec4 b4 = NUM_COLS == 1 ? inputs[2*l+1] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 1);
+ 
+@@ -61,7 +63,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+                 }
+             }
+         }
+-        ibi += n + 1 < num_rows ? num_blocks_per_row : 0;
++        ibi += num_blocks_per_row;
+     }
+ }
+ 
+@@ -83,9 +85,8 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+         }
+     }
+ 
+-    [[unroll]] for (uint c = 0; c < NUM_COLS; c += COL_CHUNK)
+-        [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
+-            calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows, c);
++    [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
++        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+ 
+     reduce_result(temp, d_offset, first_row, num_rows, tid);
+ }
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq4_xs.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq4_xs.comp
+index beae1fe9fa2e3cd27bf8b3d66213b814c7dc9439..ed4b0fea2c57524abcd892b5d8a5eee8ab0eb55f 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq4_xs.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq4_xs.comp
+@@ -2,6 +2,8 @@
+ 
+ #extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+ 
++// Polaris Wave64 uses the actual tail row count to limit register pressure.
++#define ROW_COUNT num_rows
+ #include "mul_mat_vec_base.glsl"
+ 
+ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+@@ -11,18 +13,18 @@ FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
+ // dedicated iq4_xs mat-vec, mirrors mul_mat_vec_iq3_s.comp
+ // one packed32 word per l, so the 6-bit subblock scale is hoisted to a single fma after register accumulation
+ 
+-void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint col0) {
++void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows) {
+     const uint y_idx = i * QUANT_K + 32 * ib32;
+ 
+     uint ibi = a_offset + first_row * num_blocks_per_row + i;
+-    [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
++    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
+         const float d = float(data_a[ibi].d);
+         const uint sl = (uint(data_a[ibi].scales_l[ib32/2]) >> (4 * (ib32 & 1))) & 0xF;
+         const uint sh = (data_a[ibi].scales_h >> (2 * ib32)) & 3;
+         const float dscale = d * float(int(sl | (sh << 4)) - 32);
+ 
+         FLOAT_TYPE sum[NUM_COLS];
+-        [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
++        [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+             sum[j] = FLOAT_TYPE(0);
+         }
+ 
+@@ -31,7 +33,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32,
+             const u8vec4 q0 = unpack8(w & 0x0F0F0F0F);
+             const u8vec4 q1 = unpack8((w >> 4) & 0x0F0F0F0F);
+ 
+-            [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
++            [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+                 const vec4 b0 = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + l);
+                 const vec4 b1 = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 4 + l);
+ 
+@@ -47,11 +49,11 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32,
+             }
+         }
+ 
+-        [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
++        [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+             temp[j][n] = fma(dscale, sum[j], temp[j][n]);
+         }
+ 
+-        ibi += n + 1 < num_rows ? num_blocks_per_row : 0;
++        ibi += num_blocks_per_row;
+     }
+ }
+ 
+@@ -74,9 +76,8 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+         }
+     }
+ 
+-    [[unroll]] for (uint c = 0; c < NUM_COLS; c += COL_CHUNK)
+-        [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
+-            calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows, c);
++    [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
++        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+ 
+     reduce_result(temp, d_offset, first_row, num_rows, tid);
+ }
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_q6_k.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_q6_k.comp
+index ddabacb2525bb4cba661f316b895ff358a50c3ba..32e1b13ecc42b1fef78a7734b4fe3811f2ac287c 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_q6_k.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_q6_k.comp
+@@ -2,31 +2,28 @@
+ 
+ #extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+ 
++// Polaris Wave64 uses the actual tail row count to limit register pressure.
++#define ROW_COUNT num_rows
+ #include "mul_mat_vec_base.glsl"
+ 
+ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+ 
+-shared FLOAT_TYPE sccache[2][BLOCK_SIZE/16][16];
+-
+ FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
+-uint csel = 0;
+ 
+-void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint ix, const uint ql_offset, const uint qh_offset, const uint s_offset, const uint y_offset, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint row_stride, const bool all_threads, const uint col0) {
++void calc_superblock(const uint a_offset, const uint b_offset, const uint ql_offset, const uint qh_offset, const uint s_offset, const uint y_offset, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint row_stride) {
+     const uint y_idx = i * QUANT_K + y_offset;
+ 
+-    [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
+-        const uint ib0 = a_offset + (first_row + min(n, num_rows - 1)*row_stride)*num_blocks_per_row;
+-        csel ^= 1;
+-
+-        if (!all_threads) { // when we don't have enough blocks to use all threads
+-            if (i < num_blocks_per_row)
+-                sccache[csel][ix][itid] = FLOAT_TYPE(data_a[ib0 + i].scales[itid]);
+-            barrier();
+-
+-            if (i >= num_blocks_per_row)
+-                continue;
+-        }
++    // Reuse input vectors across rows for decode. NUM_COLS is a specialization constant.
++    vec4 cached_b[4];
++    if (NUM_COLS == 1) {
++        cached_b[0] = load_b_vec4((b_offset + y_idx) / 4     );
++        cached_b[1] = load_b_vec4((b_offset + y_idx) / 4 +  8);
++        cached_b[2] = load_b_vec4((b_offset + y_idx) / 4 + 16);
++        cached_b[3] = load_b_vec4((b_offset + y_idx) / 4 + 24);
++    }
+ 
++    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
++        const uint ib0 = a_offset + (first_row + n*row_stride)*num_blocks_per_row;
+         const uint32_t ql0_u32 =  uint32_t(data_a_packed16[ib0 + i].ql[ql_offset / 2]) | (uint32_t(data_a_packed16[ib0 + i].ql[ql_offset / 2 + 1]) << 16);
+         const uint32_t ql32_u32 = uint32_t(data_a_packed16[ib0 + i].ql[ql_offset / 2 + 16]) | (uint32_t(data_a_packed16[ib0 + i].ql[ql_offset / 2 + 17]) << 16);
+ 
+@@ -51,18 +48,13 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+         const vec4 q2 = vec4(unpack8(q2_u32)) - 32;
+         const vec4 q3 = vec4(unpack8(q3_u32)) - 32;
+ 
+-        if (all_threads) {
+-            sccache[csel][ix][itid] = FLOAT_TYPE(data_a[ib0 + i].scales[itid]);
+-            barrier();
+-        }
+-
+         const FLOAT_TYPE d = FLOAT_TYPE(data_a[ib0 + i].d);
+ 
+-        [[unroll]] for (uint j = col0; j < min(col0 + COL_CHUNK, NUM_COLS); ++j) {
+-            vec4 by0  = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4     );
+-            vec4 by32 = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 +  8);
+-            vec4 by64 = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 16);
+-            vec4 by96 = load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 24);
++        [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
++            vec4 by0  = NUM_COLS == 1 ? cached_b[0] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4     );
++            vec4 by32 = NUM_COLS == 1 ? cached_b[1] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 +  8);
++            vec4 by64 = NUM_COLS == 1 ? cached_b[2] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 16);
++            vec4 by96 = NUM_COLS == 1 ? cached_b[3] : load_b_vec4((j*p.batch_stride_b + b_offset + y_idx) / 4 + 24);
+ 
+             FLOAT_TYPE sum[4] = {0, 0, 0, 0};
+             [[unroll]] for (uint l = 0; l < 4; ++l) {
+@@ -71,7 +63,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+                 sum[2] = fma(FLOAT_TYPE(by64[l]), q2[l], sum[2]);
+                 sum[3] = fma(FLOAT_TYPE(by96[l]), q3[l], sum[3]);
+             }
+-            temp[j][n] = fma(fma(sum[0], sccache[csel][ix][s_offset], fma(sum[1], sccache[csel][ix][s_offset + 2], fma(sum[2], sccache[csel][ix][s_offset + 4], sum[3] * sccache[csel][ix][s_offset + 6]))), d, temp[j][n]);
++            temp[j][n] = fma(fma(sum[0], FLOAT_TYPE(data_a[ib0 + i].scales[s_offset]), fma(sum[1], FLOAT_TYPE(data_a[ib0 + i].scales[s_offset + 2]), fma(sum[2], FLOAT_TYPE(data_a[ib0 + i].scales[s_offset + 4]), sum[3] * FLOAT_TYPE(data_a[ib0 + i].scales[s_offset + 6])))), d, temp[j][n]);
+         }
+     }
+ }
+@@ -108,19 +100,14 @@ void compute_outputs(const uint first_row, const uint num_rows) {
+     const uint row_groups = mmv_row_groups(num_blocks_per_row, it_size, num_rows);
+     if (row_groups > 1) {
+         const uint rs = ix / num_blocks_per_row;
+-        [[unroll]] for (uint c = 0; c < NUM_COLS; c += COL_CHUNK)
+-            calc_superblock(a_offset, b_offset, itid, ix, ql_offset, qh_offset, s_offset, y_offset, ix % num_blocks_per_row, num_blocks_per_row, first_row + rs, NUM_ROWS / row_groups, row_groups, true, c);
++        calc_superblock(a_offset, b_offset, ql_offset, qh_offset, s_offset, y_offset, ix % num_blocks_per_row, num_blocks_per_row, first_row + rs, NUM_ROWS / row_groups, row_groups);
+         reduce_result_row_groups(temp, row_groups, rs, d_offset, first_row, tid);
+         return;
+     }
+ 
+-    const uint nbr_par_th = num_blocks_per_row%it_size;
+-    const uint nbr_all_th = num_blocks_per_row - nbr_par_th;
+-    [[unroll]] for (uint c = 0; c < NUM_COLS; c += COL_CHUNK) {
+-        uint i0 = 0;
+-        [[unroll]] for (; i0 < nbr_all_th; i0 += it_size)
+-            calc_superblock(a_offset, b_offset, itid, ix, ql_offset, qh_offset, s_offset, y_offset, i0 + ix, num_blocks_per_row, first_row, num_rows, 1, true, c);
+-        calc_superblock(a_offset, b_offset, itid, ix, ql_offset, qh_offset, s_offset, y_offset, i0 + ix, num_blocks_per_row, first_row, num_rows, 1, false, c);
++    // Direct scale reads remove the shared-memory barrier and tail iteration.
++    [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += it_size) {
++        calc_superblock(a_offset, b_offset, ql_offset, qh_offset, s_offset, y_offset, i, num_blocks_per_row, first_row, num_rows, 1);
+     }
+ 
+     reduce_result(temp, d_offset, first_row, num_rows, tid);

@@ -11,6 +11,21 @@ of entry.
 
 ## December 2026 · Windows Polaris
 
+### NeoHorse Precision · Vulkan column blocking (2026-12-31)
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, DIO, Turbo4 131072 capacity, Q8 CPU projector, 44 Q6_K prefill matrices. Same GGUF, launch.py and bench-neo.py. The short benchmark used 2048 input and 128 output tokens. The long reply used 512 output tokens. Builds overlapped some tests, so differences below one percent are inconclusive.
+
+| Variant | Prefill tok/s | Decode tok/s | 512-token reply tok/s |
+|---|---:|---:|---:|
+| Installed 0.12.1032 short pair | 184.34 / 185.00 | 29.55 / 29.58 | — |
+| ffb7903aa with 19 patches, short pair | 184.44 / 184.31 | 27.92 / 27.95 | — |
+| 19 patches  | 184.43 | 27.83 | 28.00 |
+| 19 patches plus [softmax PR 36326](https://github.com/ggml-org/llama.cpp/pull/36326)  | 184.22 | 27.90 | 28.02 |
+| 17 shader files with prior Wave64 loops  | 185.64 | 29.98 | 30.08 |
+| Four specialized shaders (selected) | 185.66 | 30.14 | 30.27 |
+
+The new multi-column path regressed single-token throughput on this card. Patch 20 keeps the selected Wave64 loops, with dedicated Vulkan constant IDs for Polaris. The softmax change did not recover throughput. All four chat runs matched the previous 39-answer digest, 11/12 calibration, 20/27 repeated checks and three correct table lookups. No full-window timing in this release.
+
 ### NeoHorse Precision on llama.cpp 46974534e (2026-12-30)
 
 RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, 44/48 Q6_K prefill matrices, Turbo4 K/V, Q8 CPU projector. `scripts/polaris/bench-neo.py`, seed 42, greedy decode, no prompt reuse. A 128+16 warm-up preceded each pair. The configured capacity was 131,072 positions. These are short requests, with 2,048 tokens in and 128 out.

@@ -19,7 +19,7 @@ mkdirSync(out, { recursive: true });
 // in the npm package and wrong here: inside the app there is no package.json
 // next to the bundle, and CommonJS has no import.meta to resolve it from. The
 // version is known now, so it is baked in.
-const { version } = JSON.parse(readFileSync(resolve(cliDir, 'package.json'), 'utf8'));
+const version = process.env.NEKKO_POLARIS_VERSION || JSON.parse(readFileSync(resolve(cliDir, 'package.json'), 'utf8')).version;
 const inlineVersion = {
   name: 'inline-version',
   setup(b) {

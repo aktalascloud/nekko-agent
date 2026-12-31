@@ -32,6 +32,10 @@ if($Prepare){
     '400a530 Polaris Vulkan' | Set-Content "$sd/version.txt"
     (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
     node scripts/polaris/desktop.cjs
+    $env:NEKKO_POLARIS_VERSION=(Get-Content VERSION.txt -Raw).Trim()
+    node apps/cli/scripts/bundle-app.mjs
+    New-Item -ItemType Directory -Force runtime/resources/cli | Out-Null
+    Copy-Item apps/cli/app-dist/nekko-agent-cli.cjs runtime/resources/cli/nekko-agent-cli.cjs -Force
 } else {
     Copy-Item target/release/nekkod.exe,target/release/pdfium.dll $bin -Force
     # A CPU-only ORT build may leave an empty delay-load placeholder.
