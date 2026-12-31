@@ -72,13 +72,15 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/Dockerfile b/Dockerfile
-index 18095abfb37050356c18b9d4fa35939d59fd3900..f83447afbb4f953233460982bbc47d4582d95513 100644
+index 18095abfb37050356c18b9d4fa35939d59fd3900..16d1d0f17c0e26c10ce6e356ccb120565730f023 100644
 --- a/Dockerfile
 +++ b/Dockerfile
-@@ -12,10 +12,11 @@ RUN apt-get update \
+@@ -12,10 +12,13 @@ RUN apt-get update \
  # rust-toolchain.toml pins the compiler; rustup installs it on first use.
  COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
  COPY crates ./crates
++# nekkod embeds the bundled skill instructions at compile time.
++COPY skills ./skills
 +COPY apps/desktop/src/atomic/kilo-models.json apps/desktop/src/atomic/kilo-sampling.json ./apps/desktop/src/atomic/
  # The CI runner's provisioning scripts are compiled into nekkod (include_str!).
  COPY scripts/runner-image ./scripts/runner-image
