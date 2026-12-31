@@ -12,6 +12,8 @@ RUN apt-get update \
 # rust-toolchain.toml pins the compiler; rustup installs it on first use.
 COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
 COPY crates ./crates
+# nekkod embeds the bundled skill instructions at compile time.
+COPY skills ./skills
 COPY apps/desktop/src/atomic/kilo-models.json apps/desktop/src/atomic/kilo-sampling.json ./apps/desktop/src/atomic/
 # The CI runner's provisioning scripts are compiled into nekkod (include_str!).
 COPY scripts/runner-image ./scripts/runner-image
