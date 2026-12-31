@@ -100,9 +100,12 @@ static int compare_joins() {
     check(hipMalloc(&p, values.size() * sizeof(float)));
     check(hipMalloc(&y, elems * sizeof(float)));
     check(hipMemcpy(p, values.data(), values.size() * sizeof(float), hipMemcpyHostToDevice));
-    int failures = 0;
-    for (int window : {0, 2048}) for (int begin : {0, 30, 63, 254, 2046, 4095, 8191, 130040}) {
-        const int splits = pa::splits(1, window);
+    int failures = 0, cases = 0;
+    // Odd split counts and 31/32/33 live runs exercise both parity tails
+    // of the batched loads. Include positions just beyond a run boundary.
+    for (int window : {0, 2048}) for (int splits : {4, 17, 31, 32, 33, 64, 131, 256})
+    for (int begin : {0, 30, 63, 254, 991, 1023, 1024, 2046, 4095, 8191, 8192, 130040}) {
+        ++cases;
         for (int i = 0; i < T * heads * splits; ++i) {
             const int span = begin + i / (heads * splits) + 1;
             const int valid = window && span > window ? window : span;
@@ -114,7 +117,7 @@ static int compare_joins() {
         check(hipMemcpy(m, maxima.data(), slices * sizeof(float), hipMemcpyHostToDevice));
         check(hipMemcpy(l, totals.data(), slices * sizeof(float), hipMemcpyHostToDevice));
         for (bool full : {true, false}) {
-            const int start = full ? 131060 : begin;
+            const int start = full ? splits * pa::CH - T : begin;
             check(hipMemcpy(pos, &start, sizeof(start), hipMemcpyHostToDevice));
             check(hipMemset(y, 0xff, elems * sizeof(float)));
             pa::k_pa_join<<<dim3(T, heads), 256>>>(p, m, l, y, splits, pos, full ? 0 : window);
@@ -122,11 +125,11 @@ static int compare_joins() {
             check(hipMemcpy(full ? ref.data() : got.data(), y, elems * sizeof(float), hipMemcpyDeviceToHost));
         }
         for (int i = 0; i < elems; ++i)
-            if (!std::isfinite(got[i]) || ref[i] != got[i]) ++failures;
+            if (!std::isfinite(got[i]) || std::memcmp(&ref[i], &got[i], sizeof(float))) ++failures;
     }
     for (float* ptr : {m, l, p, y}) check(hipFree(ptr));
     check(hipFree(pos));
-    std::printf("attention pairs=%d failed=%d\n", 16 * elems, failures);
+    std::printf("attention pairs=%d failed=%d\n", cases * elems, failures);
     return failures ? 1 : 0;
 }
 
@@ -184,6 +187,29 @@ static void compare_global_attention() {
         }
         checked += n * width;
     }
+    // A moving 2048-cell window in a 4096-cell cache, including all 32
+    // possible wrap offsets and the first and last token of a 128K run.
+    int ring_checked = 0;
+    for (int start : {0, 1, 31, 32, 2016, 2047, 2048, 4095, 4096, 8192, 130880, 131071}) {
+        for (int offset = 0; offset < (start == 8192 ? 32 : 1); ++offset) {
+            const int position = start + offset;
+            check(hipMemcpy(pos, &position, sizeof(int), hipMemcpyHostToDevice));
+            std::vector<float> reference(width);
+            const size_t size = reference.size() * sizeof(float);
+            for (bool fast : {false, true}) {
+                check(hipMemset(y, 255, size));
+                if (!pa::launch_split(1, q, k, v, y, pos, 1, 2, 2048, 4096, 0.08838835f, scratch,
+                                      p, m, l, pa::splits(1, 2048), 0, 2, nullptr, fast))
+                    throw std::runtime_error("ring attention dispatch");
+                check(hipMemcpy(fast ? data.data() : reference.data(), y, size, hipMemcpyDeviceToHost));
+            }
+            for (float x : reference) if (!std::isfinite(x)) throw std::runtime_error("non-finite ring attention");
+            if (std::memcmp(reference.data(), data.data(), size))
+                throw std::runtime_error("ring attention mismatch at " + std::to_string(position));
+            ring_checked += width;
+        }
+    }
+    std::printf("ring attention bitwise matches=%d\n", ring_checked);
     for (auto ptr : {q, y, p, m, l}) check(hipFree(ptr));
     for (auto ptr : {k, v, scratch}) check(hipFree(ptr));
     check(hipFree(pos));
@@ -193,7 +219,7 @@ static void compare_global_attention() {
 int main(int argc, char** argv) {
     if (compare_joins()) return 1;
     compare_global_attention();
-    for (const int n : {1, 7, 15, 16, 17, 31, 32, 33, 47, 63, 64, 65, 80, 95, 96, 97, 127, 128, 129, 143, 144, 145, 159, 160, 161, 176, 192, 193, 224, 225, 549}) {
+    for (const int n : {1, 7, 8, 9, 15, 16, 17, 24, 25, 31, 32, 33, 47, 48, 49, 63, 64, 65, 80, 81, 95, 96, 97, 112, 113, 127, 128, 129, 143, 144, 145, 159, 160, 161, 176, 192, 193, 224, 225, 235, 240, 241, 549}) {
         int failed = compare(argc, argv, n);
         if (failed) return failed;
     }

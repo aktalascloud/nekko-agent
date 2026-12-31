@@ -1,8 +1,8 @@
 diff --git a/common/arg.cpp b/common/arg.cpp
-index 7b667663d71332e3687380a3d478fb6af4287e86..a81e7f1b18c1a3af22753fb6a83232ed85f4672b 100644
+index 019f7e3d3aa7359d44fc27a5c499d0053b4378bd..c2fe548d3e083cfe79a162ca499b229ff3cc9259 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -2796,7 +2796,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+@@ -2815,7 +2815,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
      ).set_env("LLAMA_ARG_RPC"));
      add_opt(common_arg(
          {"-lm", "--load-mode"}, "MODE",
@@ -12,10 +12,10 @@ index 7b667663d71332e3687380a3d478fb6af4287e86..a81e7f1b18c1a3af22753fb6a83232ed
          "- none: no special loading mode\n"
          "- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)\n"
 diff --git a/common/common.h b/common/common.h
-index 8eded7ed84321936ebb05db7d107c2f118617ea4..3a62df645fcb89c69949c3ebdb26a9ea1abe44a4 100644
+index 274c3a8f53c7ff159137a0f763f7b8e1589f8f58..097bd1ca2c5fbf369f12ef674ef3b1f7f9e69512 100644
 --- a/common/common.h
 +++ b/common/common.h
-@@ -519,7 +519,7 @@ struct common_params {
+@@ -521,7 +521,7 @@ struct common_params {
      std::vector<size_t> fit_params_target = std::vector<size_t>(llama_max_devices(), 1024 * 1024*1024);
  
      enum llama_split_mode split_mode = LLAMA_SPLIT_MODE_LAYER; // how to split the model across GPUs
@@ -57,10 +57,10 @@ index 6f2645ead2f28fb1baf172fa85556f3dec369cf2..b88f1d4699e0662ced2579640335c0c4
      // list of [first, last) byte ranges within a file
      using ranges = std::vector<std::pair<size_t, size_t>>;
 diff --git a/src/llama-model.cpp b/src/llama-model.cpp
-index f2b522970202c9a4afe8c30a0b8b8a163d84be2a..79d12e35c2cf23d2150599c842ca1311c4b494dc 100644
+index 2ad84fe1ab41bde73bcc38e79f366f026dc274b9..fe0570800e14f65119b2c96b7bdaa1278cffcd6e 100644
 --- a/src/llama-model.cpp
 +++ b/src/llama-model.cpp
-@@ -3315,7 +3315,12 @@ llama_model_params llama_model_default_params() {
+@@ -3317,7 +3317,12 @@ llama_model_params llama_model_default_params() {
          /*.tensor_buft_overrides       =*/ nullptr,
          /*.n_gpu_layers                =*/ -1,
          /*.split_mode                  =*/ LLAMA_SPLIT_MODE_LAYER,
@@ -74,7 +74,7 @@ index f2b522970202c9a4afe8c30a0b8b8a163d84be2a..79d12e35c2cf23d2150599c842ca1311
          /*.main_gpu                    =*/ 0,
          /*.tensor_split                =*/ nullptr,
 diff --git a/tools/mtmd/mtmd-model.cpp b/tools/mtmd/mtmd-model.cpp
-index 4c5ab962ecc7a7d52db2cd0ede944b6943b6901a..a030b851f838721fdf71be8f543ef4b5ac316340 100644
+index 3cb1bdbb250ed42f12209d858ec568bca236b970..6dc62527e8347372a4bebd5a2fb4ecb47df1cf5d 100644
 --- a/tools/mtmd/mtmd-model.cpp
 +++ b/tools/mtmd/mtmd-model.cpp
 @@ -1,4 +1,7 @@
@@ -112,7 +112,7 @@ index 4c5ab962ecc7a7d52db2cd0ede944b6943b6901a..a030b851f838721fdf71be8f543ef4b5
  struct mtmd_model_loader {
      ggml_context_ptr ctx_meta;
      gguf_context_ptr ctx_gguf;
-@@ -1590,7 +1613,11 @@ struct mtmd_model_loader {
+@@ -1629,7 +1652,11 @@ struct mtmd_model_loader {
          std::map<std::string, size_t> tensor_offset;
          std::vector<ggml_tensor *> tensors_to_load;
  
@@ -124,7 +124,7 @@ index 4c5ab962ecc7a7d52db2cd0ede944b6943b6901a..a030b851f838721fdf71be8f543ef4b5
          if (!fin) {
              throw std::runtime_error(mtmd_format("%s: failed to open %s\n", __func__, fname.c_str()));
          }
-@@ -4780,7 +4807,7 @@ struct mtmd_model_loader {
+@@ -4841,7 +4868,7 @@ struct mtmd_model_loader {
              } else {
                  LOG_DBG("%s: no_alloc is set, skipping tensor data loading (%zu tensors)\n", __func__, tensors_to_load.size());
              }

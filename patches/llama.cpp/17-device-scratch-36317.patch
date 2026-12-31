@@ -22,7 +22,7 @@ index 21d8f5d014bf8886edd8ad4b6cc855713e816ff2..ce86758006d43ac2a681b2d8d90bed4c
      if (buf == nullptr) {
          return;
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
-index 7543542799494493718d93063d3f9eaa173d0bc4..19ad98a7c00f441fe93d71cc1f3d330672c7b819 100644
+index 50878d938f024730ce4ae0a378719e029ee2f1d7..a2d99f78406010cca4a888ebf8742bcad37c157a 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
 @@ -52,6 +52,7 @@ bool ggml_vk_flash_attn_coopmat_shmem_support(const vk_device& device, const vk_
@@ -34,10 +34,10 @@ index 7543542799494493718d93063d3f9eaa173d0bc4..19ad98a7c00f441fe93d71cc1f3d3306
  void * ggml_vk_host_malloc(vk_device& device, size_t size);
  void ggml_vk_host_free(void * ptr);
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 96ce8bfda5cefdbcf463dda267f58ac55b19aa67..4c214380239651adec6a7aa889cd1206fa398d33 100644
+index 324a4e87d90faa1b5a51e4d0b3c9d4135582454f..c806e8730d88f369ff40d6f7a56828bf172dcef1 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -17779,7 +17779,7 @@ void ggml_vk_preallocate_buffers(ggml_backend_vk_context * ctx, vk_context subct
+@@ -17846,7 +17846,7 @@ void ggml_vk_preallocate_buffers(ggml_backend_vk_context * ctx, vk_context subct
          if (ctx->prealloc_x != nullptr) {
              ggml_vk_destroy_buffer(ctx->prealloc_x);
          }

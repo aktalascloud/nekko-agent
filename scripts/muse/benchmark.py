@@ -1,5 +1,6 @@
 """Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ru_checks import grade
+from order_probe import BOUNDARY, QUESTION, align, indexed_probe, ledger, probe
 
 root = Path(__file__).resolve().parents[2]
 runtime = Path(os.environ.get("ATOMIC_DIR", root / "target/release/atomic"))
@@ -85,13 +87,15 @@ def run(worker, encode, tok, label, query, limit, temperature=0):
     visible = next((i + 1 for i, token in enumerate(tokens)
                     if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
     answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
-    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]),
+    # Include hidden and stop tokens. Equal visible text alone can hide drift.
+    digest = hashlib.sha256(",".join(map(str, tokens)).encode("ascii")).hexdigest()
+    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]), ids=digest,
          stream_n=len(times)-1, stream_s=times[-1]-times[0], first=times[visible] if answer else None,
          answer=answer, finish=fields[5])
     return answer, len(times)-1, times[-1]-times[0]
 
 
-def bench(model, suite, work, projector=None, prefill_chunk=None):
+def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None):
     use_family("muse")
     plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
     if plan["arch"] != "muse-glimmer":
@@ -114,8 +118,9 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
     if prefill_chunk is not None:
         args = plan["args"]
         args[args.index("--prefill-chunk") + 1] = str(prefill_chunk)
-    cmd = [plan["exe"], *plan["args"]]
-    emit(model=model.name, engine=Path(plan["exe"]).name, context=131072,
+    exe = Path(plan["exe"]) if worker_path is None else worker_path.resolve(strict=True)
+    cmd = [str(exe), *plan["args"]]
+    emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
          chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
     with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
@@ -134,6 +139,12 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
             def gen(*args):
                 return run(worker, encode, tok, *args)
 
+            if suite == "orders-index":
+                indexed_probe(gen, emit)
+                return
+            if suite in ("orders", "orders-control"):
+                probe(gen, emit, encode, change=suite == "orders-control")
+                return
             gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
             if suite == "score":
                 grade(gen, emit, QUESTIONS)
@@ -143,13 +154,13 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
                     hits += text == str(expected)
                 emit(exact=hits, total=len(QUESTIONS))
-            elif suite == "tiles":
+            elif suite in ("tiles", "widths"):
                 # Change the very first token so every run pays for the entire prompt.
                 # Use only IDs from real Russian text. This is a prefill timing test.
                 from statistics import median
                 raw = tok.encode(" ".join(PROMPTS) * 5, False)
                 first = list(dict.fromkeys(raw))
-                lengths = (92, 144, 220, 512)
+                lengths = (92, 144, 220, 512) if suite == "tiles" else (7, 22, 43, 73, 107, 128, 135, 171, 201, 235)
                 samples = {n: [] for n in lengths}
                 for i in range(8):
                     for j, n in enumerate(lengths):
@@ -190,9 +201,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                         lead = "Перечень" if i % 2 else "Архив"
                         gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
             elif suite in ("full", "edge"):
-                lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
-                question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
-                            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
+                lines, question = ledger(), QUESTION
                 lo, hi = 0, len(lines)
                 while hi - lo > 1:
                     mid = (lo + hi) // 2
@@ -209,23 +218,10 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     # Keep the full suite as a warm-up, then extend its cached ledger.
                     budget = 192
                     goal = 131072 - budget
-                    hi = len(lines)
-                    while hi - lo > 1:
-                        mid = (lo + hi) // 2
-                        if len(encode("\n".join(lines[:mid]) + question.format(3133))) > goal - 8:
-                            hi = mid
-                        else:
-                            lo = mid
-                    document = "\n".join(lines[:lo])
-                    for digits in range(1, 101):
-                        archive = "\nАрхив № " + "1" * digits + "."
-                        if len(encode(document + archive + question.format(3133))) == goal:
-                            break
-                    else:
-                        raise RuntimeError("Cannot align this tokenizer to the context limit")
+                    document, lo = align(lines, encode, budget)
                     rates = []
-                    for order in (3133, 6027, 2428, 4843, 3333, 1256):
-                        query = document + archive + question.format(order)
+                    for order in BOUNDARY:
+                        query = document + question.format(order)
                         if order > lo or len(encode(query)) != goal:
                             raise RuntimeError(f"Invalid edge request for order {order}")
                         _, n, seconds = gen(f"edge{order}", query, budget, 1)
@@ -244,9 +240,10 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "tail", "full", "edge"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
     parser.add_argument('--mmproj', type=Path)
+    parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk)
+        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker)

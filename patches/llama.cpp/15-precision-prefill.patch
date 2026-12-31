@@ -1,5 +1,5 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 8c259ee81434c77b097ba33fc38145850a3e68ff..3bcf3e40cf9b6547bc0c0bec30c9e8059c70b0ab 100644
+index a37ec845df2b47a0e67706549664e21606e88a9d..cfeca6ea004cbc3fde9c1329630c0a202c42413a 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 @@ -3868,10 +3868,17 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
@@ -46,10 +46,10 @@ index 8c259ee81434c77b097ba33fc38145850a3e68ff..3bcf3e40cf9b6547bc0c0bec30c9e805
                  }
              }
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index fa809871ad7954a5572546d10c1e1e72aeab9e89..a9d8b9ec200eb2305d4bb0aa59aa2d2c6c7afe25 100644
+index bf8a80605ca801fbb90741785061b97b2ad77e15..245e5f82d325c5f9d814f007d50f551d526e480f 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -4894,7 +4894,14 @@ private:
+@@ -4895,7 +4895,14 @@ private:
                          // ref: https://github.com/ggml-org/llama.cpp/pull/20288
                          if (do_checkpoint) {
                              const char * tail = slot.task->n_tokens() > n_ubatch + 4 ? std::getenv("NEKKO_CHECKPOINT_TAIL") : nullptr;
