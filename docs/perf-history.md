@@ -64,6 +64,33 @@ Conditions: Windows 11 Pro desktop, headless Chromium at 1440x1000 and 60 Hz, pr
 
 Why: the board stays mounted under React Activity with its effects disconnected, so working chats add nothing. The page draws about 13 frames a second for its own decorations with or without the board, and a trace shows the hidden board adding about 1 ms of layout bookkeeping to each; almost none of it is script. More or longer chats on the board will cost more. Not measured in the packaged app.
 
+### #6192 Repeated trips from Agents to Automations (2026-12-31)
+Area: renderer, Automations
+Result: fewer reads in flight, no consistent latency improvement in isolation
+Conditions: Windows, hidden Electron, `NEKKO_LAYOUT_SANDBOX=revisit-sandbox.cjs node apps/desktop/scripts/layout-evidence-integration.cjs`, 20 synthetic workflows, one connected computer answering after 5 seconds. Ten round trips each on List then Map, 85 ms pauses. GC at trips 1, 5 and 10. Same fixture on d11ff06a4 without the final assertions. No real network or engine load.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Pending remote reads on Map trips 1 / 5 / 10 | 2 / 10 / 20 | 2 / 2 / 2 |
+| Local workflow / runner reads in ten Map trips | 20 / 20 | 10 / 10 |
+| Local workflow / runner reads in ten List trips | 10 / 10 | 10 / 10 |
+| Map / back to Agents, trip 10, ms | 26 / 19 | 25 / 30 |
+| List / back to Agents, trip 10, ms | 26 / 19 | 27 / 30 |
+
+Why: the editor and map no longer each read a snapshot. A return shares outstanding reads until they settle. No accumulating DOM nodes or progressive frame slowdown reproduced. An additional after run during tests also peaked at two remote reads (last Map round trip 31 / 29 ms). The real multi-device latency remains unverified.
+
+### #6170 Winter's snow bank grows once a minute, not on every frame (2026-12-31)
+Area: renderer, GPU/energy
+Result: improvement
+Conditions: Apple M1 Max, macOS 27.2, Playwright Chromium (new headless, Metal, 60 Hz), 1728x1080 at 2x, the built app in the Local Web UI with seeded chats, theme Winter, dark. "Before" is the old drift and its smooth hour-long animation put back into the same page, with the new snow hidden. GPU process share of the GPU from the driver's `accumulatedGPUTime` over 8 s, alternating after and before, three rounds, on a Mac busy with other builds.
+
+| GPU process, share of the GPU | Before | After |
+|---|---|---|
+| New chat | 17.7%, 20.4%, 17.3% | 5.3%, 5.1%, 4.8% |
+| Open chat | 0.15%, 0.15%, 0.14% | 0.13%, 0.33%, 0.30% |
+
+Why: the drift's pile-up was a linear transform over an hour, so it moved on every display frame and the new chat's glass blurred it again each time; #6143 stepped the flakes but missed it. It now takes 60 steps. The new, larger bank and the ledge on the message box are still, and cost about 0.1 points in an open chat. The desktop app itself has not been measured.
+
 ### #6143 Working status, its icons and the new-chat tint stop redrawing every frame (2026-12-30)
 Area: renderer, GPU/energy
 Result: improvement
@@ -240,6 +267,97 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+<a id="muse-r16"></a>
+### Windows · Atomic r16 · Muse R3 near 128K (2026-12-31)
+
+[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0020](../patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
+
+| Run | Initial prefill (ms) | Min stream (tok/s) | Pooled (tok/s) | Correct amounts |
+| --- | ---: | ---: | ---: | ---: |
+| Installed r15 | 496108.5 | 26.636513204018556 | 26.7384857460778 | 5/7 |
+| Shared scratch and 2560-cell specialization | 491252.6 | 30.107609799274854 | 30.1525547647437 | 5/7 |
+| r16, original ledger | 489699.3 | 30.420703840470523 | 30.489458682430367 | 5/7 |
+| r16, changed ledger | 490069.6 | 30.487632117368452 | 30.539931600143696 | 4/7 |
+
+The [earlier r15 result](#muse-r15) was already near 30 tok/s on a different warm-up schedule. The difference from this session's slower r15 control cannot all be attributed to the patch. None reached 35 tok/s. The 24 greedy integer checks scored 24/24 again. Different token streams and the failures below prevent a claim of unchanged quality.
+
+#### Retrieval
+
+The synthetic ledger has 6,931 unique order numbers and amounts. Order 3133 is 429303. On r15 the direct request for 3133 with zero reused tokens returned 456703, the amount on row 3333. Reusing 130,847 tokens gave the same substitution, as did seeds 1 through 4 and two greedy requests. Five short reminders including an explicit warning about 3333 also failed. In a diagnostic with the last 48 prompt tokens held fixed, removing 4 tokens immediately before them recovered 429303. Removing 1, 2, 8, 12, 16, 24, 32, 64, 128 or 256 tokens returned 456703. This perturbation changes the archive padding or nearby text as well as the position. It cannot isolate a positional encoding defect.
+
+Changing only order 3333 from 456703 to 864209 changed the token IDs at two offsets, 62456 and 62457. On r16 the first answer about 3133 changed from 456703 to 593703, the amount belonging to order 4333. The repeated 3133 question on the changed ledger returned 593703 too. On the original ledger its repeat reached the generation limit before visible text, as did the 3333 question on the changed ledger. Blank answers count as failures. The pattern is consistent with selecting similar records in a long repetitive input. These runs cannot identify a particular layer or isolate the effect of weight quantization.
+
+The intermediate build copied all eight test rows verbatim at each of temperatures 0 and 1. Combining the quote and explanation in the same request left three of eight without a visible answer within 166 tokens. On the final worker 16 of 16 exact copies passed on the original and 10 of 16 on the changed ledger. A separate assisted test used exact ID lookup on the Xeon to supply only the matching row and the original question. The median in-memory lookup was 2.8323499973339494 ms for 6931 lines. The model got 8/8 on each ledger with 197-token prompts. These short requests are excluded from the rates above. Use the original ledger to verify amounts. No production prompts, answers or weights were rewritten.
+
+#### Memory and kernels
+
+- The engine reported 10754526988 device bytes at load on r15, 10696855308 after reusing scratch, then 10729443084 on r16. The last run used a 4096-cell ring in place of 2560. The causal sliding mask remains 2048. After removing 55 rows, the new worker reused 129777 of 129817 prompt tokens in 397.4 ms on the original and 395.3 ms on the changed ledger. The two answers for 3133 were 456703 and 864209 respectively. They tracked the amount on 3333 exactly while 3133 stayed unchanged. A separate r15 diagnostic was stopped during a longer rewind after it exceeded the previous ring's slack. No time ratio is inferred.
+- Paired IQ2_S gate and up projections, 19968 × 6656 each. Four rotating pairs from R3, five groups of 128 launches after warm-up. Two separate calls took 223.77 µs per pair, interleaved 32-wave blocks took 219.41 µs, repeated control 223.63 µs. Two rows per wave took 237.68–308.41 µs across tested layouts. The retained one-row results matched bitwise in isolation.
+- Single-token Q8_0 sliding attention with the 4096-cell ring, six groups of 3000 launches per path. Median event time 1.92005 µs in the generic path and 1.7505 µs in the specialized path. Bitwise comparisons passed for 176128 sliding and 38195200 global attention values. Split joins passed 3145728 checks and projections passed 3071360 GGML comparisons.
+- Reusing exactly 130800 prefix tokens on r15, the median worker prompt times for 1, 2, 4 and 8 additional tokens were 37.5, 88.4, 127.4 and 184.6 ms over five trials each. These timings include last-token logits only. A two-token proposal would be expensive even at perfect acceptance. No sampling or speculation change.
+- From the R3 tensor shapes and block sizes, the non-embedding weights total 10395856640 bytes. With 13 full and 39 windowed layers, the logical Q8_0 KV read at 131071 positions is 970384480 bytes per token. This is a workload estimate, not a DRAM counter. At 35 tok/s the combined logical read rate is 397.82 GB/s. [AMD lists 384 GB/s](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) of GDDR6 bandwidth at stock settings. Caches and multi-token reuse can change the physical read volume.
+
+<a id="muse-r15"></a>
+### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
+
+Area: HIP decode at the 131,072-token boundary. [Reproduction](../scripts/muse/README.md#r15) · [patch 0019](../patches/atomic-engine/0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch).
+
+Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e), Muse Glimmer 1.5 IQ2_S RU RDNA2 R3, DIO, Q8_0 global and sliding caches, 512-token chunks, CPU INT4 vision, one slot, no draft model. Installed r14 and local r15 ran sequentially with identical inputs. Each run built a Russian document, asked six questions, then extended the prefix to 130,880 prompt tokens for six more questions. Each boundary answer used all 192 tokens. Stream rates count the 191 intervals after the first token, including reasoning. Temperature 1, top-k 64, top-p 0.95, seed 42.
+
+| Measurement | r14 | r15 |
+| --- | ---: | ---: |
+| First prefill, 130044 tokens with 138 reused (ms) | 498895.1 | 485629.0 |
+| Six replies at roughly 130K (tokens/s) | 28.924762027141828 | 30.070942312256257 |
+| Correct amounts in that set | 6/6 | 5/6 |
+| Six replies at 130880 + 192 (tokens/s) | 28.91545741706315 | 30.049871222538087 |
+| Slowest reply at the limit (tokens/s) | 28.87306376250335 | 30.012267475030754 |
+| Correct amounts at the limit | 5/6 | 5/6 |
+| Six short Russian prompts, 448 tokens each (tokens/s) | 33.293626111797266 | 33.76643129219226 |
+| Exact integer answers, greedy | 24/24 | 24/24 |
+
+All 24 greedy answers matched, with different intermediate tokens in two cases. The measured boundary rate rose 3.92% in this pair of runs and stayed below 35 tokens/s. This is a single sequential comparison. CPU builds overlapped parts of the tests. Amount 456703 for order 3333 was substituted for 429303 on order 3133 in both boundary sets and in the r15 warm-up set. The [previous r14 run](#muse-r14) also missed 3133 in both sets. All twelve long token streams differed across builds. Three of six short streams differed. Repeating the first three short prompts with the unchanged r14 binary and fixed seed changed the third answer too. Turning off the mixed kernel on r15 also produced a different third answer. These observations do not establish quality equivalence or isolate a cause.
+
+The [GPU regression suite](../scripts/test-muse-prompt.hip) passed 3,145,728 split-join comparisons, 38,195,200 bitwise attention comparisons and 3,071,360 projection checks against GGML across five quantization formats.
+
+Kernel experiments on the same GPU, separate from the end-to-end tests:
+
+- Global attention, one token at position 131071, 256 splits. Four rotating Q8_0 cache pairs, median of five groups of 128 launches after warm-up. The split kernel and join took 265.25 µs, then 244.24 µs with 16 independent reads per lane and the original even/odd FMA order. The repeated control took 265.48 µs. Splitting the 16 query heads into groups of eight took 270.35 µs in a separate sweep. Retained all 16.
+- One query, stacked key/value and gate projection on real weights from eight R3 layers, rotating layers, five groups of 512 iterations after warm-up. Three launches took 72.84 µs, one mixed launch took 63.76 µs and the repeated control took 72.87 µs. All 69,632 FP32 outputs matched byte for byte. The shape and type checks select 51 of 52 layers.
+- Adapted the persistent workgroup approach from [Strata #11932](https://github.com/Niko1221/Strata/pull/11932) to four rotating R3 layers. The best IQ2_S gate result was 122.40 µs against 113.58 µs, and IQ3_S down was 147.47 µs against 146.45 µs. Discarded both.
+- Adapted [Strata #11175](https://github.com/Niko1221/Strata/pull/11175). The driver reported a 65,536-byte minimum. Using 2 MiB mappings for aligned extents raised the initial worker allocation from 10,728,967,948 to 10,754,526,988 bytes. Each full global K or V tensor still occupies exactly 34 MiB. The host can skip layer walks until a token crosses the shortest mapped extent.
+
+A separate diagnostic with the r14 operator profiler counted 10,390.2 MB of projection weights per decode step. At the context limit the 13 global and 39 sliding layers reference another 970,391,552 bytes of Q8_0 K and V. At 35 tokens/s that is about 398 GB/s of logical reads, against [384 GB/s of rated memory bandwidth](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html). Cache hits, runtime clocks and batching affect physical traffic. This estimate is neither a counter measurement nor a hard bound. [Strata #12315](https://github.com/Niko1221/Strata/pull/12315) reports a different GPU, prompt lengths and draft configuration.
+
+<a id="muse-r14"></a>
+### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
+
+Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](../patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](../scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
+
+| Tokens | r13 | r14 | r14 with extra tiles off |
+|---:|---:|---:|---:|
+| 7 | 148.3 | 145.9 | 146.0 |
+| 22 | 197.5 | 120.5 | 196.9 |
+| 43 | 230.1 | 177.7 | 229.8 |
+| 73 | 300.4 | 279.7 | 299.5 |
+| 107 | 388.9 | 349.1 | 387.2 |
+| 128 | 390.5 | 390.4 | 390.3 |
+| 135 | 479.4 | 472.4 | 479.2 |
+| 171 | 612.5 | 559.4 | 612.2 |
+| 201 | 683.9 | 658.7 | 683.7 |
+| 235 | 711.0 | 710.9 | 711.0 |
+
+For five R3 weight types, HIP can select blocks of 8, 24, 48, 80 or 112 rows to avoid padding. Full groups retain their original path. At 235 tokens an early version split off the last 107 rows. Two runs in opposite order showed a regression from 708.7 to 733.0 ms and 710.9 to 733.4 ms. Restricting the 112-row block to a single group avoids the second launch. Standalone inputs up to 16 tokens bypass this path. The 7, 128 and 235 token results are effectively flat. An earlier r13 pass during concurrent HIP builds took 298.3 ms at 7 tokens and 852.4 ms at 235. Excluded that pass from the comparison.
+
+The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](../scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
+
+For `decode`, six short Russian prompts, temperature 1, seed 42, 448 tokens per reply including reasoning. The sum of 2,682 inter-token intervals took 81.29985500000475 s on r13 and 80.71747570001753 s on r14, or **32.98898872574672 and 33.227005388120894 tokens/s**. The first r14 candidate measured 33.30145730753089. Treat this small difference as inconclusive. Two of six visible answers changed. The timing excludes prompt processing and the first token.
+
+In a separate `edge` run, the first prompt had 130,044 tokens with 138 reused. Its prefill took 498,187.7 ms. Five of six order lookups at about 130K gave the correct amount. The six follow-ups each had 130,880 input tokens with a long shared prefix. Each generated 192 tokens including reasoning, reaching **131,072**. Streaming throughput was **28.75579523056395 tokens/s** overall, minimum **28.560609291406085**. Five of six answers gave the correct amount. In both sets, order 3133 should have returned 429303. The answer gave 456703, the amount for order 3333. This was a single r14 run during compilation and packaging. The earlier r12 run measured 28.76104264672394 tokens/s under different load. No improvement in sustained generation at the window limit is established.
+
+For TinyASR INT4, [test-tinyasr-pair.py](../scripts/test-tinyasr-pair.py) compared the installed and new workers with the same model files and alternating order over nine pairs. At 16 kHz mono the 40,000-sample Russian Kokoro command went from **59.386 to 56.242 ms** and the 35,200-sample English command from **51.053 to 48.230 ms**. All transcripts matched. These are warm CPU medians with language detection. Sharing Silero scores removes a second pass over each completed clip. Live microphone latency and arbitrary speech accuracy remain unmeasured.
+
+The SD tokenizer checks covered empty, whitespace-only, multiline English, Russian, mixed Unicode and single-line text. No full video speed claim follows from this check.
 
 <a id="muse-r13"></a>
 ### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
@@ -761,6 +879,56 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
+Area: engine and Cloud, local HTTP bodies
+Result: cache measurement, not billed traffic
+Conditions: Windows, one `cargo test -p nekko-cloud --test library_live -- --nocapture` with two isolated clients, fake auth and fresh in-memory PGlite. Use the environment in `crates/nekko-cloud/tests/library_live.rs` including `DEV_PREVIEW_METRICS=1` on the dev API. The synthetic 11,831-byte data URL exercises sealing and storage, not pixel decoding.
+
+| Metric | Cold then warm | Corrupt then warm |
+|---|---:|---:|
+| Successful reads | 2 | 2 |
+| Network batches | 1 | 1 |
+| Batch request / response body bytes | 61 / 16,594 | 61 / 16,594 |
+
+Four successful reads and two single-item batches imply two hits and two misses. The late preview push had 16,603 request bytes and 99 response bytes, no original upload and no original history. Each client's marker pull was 178 response bytes. The dev-only meter records whole JSON bodies, including any other records on mixed pages, not HTTP headers, TLS, transit compression or production savings. Source: [#6230](https://github.com/nekko-labs/nekko-agent/issues/6230).
+### #6231 Share pending chat photos even during eviction (2026-12-31)
+Area: desktop renderer, chat
+Result: fewer duplicate host calls, with a lower retention ceiling for large photos
+Conditions: Windows, one Vitest run per version of `remoteImages.test.ts` against the original and updated fetch cache. Synthetic fetcher, no real network.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Host calls for 65 distinct URLs plus two concurrent repeats | 67 | 65 |
+| Host calls for nine sequential 4 MiB entries, then newest and oldest again | 9 | 10 |
+
+Why: active reads no longer compete with completed pictures for cache space. The oldest large picture now needs reloading after the 32 MiB source-byte limit. No claim about latency or billed bytes. Source: [#6231](https://github.com/nekko-labs/nekko-agent/issues/6231).
+
+### #6204 Library reads two visible previews together (2026-12-31)
+Area: desktop renderer, Library
+Result: fewer original reads in a fixture, not a network or timing measurement
+Conditions: hidden Windows Electron, one run each of `apps/desktop/scripts/library-copies-sandbox.cjs` at `779537b7f` and `dfc9e4e7b`. Only the second fixture offers separate previews for Forest and Lake.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Original reads for Forest and Lake | 2 | 0 |
+| Preview batches for those images | 0 | 1 |
+| Pictures displayed across the Library | 6 | 6 |
+
+Why: on a host with separate previews, the two visible cards can ask for their stills together instead of reading both local copies. The fixture uses a mock bridge. Production egress, time to display and chat cache hit rates remain unmeasured. Source: [#6208](https://github.com/nekko-labs/nekko-agent/pull/6208).
+
+### #5822 Return to 200 automations (2026-12-31)
+Area: desktop renderer, Agents and Automations
+Result: stress measurement, not a product speedup
+Conditions: Windows hidden Electron at 1440 x 900, `npm run perf:automations`, ten visits per mode. Synthetic 200 workflows, one 50-step workflow, 365 daily results across the set. One slow remote computer. One run, including the first visit. All durations are two-frame UI probes, not physical-device results.
+
+| Metric | Trip 1 | Trip 10 |
+|---|---:|---:|
+| List / return to Agents, ms | 354 / 36 | 26 / 34 |
+| Map / return to Agents, ms | 45 / 29 | 32 / 36 |
+| Outstanding map reads | 2 | 2 |
+
+List and Map p90 visit times were 35 and 38 ms respectively, and both returns 34 ms. Filtering to the failing 50-step flow and opening it took 88 ms, typing a draft 34 ms. No listeners remained after return. The short hidden interval checks new reads, not GPU redraws. Block dragging and the future list and editor (#5814, #5815) are not covered. Source: [#5822](https://github.com/nekko-labs/nekko-agent/issues/5822).
+
 ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
 Area: iOS, Agents list
 Result: improvement in one list calculation, not a tap-to-screen measurement
@@ -1797,6 +1965,18 @@ Conditions: Apple M1 Max, 64 GB, macOS 27.2.1, release `nekkod` (this branch), N
 Repeat and incremental work, new path only: asking for all chats again with the daemon's per-file cache warm took 85 ms and 0.04 s CPU (500) and 225 ms and 0.17 s CPU (2,000), the cost of building the reply (same 13.44 MB and 53.77 MB), but the app asks only for chats whose `updatedAt` changed: after one chat was saved, re-reading it took 14 ms (500) and 6 ms (2,000), 0.03 MB. The old path re-fetched each changed chat whole.
 
 Why: the finder keeps only message text and file names, so the daemon now serves exactly that (no pictures, reasoning or tool output, parsed by skipping them) and caches it per chat file version. The first-25 times are within run-to-run noise of each other (a single sample each); the wins are bytes, total time, parse time and CPU. The daemon still reads and scans each changed chat file once, so cold CPU is not zero. Source: #3446.
+## Replaying the phone Library index (#6232, 2026-12-31)
+Area: Android and iOS offline Library sync
+Result: synthetic Android protocol counts, not physical-device timings
+Conditions: `CloudSyncTest` warm replay fixture on Windows, in-memory API, 34 files with independently sealed stills. First sync compared with a replay from cursor zero, then 33 changed pictures.
+
+| Metric | Cold | Warm | 33 changed on replay |
+|---|---:|---:|---:|
+| Picture payloads returned | 34 | 0 | 33 |
+| Additional preview batches | 0 | 0 | 2 |
+
+A cached replay can skip pictures. A mostly changed replay costs extra requests (32 plus one), so normal deltas and cold restores still ask for whole pages. No production bandwidth or iPhone timing claim. Source: [#6232](https://github.com/nekko-labs/nekko-agent/issues/6232).
+
 ## iPhone chat re-reads stop re-reading the runnable skills (#3388, 2026-11-26)
 Area: renderer
 Result: improvement (reads per re-read)
@@ -3670,6 +3850,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 ## Unmeasured
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
+- Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
 - iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.

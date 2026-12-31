@@ -1,5 +1,6 @@
 package com.nekko.protocol
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,7 +52,7 @@ class RelayClientTest {
         val urls = CopyOnWriteArrayList<String>()
         val hellos = CopyOnWriteArrayList<JsonObject>()
         val requests = CopyOnWriteArrayList<JsonObject>()
-        @Volatile var current: Conn? = null
+        var current: Conn? = null
         var refuseNext: Pair<Int, String>? = null
         /** `host:port` of routes that don't work: true hangs (never opens), false refuses at once. */
         val unreachable = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -63,6 +64,7 @@ class RelayClientTest {
         var challenges = true
         /** `host:port` of routes whose relay says `agent-offline` on open instead of a challenge: the computer is away. */
         val sayOffline: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        val firstOffline = CompletableDeferred<Conn>()
         /** The computer answers HELLOs; off, it plays a replayed challenge with nobody behind it. */
         var answersHello = true
         /** What a device it doesn't know is told. */
@@ -75,7 +77,6 @@ class RelayClientTest {
 
         inner class Conn(val listener: WsListener, val hostPort: String = "") : WsConnection {
             @Volatile var open = true
-            @Volatile var offlineDelivered = false
             val host = HostEnd(room, key, hostSigner)
             /** The challenge this connection must answer next, or null once answered. */
             @Volatile var issued: String? = null
@@ -165,7 +166,7 @@ class RelayClientTest {
                 listener.onOpen()
                 if (c.hostPort in sayOffline) {
                     c.plain(buildJsonObject { put("type", "agent-offline") })
-                    c.offlineDelivered = true
+                    firstOffline.complete(c)
                 } else if (challenges) c.challenge()
             }
             return c
@@ -1307,9 +1308,9 @@ class RelayClientTest {
         c.await(RelayState.OFFLINE)
         assertTrue("not after the LAN and tailnet dials time out", System.currentTimeMillis() - start < 1_000)
         c.awaitStatus { it.state == RelayState.OFFLINE && it.route == hostedRoute }
-        // Presence can report OFFLINE before the socket opens. Deliver the initial
-        // offline frame before simulating recovery, as an ordered WebSocket would.
-        until("hosted relay offline frame") { relay.current?.offlineDelivered == true }
+        // Presence already holds the status at OFFLINE during dial, before the hosted
+        // socket opens. Deliver its initial frame before simulating the return.
+        val conn = withTimeout(5_000) { relay.firstOffline.await() }
         // Straight to the hosted relay: the tailnet isn't dialed on the way.
         assertEquals(listOf("192.168.1.20", "relay.test"), relay.urls.map { RelayRoute.host(it) })
         val asked = presence.asked.first()
@@ -1317,8 +1318,6 @@ class RelayClientTest {
         assertEquals(room, asked.room)
         assertEquals("the room credential, never the secret", E2E.relayAuth("k", room), asked.auth)
 
-        // Back: the hosted relay announces it and the handshake completes there.
-        val conn = relay.current!!
         conn.plain(buildJsonObject { put("type", "agent-online") })
         conn.challenge()
         c.awaitOn(hostedRoute)

@@ -272,7 +272,7 @@ export interface UiState {
   systemAutomationsFocus: boolean;
   /** A workflow run to show when the Workflows view opens (a notification click). */
   ciRunnersFocus: boolean;
-  workflowFocus: { workflowId: string; runId: string } | null;
+  workflowFocus: { workflowId: string; runId: string; edit?: boolean } | null;
   /** A memory note's title to open when the Memory view shows (a chat's memory card). */
   memoryFocus: string | null;
   settings: AppSettings | null;
@@ -568,12 +568,13 @@ export interface UiState {
    * A chat the Agents wall should show in its Focused layout the next time it
    * mounts (the Artifacts tab's "Open chat"). Consumed once by the wall.
    */
-  focusRequest: { sessionId: string; keepLayout?: boolean } | null;
+  focusRequest: { sessionId: string; keepLayout?: boolean; replaces?: string } | null;
   /**
    * Go to the Agents wall with this chat as the selected window: Focused, or
    * with `keepLayout` added to the current layout (a chat just created).
    */
-  focusChatOnWall: (sessionId: string, opts?: { keepLayout?: boolean }) => void;
+  /** `replaces`: the chat whose window this one takes over in place. */
+  focusChatOnWall: (sessionId: string, opts?: { keepLayout?: boolean; replaces?: string }) => void;
   /** Next up the Agents wall should open on, once (a reminder's notification opens To-dos). */
   nextUpRequest: { tab: 'todos' } | null;
   openNextUp: (tab: 'todos') => void;
@@ -855,6 +856,14 @@ function shallowSame(a: SessionSummary, b: SessionSummary): boolean {
 let settingsRetry: ReturnType<typeof setTimeout> | null = null;
 let settingsRetries = 0;
 
+/**
+ * Another computer's provider as its list gives it out has no `auth` or token
+ * reference. ChatGPT is always a plan, so it says so here, its id standing in
+ * for the reference (limits read by it, see `limitsKeyFor`).
+ */
+const asSubscription = (p: ProviderConfig): ProviderConfig =>
+  p.kind === 'chatgpt' && !p.tokenKey ? { ...p, auth: 'subscription', tokenKey: p.id } : p;
+
 export const useStore = create<UiState>((set, get) => ({
   archiveTipSessionId: null,
   ciRunnersFocus: false,
@@ -916,7 +925,7 @@ export const useStore = create<UiState>((set, get) => ({
   composerSeed: null,
   findSeed: null,
 
-  focusChatOnWall: (sessionId, opts) => set({ focusRequest: { sessionId, keepLayout: opts?.keepLayout }, view: 'command' }),
+  focusChatOnWall: (sessionId, opts) => set({ focusRequest: { sessionId, keepLayout: opts?.keepLayout, replaces: opts?.replaces }, view: 'command' }),
   nextUpRequest: null,
   openNextUp: (tab) => set({ nextUpRequest: { tab }, view: 'command' }),
   libraryRequest: null,
@@ -1096,7 +1105,7 @@ export const useStore = create<UiState>((set, get) => ({
     for (const c of computers) {
       if (get().computerCatalogs[c.id]) continue;
       const catalog = await window.nekko.computerCatalog(c.id);
-      if (catalog) set((s) => ({ computerCatalogs: { ...s.computerCatalogs, [c.id]: catalog } }));
+      if (catalog) set((s) => ({ computerCatalogs: { ...s.computerCatalogs, [c.id]: { ...catalog, providers: catalog.providers.map(asSubscription) } } }));
     }
   },
 
