@@ -31,6 +31,33 @@ Conditions: Windows 11 Pro desktop, headless Chromium at 1440x1000 and 60 Hz, pr
 
 Why: the board stays mounted under React Activity with its effects disconnected, so working chats add nothing. The page draws about 13 frames a second for its own decorations with or without the board, and a trace shows the hidden board adding about 1 ms of layout bookkeeping to each; almost none of it is script. More or longer chats on the board will cost more. Not measured in the packaged app.
 
+### #6192 Repeated trips from Agents to Automations (2026-12-31)
+Area: renderer, Automations
+Result: fewer reads in flight, no consistent latency improvement in isolation
+Conditions: Windows, hidden Electron, `NEKKO_LAYOUT_SANDBOX=revisit-sandbox.cjs node apps/desktop/scripts/layout-evidence-integration.cjs`, 20 synthetic workflows, one connected computer answering after 5 seconds. Ten round trips each on List then Map, 85 ms pauses. GC at trips 1, 5 and 10. Same fixture on d11ff06a4 without the final assertions. No real network or engine load.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Pending remote reads on Map trips 1 / 5 / 10 | 2 / 10 / 20 | 2 / 2 / 2 |
+| Local workflow / runner reads in ten Map trips | 20 / 20 | 10 / 10 |
+| Local workflow / runner reads in ten List trips | 10 / 10 | 10 / 10 |
+| Map / back to Agents, trip 10, ms | 26 / 19 | 25 / 30 |
+| List / back to Agents, trip 10, ms | 26 / 19 | 27 / 30 |
+
+Why: the editor and map no longer each read a snapshot. A return shares outstanding reads until they settle. No accumulating DOM nodes or progressive frame slowdown reproduced. An additional after run during tests also peaked at two remote reads (last Map round trip 31 / 29 ms). The real multi-device latency remains unverified.
+
+### #6170 Winter's snow bank grows once a minute, not on every frame (2026-12-31)
+Area: renderer, GPU/energy
+Result: improvement
+Conditions: Apple M1 Max, macOS 27.2, Playwright Chromium (new headless, Metal, 60 Hz), 1728x1080 at 2x, the built app in the Local Web UI with seeded chats, theme Winter, dark. "Before" is the old drift and its smooth hour-long animation put back into the same page, with the new snow hidden. GPU process share of the GPU from the driver's `accumulatedGPUTime` over 8 s, alternating after and before, three rounds, on a Mac busy with other builds.
+
+| GPU process, share of the GPU | Before | After |
+|---|---|---|
+| New chat | 17.7%, 20.4%, 17.3% | 5.3%, 5.1%, 4.8% |
+| Open chat | 0.15%, 0.15%, 0.14% | 0.13%, 0.33%, 0.30% |
+
+Why: the drift's pile-up was a linear transform over an hour, so it moved on every display frame and the new chat's glass blurred it again each time; #6143 stepped the flakes but missed it. It now takes 60 steps. The new, larger bank and the ledge on the message box are still, and cost about 0.1 points in an open chat. The desktop app itself has not been measured.
+
 ### #6143 Working status, its icons and the new-chat tint stop redrawing every frame (2026-12-30)
 Area: renderer, GPU/energy
 Result: improvement
@@ -207,6 +234,34 @@ profiled diagnostics and full product gates separate. Do not infer causality fro
 single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
+
+<a id="muse-r14"></a>
+### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
+
+Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](../patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](../scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
+
+| Tokens | r13 | r14 | r14 with extra tiles off |
+|---:|---:|---:|---:|
+| 7 | 148.3 | 145.9 | 146.0 |
+| 22 | 197.5 | 120.5 | 196.9 |
+| 43 | 230.1 | 177.7 | 229.8 |
+| 73 | 300.4 | 279.7 | 299.5 |
+| 107 | 388.9 | 349.1 | 387.2 |
+| 128 | 390.5 | 390.4 | 390.3 |
+| 135 | 479.4 | 472.4 | 479.2 |
+| 171 | 612.5 | 559.4 | 612.2 |
+| 201 | 683.9 | 658.7 | 683.7 |
+| 235 | 711.0 | 710.9 | 711.0 |
+
+For five R3 weight types, HIP can select blocks of 8, 24, 48, 80 or 112 rows to avoid padding. Full groups retain their original path. At 235 tokens an early version split off the last 107 rows. Two runs in opposite order showed a regression from 708.7 to 733.0 ms and 710.9 to 733.4 ms. Restricting the 112-row block to a single group avoids the second launch. Standalone inputs up to 16 tokens bypass this path. The 7, 128 and 235 token results are effectively flat. An earlier r13 pass during concurrent HIP builds took 298.3 ms at 7 tokens and 852.4 ms at 235. Excluded that pass from the comparison.
+
+The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](../scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
+
+For `decode`, six short Russian prompts, temperature 1, seed 42, 448 tokens per reply including reasoning. The sum of 2,682 inter-token intervals took 81.29985500000475 s on r13 and 80.71747570001753 s on r14, or **32.98898872574672 and 33.227005388120894 tokens/s**. The first r14 candidate measured 33.30145730753089. Treat this small difference as inconclusive. Two of six visible answers changed. The timing excludes prompt processing and the first token.
+
+For TinyASR INT4, [test-tinyasr-pair.py](../scripts/test-tinyasr-pair.py) compared the installed and new workers with the same model files and alternating order over nine pairs. At 16 kHz mono the 40,000-sample Russian Kokoro command went from **59.386 to 56.242 ms** and the 35,200-sample English command from **51.053 to 48.230 ms**. All transcripts matched. These are warm CPU medians with language detection. Sharing Silero scores removes a second pass over each completed clip. Live microphone latency and arbitrary speech accuracy remain unmeasured.
+
+The SD tokenizer checks covered empty, whitespace-only, multiline English, Russian, mixed Unicode and single-line text. No full video speed claim follows from this check.
 
 <a id="muse-r13"></a>
 ### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
@@ -598,6 +653,56 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
+Area: engine and Cloud, local HTTP bodies
+Result: cache measurement, not billed traffic
+Conditions: Windows, one `cargo test -p nekko-cloud --test library_live -- --nocapture` with two isolated clients, fake auth and fresh in-memory PGlite. Use the environment in `crates/nekko-cloud/tests/library_live.rs` including `DEV_PREVIEW_METRICS=1` on the dev API. The synthetic 11,831-byte data URL exercises sealing and storage, not pixel decoding.
+
+| Metric | Cold then warm | Corrupt then warm |
+|---|---:|---:|
+| Successful reads | 2 | 2 |
+| Network batches | 1 | 1 |
+| Batch request / response body bytes | 61 / 16,594 | 61 / 16,594 |
+
+Four successful reads and two single-item batches imply two hits and two misses. The late preview push had 16,603 request bytes and 99 response bytes, no original upload and no original history. Each client's marker pull was 178 response bytes. The dev-only meter records whole JSON bodies, including any other records on mixed pages, not HTTP headers, TLS, transit compression or production savings. Source: [#6230](https://github.com/nekko-labs/nekko-agent/issues/6230).
+### #6231 Share pending chat photos even during eviction (2026-12-31)
+Area: desktop renderer, chat
+Result: fewer duplicate host calls, with a lower retention ceiling for large photos
+Conditions: Windows, one Vitest run per version of `remoteImages.test.ts` against the original and updated fetch cache. Synthetic fetcher, no real network.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Host calls for 65 distinct URLs plus two concurrent repeats | 67 | 65 |
+| Host calls for nine sequential 4 MiB entries, then newest and oldest again | 9 | 10 |
+
+Why: active reads no longer compete with completed pictures for cache space. The oldest large picture now needs reloading after the 32 MiB source-byte limit. No claim about latency or billed bytes. Source: [#6231](https://github.com/nekko-labs/nekko-agent/issues/6231).
+
+### #6204 Library reads two visible previews together (2026-12-31)
+Area: desktop renderer, Library
+Result: fewer original reads in a fixture, not a network or timing measurement
+Conditions: hidden Windows Electron, one run each of `apps/desktop/scripts/library-copies-sandbox.cjs` at `779537b7f` and `dfc9e4e7b`. Only the second fixture offers separate previews for Forest and Lake.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Original reads for Forest and Lake | 2 | 0 |
+| Preview batches for those images | 0 | 1 |
+| Pictures displayed across the Library | 6 | 6 |
+
+Why: on a host with separate previews, the two visible cards can ask for their stills together instead of reading both local copies. The fixture uses a mock bridge. Production egress, time to display and chat cache hit rates remain unmeasured. Source: [#6208](https://github.com/nekko-labs/nekko-agent/pull/6208).
+
+### #5822 Return to 200 automations (2026-12-31)
+Area: desktop renderer, Agents and Automations
+Result: stress measurement, not a product speedup
+Conditions: Windows hidden Electron at 1440 x 900, `npm run perf:automations`, ten visits per mode. Synthetic 200 workflows, one 50-step workflow, 365 daily results across the set. One slow remote computer. One run, including the first visit. All durations are two-frame UI probes, not physical-device results.
+
+| Metric | Trip 1 | Trip 10 |
+|---|---:|---:|
+| List / return to Agents, ms | 354 / 36 | 26 / 34 |
+| Map / return to Agents, ms | 45 / 29 | 32 / 36 |
+| Outstanding map reads | 2 | 2 |
+
+List and Map p90 visit times were 35 and 38 ms respectively, and both returns 34 ms. Filtering to the failing 50-step flow and opening it took 88 ms, typing a draft 34 ms. No listeners remained after return. The short hidden interval checks new reads, not GPU redraws. Block dragging and the future list and editor (#5814, #5815) are not covered. Source: [#5822](https://github.com/nekko-labs/nekko-agent/issues/5822).
+
 ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
 Area: iOS, Agents list
 Result: improvement in one list calculation, not a tap-to-screen measurement
@@ -1634,6 +1739,18 @@ Conditions: Apple M1 Max, 64 GB, macOS 27.2.1, release `nekkod` (this branch), N
 Repeat and incremental work, new path only: asking for all chats again with the daemon's per-file cache warm took 85 ms and 0.04 s CPU (500) and 225 ms and 0.17 s CPU (2,000), the cost of building the reply (same 13.44 MB and 53.77 MB), but the app asks only for chats whose `updatedAt` changed: after one chat was saved, re-reading it took 14 ms (500) and 6 ms (2,000), 0.03 MB. The old path re-fetched each changed chat whole.
 
 Why: the finder keeps only message text and file names, so the daemon now serves exactly that (no pictures, reasoning or tool output, parsed by skipping them) and caches it per chat file version. The first-25 times are within run-to-run noise of each other (a single sample each); the wins are bytes, total time, parse time and CPU. The daemon still reads and scans each changed chat file once, so cold CPU is not zero. Source: #3446.
+## Replaying the phone Library index (#6232, 2026-12-31)
+Area: Android and iOS offline Library sync
+Result: synthetic Android protocol counts, not physical-device timings
+Conditions: `CloudSyncTest` warm replay fixture on Windows, in-memory API, 34 files with independently sealed stills. First sync compared with a replay from cursor zero, then 33 changed pictures.
+
+| Metric | Cold | Warm | 33 changed on replay |
+|---|---:|---:|---:|
+| Picture payloads returned | 34 | 0 | 33 |
+| Additional preview batches | 0 | 0 | 2 |
+
+A cached replay can skip pictures. A mostly changed replay costs extra requests (32 plus one), so normal deltas and cold restores still ask for whole pages. No production bandwidth or iPhone timing claim. Source: [#6232](https://github.com/nekko-labs/nekko-agent/issues/6232).
+
 ## iPhone chat re-reads stop re-reading the runnable skills (#3388, 2026-11-26)
 Area: renderer
 Result: improvement (reads per re-read)
@@ -3494,6 +3611,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 ## Unmeasured
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
+- Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
 - iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.

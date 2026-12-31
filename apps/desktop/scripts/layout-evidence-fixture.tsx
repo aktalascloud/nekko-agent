@@ -31,6 +31,9 @@ const bridge: any = {
   claudeFolderTrust: async () => ({ trusted: [] }),
   getSettings: async () => settings, updateSettings: async (p: any) => ({ ...Object.assign(settings, p) }), listProviders: async () => [provider],
   listSessionSummaries: async () => [],
+  // Next Up imports even an empty book at startup. A null reply raises a toast over the chat.
+  todos: async (): Promise<import('@nekko-agent/shared').TodoBook> => ({ rev: 0, todos: [], notes: [] }),
+  importTodos: async () => ({ book: await bridge.todos() }),
   // CiRunnersView mounts with the App: its list contract is an array, not null.
   listRunners: async (): Promise<import('@nekko-agent/shared').RunnerView[]> => [],
   getSession: async (id: string) => records.find(s => s.id === id), listModels: async () => [{ id: 'gpt-fixture', providerId: 'fixture', name: 'GPT fixture', contextWindow: 500000 }],
@@ -39,7 +42,7 @@ const bridge: any = {
   listComputers: async () => [], engineModels: async () => [], listRunnerImages: async () => [], telemetryStatus: async () => ({ configured: false }), importBatches: async () => [], getRemoteStatus: async () => ({ enabled: false, devices: [] }),
   getStorageUsage: async () => ({ measuring: true, measuredAt: null, disk: null, categories: [] }),
   listTerminals: async () => [], listRunners: async () => [],
-  listSkillSources: async () => [], skillTargets: async () => [],
+  listDir: async () => [], listSkillSources: async () => [], skillTargets: async () => [],
   listConnectors: async () => [], getMessagingStatus: async () => ({}),
   // A sandbox can seed agent states (localStorage 'fixture.pending' / 'fixture.running') before a reload.
   hasOldMergedWorktrees: async () => localStorage.getItem('fixture.merged') === 'true',
