@@ -1,5 +1,5 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 3ca6352071281fb5b325720919761c9dfaf5d294..8c259ee81434c77b097ba33fc38145850a3e68ff 100644
+index 483316df2bc200bd65717c71eb6dc0ef04dac601..a37ec845df2b47a0e67706549664e21606e88a9d 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 @@ -4183,7 +4183,6 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
@@ -10,7 +10,7 @@ index 3ca6352071281fb5b325720919761c9dfaf5d294..8c259ee81434c77b097ba33fc3814585
      uint32_t rm_kq = 2;
      uint32_t rm_stdq_int = 1;
      uint32_t rm_kq_int = 1;
-@@ -19504,6 +19503,16 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
+@@ -19601,6 +19600,16 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
          return false;
      }
  
@@ -27,7 +27,7 @@ index 3ca6352071281fb5b325720919761c9dfaf5d294..8c259ee81434c77b097ba33fc3814585
      if ((ops.size() == 2 || ops.size() == 3 || ops.size() == 4) &&
          ops.begin()[0] == GGML_OP_RMS_NORM && ops.begin()[1] == GGML_OP_MUL) {
          // additional constraints specific to this fusion
-@@ -20530,6 +20539,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -20627,6 +20636,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
                  ctx->num_additional_fused_ops = 9;
                  fusion_string = "VALIGHT_GDN_PREP";
                  std::fill_n(op_srcs_fused_elementwise, 10, false);

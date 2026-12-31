@@ -1,5 +1,5 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 9bff12d25d7da340ffb7e61466a6ea2889bf8501..f99925aae46cbdda11082155b20eac4893c2366c 100644
+index 499552c7f7c0d7d3b6b614d498296f0512a4c0e8..820638f16ce1c4b997a70dab241bddebc6aebeb0 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 @@ -3856,6 +3856,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
@@ -14,7 +14,7 @@ index 9bff12d25d7da340ffb7e61466a6ea2889bf8501..f99925aae46cbdda11082155b20eac48
  
          if (device->fp16) {
              // FP16 subgroup path - with dot2 runtime selection
-@@ -10441,12 +10446,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -10501,12 +10506,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
  
      const bool batch_aligned = ggml_vk_matmul_batch_aligned(ctx->device, qx_needs_dequant ? f16_type : src0->type, y_kernel_type,
                                                              ne02, stride_batch_x, ne12, stride_batch_y);
