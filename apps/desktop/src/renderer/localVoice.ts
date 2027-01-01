@@ -9,10 +9,19 @@ declare global {
       ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
       warm(scope?: 'stt'): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
-      hear(samples: number[], release?: boolean): Promise<string>;
+      hear(samples: number[], release?: boolean, language?: string): Promise<string>;
       say(text: string, speed?: number, intonation?: number): Promise<string>;
     };
   }
+}
+
+export const recognitionKey = 'nekko.tinyasr.language';
+export function recognitionLanguage() {
+  try {
+    const lang = localStorage.getItem(recognitionKey);
+    if (lang === 'ru' || lang === 'en') return lang;
+  } catch { /* Bilingual by default. */ }
+  return 'auto';
 }
 
 const speechKey = 'nekko.tiny-vanya.f1';
@@ -50,11 +59,15 @@ export async function localRecognizer(sessionId = useStore.getState().activeSess
   const voice = useStore.getState().settings?.voice;
   const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
   if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
+  const hear = (wav: number[], release?: boolean) => {
+    const lang = recognitionLanguage();
+    return lang === 'auto' ? studio.hear(wav, release) : studio.hear(wav, release, lang);
+  };
   if (mode === 'local') {
     if (!(await studio.ready('voice')).stt) throw Error('Для диктовки на ПК установите TinyASR.');
-    return studio;
+    return { hear };
   }
-  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
+  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => hear(wav, release), async () => {
     if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
     useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
     return studio.onlineVoice('stt', wav);
