@@ -47,6 +47,12 @@ export const VOICE_OVER_HINT: Record<VoiceChatParams['script'], string> = {
   translate: 'Pick the language to translate into. Words you type are a note for the translation.',
 };
 
+const F1 = 'tiny-vanya:f1';
+function speaksLanguage(voice: SystemVoice, lang: string) {
+  return voice.id === F1 ? lang === 'en' || lang === 'ru'
+    : localeLanguage(voice.locale) === lang && (lang === 'en' || !isKokoro(voice.id));
+}
+
 const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25];
 // Loudness targets, for the title: Podcast is −16 LUFS, Video −14 LUFS (EBU R128 practice).
 
@@ -112,7 +118,8 @@ export function voiceLanguageOf(params: Pick<VoiceChatParams, 'task' | 'script' 
  */
 export function voicesForLanguage(voices: SystemVoice[], language: string | null, kokoro: boolean): { voices: SystemVoice[]; note?: string } {
   if (!language) return { voices };
-  const fit = voices.filter((v) => localeLanguage(v.locale) === language && (language === 'en' || !isKokoro(v.id)));
+  const fit = voices.filter(v => speaksLanguage(v, language));
+  if (fit.some(v => v.id === F1)) return { voices: fit };
   const name = languageName(language);
   if (language !== 'en') {
     if (!fit.length) return { voices: fit, note: `This computer has no ${name} voice. Kokoro voices are English only, so add a ${name} voice in your system's speech settings.` };
@@ -164,7 +171,7 @@ export function VoiceTaskSettings({ params, save, disabled, voices = [], withVoi
   // A language the voice does not speak clears the voice, so the computer's voice for the language is used.
   const pickLanguage = (voiceLanguage: string) => {
     const mismatch = params.voiceId && voiceLanguage !== 'auto'
-      && !voices?.some((v) => v.id === params.voiceId && localeLanguage(v.locale) === voiceLanguage);
+      && !voices?.some((v) => v.id === params.voiceId && speaksLanguage(v, voiceLanguage));
     save({ voiceLanguage, ...(mismatch ? { voiceId: undefined } : {}) });
   };
   switch (params.task) {
@@ -255,6 +262,8 @@ const isKokoro = (id?: string) => !!id?.startsWith('kokoro:');
 /** The voice shown must match the language-specific engine default. */
 export function configuredVoice(params: VoiceChatParams, voices: SystemVoice[], kokoro: boolean): string | undefined {
   const language = voiceLanguageOf(params);
+  if ((!params.voiceId || isKokoro(params.voiceId) || params.voiceId === F1) &&
+      voices.some(v => v.id === F1 && (!language || speaksLanguage(v, language)))) return F1;
   if (!language || language === 'en') return effectiveVoice(params.voiceId, kokoro);
   const fitting = voicesForLanguage(voices, language, kokoro).voices;
   return fitting.find((v) => v.id === params.voiceId)?.id ?? fitting[0]?.id;
@@ -309,6 +318,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
   const fitting = voicesForLanguage(voices ?? [], language, kokoro);
   const nonEnglish = !!language && language !== 'en';
   const voice = configuredVoice(params, voices ?? [], kokoro);
+  const f1 = fitting.voices.find(v => v.id === F1);
   const name = nonEnglish && !voice ? 'No matching voice' : voiceName(voices, voice);
   const converting = params.task === 'convert';
   const made = useConvertVoices(converting);
@@ -335,7 +345,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
               <PersonaAvatar name={name} />
               <span className="flex min-w-0 flex-1 flex-col items-start">
                 <span className="config-persona-name max-w-full truncate">{voices === null ? 'Loading voices…' : name}</span>
-                <span className="config-persona-line max-w-full truncate">{isKokoro(voice) && !nonEnglish ? 'Kokoro voice' : params.voiceId && params.voiceId === voice ? 'System voice' : 'The computer’s own voice'}{(!params.voiceId || params.voiceId !== voice) && ' · default'}{language ? ` · ${languageName(language)}` : ''} · this computer</span>
+                <span className="config-persona-line max-w-full truncate">{voice === F1 ? 'RU / EN' : isKokoro(voice) && !nonEnglish ? 'Kokoro voice' : params.voiceId && params.voiceId === voice ? 'System voice' : 'The computer’s own voice'}{(!params.voiceId || params.voiceId !== voice) && ' · default'}{language ? ` · ${languageName(language)}` : ''} · this computer</span>
               </span>
               <span className="ctl-caret shrink-0">▾</span>
             </>}
@@ -343,7 +353,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
             {(close) => <>
               {fitting.note && <div className="px-2 pt-2 text-2xs text-ink-faint" data-voice-language-note>{fitting.note}</div>}
               <OptionRow selected={!params.voiceId || params.voiceId !== voice} onPick={() => { close(); void save({ voiceId: undefined }); }} data-voice-option="">
-                <span className="flex min-w-0 flex-col items-start"><span className="text-xs font-medium">Default</span><span className="text-2xs text-ink-faint">{kokoro && !nonEnglish ? `${voiceName(voices, DEFAULT_KOKORO_VOICE)} (Kokoro)` : nonEnglish ? `The computer’s ${languageName(language!)} voice` : 'The computer’s own voice'}</span></span>
+                <span className="flex min-w-0 flex-col items-start"><span className="text-xs font-medium">Default</span><span className="text-2xs text-ink-faint">{f1 ? f1.name : kokoro && !nonEnglish ? `${voiceName(voices, DEFAULT_KOKORO_VOICE)} (Kokoro)` : nonEnglish ? `The computer’s ${languageName(language!)} voice` : 'The computer’s own voice'}</span></span>
               </OptionRow>
               {/* Grouped by where each voice runs: Kokoro first, then the computer's own. */}
               {voiceGroups(fitting.voices).map((g) => <div key={g.title} role="group" aria-label={g.title}>

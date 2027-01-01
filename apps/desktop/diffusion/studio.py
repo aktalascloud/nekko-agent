@@ -20,7 +20,6 @@ sys.path.insert(0, str(HERE))
 ROOT = Path('C:/AI/MODELS')
 
 RUNTIME = HERE / "media"
-SPEECH = ROOT / "audio/tts/kokoro-ru-v2"
 FFMPEG = Path(os.environ["SystemRoot"]) / "ffmpeg.exe"
 BASE_FPS = 12
 
@@ -119,7 +118,6 @@ def plan(request):
     p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
          for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
     p['kind'] = kind
-    p['planned'] = bool(props)
     p['scene'] = p['scene'] or text[:1000]
     p['speed'] = number(props.get('speed'), 1, .75, 1.35)
     p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
@@ -155,8 +153,8 @@ def plan(request):
         p['lips'] = bool(p['speech'] and (props.get('lips') is True or dialog)
                          and not re.search(r'за кадром|закадров|voice.?over|off.?screen', text, re.I))
     p['language'] = 'ru' if re.search('[А-Яа-яЁё]', p['speech'] or p['lyrics'] or text) else 'en'
-    if p['voice'] not in ('masha', 'dima', 'sveta'):
-        p['voice'] = 'dima' if re.search(r'мужск|male voice|man says', text, re.I) else 'masha'
+    p['voice'] = 'F1'
+    p['intonation'] = number(props.get('intonation'), 1, .5, 1.5)
     return p
 
 
@@ -242,11 +240,11 @@ def music(p, work):
 
 
 def speech(p, work):
-    emit(stage='Kokoro · синтез речи')
+    emit(stage='Tiny Vanya F1 · синтез речи')
     out = work / 'voice.wav'
-    request = dict(text=p['speech'], language=p['language'], voice=p['voice'], speed=p['speed'])
-    run([SPEECH / 'runtime/python.exe', '-I', '-B', '-X', 'utf8', HERE / 'speech.py', str(out)],
-        work, 'Kokoro', data=json.dumps(request).encode('utf8'), timeout=180)
+    request = dict(text=p['speech'], language=p['language'], voice=p['voice'], speed=p['speed'], intonation=p['intonation'])
+    run([sys.executable, '-I', '-B', '-X', 'utf8', HERE / 'speech.py', str(out)],
+        work, 'Tiny Vanya F1', data=json.dumps(request).encode('utf8'), timeout=180)
     with wave.open(str(out)) as f:
         duration = f.getnframes() / f.getframerate()
     if duration > p['seconds']:
@@ -595,7 +593,7 @@ def create(request, work):
     tracks, voice = [], None
     if p['kind'] == 'film' and p['speech']:
         voice = speech(p, work)
-        tracks.append(('Kokoro', voice, 1.0))
+        tracks.append(('Tiny Vanya F1', voice, 1.0))
     if p['kind'] in ('music', 'film') and p['style']:
         engine, track = music(p, work)
         tracks.append((engine, track, .28 if voice else .85))
@@ -630,8 +628,6 @@ def create(request, work):
     else:
         data = base64.b64encode(out.read_bytes()).decode('ascii')
         url = f'data:{mime};base64,{data}'
-    if not p['planned']:
-        labels.append('без разбора Swift')
     return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 
 

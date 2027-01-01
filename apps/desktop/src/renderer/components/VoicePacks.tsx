@@ -1,5 +1,5 @@
 import { russian } from '../russian.js';
-import { beginReading, kokoroVoice, kokoroVoices, readWithKokoro, saveKokoroVoice, type KokoroVoice } from '../localVoice.js';
+import { beginReading, readWithVanya, speechControls, saveSpeechControls, speechRanges } from '../localVoice.js';
 import { useEffect, useRef, useState } from 'react';
 import type { VoiceFfmpeg, VoicePackStatus } from '@nekko-agent/shared';
 import { useStore } from '../store.js';
@@ -115,6 +115,7 @@ function PackSetupCard({ id, glyph, title, line, onInstalled }: { id: string; gl
 
 /** The Kokoro offer for the voice row. */
 export function KokoroSetupCard({ onInstalled }: { onInstalled?: () => void } = {}) {
+  if (window.nekkoStudio) return null;
   return <PackSetupCard id="kokoro" glyph="K" title={tx('Kokoro voices')} line={(p) => `26 natural English voices, on this computer · ${mb(p.bytes)} · ${p.licence}`} onInstalled={onInstalled} />;
 }
 
@@ -139,7 +140,7 @@ const packLabels: Record<string, string> = {
 
 export function LocalSpeech() {
   const [available, setAvailable] = useState<{ stt: boolean; tts: boolean }>();
-  const [voice, setVoice] = useState(kokoroVoice);
+  const [controls, setControls] = useState(speechControls);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState('');
   const preview = useRef<AbortController | null>(null);
@@ -156,8 +157,8 @@ export function LocalSpeech() {
     setPlaying(true);
     setError('');
     try {
-      const ok = await readWithKokoro(['Привет! Так звучит мой голос.', 'Here is my English voice.'], controller.signal);
-      if (!ok) setError(russian ? 'Проверьте файлы Kokoro.' : 'Check the Kokoro files.');
+      const ok = await readWithVanya(['Привет! Как Вам мой голос?', 'Would you like to hear more?'], controller.signal);
+      if (!ok) setError(russian ? 'Проверьте файлы Tiny Vanya.' : 'Check the Tiny Vanya files.');
     } catch (e) {
       if (!controller.signal.aborted) setError((e as Error).message);
     } finally {
@@ -168,16 +169,23 @@ export function LocalSpeech() {
   return <div className="flex flex-col gap-(--q-inline)" data-local-speech>
     {available && <>
       <p className="text-sm font-medium">TinyASR · CPU · {status(available.stt)}</p>
-      <p className="text-sm font-medium">Kokoro RU v2 · {status(available.tts)}</p>
-      {available.tts && <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-ink-soft">{russian ? 'Разговор и чтение вслух' : 'Talk and read aloud'} · RU / EN
-          <select className="quiet-field mt-1 w-full" value={voice} disabled={playing} onChange={e => {
-            try { const id = e.target.value as KokoroVoice; saveKokoroVoice(id); setVoice(id); }
-            catch (err) { setError((err as Error).message); }
-          }}>
-            {Object.entries(kokoroVoices).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
+      <p className="text-sm font-medium">Tiny Vanya F1 · RU / EN · {status(available.tts)}</p>
+      {available.tts && <div className="flex flex-wrap items-center gap-(--q-inline)">
+        {(['speed', 'intonation'] as const).map(name => {
+          const [min, max] = speechRanges[name];
+          const label = name === 'speed' ? (russian ? 'Скорость' : 'Speed') : (russian ? 'Интонация' : 'Intonation');
+          const display = Math.round(100 * controls[name]) + ' %';
+          return <label key={name} className="flex min-w-36 flex-1 flex-col gap-(--q-tight) text-xs text-ink-soft">
+            <span className="flex justify-between gap-2">{label}<span className="tabular-nums">{display}</span></span>
+            <input type="range" className="w-full" aria-label={label} aria-valuetext={display}
+              min={min} max={max} step={0.05} value={controls[name]} disabled={playing}
+              onChange={e => {
+                const next = {...controls, [name]:e.currentTarget.valueAsNumber};
+                try { saveSpeechControls(next); setControls(next); }
+                catch (err) { setError((err as Error).message); }
+              }} />
+          </label>;
+        })}
         <button type="button" className="btn btn-ghost text-xs" onClick={() => void listen()}>
           {playing ? (russian ? 'Стоп' : 'Stop') : (russian ? 'Прослушать' : 'Preview')}
         </button>
@@ -197,9 +205,9 @@ export function VoicePacksSection() {
       <FfmpegRow ffmpeg={ffmpeg} />
       <details className="mt-(--q-block)" open={!!packs?.some(pack => pack.installing)}>
       <summary className="cursor-pointer text-sm font-medium">{russian ? 'Дополнительные пакеты для работы с файлами' : 'Additional voice packs'}</summary>
-      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для диктовки и разговора используются TinyASR и Kokoro. Эти пакеты добавляют голоса, расшифровку записей, преобразование файлов и смену тембра.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
+      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для диктовки и разговора используются TinyASR и Tiny Vanya F1. Пакеты ниже нужны для расшифровки записей, преобразования файлов и смены тембра.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
       <ul className="-mx-2 mt-(--q-inline)">
-        {(packs ?? []).map((pack) => (
+        {(packs ?? []).filter(pack => !window.nekkoStudio || pack.id !== 'kokoro' || pack.installed || pack.installing).map((pack) => (
           <li key={pack.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row data-voice-pack={pack.id}>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{russian ? packLabels[pack.id] ?? pack.label : pack.label}{pack.installed && <span className="ml-2 text-xs font-normal text-ink-soft">{tx('Ready')}</span>}</p>

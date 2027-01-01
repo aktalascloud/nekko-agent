@@ -56,13 +56,21 @@ app.whenReady().then(async () => {
     await sleep(450);
     await click('[data-atomic-controls] button');
     await shot('swarm');
-      if (!await run("!!document.querySelector('[data-atomic-panel] [data-primary-model]')")) throw Error('Missing swarm popup');
+    if (!await run("document.querySelectorAll('[data-atomic-panel] [data-swarm-mode]').length === 3 && !!document.querySelector('[data-model-chip-name]')")) throw Error('Missing swarm popup');
     await click('[data-atomic-panel] button[data-swarm-mode="cloud"]');
     if (!await run(`!!document.querySelector('[data-swarm-mode="cloud"][aria-pressed="true"]')`)) throw Error('Kilo mode did not open');
-    const expected = require('../src/atomic/kilo-models.json').map((model, index) => `№${index + 1} ${model.name}`);
-    const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] details[open] label input[type=checkbox]')]
+    const roster = require('../src/atomic/kilo-models.json');
+    const expected = roster.map(m => m.name);
+    const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] [role=group][aria-label="Модели"] label input[type=checkbox]')]
       .map(input => input.nextElementSibling?.innerText.trim())`);
-    if (expected.length !== 7 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
+    if (expected.length !== 5 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
+    const metrics = await run(`[...document.querySelectorAll('[data-atomic-panel] [aria-label="Модели"] label')].map(el => el.lastElementChild.textContent)`);
+    if (!roster.every((m, i) => metrics[i] === (m.score != null
+      ? 'AA ' + m.score.toFixed(1).replace('.', ',')
+      : 'HLE ' + (100 * m.hle).toFixed(1).replace('.', ',') + '%'))) throw Error('Incorrect benchmarks');
+    const auto = '[data-atomic-panel] label input[type=checkbox]';
+    if (!await run(`document.querySelector('${auto}').checked`)) await click(auto);
+    if (!await run("document.querySelector('[data-atomic-panel]').innerText.includes('Laya выберет троих')")) throw Error('Missing three-member auto mode');
     report.checks.push('Kilo models ' + rows.join(', '));
     await shot('kilo');
     await click('[data-atomic-controls] button');

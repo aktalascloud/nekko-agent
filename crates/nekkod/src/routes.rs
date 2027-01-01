@@ -982,7 +982,15 @@ impl Table {
         );
         t.add(
             nekko_cloud::CHANNELS,
-            handler!(|ctx, channel, args| crate::profile_cloud::active(ctx).route(channel, &args).await),
+            handler!(|ctx, channel, args| {
+                let stores = ctx.profiles.active_stores().1;
+                let result = stores.cloud.route(channel, &args).await;
+                if channel == "fleet:list" && result.is_ok() {
+                    let _ = tokio::task::spawn_blocking(move || stores.computers.refresh_account_twins(&stores.cloud))
+                        .await;
+                }
+                result
+            }),
         );
         t.add(crate::ocr::CHANNELS, handler!(|ctx, channel, args| ctx.ocr.route(channel, &args).await));
         t.add(crate::voice::CHANNELS, handler!(|ctx, channel, args| ctx.voice.route(channel, &args).await));
@@ -1254,6 +1262,19 @@ pub async fn route_as(ctx: &Ctx, caller: &Caller, channel: &str, mut args: Vec<V
                 && let Some(waits) = out.as_object_mut()
             {
                 waits.retain(|_, w| w.get("apiCreated") != Some(&Value::Bool(true)));
+            }
+            // The app's list leaves these chats out, so their waits bring the name (#6333).
+            if channel == "chat:pending"
+                && matches!(caller, Caller::Window | Caller::LocalWebUi)
+                && let Some(waits) = out.as_object_mut()
+            {
+                for (id, wait) in waits.iter_mut().filter(|(_, w)| w.get("apiCreated") == Some(&Value::Bool(true))) {
+                    if let Some(title) =
+                        ctx.profiles.stores_of(id).sessions.summary(id).and_then(|s| s.get("title").cloned())
+                    {
+                        wait["title"] = title;
+                    }
+                }
             }
             Ok(out)
         }

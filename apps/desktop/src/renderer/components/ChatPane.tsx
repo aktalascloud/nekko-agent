@@ -8,6 +8,7 @@ import { usePlaceOf } from '../placements.js';
 import { PluginSlot } from '../mods/PluginSlot.js';
 import { PillList } from './PillList.js';
 import { queuedPayloadFor } from '../composerSkillSend.js';
+import { hasUnfinished, UNFINISHED_BUSY, UNFINISHED_ON_FLEET, withUnfinishedChats } from '../unfinishedReview.js';
 import { useChatEngine, useDropCodeModeOnClaudeAgent } from './codeModeLock.js';
 import { ContextChangeNotice, showContextChangeNotice } from './ContextChangeNotice.js';
 import { useClaudePlan } from '../providerAccounts.js';
@@ -130,6 +131,7 @@ import { MediaAgentWelcome } from './MediaAgentIntro.js';
 import { ConfigurationsChip, ConfigurationsPanel, panelModeOf, useConfigurationsOpen } from './agent-console/ConfigurationsPanel.js';
 import { workflowText } from './WorkflowPicker.js';
 import { ChatModePicker } from './agent-console/ChatModePicker.js';
+import { speechControls } from '../localVoice.js';
 import { RUNNABLE_VOICE_TASKS, VOICE_TASKS, isRecording, mediaPathsOf, voiceParamsOf } from './agent-console/VoiceConfigurations.js';
 import { convertSource, fileName as convertFileName, isConvertTarget } from './agent-console/VoiceConvert.js';
 import { PhotoModelSetup } from './agent-console/PhotoModelSetup.js';
@@ -2281,7 +2283,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    */
   const sendNarration = async (override: string | undefined, admitted?: () => void): Promise<boolean> => {
     if (!session) return false;
-    const params = voiceParamsOf(session);
+    const settings = voiceParamsOf(session);
+    // Voice files have their own rate. Use the local F1 pitch range as the neutral style.
+    const style = { neutral: 1, calm: 0.7, warm: 1.1, bright: 1.3 }[settings.style] ?? 1;
+    const params = settings.task === 'narrate' || settings.task === 'voiceover'
+      ? { ...settings, intonation: Math.max(0.5, Math.min(1.5, speechControls().intonation * style)) }
+      : settings;
     if (!RUNNABLE_VOICE_TASKS.has(params.task)) {
       useStore.getState().pushToast('info', voiceTaskNotYet(VOICE_TASKS.find((t) => t.value === params.task)?.label ?? 'This task'));
       return false;
@@ -2480,11 +2487,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const attached = pendingImages.length > 0;
+    const hasMediaInput = pendingImages.length > 0;
     const routedImage = imageMode && input.trim() && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId))
-      && mediaConfig && mediaMode(mediaConfig, attached ? 'edit' : 'image') !== 'local';
-    const direct = localWan && input.trim() ? wanTurn(attached) : routedImage ? {
-      localAction: attached ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
+      && mediaConfig && mediaMode(mediaConfig, hasMediaInput ? 'edit' : 'image') !== 'local';
+    const direct = localWan && input.trim() ? wanTurn(hasMediaInput) : routedImage ? {
+      localAction: hasMediaInput ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
       params: {...MOSS_DEFAULTS, ...session?.imageParams, modelId: MOSS_ID},
     } : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
       ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
@@ -2537,6 +2544,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
     const onFleet = !!useFleet.getState().chosen[sessionId];
     if (onFleet && override === undefined && canMoveChat(session) && viewEnabled('fleet', useStore.getState().settings)) {
+      if (hasUnfinished(activeSkills)) { useStore.getState().pushToast('info', tx(UNFINISHED_ON_FLEET)); return false; }
       const placed = await sendThroughFleet({
         sessionId, text: input,
         attachments: pendingImages.length + pendingVideos.length + freshPaths.length,
@@ -2546,7 +2554,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       return placed;
     }
     // Only the skills attached to this prompt join its text; the chat's saved skills are in the system prompt.
-    const skills = activeSkills;
+    // `attached` stays as picked: it is what gets cleared, or put back when a send is refused.
+    const attached = activeSkills;
+    const skills = await withUnfinishedChats(attached, session);
     const images = pendingImages;
     const videos = pendingVideos;
     // A file sent on its own still says what it is.
@@ -2559,6 +2569,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     // wake-up waiting on a background sub-agent sends no events for minutes,
     // and a prompt sent then would wait unseen behind it instead of queuing.
     if ((streamingRef.current || await checkEngineRun() === true) && !imageMode) {
+      if (hasUnfinished(attached)) { useStore.getState().pushToast('info', tx(UNFINISHED_BUSY)); return false; }
       if (override === undefined) await queueDraft(report);
       else {
         const updated = await window.nekko.queuePrompt(sessionId, queuedPayloadFor(applyWorkflow(input), images, skills, videos));
@@ -2649,7 +2660,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     };
     if (firstDraft && kept && !pending) {
       setReuseOffer(null);
-      if (!await sendFirstDraft(opts, kept, skills, finishStarting, report)) return false;
+      if (!await sendFirstDraft(opts, kept, attached, finishStarting, report)) return false;
     } else {
       finishStarting();
       const origin = draftSync.current;
@@ -2691,7 +2702,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         // The turn is over (or was refused): its prompt is saved or was never taken.
         unsubscribe?.();
         setSentPrompt((p) => (p === sent ? null : p));
-        if (kept && !origin?.finished) void putBackRefused({ ...sent, content: opts.text }, kept, skills, origin);
+        if (kept && !origin?.finished) void putBackRefused({ ...sent, content: opts.text }, kept, attached, origin);
       }
     }
 

@@ -158,8 +158,8 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
         };
         let attachments = r.get("file_attachments").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
         missing_attachments += attachments.iter().filter(|a| !a.as_str().is_some_and(held)).count();
-        let raw = r.get("message").and_then(Value::as_str).unwrap_or_default();
-        let text = if role == "assistant" { strip_citations(raw) } else { raw.to_owned() };
+        let text = r.get("message").and_then(Value::as_str).unwrap_or_default();
+        let text = if role == "assistant" { strip_citations(text).into() } else { std::borrow::Cow::Borrowed(text) };
 
         // A reply with no words of its own (a tool step, or only citations) is left out and counted.
         if text.trim().is_empty() {
@@ -188,11 +188,46 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
         other_senders,
         missing_attachments,
         no_text,
+        attachment_texts: 0,
     }))
 }
 
 const RENDER_OPEN: &str = "<grok:render";
 const RENDER_CLOSE: &str = "</grok:render>";
+
+/// Match the exported citation type and its sole argument, not similar-looking render markup.
+fn is_inline_citation(block: &str) -> bool {
+    let Some((attrs, body)) = block.split_once('>') else { return false };
+    // Trim once so each attribute does not rescan the same trailing whitespace.
+    let mut attrs = attrs.trim_end();
+    let mut inline = false;
+    while !attrs.is_empty() {
+        if !attrs.starts_with(char::is_whitespace) {
+            return false;
+        }
+        let Some((name, value)) = attrs.trim_start().split_once('=') else { return false };
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) {
+            return false;
+        }
+        let Some((value, tail)) = value.strip_prefix('"').and_then(|v| v.split_once('"')) else { return false };
+        if name == "type" {
+            if inline || value != "render_inline_citation" {
+                return false;
+            }
+            inline = true;
+        }
+        attrs = tail;
+    }
+    inline
+        && body
+            .trim()
+            .strip_prefix("<argument name=\"citation_id\">")
+            .and_then(|id| id.strip_suffix("</argument>"))
+            .is_some_and(|id| {
+                let id = id.trim();
+                !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())
+            })
+}
 
 /// Remove Grok's inline `<grok:render …>…</grok:render>` blocks (search citations that hold only an id), keeping
 /// the words around them. From a block that never closes, or opens another before closing, the text is left as it is.
@@ -215,21 +250,15 @@ fn strip_citations(text: &str) -> String {
             break;
         }
 
-        // Grok also uses render blocks for other content. Preserve those verbatim.
-        let block = &rest[after..after + len];
-        let Some((attrs, _)) = block.split_once('>') else { break };
-        if !attrs
-            .split_whitespace()
-            .any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'"))
-        {
-            let end = after + len + RENDER_CLOSE.len();
+        let end = after + len + RENDER_CLOSE.len();
+        if !is_inline_citation(&rest[after..after + len]) {
             out.push_str(&rest[..end]);
             rest = &rest[end..];
             continue;
         }
 
         out.push_str(&rest[..start]);
-        rest = &rest[after + len + RENDER_CLOSE.len()..];
+        rest = &rest[end..];
 
         // A block written after a space would leave two, or a space before punctuation: keep none.
         if rest
@@ -615,7 +644,7 @@ mod tests {
                     response("u1", "human", "Rye?", None, 0),
                     response("r1", "assistant", &one, Some("u1"), 1),
                     response("u2", "human", "Salt?", Some("r1"), 2),
-                    response("r2", "assistant", &several, Some("u2"), 3),
+                    response("r2", "model", &several, Some("u2"), 3),
                 ],
             )],
             &[],
@@ -634,6 +663,49 @@ mod tests {
             ]
         );
         assert_eq!(out.counts, Counts::default());
+    }
+
+    #[test]
+    fn citation_markup_pasted_as_a_prompt_is_preserved() {
+        let prompt = card(1);
+        let mut a = export(
+            vec![conversation(
+                "conv-p",
+                "Pasted markup",
+                vec![response("u1", "human", &prompt, None, 0), response("r1", "model", "Example.", Some("u1"), 1)],
+            )],
+            &[],
+        );
+
+        let out = read(&mut a).unwrap();
+
+        assert_eq!(roles_and_text(&out.chats[0])[0], ("user".into(), prompt));
+        assert_eq!(out.counts, Counts::default());
+    }
+
+    #[test]
+    fn citation_with_many_attributes_and_trailing_whitespace_is_removed() {
+        let attrs = r#" card_id="c1""#.repeat(4_096);
+        let padding = " \t\n\u{2003}".repeat(4_096);
+        let reply = format!(
+            "Source <grok:render type=\"render_inline_citation\"{attrs}{padding}><argument name=\"citation_id\">1</argument></grok:render>."
+        );
+        assert_eq!(strip_citations(&reply), "Source.");
+    }
+
+    #[test]
+    fn non_citation_render_blocks_are_preserved_in_a_reply() {
+        for block in [
+            r#"<grok:render>Example</grok:render>"#,
+            r#"<grok:render card_type="render_inline_citation" type="example"><argument name="citation_id">1</argument></grok:render>"#,
+            r#"<grok:render type="render_inline_citation">Example</grok:render>"#,
+            r#"<grok:render type="render_inline_citation"><argument name="citation_id"> </argument></grok:render>"#,
+            r#"<grok:render type="render_inline_citation"><argument name="citation_id">1</argument>Example</grok:render>"#,
+        ] {
+            let example = format!("Example:\n```xml\n{block}\n```");
+            let reply = format!("{example}\nSource.{}", bare(2));
+            assert_eq!(strip_citations(&reply), format!("{example}\nSource."));
+        }
     }
 
     #[test]
@@ -673,26 +745,6 @@ mod tests {
         assert_eq!(strip_citations("A <grok:renderer> tag.</grok:render>"), "A <grok:renderer> tag.</grok:render>");
         assert_eq!(strip_citations("No markup here."), "No markup here.");
         assert_eq!(strip_citations("Keep <b>this</b> and a < sign."), "Keep <b>this</b> and a < sign.");
-    }
-
-    #[test]
-    fn keep_user_examples_and_non_citation_cards() {
-        let example = bare(4);
-        let answer = "<grok:render type=\"math\">x + y</grok:render>";
-        let mut a = export(
-            vec![conversation(
-                "conv-code",
-                "Разметка",
-                vec![
-                    response("u1", "human", &example, None, 0),
-                    response("r1", "assistant", &format!("{answer}{}", card(2)), Some("u1"), 1),
-                ],
-            )],
-            &[],
-        );
-        let out = read(&mut a).unwrap();
-        let kept: Vec<_> = roles_and_text(&out.chats[0]).into_iter().map(|(_, text)| text).collect();
-        assert_eq!(kept, [example, answer.to_owned()]);
     }
 
     #[test]

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_VOICE_CHAT_PARAMS, type Session, type VoiceChatParams, type VoiceTask } from '@nekko-agent/shared';
 import { chatModeOf, chatModesFor, ChatModePicker } from './ChatModePicker.js';
 import { ConfigurationsChip, configurationsOpenOf, panelModeOf } from './ConfigurationsPanel.js';
-import { isRecording, localeLanguage, mediaPathsOf, voiceLanguageOf, voicesForLanguage, RUNNABLE_VOICE_TASKS, suggestVoiceTask, VoiceConfigurations, VoiceTaskSettings, voiceParamsOf } from './VoiceConfigurations.js';
+import { configuredVoice, isRecording, localeLanguage, mediaPathsOf, voiceLanguageOf, voicesForLanguage, RUNNABLE_VOICE_TASKS, suggestVoiceTask, VoiceConfigurations, VoiceTaskSettings, voiceParamsOf } from './VoiceConfigurations.js';
 
 describe('chat modes', () => {
   it('reads an absent chatType as Chat and names every mode', () => {
@@ -201,4 +201,18 @@ describe('voice configurations', () => {
     const html = renderToStaticMarkup(<VoiceConfigurations session={{ id: 's', chatType: 'voice', voiceParams: { task: 'transcribe' } } as Session} onChange={() => {}} />);
     expect(html).not.toContain('data-voice-task-not-yet');
   });
+});
+
+it('offers F1 for Russian and English narration, preserving an explicit system voice', () => {
+  const voices = [
+    { id: 'tiny-vanya:f1', name: 'Tiny Vanya F1', locale: 'ru-RU' },
+    { id: 'Zira', name: 'Zira', locale: 'en-US' },
+  ];
+  const params = voiceParamsOf({ voiceParams: { task: 'narrate' } });
+  for (const voiceLanguage of ['auto', 'ru', 'en']) {
+    expect(configuredVoice({ ...params, voiceLanguage }, voices, false)).toBe('tiny-vanya:f1');
+  }
+  expect(configuredVoice({ ...params, voiceId: 'Zira', voiceLanguage: 'en' }, voices, false)).toBe('Zira');
+  expect(voicesForLanguage(voices, 'ru', false)).toEqual({ voices: [voices[0]] });
+  expect(voicesForLanguage(voices, 'ja', false).voices).toEqual([]);
 });

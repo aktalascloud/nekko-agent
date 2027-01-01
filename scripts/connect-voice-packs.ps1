@@ -18,7 +18,7 @@ if ($dir) {
 }
 $check = if ($dir) { $source } else { $target }
 if ((Get-Item -LiteralPath $check).LinkType) { throw 'Unexpected link in the pack location.' }
-foreach ($name in 'kokoro','transcribe','ffmpeg','openvoice') {
+foreach ($name in 'transcribe','ffmpeg','openvoice') {
     $pack = Get-Content -LiteralPath (Join-Path $check "$name\pack.json") -Raw | ConvertFrom-Json
     if (!$pack.version -or !$pack.files.Count) { throw "Incomplete pack: $name" }
 }

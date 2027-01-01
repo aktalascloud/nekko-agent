@@ -26,7 +26,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut bytes = Vec::new();
     let mut pcm = Vec::new();
     while input.read_exact(&mut header).is_ok() {
-        let n = u32::from_le_bytes(header) as usize;
+        // The host puts an optional language in the top two bits. The
+        // original length-only frame remains the bilingual automatic mode.
+        let request = u32::from_le_bytes(header);
+        let n = (request & 0x3fff_ffff) as usize;
+        let mode = request >> 30;
         if !(2..=4_000_000).contains(&n) || n % 2 != 0 {
             return Err("invalid PCM frame".into());
         }
@@ -36,7 +40,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         pcm.extend(bytes.chunks_exact(2)
             .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
         let mut text = String::new();
-        if let Some(tr) = Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)? {
+        let clip = match mode {
+            0 => Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)?,
+            1 | 2 => {
+                let mut tr = Transcription::new(&models, if mode == 1 { "ru" } else { "en" }, DEFAULT_BEAM)?;
+                tr.push(&pcm);
+                tr.finish();
+                Some(tr)
+            }
+            _ => return Err("invalid language".into()),
+        };
+        if let Some(tr) = clip {
             for word in tr.flatten() {
                 if !word.join && !text.is_empty() {
                     text.push(' ');

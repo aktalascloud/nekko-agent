@@ -151,7 +151,9 @@ export function shouldAutoOpenOnboarding(settings: AppSettings | null | undefine
 }
 
 /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
-export type DevState = 'firstChat' | 'firstLocalModel';
+export type DevState = 'firstChat' | 'firstLocalModel'
+  // Settings > Account > Plan and billing with a pretend account (components/cloud/fakeBilling.ts).
+  | 'billingFree' | 'billingTrial' | 'billingActive' | 'billingFailed' | 'billingEnding' | 'billingEnded';
 
 /** A message routed into a chat's composer from another surface (editor comment, design note). */
 export interface ComposerInbox {
@@ -272,6 +274,7 @@ export interface UiState {
   systemAutomationsFocus: boolean;
   /** A workflow run to show when the Workflows view opens (a notification click). */
   ciRunnersFocus: boolean;
+  programQuestionsFocus: boolean;
   workflowFocus: { workflowId: string; runId: string; edit?: boolean } | null;
   /** A memory note's title to open when the Memory view shows (a chat's memory card). */
   memoryFocus: string | null;
@@ -866,6 +869,7 @@ export const useStore = create<UiState>((set, get) => ({
   archiveTipSessionId: null,
   ciRunnersFocus: false,
   systemAutomationsFocus: false,
+  programQuestionsFocus: false,
   workflowFocus: null,
   memoryFocus: null,
   settings: null,

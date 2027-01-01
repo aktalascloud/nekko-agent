@@ -1,0 +1,127 @@
+diff --git a/src/file.rs b/src/file.rs
+index 7837b34..207a254 100644
+--- a/src/file.rs
++++ b/src/file.rs
+@@ -95,7 +95,7 @@ impl<'m> Transcription<'m> {
+         -> Result<Option<Self>, String>
+     {
+         let mut state = VadState::new();
+-        let scores: Vec<_> = audio.chunks_exact(CHUNK).map(|x| m.vad.chunk(&mut state, x)).collect();
++        let scores = m.with_threads(|| m.vad.clip_scores(&mut state, audio));
+         let Some((lang, _)) = lid.detect_scored(audio, &scores, candidates) else {
+             return Ok(None);
+         };
+diff --git a/src/vad.rs b/src/vad.rs
+index c900d44..e04113b 100644
+--- a/src/vad.rs
++++ b/src/vad.rs
+@@ -7,7 +7,7 @@
+ use alloc::vec;
+ use alloc::vec::Vec;
+ 
+-use crate::kernels::{Packed, gemm, sigmoid, tanh};
++use crate::kernels::{Packed, gemm_into, sigmoid, tanh};
+ 
+ #[cfg(not(feature = "std"))]
+ use crate::compat::F32Ext;
+@@ -91,27 +91,67 @@ impl Vad {
+         })
+     }
+ 
+-    /// Speech probability of the next 512 samples (stack scratch buffers, NaN/Inf-safe, clamped to [-1, 1];
+-    /// `gemm` returns pooled `Vec<f32>` buffers).
++    /// Only the recurrent step depends on the last score. Each group's
++    /// convolution starts with exactly the preceding 64 sanitized samples.
++    pub(crate) fn clip_scores(&self, st: &mut VadState, audio: &[f32]) -> Vec<f32> {
++        const GROUP: usize = 4;
++        let count = audio.len() / CHUNK;
++        if count < GROUP * 2 || crate::par::threads() == 1 {
++            return audio.chunks_exact(CHUNK).map(|x| self.chunk(st, x)).collect();
++        }
++        let mut inputs = vec![[0.0; 4 * H]; count];
++        let prefix = &st.ctx;
++        crate::par::chunks_mut(&mut inputs, GROUP, count * 256 * 258, |group, rows| {
++            let start = group * GROUP * CHUNK;
++            let mut ctx = [0.0; CTX];
++            if start == 0 {
++                ctx.copy_from_slice(prefix);
++            } else {
++                for (dst, &v) in ctx.iter_mut().zip(&audio[start - CTX..start]) {
++                    *dst = Self::sample(v);
++                }
++            }
++            for (row, chunk) in rows.iter_mut().zip(audio[start..].chunks_exact(CHUNK)) {
++                self.features(&mut ctx, chunk, row);
++            }
++        });
++        let end = count * CHUNK;
++        for (dst, &v) in st.ctx.iter_mut().zip(&audio[end - CTX..end]) {
++            *dst = Self::sample(v);
++        }
++        inputs.iter().map(|gi| self.recurrent(st, gi)).collect()
++    }
++
++    fn sample(v: f32) -> f32 {
++        if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 }
++    }
++
+     pub fn chunk(&self, st: &mut VadState, x: &[f32]) -> f32 {
++        let mut gi = [0.0; 4 * H];
++        self.features(&mut st.ctx, x, &mut gi);
++        self.recurrent(st, &gi)
++    }
++
++    fn features(&self, ctx: &mut [f32], x: &[f32], gi: &mut [f32; 4 * H]) {
+         assert_eq!(x.len(), CHUNK);
+         const N: usize = CTX + CHUNK;
+         let mut a = [0.0f32; N + 64];
+-        a[..CTX].copy_from_slice(&st.ctx);
++        a[..CTX].copy_from_slice(ctx);
+         for i in 0..CHUNK {
+             let v = x[i];
+-            a[CTX + i] = if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 };
++            a[CTX + i] = Self::sample(v);
+         }
+         for i in 0..64 {
+             a[N + i] = a[N - 2 - i];
+         }
+-        st.ctx.copy_from_slice(&a[N - CTX..N]);
++        ctx.copy_from_slice(&a[N - CTX..N]);
+         // STFT magnitudes: 4 frames x 129 bins (time-major)
+         let mut frames = [0.0f32; 4 * 256];
+         for i in 0..4 {
+             frames[i * 256..(i + 1) * 256].copy_from_slice(&a[i * 128..i * 128 + 256]);
+         }
+-        let spec = gemm(&frames, 4, &self.basis, None);
++        let mut spec = [0.0; 4 * 258];
++        gemm_into(&frames, 4, &self.basis, None, &mut spec);
+         // Ping-pong fixed scratch buffers (max conv input = 4 * 129 * 3 = 1548 floats = 6 KiB)
+         let mut buf_a = [0.0f32; 4 * 129];
+         let mut buf_b = [0.0f32; 4 * 129];
+@@ -143,17 +183,21 @@ impl Vad {
+                     }
+                 }
+             }
+-            let h_out = gemm(cbuf, out_t, &c.w, Some(&c.b));
+-            for (d, &v) in dst.iter_mut().zip(h_out.iter()) {
+-                *d = v.max(0.0);
++            gemm_into(cbuf, out_t, &c.w, Some(&c.b), dst);
++            for d in dst {
++                *d = d.max(0.0);
+             }
+             nf = out_t;
+             ch = c.w.n;
+             use_a = !use_a;
+         }
+         let h_final = if use_a { &buf_a[..H] } else { &buf_b[..H] };
+-        let gi = gemm(h_final, 1, &self.w_ih, Some(&self.b));
+-        let gh = gemm(&st.h, 1, &self.w_hh, None);
++        gemm_into(h_final, 1, &self.w_ih, Some(&self.b), gi);
++    }
++
++    fn recurrent(&self, st: &mut VadState, gi: &[f32; 4 * H]) -> f32 {
++        let mut gh = [0.0; 4 * H];
++        gemm_into(&st.h, 1, &self.w_hh, None, &mut gh);
+         for j in 0..H {
+             let g = |k: usize| gi[k * H + j] + gh[k * H + j];
+             let (i, f, c, o) = (sigmoid(g(0)), sigmoid(g(1)), tanh(g(2)), sigmoid(g(3)));

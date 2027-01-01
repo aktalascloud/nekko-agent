@@ -71,7 +71,57 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
+def prepare_narration(profile):
+    # A silent local test clip and a new Voice chat with no access to the user's files.
+    video = profile / 'sample.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=160x120:d=6',
+                    '-c:v', 'mpeg4', str(video)], check=True, timeout=30)
+    (profile / 'sessions').mkdir(exist_ok=True)
+    chat = dict(id='s_voice', chatType='voice', title='Voice check', messages=[], attachedPaths=[str(video)])
+    (profile / 'sessions/s_voice.json').write_text(json.dumps(chat), encoding='utf8')
+    return video
+
+
+def narration(api, video):
+    import base64
+    ident = 'tiny-vanya:f1'
+    assert any(v['id'] == ident for v in api('voice:systemVoices')['voices'])
+
+    def receive(field):
+        reply = api('session:get', 's_voice', {'pictures': 'inline'})['messages'][-1]
+        assert field in reply, reply.get('content', '')[:120]
+        assert reply[field]['voiceId'] == ident, reply[field].get('voiceId')
+        data = base64.b64decode(reply['audio'][0]['src'].split(',', 1)[1])
+        return reply[field], data
+
+    samples = []
+    for rate, pitch in ((0.8, 1.0), (1.25, 1.0), (1.25, 0.5)):
+        params = dict(voiceLanguage='ru', format='wav', speed=rate, intonation=pitch)
+        api('chat:narrate', dict(sessionId='s_voice', script='Привет! Как у тебя дела?', params=params))
+        info, data = receive('spoken')
+        assert info['intonation'] == pitch and info['speed'] == rate
+        assert data.startswith(b'RIFF') and len(data) > 16000
+        samples.append(data)
+    slow, fast, soft = samples
+    assert len(slow) > len(fast) * 1.25
+    assert len(fast) == len(soft) and fast != soft
+    print('F1 file narration: speed and intonation OK', flush=True)
+    params = dict(voiceLanguage='en', script='mine', originalSound='mute', subtitles=False,
+                  speed=1, intonation=1.1)
+    api('chat:voiceOver', dict(sessionId='s_voice', path=str(video), prompt='Good morning!', params=params))
+    info, data = receive('voiceOver')
+    assert info['format'] == 'mp4' and info['intonation'] == 1.1
+    output = video.with_name('voice-over.mp4')
+    output.write_bytes(data)
+    audio = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(output), '-map', '0:a:0',
+                                     '-f', 's16le', 'pipe:1'], timeout=30)
+    assert len(audio) > 16000 and any(audio)
+    print('F1 video narration: English MP4 with speech OK', flush=True)
+
+
+def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, talk=False):
+    if talk:
+        video = prepare_narration(profile)
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -213,6 +263,21 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
                     samples.append(1000 * (time.perf_counter() - then))
                 assert answer == expected
             print('Laya', answer, 'median ms', round(statistics.median(samples), 2), flush=True)
+        # Run the desktop's actual five-way swarm request against the local
+        # decision worker. Only the synthetic question is sent to loopback.
+        import shutil
+        if shutil.which('node'):
+            program = '''
+            import { routingRequest } from './apps/desktop/src/atomic/dispatch.ts';
+            console.log(JSON.stringify(routingRequest('Вычисли среднее арифметическое чисел 7, 12 и 20.', [0,1,2,3,4])));
+            '''
+            route = json.loads(subprocess.check_output(
+                ['node', '--experimental-strip-types', '--input-type=module', '-e', program],
+                cwd=Path(__file__).resolve().parents[1]))
+            result = post(port, 'v1/decisions', route, key)['answers']['lead']
+            assert result['choice'] == 'analysis', result
+            assert set(result['probabilities']) == set(route['questions']['lead']['criteria'])
+            print('Laya swarm lead', result['choice'], flush=True)
         if muse:
             assert selected == 'muse/' + stem + '-R3', selected
             assert [m['id'] for m in catalog['models']].count(selected) == 1
@@ -227,6 +292,20 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
             assert reply['choices'][0]['message']['content'].strip().strip('*.') == '42'
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
             print('Muse R3 chat + CPU helpers OK')
+        if talk:
+            import runpy
+            voice = runpy.run_path(str(Path(__file__).with_name('test-local-voice.py')))
+
+            def answer(text):
+                data = post(port, 'v1/chat/completions', {
+                    'model': selected,
+                    'messages': [{'role': 'user', 'content': text}],
+                    'max_tokens': 256, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
+                }, scoped(selected))
+                return data['choices'][0]['message']['content'].strip()
+
+            voice['test'](exe.parent, 5, answer)
+            narration(api, video)
         if vision:
             import base64
             icon = Path(__file__).resolve().parents[1] / 'apps/desktop/src/renderer/public/icon-512.png'
@@ -257,6 +336,7 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
+    parser.add_argument('--talk', action='store_true', help='Test F1 -> TinyASR -> Muse -> F1 -> TinyASR on synthetic speech')
     parser.add_argument('--vision', action='store_true', help='Test Muse on the bundled app icon twice')
     parser.add_argument('--muse', action='store_true', help='Check R3 as the default with the CPU helpers')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
@@ -265,4 +345,4 @@ if __name__ == '__main__':
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.media, args.output, args.muse, args.vision)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.media, args.output, args.muse or args.talk, args.vision, args.talk)

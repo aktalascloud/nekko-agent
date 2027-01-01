@@ -1783,6 +1783,44 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+## Windows · Voice and CPU helpers (2027-01-02)
+
+Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
+
+The new TinyASR worker calculates independent VAD features in groups, then advances recurrent state in order. Seven alternating pairs with the previous installed worker gave identical text on four synthetic clips. Silence and the 40 ms boundary cases also matched. Median milliseconds including language detection from `scripts/test-tinyasr-pair.py` follow.
+
+| PCM samples at 16 kHz | Language | Previous | New |
+|---:|---|---:|---:|
+| 118453 | Russian | 189.478 | 175.652 |
+| 78861 | English | 174.693 | 151.331 |
+| 46065 | Russian | 78.579 | 72.447 |
+| 38146 | English | 65.861 | 61.326 |
+
+A second seven-pair run of the staged TinyASR worker during a daemon rebuild showed 147.940 → 143.284, 106.564 → 103.457, 62.223 → 60.618 and 52.410 → 50.998 ms in the same row order. Both binaries returned identical text in every pair. Background activity varied across the two runs.
+
+The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
+
+On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
+
+With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
+
+F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor Xeon during Rust compilation. Each entry is a median of five timed syntheses after warming the model. Sweeping 4, 6, 3, 8 and 5 threads and then reversing the order gave these milliseconds at 4 → 6 threads.
+
+| Input | First pass | Reverse pass |
+|---|---:|---:|
+| Russian question | 67.40 → 58.04 | 68.87 → 57.98 |
+| English question | 90.96 → 72.75 | 87.53 → 72.81 |
+| Short Russian phrase | 27.82 → 24.02 | 27.68 → 23.84 |
+| Two Russian sentences | 165.63 → 160.21 | 167.57 → 136.80 |
+
+The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
+
+After staging the six-thread worker, five-run warm medians during the build were 60.14 ms (RU) and 81.21 ms (EN). The same 2.325 s and 3.157 s audio durations and question keywords were verified.
+
+A two-second SA3 effects request through the media worker took 6.368 s, then 2.149 s, including MP3 encoding. For a fixed seed and prompt, three warm WAV generations per configuration had medians of 1.970 s (8 threads), 1.978 s (6) and 1.974 s (4). All nine WAV digests matched. The small spread gave no reason to change the eight-thread default. An eight-second instrumental ACE-Step Turbo Q8 sample took 25.956 s with MP3 encoding. Both MP3 outputs decoded to non-silent PCM. These tests do not measure singing quality.
+
+The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
+
 ## Windows · Atomic package cleanup (2027-01-01)
 
 Compared the two staged terminal directories against the Atomic r16 Windows ZIP from [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1). The file count fell from 1,097 to 857 and unpacked size from 22,318,238 to 19,433,915 bytes. All retained files matched by SHA-256. This excludes native binaries, model weights and the installer. The changes remove 201 files from the isolated Muse import and omit 39 image test files from the second worker.
@@ -3723,6 +3761,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 - Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
+- Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
+
 - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.

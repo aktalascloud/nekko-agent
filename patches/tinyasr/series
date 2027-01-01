@@ -1,2 +1,3 @@
 0001-cache-filter-bank-and-reuse-vad-scratch.patch
 0002-share-silero-scores-for-finished-clips.patch
+0003-parallel-vad-features.patch
