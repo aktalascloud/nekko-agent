@@ -1,3 +1,9 @@
+From 814dc21f84b59a14bb78a33bb59ffb21044d370b Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Sat, 2 Jan 2027 02:01:20 +0600
+Subject: [PATCH] Stagger RDNA2 shared memory planes for full Muse prompt tiles
+
+
 diff --git a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
 index 8b270b1575ca5429872eadee02b2a2aabe1b0963..5fd5d54e437811dd500402ce53adfeb74eac7ba2 100644
 --- a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh

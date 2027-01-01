@@ -24,6 +24,15 @@ def emit(name, expected):
     elif path.read_bytes() != expected:
         raise SystemExit(f"Regenerate {name} from committed changes")
 
+def engine_series(name):
+    # Initialize-EngineSource uses git am --keep-cr even on the first clean build.
+    files = sorted((PATCHES / name).glob("*.patch"))
+    for patch in files:
+        with patch.open("rb") as src:
+            if src.read(5) != b"From ":
+                raise SystemExit(f"Export {patch.name} with git format-patch for git am")
+    return files
+
 def replay(repo, base, patches, excludes=()):
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
@@ -56,13 +65,13 @@ if opts.check and sorted(p.name for p in PATCHES.glob('*.patch')) != series:
 emit("series", "".join(n + "\n" for n in series).encode())
 replay(ROOT, BASE, [PATCHES / p for p in series], [exclude])
 engine = ROOT / "vendor/atomic-engine"
-atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
+atomic = engine_series("atomic-engine")
 emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
 if (engine / ".git").exists():
     replay(engine, (PATCHES / "atomic-engine/base-commit").read_text().strip(), atomic)
     print("Atomic Engine replay OK")
 sd = ROOT / "vendor/stable-diffusion.cpp"
-diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
+diffusion = engine_series("stable-diffusion.cpp")
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists():
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion)
