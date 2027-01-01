@@ -1007,7 +1007,7 @@ index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..b6c5fe042691a0b0532c7b889691fa3cd3a0d975 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..f4233c3a8179424c0a7e29e5002572d1cd39d9eb 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1498,7 +1498,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b6c5fe042691a0b0532c7b889691fa3c
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,96 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,106 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1515,6 +1515,16 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b6c5fe042691a0b0532c7b889691fa3c
 +| Three short Russian streams, 192 token intervals, tokens/s | 34.5386513142401 | 34.3442491520808 |
 +
 +Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
++
++**Repeat after compilation.** The same profile, with no compiler running, gave the following results. The three 2048-token inputs each reused zero tokens. With GPU inference the output token digests matched on all three short replies in this repeat. The R3 arithmetic suite returned the expected integer on 24/24 questions.
++
++| Worker | Prefill times, ms | Pooled short decode, tokens/s |
++|---|---|---:|
++| Baseline, GPU | 5452.2 / 5455.5 / 5458.3 | 34.5311 |
++| Baseline, one CPU FFN group per layer | 16370.1 / 16374.5 / 16317.1 | 14.5898 |
++| Patch 0013, GPU | 5212.7 / 5216.7 / 5221.5 | 34.6026 |
++
++The hybrid run reduced reported device bytes from 10729443084 to 10686928652 and the sliding ring from 4096 to 2560. It moved work to a slower memory path. The repeat bandwidth test measured 13.380 GB/s to the GPU, 14.277 GB/s back and 332.181 GB/s for device reads plus writes. AVX2 sequential reads at 1 / 4 / 6 / 8 / 16 threads reached 18.678 / 57.167 / 63.480 / 62.754 / 56.764 GB/s. Keeping FFN on GPU avoids the observed penalty.
 +
 +**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
 +
@@ -1595,7 +1605,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b6c5fe042691a0b0532c7b889691fa3c
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3793,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3803,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1605,7 +1615,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b6c5fe042691a0b0532c7b889691fa3c
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4007,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4017,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
