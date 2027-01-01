@@ -12,7 +12,7 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1033/Nekko-Polaris-0.12.1033-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1033/Nekko-Polaris-0.12.1033-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1033/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/Nekko-Polaris-0.12.1034-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/Nekko-Polaris-0.12.1034-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки нужен отдельный комплект Kokoro.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -20,11 +20,11 @@
 
 **Основа Nekko Agent** — чат, код, работа с папками и Git, инструменты, правила доступа, автоматизации, веб-задачи с подтверждениями, подключаемые сервисы, локальный API, CLI и MCP. Поддерживаются вложения, управление контекстом и выбор основной модели.
 
-**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В версии №61 учтены обновления до 31 декабря, включая повторное использование оценок голосовой активности и нормализацию многострочных запросов T5.
+**Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В [FeraVolt №62](https://github.com/feravolt/nekko-agent/pull/62) добавлен локальный журнал опыта. Решение становится навыком после трёх успешных проверок в разных ответах. После ошибки или изменения решения отсчёт начинается заново.
 
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp ffb7903aa с [20 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp 7f5d6806d с [20 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
@@ -46,11 +46,11 @@
 
 ### Features and origin
 
-**Nekko Agent** provides chat, projects, Git, scoped permissions, automations, web tasks, connectors, context management, local API, CLI and MCP. **FeraVolt** adds the Russian UI, AIO model guide, voice mode, swarm recovery, per-reply RSI memory and the Windows media tools. This build integrates [FeraVolt #61](https://github.com/feravolt/nekko-agent/pull/61), including reuse of speech activity scores and multiline T5 prompt normalization.
+**Nekko Agent** provides chat, projects, Git, scoped permissions, automations, web tasks, connectors, context management, local API, CLI and MCP. **FeraVolt** adds the Russian UI, AIO model guide, voice mode, swarm recovery, per-reply RSI memory and the Windows media tools. [FeraVolt #62](https://github.com/feravolt/nekko-agent/pull/62) adds a local journal. Three successful checks in separate turns promote a solution to a skill. A failed check or a changed solution resets the count.
 
 **Polaris changes and supported configurations**
 
-- **Chat and vision.** Vulkan llama.cpp ffb7903aa with [20 patches](patches/llama.cpp/series), a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
+- **Chat and vision.** Vulkan llama.cpp 7f5d6806d with [20 patches](patches/llama.cpp/series), a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 - **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 - **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 - **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
@@ -68,7 +68,7 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 | Модель / Model | Условие / Workload | Результат / Result |
 | --- | --- | ---: |
-| NeoHorse Precision · 0.12.1033 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat | 185.66 prefill / 30.14 decode tok/s |
+| NeoHorse Precision · 0.12.1034 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py · run 2 | 184.96 prefill / 30.08 decode tok/s |
 | NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 | MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 | E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
@@ -81,9 +81,9 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 | ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 | SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 
-На одинаковых заданиях 0.12.1032 и 0.12.1033 дали одинаковые ответы (11/12, 20/27 и 3/3 в таблицах). Замер 0.12.1033 выполнен на коротком запросе.
+В тесте чата на 96af9c8e9 ответы совпали с 0.12.1033 (11/12, 20/27 и 3/3 в таблицах). Скорость 0.12.1034 измерена на 7f5d6806d с коротким запросом. Остальные строки относятся к предыдущим замерам.
 
-Both builds produced identical answers (11/12, 20/27 and 3/3 lookups). The 0.12.1033 result uses a short prompt.
+Chat answers on 96af9c8e9 matched 0.12.1033 (11/12, 20/27 and 3/3 lookups). The 0.12.1034 speed test used a short prompt on 7f5d6806d. Other rows retain earlier measurements.
 
 ‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 

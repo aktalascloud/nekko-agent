@@ -9,6 +9,15 @@ Regressions, null results and measurement fixes belong here as much as wins: a
 change that made one number worse to make another better is the most useful kind
 of entry.
 
+## January 2027 · Windows Polaris
+
+### NeoHorse Precision · Vulkan RMSNorm (2027-01-01)
+
+RX 580 2048SP 8 GB, E5-2696 v3, Haswell AVX2, Vulkan Wave64, DIO, CPU Q8 projector and Turbo4 K/V. Capacity 131072, short benchmark 2048 in + 128 out. Each pair is prefill / decode in tokens per second.
+
+- During compilation, 96af9c8e9 with the rebased Wave64 path measured 184.79 / 29.81 after the chat suite. Restoring the pre-#35720 RMSNorm fusions for Valight with code generation disabled gave 185.15 / 29.70. The 512-token replies measured 29.95878058734336 versus 29.804736398395654 with normal EOS. The answers matched by hash and all three lookups passed. No clear gain from the extra fused kernels, so they are excluded.
+- After compilation, bench-neo.py on 0.12.1033 (ffb7903aa) measured 183.77 / 30.00 and 184.82 / 29.99. On 0.12.1034 (7f5d6806d, including the mtmd audio duration fix), the same test measured 184.44 / 30.02 and 184.96 / 30.08. All four output hashes matched. Two consecutive runs per version cannot isolate small clock or temperature effects. No new full-window test.
+
 ## December 2026 · Windows Polaris
 
 ### NeoHorse Precision · Vulkan column blocking (2026-12-31)

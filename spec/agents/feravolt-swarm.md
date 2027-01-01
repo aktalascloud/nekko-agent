@@ -5,6 +5,16 @@ area: agents
 
 # FeraVolt Windows swarm
 
+## Local experience in the Windows build
+
+FeraVolt #62 records outcomes locally so checked solutions can survive chat compaction.
+Only a qualifying test result counts, at most once per answer. A solution becomes a
+skill after three successful checks on the same recipe. A changed recipe or a failed
+check restarts that count. A successful command does not certify the whole task.
+Exclude rejected approaches when selecting reusable advice. Keep journal files on
+the local machine and preserve the existing memory sharing controls for LAN and Kilo.
+Automated checks cover journal logic. Long-term use across real user sessions is unverified.
+
 ## Polaris model selection and effort
 
 List the configured LAN provider under Local alongside the built-in engine. Selecting its model passes both provider and model IDs. Keep network restrictions intact. Allow three LAN roles, five ranked Kilo participants and seven on-device roles, with independent selections. The built-in NeoHorse profiles advertise off by default and low, medium, high and xhigh reasoning budgets of 256, 1024, 4096 and 8192 tokens. Apply the budget to the local model only. No change to LAN sampling or personal memory isolation.
