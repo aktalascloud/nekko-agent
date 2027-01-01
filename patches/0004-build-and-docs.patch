@@ -642,7 +642,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8aa6032997f378edb295a0835f49ede05a140aa7
+index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c1e0359e6
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,306 @@
@@ -872,7 +872,7 @@ index 0000000000000000000000000000000000000000..8aa6032997f378edb295a0835f49ede0
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `7b05136b6`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `17e894cd4`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -985,7 +985,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b9508bd5cea70be21ebca6c4598191f7
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112db842cf8 100644
+index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de7820275961844 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1864,7 +1864,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..1d4b1e591e565524017f04886165835b99b677cc
+index 0000000000000000000000000000000000000000..59cb5e03b58d240ed1d84e1d60b7ab60af98ac78
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,203 @@
@@ -1940,7 +1940,7 @@ index 0000000000000000000000000000000000000000..1d4b1e591e565524017f04886165835b
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'a64aeddf4da708e3402fbb455c9cfce7b5652650'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '52fd40ea103e27e3474a48e9e6425b385311aa8d'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -2810,10 +2810,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb196b6a48a5255d29dcfefbaa7abe706f9974e3
+index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db69572ff18
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,203 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -3014,6 +3014,7 @@ index 0000000000000000000000000000000000000000..eb196b6a48a5255d29dcfefbaa7abe70
 +- `load_s` измеряет время от запуска процесса до READY. Выберите одинаковый `$env:NEKKO_MUSE_LOAD_MODE='mmap'` для сравнения вычислений. Режим `auto` передаёт выбор движку, `dio` читает без файлового кеша. После опыта удалите переменную из текущей сессии.
 +- В строках `fill0`–`fill2` сравните медиану `pp_ms`. В каждой должно быть 2048 токенов и `reused=0`. Отдельно проверьте размеры блока через `--prefill-chunk` со значениями 256, 512, 768 и 1024. Один запуск с `--cpu-ffn 1` переносит одну группу каждого слоя на ЦП.
 +- Для `ru0`–`ru2` разделите сумму `stream_n` на сумму `stream_s`. Сравните хеши всех токенов, включая скрытые. Два токена в тесте префилла не дают устойчивой оценки генерации.
++- При запуске с занятой видеопамятью (от 1024 МиБ) проверьте также `orders --prefill-chunk 256`. После изменения конца чата сравните `reused` и `pp_ms` в строке `rewind`. Для проверки патча 0014 запустите один и тот же файл движка с `GLIMMER_R3_HISTORY=0` и `GLIMMER_R3_HISTORY=1`. Сравните ответы с исходными строками, особенно при похожих номерах.
 +- Для профиля операций включите `$env:GLIMMER_PROFILE_OPS='1'` в отдельном запуске. Удалите переменную из сеанса перед замерами скорости. Профилирование меняет путь выполнения.
 +- Перепроверьте полное окно через `orders` и точность вычислений через `checks` и `scripts/test-muse-prompt.py` с флагом `--r3`. [Результаты](../../docs/perf-history.md#muse-r17).
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
