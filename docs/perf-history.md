@@ -62,6 +62,35 @@ During the same build, Kokoro generated a 2.73 s Russian clip in 0.804 s after w
 MOSS Qizhen V4 Q8_0, Flux2 VAE, CPU text encoder and Vulkan on the same RX 580. The earlier 256 × 256 eight-step graph took 39.22 s. A single run of the rebuilt 400a53052 with 11 patches and Polaris DIO, seed 1230, CFG 1 and CPU offload took 40.20 s, including 15.50 s prompt encoding, 19.90 s sampling and 629.79 ms VAE decode. The PNG showed the requested red apple. Different prompts and cache states prevent attributing the difference to these patches. No measured image speedup.
 
 The smaller CPU model avoids GPU contention. This checks the local worker protocol and synthetic commands only. It does not test a microphone, noisy speech or long dictation. The concurrent builds may affect latency.
+### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
+Area: renderer, chat switch
+Result: improvement; a little over half of what was still lost since November
+Conditions: Apple M1 Max, macOS 27.2, headless Chrome 159.0.8154.6, production renderer on the Local Web UI, one release nekkod for every run. `node scripts/perf/run.mjs --only latency --attempts 1 --no-gpu --report-only`, base `a5e640b70`, and the build of 2026-11-21 (`4c6569ff7`) for reference. Order base/change/Nov/Nov/change/base three times, so six runs each of 33 cold and 40 warm switches. Not the Linux CI gate.
+
+| p50 / p95, mean of six runs | Before | After | 2026-11-21 |
+|---|---:|---:|---:|
+| Switch to a cold chat, frame painted | 15.1 / 19.0 ms | 13.7 / 17.1 ms | 12.6 / 15.2 ms |
+| Switch to a warm chat, to paint | 8.8 / 10.0 ms | 8.1 / 9.6 ms | 7.6 / 8.7 ms |
+| Keypress to paint while a reply streams | 4.4 / 6.2 ms | 4.6 / 6.6 ms | 3.2 / 4.6 ms |
+
+Why: opening a chat sent six requests before its frame (the host's draft, the next wake time, the chat's watches, whether the engine is running, Claude Code's background tasks, the sync state), none of which that frame shows. They now go out just after it (`afterPaint`). The closed model menu built its whole list on every render; it is built when it opens. A chat's context estimate has its own small store, as each change ran every subscriber of the app store. The transcript no longer measures its height twice in a row.
+
+The keypress difference is inside the spread of the runs, and an earlier batch without the estimate store showed none; typing has its own slowdown since November, not addressed here. Tried and dropped: removing all 72 `:has()` rules from the built CSS gained at most about half a millisecond cold, with the runs overlapping.
+
+### #1998 Chat switches stop styling every element for highlights nobody sees (2027-01-01)
+Area: renderer, chat switch
+Result: improvement; part of what was lost since November, not all of it
+Conditions: Apple M1 Max, macOS 27.2, headless Chrome 159.0.8154.6, production renderer on the Local Web UI, one release nekkod for every run. `node scripts/perf/run.mjs --only latency --attempts 1 --no-gpu --report-only`, base `9c82894d3`, order base/fix/fix/base three times, so six runs each of 33 cold and 40 warm switches. The Mac was also doing other work. Not the Linux CI gate.
+
+| p50 / p95, mean of six runs | Before | After |
+|---|---:|---:|
+| Switch to a cold chat, frame painted | 17.1 / 23.2 ms | 15.4 / 20.2 ms |
+| Switch to a warm chat, to paint | 10.1 / 11.8 ms | 9.4 / 10.9 ms |
+| Keypress to paint while a reply streams | 4.5 / 6.1 ms | 4.5 / 6.3 ms |
+
+Why: a bare `::highlight()` rule matches every element, so each restyle matched and styled eight of them for the whole app. The four of the reply fade (#4686, 2026-12-11) now sit on the live reply; the four of chat and Settings search apply only while a search box is open. With the fade alone scoped, a traced run made 30% fewer selector checks per cold switch (483,000 to 336,000) and 44% fewer per warm one. Playing a parked pane's animations again (#3486) and the reads a shown pane owes (`useVisibleInterval`) ran inside the switch too; both now wait for its frame. The fade and the parked animations alone gave 17.6 to 16.6 ms cold p50 over four runs each.
+
+The slowdown itself is real, not runner noise. Over 263 CI `perf` reports from 2026-11-05 to 2026-12-31, set against the median of the same CPU model up to 2026-11-22, cold p50 is up about a third, warm p50 about half and streaming frame work about 45%. Locally the build of 2026-11-21 opened a cold chat in 12.4-13.4 ms p50 and that of 2026-12-31 in 16.1-17.8 ms, and the same gap showed on Chrome 153 and 159, so it is the app and not the browser. The rest is spread over many small additions: the rules tried on nearly every element went from 59 to 121, though dropping the 73 newest beyond the fade gained little.
 
 ### #6036 Agents stays ready behind every page (2026-12-29)
 Area: renderer, Agents
@@ -1930,6 +1959,17 @@ Conditions: RTX 5090 32 GB, Ryzen 9 9950X3D, Windows 11 26300, driver 621.40; ll
 Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode 203.4 against 217.6 and Qwen 111.9 against 113.5; `-ub 2048 -b 2048` alone over plain llama-server, pp 3,399 to 3,813 (Qwen) and 20,078 to 24,100 (Gemma); MTP alone over plain, Qwen decode 72.7 to 117.9. Fixed-prompt decode with speculation is noisy (Gemma's old argv measured 602 ± 571) and is left out. Also seen: moving from the b11149 engine this machine had installed to b12658 took plain Gemma prompt processing from 14,040 to 20,078 tok/s, Ollama's level, which accounts for most of Ollama's lead on Gemma in the head-to-head (#3772).
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
+
+## TinyASR on Windows · upstream 82df8aaa (2027-01-01)
+
+With `scripts/test-tinyasr-pair.py`, the installed c2e03f264 build and the
+new Haswell release recognized identical text in seven alternating pairs on
+the Xeon E5-1680 v3. The Russian sample (84,541 PCM samples, Microsoft Irina)
+went from 95.288 to 98.594 ms median. The English sample (53,422 samples,
+Microsoft Zira) went from 67.947 to 69.793 ms. The two patched builds also
+agreed on silence and adjacent frame boundaries. A concurrent release build
+was running. This small slowdown has no isolated cause. These are synthetic
+utterances with resident models. Microphone input and startup were not timed.
 
 ## Strict native permission-return comparison (#2518, 2026-11-10)
 
@@ -3863,6 +3903,8 @@ first token excluded). The model was never slow; we were reporting half its
 speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 
 ## Unmeasured
+
+- Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
 - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
