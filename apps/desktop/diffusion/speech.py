@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import wave
@@ -17,7 +18,8 @@ from tiny_vanya.onnx_infer import Speech
 
 
 def load():
-    return Speech(ROOT / "onnx/f1.onnx", threads=4)
+    threads = 6 if os.cpu_count() == 16 else 4
+    return Speech(ROOT / "onnx/f1.onnx", threads=threads)
 
 
 def number(job, key, low, high):

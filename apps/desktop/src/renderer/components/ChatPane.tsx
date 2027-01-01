@@ -131,6 +131,7 @@ import { MediaAgentWelcome } from './MediaAgentIntro.js';
 import { ConfigurationsChip, ConfigurationsPanel, panelModeOf, useConfigurationsOpen } from './agent-console/ConfigurationsPanel.js';
 import { workflowText } from './WorkflowPicker.js';
 import { ChatModePicker } from './agent-console/ChatModePicker.js';
+import { speechControls } from '../localVoice.js';
 import { RUNNABLE_VOICE_TASKS, VOICE_TASKS, isRecording, mediaPathsOf, voiceParamsOf } from './agent-console/VoiceConfigurations.js';
 import { convertSource, fileName as convertFileName, isConvertTarget } from './agent-console/VoiceConvert.js';
 import { PhotoModelSetup } from './agent-console/PhotoModelSetup.js';
@@ -2282,7 +2283,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    */
   const sendNarration = async (override: string | undefined, admitted?: () => void): Promise<boolean> => {
     if (!session) return false;
-    const params = voiceParamsOf(session);
+    const settings = voiceParamsOf(session);
+    // Voice files have their own rate. Use the local F1 pitch range as the neutral style.
+    const style = { neutral: 1, calm: 0.7, warm: 1.1, bright: 1.3 }[settings.style] ?? 1;
+    const params = settings.task === 'narrate' || settings.task === 'voiceover'
+      ? { ...settings, intonation: Math.max(0.5, Math.min(1.5, speechControls().intonation * style)) }
+      : settings;
     if (!RUNNABLE_VOICE_TASKS.has(params.task)) {
       useStore.getState().pushToast('info', voiceTaskNotYet(VOICE_TASKS.find((t) => t.value === params.task)?.label ?? 'This task'));
       return false;

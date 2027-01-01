@@ -112,10 +112,10 @@ FeraVolt AIO объединяет инструменты [Nekko Agent](https://g
 | Модель | Intelligence Index | HLE |
 |---|---:|---:|
 | Solar Mini 4.5 | 22,76 | — |
-| Beam 1.0 | 15,40 | — |
+| Beam 1.0 | 15,40 | 34,66% |
+| Nemotron 3.5 Super VL | 12,51 | 30,72% |
 | Nemotron 3 Ultra 550B A55B | — | 28,41% |
 | Nemotron 3.5 Lightning | — | 10,57% |
-| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
 
 [Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение и модели на ЦП](docs/perf-history.md#helpers-r12) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 

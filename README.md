@@ -112,10 +112,10 @@ These [measurements](docs/perf-history.md#muse-r16) span several builds and cali
 | Model | Intelligence Index | HLE |
 |---|---:|---:|
 | Solar Mini 4.5 | 22.76 | — |
-| Beam 1.0 | 15.40 | — |
+| Beam 1.0 | 15.40 | 34.66% |
+| Nemotron 3.5 Super VL | 12.51 | 30.72% |
 | Nemotron 3 Ultra 550B A55B | — | 28.41% |
 | Nemotron 3.5 Lightning | — | 10.57% |
-| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 
 [DirectML conditions](docs/perf-history.md#media-onnx) · [Vision and CPU helpers](docs/perf-history.md#helpers-r12) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 

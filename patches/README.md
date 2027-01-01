@@ -4,11 +4,11 @@
 
 В ветке `main` 28 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
+The four series on `main` contain 28 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [ab2258d47](https://github.com/nekko-labs/nekko-agent/commit/ab2258d478af2257bd0b8e7df0271a54ba43b086) | [4](series) |
+| Nekko Agent | [1f88eb04e](https://github.com/nekko-labs/nekko-agent/commit/1f88eb04e43b27e58a61eb9dee080db07680120c) | [4](series) |
 | Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [12](atomic-engine/series) |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
 | TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [3](tinyasr/series) |

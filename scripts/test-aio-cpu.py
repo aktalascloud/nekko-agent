@@ -71,7 +71,57 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
+def prepare_narration(profile):
+    # A silent local test clip and a new Voice chat with no access to the user's files.
+    video = profile / 'sample.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=160x120:d=6',
+                    '-c:v', 'mpeg4', str(video)], check=True, timeout=30)
+    (profile / 'sessions').mkdir(exist_ok=True)
+    chat = dict(id='s_voice', chatType='voice', title='Voice check', messages=[], attachedPaths=[str(video)])
+    (profile / 'sessions/s_voice.json').write_text(json.dumps(chat), encoding='utf8')
+    return video
+
+
+def narration(api, video):
+    import base64
+    ident = 'tiny-vanya:f1'
+    assert any(v['id'] == ident for v in api('voice:systemVoices')['voices'])
+
+    def receive(field):
+        reply = api('session:get', 's_voice', {'pictures': 'inline'})['messages'][-1]
+        assert field in reply, reply.get('content', '')[:120]
+        assert reply[field]['voiceId'] == ident, reply[field].get('voiceId')
+        data = base64.b64decode(reply['audio'][0]['src'].split(',', 1)[1])
+        return reply[field], data
+
+    samples = []
+    for rate, pitch in ((0.8, 1.0), (1.25, 1.0), (1.25, 0.5)):
+        params = dict(voiceLanguage='ru', format='wav', speed=rate, intonation=pitch)
+        api('chat:narrate', dict(sessionId='s_voice', script='Привет! Как у тебя дела?', params=params))
+        info, data = receive('spoken')
+        assert info['intonation'] == pitch and info['speed'] == rate
+        assert data.startswith(b'RIFF') and len(data) > 16000
+        samples.append(data)
+    slow, fast, soft = samples
+    assert len(slow) > len(fast) * 1.25
+    assert len(fast) == len(soft) and fast != soft
+    print('F1 file narration: speed and intonation OK', flush=True)
+    params = dict(voiceLanguage='en', script='mine', originalSound='mute', subtitles=False,
+                  speed=1, intonation=1.1)
+    api('chat:voiceOver', dict(sessionId='s_voice', path=str(video), prompt='Good morning!', params=params))
+    info, data = receive('voiceOver')
+    assert info['format'] == 'mp4' and info['intonation'] == 1.1
+    output = video.with_name('voice-over.mp4')
+    output.write_bytes(data)
+    audio = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(output), '-map', '0:a:0',
+                                     '-f', 's16le', 'pipe:1'], timeout=30)
+    assert len(audio) > 16000 and any(audio)
+    print('F1 video narration: English MP4 with speech OK', flush=True)
+
+
 def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, talk=False):
+    if talk:
+        video = prepare_narration(profile)
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -255,6 +305,7 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, t
                 return data['choices'][0]['message']['content'].strip()
 
             voice['test'](exe.parent, 5, answer)
+            narration(api, video)
         if vision:
             import base64
             icon = Path(__file__).resolve().parents[1] / 'apps/desktop/src/renderer/public/icon-512.png'

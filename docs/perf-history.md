@@ -1804,6 +1804,17 @@ On the external Tiny Vanya F1 model, one warm Russian weather question took 832.
 
 With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
 
+F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor Xeon during Rust compilation. Each entry is a median of five timed syntheses after warming the model. Sweeping 4, 6, 3, 8 and 5 threads and then reversing the order gave these milliseconds at 4 → 6 threads.
+
+| Input | First pass | Reverse pass |
+|---|---:|---:|
+| Russian question | 67.40 → 58.04 | 68.87 → 57.98 |
+| English question | 90.96 → 72.75 | 87.53 → 72.81 |
+| Short Russian phrase | 27.82 → 24.02 | 27.68 → 23.84 |
+| Two Russian sentences | 165.63 → 160.21 | 167.57 → 136.80 |
+
+The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
+
 The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
 
 ## Windows · Atomic package cleanup (2027-01-01)
