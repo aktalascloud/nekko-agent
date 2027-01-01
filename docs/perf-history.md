@@ -1796,9 +1796,13 @@ The new TinyASR worker calculates independent VAD features in groups, then advan
 | 46065 | Russian | 78.579 | 72.447 |
 | 38146 | English | 65.861 | 61.326 |
 
+A second seven-pair run of the staged TinyASR worker during a daemon rebuild showed 147.940 → 143.284, 106.564 → 103.457, 62.223 → 60.618 and 52.410 → 50.998 ms in the same row order. Both binaries returned identical text in every pair. Background activity varied across the two runs.
+
 The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
 
 On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
+
+With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
 
 The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
 

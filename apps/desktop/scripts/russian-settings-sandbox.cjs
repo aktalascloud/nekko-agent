@@ -186,6 +186,15 @@ app.whenReady().then(async () => {
           await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
           await shot('voice-select');
           await run(`(async () => {
+            const language = document.querySelector('[data-tinyasr-language]');
+            if (language?.value !== 'auto') throw Error('Expected automatic speech recognition');
+            for (const lang of ['en', 'ru', 'auto']) {
+              language.value = lang;
+              language.dispatchEvent(new Event('change', {bubbles: true}));
+              await new Promise(resolve => setTimeout(resolve, 50));
+              if (language.value !== lang || localStorage.getItem('nekko.tinyasr.language') !== lang)
+                throw Error('TinyASR language setting did not persist');
+            }
             const panel = document.querySelector('[data-local-speech]');
             const inputs = [...panel.querySelectorAll('input[type=range]')];
             if (inputs.length !== 2 || !panel.textContent.includes('Tiny Vanya F1')) throw Error('Missing voice controls');
