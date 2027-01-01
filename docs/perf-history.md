@@ -3761,6 +3761,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 - Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
+- Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
+
 - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
