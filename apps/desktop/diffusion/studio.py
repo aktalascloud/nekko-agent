@@ -118,7 +118,6 @@ def plan(request):
     p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
          for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
     p['kind'] = kind
-    p['planned'] = bool(props)
     p['scene'] = p['scene'] or text[:1000]
     p['speed'] = number(props.get('speed'), 1, .75, 1.35)
     p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
@@ -629,8 +628,6 @@ def create(request, work):
     else:
         data = base64.b64encode(out.read_bytes()).decode('ascii')
         url = f'data:{mime};base64,{data}'
-    if not p['planned']:
-        labels.append('без разбора Swift')
     return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 
 

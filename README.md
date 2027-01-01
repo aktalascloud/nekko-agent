@@ -87,7 +87,7 @@ These [measurements](docs/perf-history.md#muse-r16) span several builds and cali
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 | TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **62.223 → 60.618 ms** |
-| Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **68.8 ms** |
+| Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **60.14 ms** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 | ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |

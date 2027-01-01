@@ -1815,6 +1815,10 @@ F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor X
 
 The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
 
+After staging the six-thread worker, five-run warm medians during the build were 60.14 ms (RU) and 81.21 ms (EN). The same 2.325 s and 3.157 s audio durations and question keywords were verified.
+
+A two-second SA3 effects request through the media worker took 6.368 s, then 2.149 s, including MP3 encoding. For a fixed seed and prompt, three warm WAV generations per configuration had medians of 1.970 s (8 threads), 1.978 s (6) and 1.974 s (4). All nine WAV digests matched. The small spread gave no reason to change the eight-thread default. An eight-second instrumental ACE-Step Turbo Q8 sample took 25.956 s with MP3 encoding. Both MP3 outputs decoded to non-silent PCM. These tests do not measure singing quality.
+
 The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
 
 ## Windows · Atomic package cleanup (2027-01-01)
