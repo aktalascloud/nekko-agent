@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 499552c7f7c0d7d3b6b614d498296f0512a4c0e8..820638f16ce1c4b997a70dab241bddebc6aebeb0 100644
+index 36f473d4829aef37d1c7f7ec1317dbca49ce3002..b78e4b8e9290b50999520aea56abb589d9316e67 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -3856,6 +3856,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -3859,6 +3859,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
  
          std::vector<vk_tile_config> tc_id = {{s_warptile_id, s_wg_denoms, s_align}, {m_warptile_id, m_wg_denoms, m_align}, {l_warptile_id, l_wg_denoms, l_align}};
          std::vector<vk_tile_config> tc_mmqid = {{s_warptile_mmqid, s_mmq_wg_denoms, s_align}, {m_warptile_mmqid, m_mmq_wg_denoms, m_align}, {l_warptile_mmqid, l_mmq_wg_denoms, l_align}};
@@ -14,16 +14,16 @@ index 499552c7f7c0d7d3b6b614d498296f0512a4c0e8..820638f16ce1c4b997a70dab241bddeb
  
          if (device->fp16) {
              // FP16 subgroup path - with dot2 runtime selection
-@@ -10501,12 +10506,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -10494,12 +10499,15 @@ static bool ggml_vk_mul_mat_id_q_f16(ggml_backend_vk_context * ctx, vk_context&
  
      const bool batch_aligned = ggml_vk_matmul_batch_aligned(ctx->device, qx_needs_dequant ? f16_type : src0->type, y_kernel_type,
                                                              ne02, stride_batch_x, ne12, stride_batch_y);
--    const uint32_t kpad = quantize_y ? 0 : ggml_vk_align_size(ne10, ggml_vk_guess_matmul_pipeline_align_map(ctx, *mmp_map, y_kernel_type, ne01, nei1, true));
+-    const uint32_t kpad = quantize_y ? 0 : ggml_vk_align_size(ne10, ggml_vk_guess_matmul_pipeline_pair(ctx, *mmp_map, y_kernel_type, ne01, nei1, true).align);
 +    const uint32_t rows_per_expert = uint32_t(CEIL_DIV(nei0 * nei1, n_as));
 +    static const bool enable_sparse_tiles = getenv("GGML_VK_POLARIS_MOE") != nullptr;
 +    const uint32_t tile_n = enable_sparse_tiles && wave64_polaris(ctx->device) && !ctx->device->coopmat_support &&
 +            y_kernel_type == GGML_TYPE_F32 ? rows_per_expert : nei1;
-+    const uint32_t kpad = quantize_y ? 0 : ggml_vk_align_size(ne10, ggml_vk_guess_matmul_pipeline_align_map(ctx, *mmp_map, y_kernel_type, ne01, tile_n, true));
++    const uint32_t kpad = quantize_y ? 0 : ggml_vk_align_size(ne10, ggml_vk_guess_matmul_pipeline_pair(ctx, *mmp_map, y_kernel_type, ne01, tile_n, true).align);
      const bool aligned = quantize_y_fp8 ? ggml_vk_fp8_a_aligned(ctx->device, src0, fp8_a_index_size) :
                                          !quantize_y && ne10 == kpad && ne01 > 8 && nei1 > 8 && batch_aligned;
  

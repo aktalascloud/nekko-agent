@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 35b0d4092a38b1feaa1b4ebb4beb488967e11b7f..84ce134438a7adc6e235fbe89badd5760984c7ef 100644
+index e592fb5b9842d355b0e9c713902dad2a94010bd1..2a96a344ef5159c715e303b861972b70d66f720d 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -21940,8 +21940,6 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+@@ -21519,8 +21519,6 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
                      case GGML_TYPE_BF16:
                      case GGML_TYPE_Q1_0:
                      case GGML_TYPE_Q2_0:
@@ -11,7 +11,7 @@ index 35b0d4092a38b1feaa1b4ebb4beb488967e11b7f..84ce134438a7adc6e235fbe89badd576
                      case GGML_TYPE_Q4_0:
                      case GGML_TYPE_Q4_1:
                      case GGML_TYPE_Q5_0:
-@@ -22131,6 +22129,8 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+@@ -21710,6 +21708,8 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
                      case GGML_TYPE_BF16:
                      case GGML_TYPE_Q1_0:
                      case GGML_TYPE_Q2_0:

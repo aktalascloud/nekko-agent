@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index cfeca6ea004cbc3fde9c1329630c0a202c42413a..324a4e87d90faa1b5a51e4d0b3c9d4135582454f 100644
+index 44e611c7714f677dd89ebe794f712d1cb3ab04df..c390be856bb1d7f3a38da7faca6b6dc4248189ca 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -12851,6 +12851,18 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+@@ -12844,6 +12844,18 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
  
      if (gqa_ratio == 1) {
          tuning_params = get_fa_tuning_params(ctx->device, HSK, HSV, N, KV, nek2, k_type_eff, v_type_eff, f32acc, qk_ratio, use_kv_rows);

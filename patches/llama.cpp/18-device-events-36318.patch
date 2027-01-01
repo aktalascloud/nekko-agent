@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-index edd6e350a82ae952c33e7703dd1ce5eebe206da9..19c5714b75f18fbe983ac44d27f9bbf9202e9207 100644
+index fbe04ad0ce6ae77721613082fa1a33791d5fe90a..35ee301038fb9938984dd1773f81d86b84be767a 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-@@ -1326,7 +1326,8 @@ struct vk_semaphore {
+@@ -1288,7 +1288,8 @@ struct vk_semaphore {
  
  struct vk_event {
      std::vector<vk::Event> events_free; // Events available for reuse
@@ -13,10 +13,10 @@ index edd6e350a82ae952c33e7703dd1ce5eebe206da9..19c5714b75f18fbe983ac44d27f9bbf9
      bool has_event;
  
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index c806e8730d88f369ff40d6f7a56828bf172dcef1..35b0d4092a38b1feaa1b4ebb4beb488967e11b7f 100644
+index bb867b166d519e343200feb16ac6104800ce7109..e592fb5b9842d355b0e9c713902dad2a94010bd1 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -21530,8 +21530,19 @@ static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_ev
+@@ -21109,8 +21109,19 @@ static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_ev
      auto* cmd_buf = compute_ctx->s->buffer; // retrieve pointer before it gets reset
  
      if (vkev->has_event) {
@@ -38,7 +38,7 @@ index c806e8730d88f369ff40d6f7a56828bf172dcef1..35b0d4092a38b1feaa1b4ebb4beb4889
      }
  
      // Grab the next event and record it, create one if necessary
-@@ -22644,7 +22655,7 @@ static void ggml_backend_vk_device_event_free(ggml_backend_dev_t dev, ggml_backe
+@@ -22223,7 +22234,7 @@ static void ggml_backend_vk_device_event_free(ggml_backend_dev_t dev, ggml_backe
      for (auto& event : vkev->events_free) {
          device->device.destroyEvent(event);
      }
@@ -47,7 +47,7 @@ index c806e8730d88f369ff40d6f7a56828bf172dcef1..35b0d4092a38b1feaa1b4ebb4beb4889
          device->device.destroyEvent(event);
      }
      if (vkev->has_event) {
-@@ -22668,10 +22679,10 @@ static void ggml_backend_vk_device_event_synchronize(ggml_backend_dev_t dev, ggm
+@@ -22247,10 +22258,10 @@ static void ggml_backend_vk_device_event_synchronize(ggml_backend_dev_t dev, ggm
          VK_CHECK(device->device.waitSemaphores(swi, UINT64_MAX), "event_synchronize", device);
  
          // Reset and move submitted events
