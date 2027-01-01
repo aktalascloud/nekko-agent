@@ -685,8 +685,14 @@ impl Speaker {
         let kokoro = packs.kokoro();
         let voice = crate::voice_turns::engine_for(s.voice.as_deref(), kokoro.is_some())?;
         // A system voice writes its own file type; WAV is the one every platform can.
-        let reading =
-            Reading { voice: s.voice.clone(), speed: s.speed, intonation: s.intonation, format: "wav", skip_code: false, by_heading: false };
+        let reading = Reading {
+            voice: s.voice.clone(),
+            speed: s.speed,
+            intonation: s.intonation,
+            format: "wav",
+            skip_code: false,
+            by_heading: false,
+        };
         Ok(Speaker { kokoro: kokoro.zip(voice), reading, ffmpeg: ffmpeg.clone(), dir: dir.to_path_buf() })
     }
 

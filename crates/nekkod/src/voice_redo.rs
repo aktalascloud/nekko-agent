@@ -324,7 +324,11 @@ async fn change(ctx: &Ctx, opts: &Value, what: Change) -> Result<Value, String> 
             }
             let asked = reading_of(&json!({ "format": message["spoken"]["askedFormat"] })).format;
             let reading = Reading {
-                voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false,
+                voice: voice.clone(),
+                speed,
+                format: asked,
+                skip_code: false,
+                by_heading: false,
                 intonation: reading_of(&message["spoken"]).intonation,
             };
             let kokoro = ctx.voice_packs.kokoro();
