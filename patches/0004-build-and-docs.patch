@@ -1898,10 +1898,10 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..23a6360e02d553d7dd6d7759fecff2a6e8163445
+index 0000000000000000000000000000000000000000..a05c4702a1b569215e54788b12098963ddafd4f5
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,50 @@
 +"""Build only the CPU recognizer. No model files enter the app or its archives."""
 +from pathlib import Path
 +import os
@@ -1935,6 +1935,9 @@ index 0000000000000000000000000000000000000000..23a6360e02d553d7dd6d7759fecff2a6
 +            raise ValueError('Review the TinyASR license before building')
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
++        tree = subprocess.check_output(['git', 'write-tree', '--missing-ok'], cwd=repo, text=True).strip()
++        if tree != '8cfed6bbfa14c61f9dd6df65b26295565cbdb676':
++            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
 +        env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',
@@ -2510,7 +2513,7 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b342bc3957ef115b59b9c6dd4aa074d92f57a1b2
+index 0000000000000000000000000000000000000000..6fe422bfe52f463b972640de0dc1a538f8af9086
 --- /dev/null
 +++ b/scripts/polaris/README.md
 @@ -0,0 +1,214 @@
@@ -2520,7 +2523,7 @@ index 0000000000000000000000000000000000000000..b342bc3957ef115b59b9c6dd4aa074d9
 +
 +В [релизе 0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches) было 20 патчей llama.cpp. Из текущей серии исключён отладочный переключатель №16 для ручного задания высоты блока Flash Attention. Штатный запуск его не задавал. Для точного повторения старого релиза используйте его тег целиком. Для текущих исходников следуйте [реестру патчей](../../patches/README.md).
 +
-+FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 13 патчами и дополнительными правками сервера, DIO и ggml.
++FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
 +
 +DeskDive f50349147 (0.6.0-rc1) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 +

@@ -149,7 +149,7 @@ index 0000000000000000000000000000000000000000..a8a458b9a561e5b5fdabf8903d8420e6
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e3de53ffb 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..9b9e670a6bdfbf01c4c0313d84040561e92c6d27 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,102 @@
@@ -200,7 +200,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e
 +### Состав Polaris
  
 -### Install from npm
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 13 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
  
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
 +**Изменения Polaris поверх FeraVolt**
@@ -213,7 +213,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [13 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
  
@@ -252,7 +252,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e
 +### Polaris components
  
 -### Build and launch
-+The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 13 stable-diffusion.cpp patches, 2 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 also included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
++The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 2 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -267,7 +267,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 +- **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
-+- **Media.** [13 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
++- **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
 +- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Kokoro reads responses. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 +- **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
  
@@ -319,7 +319,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a045b5bd3e5054079ca529f35640c19e
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..463ee35b9c16a3a30bf8823529773659266a194d
+index 0000000000000000000000000000000000000000..64c568a1ea5e8252dcd545fd3c2b626e69899f8a
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,72 @@
@@ -349,7 +349,7 @@ index 0000000000000000000000000000000000000000..463ee35b9c16a3a30bf8823529773659
 +
 +### Состав Polaris
 +
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 13 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 +
 +**Изменения Polaris поверх FeraVolt**
 +
@@ -357,7 +357,7 @@ index 0000000000000000000000000000000000000000..463ee35b9c16a3a30bf8823529773659
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [13 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
 +
