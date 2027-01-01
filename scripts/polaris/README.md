@@ -2,7 +2,7 @@
 
 ## 0.12.1035
 
-Слияние FeraVolt по №64 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
+Слияние FeraVolt по №65 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
 
 ## Исходники после 0.12.1034
 
@@ -10,7 +10,7 @@
 
 FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
 
-DeskDive f50349147 (0.6.0-rc1) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
+DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 
 ## Проверка NeoHorse при 128К
 
@@ -207,7 +207,7 @@ python -B patches/export.py --check
 ```powershell
 $v = (Get-Content VERSION.txt -Raw).Trim()
 makensis "/DVERSION=$v" scripts/polaris/installer.nsi
-7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py scripts/install-tinyasr.py scripts/install-tiny-vanya.py
+7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md README.ru.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py scripts/install-tinyasr.py scripts/install-tiny-vanya.py
 7z t "outputs/Nekko-Polaris-$v-win-x64.zip"
 7z t "outputs/Nekko-Polaris-$v-Setup.exe"
 pwsh -File scripts/polaris/feed.ps1

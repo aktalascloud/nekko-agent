@@ -11,6 +11,38 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
+
+RX 580 2048SP 8 GB Vulkan, E5-2696 v3 AVX2, DIO, 131072 capacity, Turbo4 K/V, CPU Q8 projector. Each pair below is prefill / decode tok/s. No fresh full-window run. Same Precision file, greedy 2048 + 128 with fixed seed. The initial 0.12.1034 control gave 183.18 / 29.70 and 184.03 / 29.54. Rebuilding 7f5d6806d without the disabled tuning override produced 184.84 / 29.82 after the chat check. Repeated controls:
+
+0.12.1034 184.96 / 30.11 and 185.26 / 30.13. 0.12.1035 184.95 / 30.06 and 185.28 / 30.18. All four output hashes matched. The differences are within the observed spread.
+
+Parameter sweep on the original runtime, two passes per setting, identical output digest prefix 8187adba5 across all 30 samples. The first pass overlapped compilation. No sustained gain over the closing control. Retain four CPU threads, 1024/512 batch, tile 6, fused GDN, Q4/Q6 waves 4/8. Turning off the tile path costs significant prefill speed.
+
+| Setting | First | Second |
+| --- | --- | --- |
+| default | 156.28 / 29.80 | 185.06 / 29.95 |
+| cpu2 | 184.89 / 29.93 | 185.45 / 29.76 |
+| cpu8 | 183.76 / 29.37 | 184.53 / 29.61 |
+| cpu1 | 184.13 / 29.04 | 184.66 / 29.24 |
+| submit512 | 184.11 / 29.36 | 184.77 / 29.46 |
+| submit2048 | 183.98 / 29.39 | 184.87 / 28.93 |
+| q6w4 | 184.61 / 29.36 | 185.10 / 29.48 |
+| q4w8 | 184.33 / 28.79 | 184.81 / 28.94 |
+| rows4 | 184.46 / 29.38 | 185.06 / 29.33 |
+| gdn16 | 183.92 / 29.00 | 184.53 / 29.69 |
+| tile0 | 137.39 / 29.43 | 137.80 / 29.49 |
+| tile4 | 182.84 / 29.43 | 183.29 / 29.50 |
+| ub256 | 182.63 / 29.39 | 183.45 / 29.69 |
+| noGDN | 184.83 / 28.95 | 185.18 / 29.60 |
+| default2 | 184.95 / 29.74 | 185.48 / 29.91 |
+
+Vulkan buffer copy (128 MiB, 128 iterations, read plus write) reached 169.99, 172.12, 172.11 and 172.11 GB/s. AVX2 reads (512 MiB) at 1/2/4/8/16 threads reached 13.97/25.27/43.48/47.79/50.17 GB/s. An illustrative single read of 3,626,158,080 bytes of layer and output tensors per token would require about 218 GB/s at 60 tok/s before KV traffic. This excludes embeddings and auxiliary prefill matrices. Copy throughput is not a hardware ceiling or a kernel counter. No evidence for moving the main weights to CPU or for doubling general decode.
+
+With 44 Q6_K projections, `bench-neo.py --chat --reuse` retained 11/12 calibration, 7+6+7/27 and 3/3 table lookups. The next request processed 2 tokens in 103.26 ms versus 2050 in 11041.13 ms with reuse off, identical output. Existing prefix caching avoids work only when input matches. The ngram-simple trial accelerated repetitive greedy decode to 46.91 at 184.90 prefill but ordinary 512-token Russian prose moved from 30.04 to 29.85. Both isolated runs matched the control answer and prose hashes. A separate run reset the connection after one sample. A run with only 0/48 matrices due to VRAM contention scored 18/27 and changed the output. Exclude that run from comparative claims. Leave speculation disabled.
+
+CPU F1 to TinyASR, three warm samples per language, median 112.88 ms for 2.827 s RU and 141.95 ms for 3.819 s EN. Changing speed from 0.75 to 1.35 reduced the Russian sample from 3.765 to 2.101 s. Pitch range 0.5 and 1.5 produced distinct PCM at fixed duration. These are synthetic round trips, without microphone or speaker testing.
+
 ### NeoHorse Precision · Vulkan RMSNorm (2027-01-01)
 
 RX 580 2048SP 8 GB, E5-2696 v3, Haswell AVX2, Vulkan Wave64, DIO, CPU Q8 projector and Turbo4 K/V. Capacity 131072, short benchmark 2048 in + 128 out. Each pair is prefill / decode in tokens per second.
