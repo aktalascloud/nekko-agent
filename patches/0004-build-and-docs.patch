@@ -321,7 +321,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7af7667e88057a9ef1d1e3e3fe1c47efdf62af12
+index 0000000000000000000000000000000000000000..93c4ea6f08378755b76e8f3d17594568866910a6
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,306 @@
@@ -551,7 +551,7 @@ index 0000000000000000000000000000000000000000..7af7667e88057a9ef1d1e3e3fe1c47ef
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `e7bc71550`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `7b05136b6`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -683,21 +683,8 @@ index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112
  The Nekko Agent website, including these docs, is available in English and Japanese. Open the menu and pick a language, or leave it on Automatic to follow your browser. More languages are planned; until then they show in English.
  
  ## Run it from source
-diff --git a/docs/import-chats.md b/docs/import-chats.md
-index 89f6ca35ed3881adb36ab83533afecac2685947e..d954b652170d69d96ddc17462a6663d6022a9270 100644
---- a/docs/import-chats.md
-+++ b/docs/import-chats.md
-@@ -15,7 +15,7 @@ Bring your chat history from another assistant into Nekko Agent from the data ex
- - **The text of documents attached in Claude**, on the message they came with, closed under the file name: click it to read. A chat you continue gives it to the model too.
- - **Claude's saved memory**, only the entries you tick. Each one shows its text under **Read it** before you pick it. Grok's and ChatGPT's exports don't include saved memory.
- 
--Left out and counted on the receipt: attachments and uploads, messages with no text (for ChatGPT, reasoning and tool steps), system messages, and other branches. Grok's inline citation markers are removed from replies; the sources they point to are not brought over.
-+Left out and counted on the receipt: attachments and uploads, messages with no text (for ChatGPT, reasoning and tool steps), system messages, and other branches. Only recognized inline citation markers are removed from Grok's replies; the sources they point to are not brought over. Pasted prompts and other markup are kept.
- 
- ## What can I do with an imported chat?
- 
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index c85bbf44d24508246604eeddfa77099da0914107..0526f3a23dc75f5065a322187ab8afaa0535e837 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..1c34c98fe3582ce0f7850c37411f6401394f81b3 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1257,10 +1244,10 @@ index c85bbf44d24508246604eeddfa77099da0914107..0526f3a23dc75f5065a322187ab8afaa
 +- Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 +
 +- Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
- - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
+ - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
- - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
-@@ -3431,3 +3970,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
+@@ -3433,3 +3972,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -8146,19 +8133,6 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..9467460c3642720df3acbbc5388028ef
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
-diff --git a/spec/models/provider-data-import.md b/spec/models/provider-data-import.md
-index 94989a38dcc8305db9478750b24353503b72e7ea..03a18c7193000a70a1792bfda7488d39a9c4c432 100644
---- a/spec/models/provider-data-import.md
-+++ b/spec/models/provider-data-import.md
-@@ -19,7 +19,7 @@ This is a user-initiated migration, not continuous synchronization or permission
- 
- - **Read-only chats.** An imported chat records its source in `imported` (provider, account when the export names one, source chat id, format, batch, time) and syncs like any chat: another computer and the phones get a read-only copy, and undo reaches them. Nothing can be sent, queued or cut in it, and auto-archive skips it ([decision 0142](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0142-imported-chats-are-read-only-history-staged-then-synced.md)).
- - **Read locally, within limits.** `nekko-import` opens the zip within fixed limits (entries, expanded size, size of one entry) and refuses traversal, absolute paths, symlinks and encrypted entries. Chats are streamed, so a large export is never held whole. No model call, no network, nothing in the file executed.
--- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. Inline citation markup (`<grok:render …>…</grok:render>`) is removed from replies and the words around it kept; a reply that was only citations counts as no text. The account file, with sign-in sessions, is never opened.
-+- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. Only recognized inline citation blocks with a citation ID are removed from assistant and model replies; surrounding text, other render markup, and user prompts are kept. A reply that was only citations counts as no text. The account file, with sign-in sessions, is never opened.
- - **What is left out is counted, not guessed at:** messages from other senders, messages with no text, messages on other branches, attachments not brought over, empty and unreadable chats, repeats. The receipt names each, and says what the no-text messages were only where the export tells: for ChatGPT, reasoning and tool steps ([#4096](https://github.com/nekko-labs/nekko-agent/issues/4096)). It also says how many attachments' text was kept.
- - **Daemon channels:** `sessions:previewImport` (titles, times and counts, no message text; writes nothing), `sessions:import` (every chat, or the ones in `only`), `sessions:undoImport`, `sessions:importBatches` (read from the chats on disk, so it survives a restart, plus interrupted imports with the request to retry). Not open to phones or other devices.
- - **Once, and undoable.** A chat's id comes from its provider, account, source id and creation time, so importing a file again writes nothing new. Undo removes a batch's chats and keeps any changed since. Only the computer that imported a batch lists and undoes it.
 diff --git a/spec/models/server-model-browser-and-desktop-tray.md b/spec/models/server-model-browser-and-desktop-tray.md
 index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c532413b057 100644
 --- a/spec/models/server-model-browser-and-desktop-tray.md
