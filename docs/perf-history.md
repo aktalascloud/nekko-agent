@@ -1797,6 +1797,10 @@ Area: Atomic 3742a223c with the Windows patch series, HIP gfx1031, Xeon E5-1680 
 
 Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
 
+**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
+
+**Full context.** The same 6931-order fixture used one initial fill of 130880 tokens per worker and six follow-ups at the same length. Each reply contains 191 measured token intervals. Input processing fell from 489457.2 to 474761.7 ms (267.398 to 275.675 tokens/s). Pooled decode moved from 30.5687 to 30.4944 tokens/s, with per-reply minima of 30.5155 and 30.4204. These differences do not support a decode speedup. Both workers found 5 of 7 amounts. Both missed order 3133 twice, with the patched worker selecting 3333 both times. Exact row copies went from 15/16 to 16/16. Removing 55 rows restored the correct amount on both. This small sample cannot demonstrate equivalent model quality.
+
 **Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
 
 | Format, K × N | Original, ms | Selected, ms |

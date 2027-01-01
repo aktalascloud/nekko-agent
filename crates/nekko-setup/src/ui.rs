@@ -368,9 +368,8 @@ impl App {
                 } else {
                     "xdg-open"
                 };
-                let _ = std::process::Command::new(command)
-                    .arg("https://huggingface.co/FeraVolt/Nekko-AIO-Models")
-                    .spawn();
+                let _ =
+                    std::process::Command::new(command).arg("https://huggingface.co/FeraVolt/Nekko-AIO-Models").spawn();
             }
             Hit::Link => open_path(&crate::log::path()),
             Hit::Button => match self.state {
