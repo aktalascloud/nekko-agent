@@ -73,7 +73,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..1db0b4a2158ff65faf342c8a0602a05abdcc2111 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1a0c73b2dd3ab90a352406d6fab9b2b609a44f3a 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,125 @@
@@ -221,7 +221,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..1db0b4a2158ff65faf342c8a0602a05a
 +| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 +| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 +| TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **62.223 → 60.618 ms** |
-+| Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **68.8 ms** |
++| Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **60.14 ms** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 +| ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
@@ -263,7 +263,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..1db0b4a2158ff65faf342c8a0602a05a
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..eea74df3ead8bd8342dbe066de75e46052d67b18
+index 0000000000000000000000000000000000000000..8febb402f7bbae26cb31c2ad2b4da931058ac519
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,126 @@
@@ -356,7 +356,7 @@ index 0000000000000000000000000000000000000000..eea74df3ead8bd8342dbe066de75e460
 +| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
 +| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
 +| TinyASR INT4 | Синтезированная русская фраза, 46 065 отсчётов, медиана семи пар при параллельной сборке | **62,223 → 60,618 мс** |
-+| Tiny Vanya F1 | Вопрос о погоде на русском, 2,325 с аудио, модель уже в памяти, медиана пяти запусков | **68,8 мс** |
++| Tiny Vanya F1 | Вопрос о погоде на русском, 2,325 с аудио, модель уже в памяти, медиана пяти запусков | **60,14 мс** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Фото → 3 с MP4, калибровочный запуск | **79,062 с** |
 +| ACE-Step 1.5 Turbo Q8 | Инструментальная композиция на 5 мин, калибровочный запуск | **112,902 с** |
@@ -2275,10 +2275,10 @@ index 0000000000000000000000000000000000000000..44d362fd6c18235b56950ee81db7663f
 +                    print(json.dumps(dict(error='Tiny Vanya')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..64c872662d4876803d67b73340807f874a4029e5
+index 0000000000000000000000000000000000000000..d47df29a260597f051810c49652b9c3fe0c5bdfb
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,645 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -2399,7 +2399,6 @@ index 0000000000000000000000000000000000000000..64c872662d4876803d67b73340807f87
 +    p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
 +         for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
 +    p['kind'] = kind
-+    p['planned'] = bool(props)
 +    p['scene'] = p['scene'] or text[:1000]
 +    p['speed'] = number(props.get('speed'), 1, .75, 1.35)
 +    p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
@@ -2910,8 +2909,6 @@ index 0000000000000000000000000000000000000000..64c872662d4876803d67b73340807f87
 +    else:
 +        data = base64.b64encode(out.read_bytes()).decode('ascii')
 +        url = f'data:{mime};base64,{data}'
-+    if not p['planned']:
-+        labels.append('без разбора Swift')
 +    return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 +
 +
