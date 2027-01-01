@@ -173,10 +173,10 @@ index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a
 +});
 diff --git a/apps/desktop/scripts/russian-settings-sandbox.cjs b/apps/desktop/scripts/russian-settings-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f98a8954f4fe7bbe73f7e477676ea5200184129a
+index 0000000000000000000000000000000000000000..7bd35d35001cf2970e23f5ab7226ed4bda04a6d7
 --- /dev/null
 +++ b/apps/desktop/scripts/russian-settings-sandbox.cjs
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,242 @@
 +// Set NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs and run layout-evidence-integration.cjs.
 +// Exercise the real navigation and panels with synthetic local services in a hidden profile.
 +const { app, BrowserWindow, session } = require('electron');
@@ -365,6 +365,15 @@ index 0000000000000000000000000000000000000000..f98a8954f4fe7bbe73f7e477676ea520
 +          await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
 +          await shot('voice-select');
 +          await run(`(async () => {
++            const language = document.querySelector('[data-tinyasr-language]');
++            if (language?.value !== 'auto') throw Error('Expected automatic speech recognition');
++            for (const lang of ['en', 'ru', 'auto']) {
++              language.value = lang;
++              language.dispatchEvent(new Event('change', {bubbles: true}));
++              await new Promise(resolve => setTimeout(resolve, 50));
++              if (language.value !== lang || localStorage.getItem('nekko.tinyasr.language') !== lang)
++                throw Error('TinyASR language setting did not persist');
++            }
 +            const panel = document.querySelector('[data-local-speech]');
 +            const inputs = [...panel.querySelectorAll('input[type=range]')];
 +            if (inputs.length !== 2 || !panel.textContent.includes('Tiny Vanya F1')) throw Error('Missing voice controls');

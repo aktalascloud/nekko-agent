@@ -321,10 +321,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b75287e4b7330be11a3bd13e20135b0e98fb812f
+index 0000000000000000000000000000000000000000..b9ec894c00252c07a066fde695de8065cadabdc2
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,304 @@
+@@ -0,0 +1,306 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -433,7 +433,9 @@ index 0000000000000000000000000000000000000000..b75287e4b7330be11a3bd13e20135b0e
 +
 +Проектор INT4 загружается с Muse и остаётся в ОЗУ до выгрузки модели. На восьмиядерном Haswell-EP с 16 логическими процессорами во время анализа изображения Atomic задействует AVX2 и один поток на ядро. Движок один раз подготавливает каждый блок входных данных и передаёт его всем потокам. Разрешение, веса и порядок суммирования сохраняются. Перед генерацией возвращается исходный набор процессоров. Для сравнения со штатным планировщиком задайте NEKKO_VISION_AFFINITY=0 до запуска.
 +
-+Для диктовки установите [TinyASR](aio-gpt.md#tiny-vanya--tinyasr--sa3). При запуске Неко подготавливает TinyASR и Tiny Vanya F1 в оперативной памяти. Распознавание русского и английского работает на ЦП и не занимает видеопамять. Микрофон включается только по Вашей команде. Речевые модели остаются в памяти до выхода из приложения или перехода в режим «Только онлайн».
++Для диктовки установите [TinyASR](aio-gpt.md#tiny-vanya--tinyasr--sa3). При запуске Неко подготавливает TinyASR и Tiny Vanya F1 в оперативной памяти. По умолчанию TinyASR определяет язык сам. Для коротких команд выберите «Русский» или «Английский» в поле «Язык распознавания». Распознавание русского и английского работает на ЦП и не занимает видеопамять. Микрофон включается только по Вашей команде. Речевые модели остаются в памяти до выхода из приложения или перехода в режим «Только онлайн».
++
++Для записи текста в файл и озвучки приложенного видео выберите голосовой чат. Если установлен Tiny Vanya F1, Неко по умолчанию выберет его для русского и английского. В этих двух инструментах скорость задаётся отдельно. Стиль меняет выразительность относительно настроек голоса. Если выбрать системный голос вручную, Неко сохранит этот выбор для поддерживаемого языка.
 +
 +В режиме «Авто» при ошибке распознавания Неко может отправить запись онлайн-сервису, если это разрешено для чата. Бесплатный сервис может быть занят или временно недоступен. В этом случае Неко сообщит об ошибке. Тишина не вызывает повторный запрос. Второй локальный движок не запускается. В режиме «Только на ПК» при ошибке Вы увидите сообщение. Для проверки русского вокала в музыке по-прежнему нужен Whisper.
 +
@@ -549,7 +551,7 @@ index 0000000000000000000000000000000000000000..b75287e4b7330be11a3bd13e20135b0e
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `2bea3dd8a`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `1f88eb04e`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -643,14 +645,14 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..f3336f5a6a94c93cda40663eeaabc189368551b4 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b7d41ae119fb90fde61fbe17d277c30bfd1797a7 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
-+On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
++On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. For a local audio file, open a Voice chat and choose Narrate. Voice over adds speech to an attached video. With Tiny Vanya F1 installed, both default to F1 in Russian and English. File tools have their own speed and style controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
@@ -660,7 +662,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..f3336f5a6a94c93cda40663eeaabc189
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 4c99443d13d87ccd8bb15a7e5caff1c5a8e40073..777eb1a50242f522248ef617e366bf5b92d9b4ec 100644
+index 0fbc659ecb3c6776dbe182c9a0becc6c0e4b1009..a2131f729030c73e2dc11879c7883e91a95e3140 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -89,7 +89,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -682,11 +684,11 @@ index 4c99443d13d87ccd8bb15a7e5caff1c5a8e40073..777eb1a50242f522248ef617e366bf5b
  
  ## Run it from source
 diff --git a/docs/import-chats.md b/docs/import-chats.md
-index 2d68be5adc8d09b6749fadcb990cd17ba75872a1..7521055a5c507b966763d33ca0a99b7560b1a91c 100644
+index 89f6ca35ed3881adb36ab83533afecac2685947e..d954b652170d69d96ddc17462a6663d6022a9270 100644
 --- a/docs/import-chats.md
 +++ b/docs/import-chats.md
-@@ -14,7 +14,7 @@ Bring your chat history from another assistant into Nekko Agent from the data ex
- - **Chats**, with their titles, messages and dates. A chat with several branches keeps one: the one the export marks as current, or else the newest.
+@@ -15,7 +15,7 @@ Bring your chat history from another assistant into Nekko Agent from the data ex
+ - **The text of documents attached in Claude**, on the message they came with, closed under the file name: click it to read. A chat you continue gives it to the model too.
  - **Claude's saved memory**, only the entries you tick. Each one shows its text under **Read it** before you pick it. Grok's and ChatGPT's exports don't include saved memory.
  
 -Left out and counted on the receipt: attachments and uploads, messages with no text (for ChatGPT, reasoning and tool steps), system messages, and other branches. Grok's inline citation markers are removed from replies; the sources they point to are not brought over.
@@ -695,7 +697,7 @@ index 2d68be5adc8d09b6749fadcb990cd17ba75872a1..7521055a5c507b966763d33ca0a99b75
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index c85bbf44d24508246604eeddfa77099da0914107..b4d1679820541a69be32f9bd023fb9d95ef008d1 100644
+index c85bbf44d24508246604eeddfa77099da0914107..ec7eb2e941ea43627a908ac4bbe05f6d9a3d4b69 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1186,7 +1188,7 @@ index c85bbf44d24508246604eeddfa77099da0914107..b4d1679820541a69be32f9bd023fb9d9
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,42 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,57 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1203,9 +1205,24 @@ index c85bbf44d24508246604eeddfa77099da0914107..b4d1679820541a69be32f9bd023fb9d9
 +| 46065 | Russian | 78.579 | 72.447 |
 +| 38146 | English | 65.861 | 61.326 |
 +
++A second seven-pair run of the staged TinyASR worker during a daemon rebuild showed 147.940 → 143.284, 106.564 → 103.457, 62.223 → 60.618 and 52.410 → 50.998 ms in the same row order. Both binaries returned identical text in every pair. Background activity varied across the two runs.
++
 +The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
 +
 +On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
++
++With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
++
++F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor Xeon during Rust compilation. Each entry is a median of five timed syntheses after warming the model. Sweeping 4, 6, 3, 8 and 5 threads and then reversing the order gave these milliseconds at 4 → 6 threads.
++
++| Input | First pass | Reverse pass |
++|---|---:|---:|
++| Russian question | 67.40 → 58.04 | 68.87 → 57.98 |
++| English question | 90.96 → 72.75 | 87.53 → 72.81 |
++| Short Russian phrase | 27.82 → 24.02 | 27.68 → 23.84 |
++| Two Russian sentences | 165.63 → 160.21 | 167.57 → 136.80 |
++
++The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
 +
 +The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
 +
@@ -1229,7 +1246,7 @@ index c85bbf44d24508246604eeddfa77099da0914107..b4d1679820541a69be32f9bd023fb9d9
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3739,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3754,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1239,7 +1256,7 @@ index c85bbf44d24508246604eeddfa77099da0914107..b4d1679820541a69be32f9bd023fb9d9
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
  
  - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
-@@ -3431,3 +3951,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3431,3 +3966,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5743,10 +5760,10 @@ index 0000000000000000000000000000000000000000..7ebe33fec65974629d2ca7ccedc3e89d
 +(output / "version.txt").write_text("400a53052-gfx1031.17\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..97acc92f1652a1b4b36391cdc0846c311244d6d1
+index 0000000000000000000000000000000000000000..6e277d61d0059da20d249024033505141d74042e
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,297 @@
+@@ -0,0 +1,348 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -5820,7 +5837,57 @@ index 0000000000000000000000000000000000000000..97acc92f1652a1b4b36391cdc0846c31
 +        print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 +
 +
++def prepare_narration(profile):
++    # A silent local test clip and a new Voice chat with no access to the user's files.
++    video = profile / 'sample.mp4'
++    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=160x120:d=6',
++                    '-c:v', 'mpeg4', str(video)], check=True, timeout=30)
++    (profile / 'sessions').mkdir(exist_ok=True)
++    chat = dict(id='s_voice', chatType='voice', title='Voice check', messages=[], attachedPaths=[str(video)])
++    (profile / 'sessions/s_voice.json').write_text(json.dumps(chat), encoding='utf8')
++    return video
++
++
++def narration(api, video):
++    import base64
++    ident = 'tiny-vanya:f1'
++    assert any(v['id'] == ident for v in api('voice:systemVoices')['voices'])
++
++    def receive(field):
++        reply = api('session:get', 's_voice', {'pictures': 'inline'})['messages'][-1]
++        assert field in reply, reply.get('content', '')[:120]
++        assert reply[field]['voiceId'] == ident, reply[field].get('voiceId')
++        data = base64.b64decode(reply['audio'][0]['src'].split(',', 1)[1])
++        return reply[field], data
++
++    samples = []
++    for rate, pitch in ((0.8, 1.0), (1.25, 1.0), (1.25, 0.5)):
++        params = dict(voiceLanguage='ru', format='wav', speed=rate, intonation=pitch)
++        api('chat:narrate', dict(sessionId='s_voice', script='Привет! Как у тебя дела?', params=params))
++        info, data = receive('spoken')
++        assert info['intonation'] == pitch and info['speed'] == rate
++        assert data.startswith(b'RIFF') and len(data) > 16000
++        samples.append(data)
++    slow, fast, soft = samples
++    assert len(slow) > len(fast) * 1.25
++    assert len(fast) == len(soft) and fast != soft
++    print('F1 file narration: speed and intonation OK', flush=True)
++    params = dict(voiceLanguage='en', script='mine', originalSound='mute', subtitles=False,
++                  speed=1, intonation=1.1)
++    api('chat:voiceOver', dict(sessionId='s_voice', path=str(video), prompt='Good morning!', params=params))
++    info, data = receive('voiceOver')
++    assert info['format'] == 'mp4' and info['intonation'] == 1.1
++    output = video.with_name('voice-over.mp4')
++    output.write_bytes(data)
++    audio = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(output), '-map', '0:a:0',
++                                     '-f', 's16le', 'pipe:1'], timeout=30)
++    assert len(audio) > 16000 and any(audio)
++    print('F1 video narration: English MP4 with speech OK', flush=True)
++
++
 +def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, talk=False):
++    if talk:
++        video = prepare_narration(profile)
 +    with socket.socket() as reserve:
 +        reserve.bind(('127.0.0.1', 0))
 +        port = reserve.getsockname()[1]
@@ -6004,6 +6071,7 @@ index 0000000000000000000000000000000000000000..97acc92f1652a1b4b36391cdc0846c31
 +                return data['choices'][0]['message']['content'].strip()
 +
 +            voice['test'](exe.parent, 5, answer)
++            narration(api, video)
 +        if vision:
 +            import base64
 +            icon = Path(__file__).resolve().parents[1] / 'apps/desktop/src/renderer/public/icon-512.png'
@@ -6184,10 +6252,10 @@ index 0000000000000000000000000000000000000000..20e6aeea95774085bc312589abc12ef1
 +    unittest.main()
 diff --git a/scripts/test-local-voice.py b/scripts/test-local-voice.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..08d8c78cae24c7e36dab44f8ad089703b508e1d8
+index 0000000000000000000000000000000000000000..147f55a82b21a231dec63eb1055a938f761f7d17
 --- /dev/null
 +++ b/scripts/test-local-voice.py
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,91 @@
 +"""Exercise the packaged local speech workers without a microphone or network."""
 +import argparse
 +import base64
@@ -6234,11 +6302,12 @@ index 0000000000000000000000000000000000000000..08d8c78cae24c7e36dab44f8ad089703
 +                assert .1 < duration < 30
 +            return data, duration, ms
 +
-+        def hear(data):
++        def hear(data, language=None):
 +            pcm = subprocess.run(["ffmpeg.exe", "-loglevel", "error", "-i", "pipe:0", "-ac", "1",
 +                                  "-ar", "16000", "-f", "s16le", "pipe:1"],
 +                                 input=data, stdout=subprocess.PIPE, check=True).stdout
-+            stt.stdin.write(struct.pack("<I", len(pcm)) + pcm)
++            flag = {None: 0, "ru": 1 << 30, "en": 2 << 30}[language]
++            stt.stdin.write(struct.pack("<I", len(pcm) | flag) + pcm)
 +            stt.stdin.flush()
 +            reply = json.loads(stt.stdout.readline())["text"]
 +            print("TinyASR", reply, flush=True)
@@ -6250,16 +6319,20 @@ index 0000000000000000000000000000000000000000..08d8c78cae24c7e36dab44f8ad089703
 +            data, duration, _ = samples[-1]
 +            print("F1", round(duration, 3), "s, median ms", round(statistics.median(s[2] for s in samples), 2))
 +            assert word in hear(data)
++        assert "white" in hear(synth("Snow is white.")[0], "en")
++        assert "бел" in hear(synth("Снег белый.")[0], "ru")
 +        if answer:
-+            for question, keyword in (
-+                ("Какого цвета снег? Ответь по-русски полным предложением.", "бел"),
-+                ("What color is snow? Answer in English in a full sentence.", "white"),
++            for question, keyword, language in (
++                ("Какого цвета снег? Ответь по-русски полным предложением.", "бел", "ru"),
++                ("What color is snow? Answer in English in a full sentence.", "white", "en"),
 +            ):
 +                text = hear(synth(question)[0])
 +                response = answer(text)
 +                print("Muse", response[:120], flush=True)
 +                assert keyword in response.casefold()
-+                assert keyword in hear(synth(response)[0])
++                # Input is automatic. Check very short synthesized replies
++                # with the explicit language selected for their output.
++                assert keyword in hear(synth(response)[0], language)
 +        slow, fast = [synth(RU, speed=rate)[1] for rate in (.75, 1.35)]
 +        print("Speed .75 / 1.35, seconds", round(slow, 3), round(fast, 3))
 +        assert slow > fast * 1.25
@@ -8070,7 +8143,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..9467460c3642720df3acbbc5388028ef
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
 diff --git a/spec/models/provider-data-import.md b/spec/models/provider-data-import.md
-index 85dd04e2c50336e48eaa2c85e593d907806f80e5..9484623ad86b3ffcb6addc118b946179f2111e2c 100644
+index 94989a38dcc8305db9478750b24353503b72e7ea..03a18c7193000a70a1792bfda7488d39a9c4c432 100644
 --- a/spec/models/provider-data-import.md
 +++ b/spec/models/provider-data-import.md
 @@ -19,7 +19,7 @@ This is a user-initiated migration, not continuous synchronization or permission
@@ -8079,7 +8152,7 @@ index 85dd04e2c50336e48eaa2c85e593d907806f80e5..9484623ad86b3ffcb6addc118b946179
  - **Read locally, within limits.** `nekko-import` opens the zip within fixed limits (entries, expanded size, size of one entry) and refuses traversal, absolute paths, symlinks and encrypted entries. Chats are streamed, so a large export is never held whole. No model call, no network, nothing in the file executed.
 -- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. Inline citation markup (`<grok:render …>…</grok:render>`) is removed from replies and the words around it kept; a reply that was only citations counts as no text. The account file, with sign-in sessions, is never opened.
 +- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. Only recognized inline citation blocks with a citation ID are removed from assistant and model replies; surrounding text, other render markup, and user prompts are kept. A reply that was only citations counts as no text. The account file, with sign-in sessions, is never opened.
- - **What is left out is counted, not guessed at:** messages from other senders, messages with no text, messages on other branches, attachments not brought over, empty and unreadable chats, repeats. The receipt names each, and says what the no-text messages were only where the export tells: for ChatGPT, reasoning and tool steps ([#4096](https://github.com/nekko-labs/nekko-agent/issues/4096)).
+ - **What is left out is counted, not guessed at:** messages from other senders, messages with no text, messages on other branches, attachments not brought over, empty and unreadable chats, repeats. The receipt names each, and says what the no-text messages were only where the export tells: for ChatGPT, reasoning and tool steps ([#4096](https://github.com/nekko-labs/nekko-agent/issues/4096)). It also says how many attachments' text was kept.
  - **Daemon channels:** `sessions:previewImport` (titles, times and counts, no message text; writes nothing), `sessions:import` (every chat, or the ones in `only`), `sessions:undoImport`, `sessions:importBatches` (read from the chats on disk, so it survives a restart, plus interrupted imports with the request to retry). Not open to phones or other devices.
  - **Once, and undoable.** A chat's id comes from its provider, account, source id and creation time, so importing a file again writes nothing new. Undo removes a batch's chats and keeps any changed since. Only the computer that imported a batch lists and undoes it.
 diff --git a/spec/models/server-model-browser-and-desktop-tray.md b/spec/models/server-model-browser-and-desktop-tray.md
@@ -8096,19 +8169,21 @@ index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c53
  
  Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
-index 45ccde746c8dc1d5850103985c7552edf0d06bc6..3f553057759a975f53b12ab39e082d961ea63b7b 100644
+index 45ccde746c8dc1d5850103985c7552edf0d06bc6..74e0aec3c1255235de513b49049750000e2ab317 100644
 --- a/spec/models/system-speech-models.md
 +++ b/spec/models/system-speech-models.md
-@@ -5,6 +5,8 @@ area: models
+@@ -5,6 +5,10 @@ area: models
  
  # System models: dictation on Apple's recognizer or Whisper
  
-+The Windows FeraVolt build preloads TinyASR, TinyLID, Silero VAD and Tiny Vanya F1 RU/EN in system RAM for local speech. It does not capture the microphone during preload. Online-only mode skips both CPU workers and unloads them on a switch. In Auto, only an allowed online request may replace failed local recognition. Silence never triggers a retry. Local-only reports missing models without sending audio. The music pipeline uses Whisper separately to check sung lyrics. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. On Windows, local Talk and Read aloud use the same saved F1 speed (75–135% of the default) and pitch range (50–150%). A preview in Voice and audio uses both languages without opening the microphone. Online providers have their own voices. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
++The Windows FeraVolt build preloads TinyASR, TinyLID, Silero VAD and Tiny Vanya F1 RU/EN in system RAM for local speech. It does not capture the microphone during preload. Online-only mode skips both CPU workers and unloads them on a switch. In Auto, only an allowed online request may replace failed local recognition. Silence never triggers a retry. Local-only reports missing models without sending audio. The music pipeline uses Whisper separately to check sung lyrics. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. On Windows, local Talk and Read aloud use the same saved F1 speed (75–135% of the default) and pitch range (50–150%). A preview in Voice and audio uses both languages without opening the microphone. For an ambiguous short utterance the user can set the local recognizer to Russian or English. Automatic detection is the default. Each clip carries its own setting. Online providers have their own voices. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
++
++On Windows the separate Narrate and Voice over file tools use local Tiny Vanya F1 when its model is present and the requested language is Russian, English or automatic with no other language detected. A chosen system voice still takes precedence. These tools keep their own speed setting. Their styles adjust the saved pitch range within the same limits. Redo should retain the recorded voice and pitch setting. Other languages use the matching system voices. The optional legacy English voice pack remains available to upstream clients without this integration. An integration test uses only a temporary Voice chat and a blank video with synthetic speech.
 +
  The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
  
  **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.
-@@ -79,3 +81,9 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
+@@ -79,3 +83,9 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
  **Boundaries.** Recording is 16 kHz mono PCM, at most 30 seconds per always-on segment (60 for the settings' microphone test), validated before anything runs. A Mac without the helper (a build staged without `swiftc`) reports Apple as unsupported and dictation falls back to Whisper's row. Phones that dictate through the computer (`voice:transcribe`) use whichever engine is active.
  
  **Planned, not built.** A **Bark 3.0** row (Underdog's Parakeet-derived English model: the 163 MB file is a packed format for Underdog's own runtimes; the ONNX export runs on the in-tree `ort` crate at about 685 MB int8), Whisper on macOS, streaming partial results, spoken conversation with the agent, and voice-driven computer control beyond the "Nekko, ..." commands (the [offline PC-control plan](../automation/one-click-setup-for-safe-offline-pc-control.md), AN9d/AN9e).

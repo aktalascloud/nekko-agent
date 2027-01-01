@@ -73,7 +73,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..bbc9a2e56e285baf3a81953df60a9a993ff55067 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1db0b4a2158ff65faf342c8a0602a05abdcc2111 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,125 @@
@@ -220,8 +220,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..bbc9a2e56e285baf3a81953df60a9a99
 +| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 +| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 +| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-+| TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **78.579 → 72.447 ms** |
-+| Tiny Vanya F1 | One 2.325 s Russian weather question, concurrent compilation | **833 ms** |
++| TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **62.223 → 60.618 ms** |
++| Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **68.8 ms** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 +| ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
@@ -250,10 +250,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..bbc9a2e56e285baf3a81953df60a9a99
 +| Model | Intelligence Index | HLE |
 +|---|---:|---:|
 +| Solar Mini 4.5 | 22.76 | — |
-+| Beam 1.0 | 15.40 | — |
++| Beam 1.0 | 15.40 | 34.66% |
++| Nemotron 3.5 Super VL | 12.51 | 30.72% |
 +| Nemotron 3 Ultra 550B A55B | — | 28.41% |
 +| Nemotron 3.5 Lightning | — | 10.57% |
-+| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 +
 +[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision and CPU helpers](docs/perf-history.md#helpers-r12) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 +
@@ -263,7 +263,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..bbc9a2e56e285baf3a81953df60a9a99
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..59f1e492f72dacfb38a7f3e13292cff5017b0ac9
+index 0000000000000000000000000000000000000000..eea74df3ead8bd8342dbe066de75e46052d67b18
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,126 @@
@@ -355,8 +355,8 @@ index 0000000000000000000000000000000000000000..59f1e492f72dacfb38a7f3e13292cff5
 +| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
 +| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
 +| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
-+| TinyASR INT4 | Синтезированная русская фраза, 46 065 отсчётов, медиана семи пар при параллельной сборке | **78,579 → 72,447 мс** |
-+| Tiny Vanya F1 | Вопрос о погоде на русском, длительность записи 2,325 с | **833 мс** |
++| TinyASR INT4 | Синтезированная русская фраза, 46 065 отсчётов, медиана семи пар при параллельной сборке | **62,223 → 60,618 мс** |
++| Tiny Vanya F1 | Вопрос о погоде на русском, 2,325 с аудио, модель уже в памяти, медиана пяти запусков | **68,8 мс** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Фото → 3 с MP4, калибровочный запуск | **79,062 с** |
 +| ACE-Step 1.5 Turbo Q8 | Инструментальная композиция на 5 мин, калибровочный запуск | **112,902 с** |
@@ -381,10 +381,10 @@ index 0000000000000000000000000000000000000000..59f1e492f72dacfb38a7f3e13292cff5
 +| Модель | Intelligence Index | HLE |
 +|---|---:|---:|
 +| Solar Mini 4.5 | 22,76 | — |
-+| Beam 1.0 | 15,40 | — |
++| Beam 1.0 | 15,40 | 34,66% |
++| Nemotron 3.5 Super VL | 12,51 | 30,72% |
 +| Nemotron 3 Ultra 550B A55B | — | 28,41% |
 +| Nemotron 3.5 Lightning | — | 10,57% |
-+| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
 +
 +[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение и модели на ЦП](docs/perf-history.md#helpers-r12) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 +
@@ -2203,15 +2203,16 @@ index 0000000000000000000000000000000000000000..880fd24b57e3225e9969f74389eb3a4c
 +    print(json.dumps(answer, ensure_ascii=False))
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0b6d62ab915d26e347d899055546d2b317024493
+index 0000000000000000000000000000000000000000..44d362fd6c18235b56950ee81db7663f2f2b9627
 --- /dev/null
 +++ b/apps/desktop/diffusion/speech.py
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,66 @@
 +"""Tiny Vanya F1 worker shared by local conversation, read-aloud and video."""
 +import base64
 +import io
 +import json
 +import math
++import os
 +from pathlib import Path
 +import sys
 +import wave
@@ -2226,7 +2227,8 @@ index 0000000000000000000000000000000000000000..0b6d62ab915d26e347d899055546d2b3
 +
 +
 +def load():
-+    return Speech(ROOT / "onnx/f1.onnx", threads=4)
++    threads = 6 if os.cpu_count() == 16 else 4
++    return Speech(ROOT / "onnx/f1.onnx", threads=threads)
 +
 +
 +def number(job, key, low, high):
@@ -2927,10 +2929,10 @@ index 0000000000000000000000000000000000000000..64c872662d4876803d67b73340807f87
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/tinyasr.rs b/apps/desktop/diffusion/tinyasr.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4d05fa52598ab4bcfa546a2fbf7d084bb54b29a2
+index 0000000000000000000000000000000000000000..d99b13feb957c980cc016832f4e7bcfdb8b73a02
 --- /dev/null
 +++ b/apps/desktop/diffusion/tinyasr.rs
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,73 @@
 +//! Private pipe for the Windows desktop. No microphone, files from callers or network.
 +use std::fs::{metadata, read};
 +use std::io::{self, Read, Write};
@@ -2959,7 +2961,11 @@ index 0000000000000000000000000000000000000000..4d05fa52598ab4bcfa546a2fbf7d084b
 +    let mut bytes = Vec::new();
 +    let mut pcm = Vec::new();
 +    while input.read_exact(&mut header).is_ok() {
-+        let n = u32::from_le_bytes(header) as usize;
++        // The host puts an optional language in the top two bits. The
++        // original length-only frame remains the bilingual automatic mode.
++        let request = u32::from_le_bytes(header);
++        let n = (request & 0x3fff_ffff) as usize;
++        let mode = request >> 30;
 +        if !(2..=4_000_000).contains(&n) || n % 2 != 0 {
 +            return Err("invalid PCM frame".into());
 +        }
@@ -2969,7 +2975,17 @@ index 0000000000000000000000000000000000000000..4d05fa52598ab4bcfa546a2fbf7d084b
 +        pcm.extend(bytes.chunks_exact(2)
 +            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
 +        let mut text = String::new();
-+        if let Some(tr) = Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)? {
++        let clip = match mode {
++            0 => Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)?,
++            1 | 2 => {
++                let mut tr = Transcription::new(&models, if mode == 1 { "ru" } else { "en" }, DEFAULT_BEAM)?;
++                tr.push(&pcm);
++                tr.finish();
++                Some(tr)
++            }
++            _ => return Err("invalid language".into()),
++        };
++        if let Some(tr) = clip {
 +            for word in tr.flatten() {
 +                if !word.join && !text.is_empty() {
 +                    text.push(' ');
@@ -4055,10 +4071,10 @@ index 0000000000000000000000000000000000000000..b1a13e8b462bed1996277a63dc838a4a
 +}
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..550fcbfa1133dae97a14fd4b8fde0c8427a99b87
+index 0000000000000000000000000000000000000000..461cc0a5ed7139d496cfb5c4fb5467bb92aabf41
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,144 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync, globSync } from 'node:fs';
@@ -4114,7 +4130,7 @@ index 0000000000000000000000000000000000000000..550fcbfa1133dae97a14fd4b8fde0c84
 +  const recognizer = tinyAsrWorker(bin);
 +  app.on('before-quit', recognizer.stop);
 +  let recognizing = false;
-+  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
++  ipcMain.handle('studio:hear', async (event, input: Uint8Array, _release?: boolean, language?: string) => {
 +    allow(event);
 +    if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
 +    const data = Buffer.from(input);
@@ -4125,6 +4141,10 @@ index 0000000000000000000000000000000000000000..550fcbfa1133dae97a14fd4b8fde0c84
 +    if (mediaMode(routes(), 'stt') === 'online') throw Error('Локальная диктовка отключена.');
 +    recognizing = true;
 +    try {
++      if (language && language !== 'ru' && language !== 'en') throw Error('Неизвестный язык речи.');
++      // Use the private copy only after validating the untagged WAV length.
++      const flag = language === 'ru' ? 0x40000000 : language === 'en' ? 0x80000000 : 0;
++      data.writeUInt32LE(data.length - 44 + flag, 40);
 +      return await recognizer.hear(data.subarray(40));
 +    } finally {
 +      recognizing = false;
@@ -6603,16 +6623,25 @@ index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..b0e70de64cb765494d4e319568dea725
      </SettingsSection>
    );
 diff --git a/apps/desktop/src/renderer/components/VoiceSettings.tsx b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..800090f5735791a80289ef7222969d3788543af9 100644
+index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..66c376b283523d8ac98a1556a7c0adaaf2e0da7b 100644
 --- a/apps/desktop/src/renderer/components/VoiceSettings.tsx
 +++ b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-@@ -1,3 +1,5 @@
+@@ -1,3 +1,6 @@
++import { recognitionKey, recognitionLanguage } from '../localVoice.js';
 +import { mediaMode, type MediaMode } from '../../mediaRoutes.js';
 +import { russian } from '../russian.js';
  import { useVisibleInterval } from '../visibleInterval.js';
  import { lazy, Suspense, useEffect, useRef, useState } from 'react';
  import type { VoiceStatus, VoiceSettings as Preferences } from '@nekko-agent/shared';
-@@ -65,14 +67,39 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -16,6 +19,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+   useTexts();
+   const settings = useStore(s => s.settings);
+   const voice = settings?.voice ?? {};
++  const [language, setLanguage] = useState(recognitionLanguage);
+   const [status, setStatus] = useState<VoiceStatus | null>(null);
+   const [error, setError] = useState('');
+   const [permission, setPermission] = useState<string>(msg('Not checked'));
+@@ -65,14 +69,39 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        setError((e as Error).message);
      }
    };
@@ -6654,7 +6683,7 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..800090f5735791a80289ef7222969d37
        {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
          <div className="min-w-0 flex-1">
            <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
-@@ -86,15 +113,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -86,15 +115,25 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
          {row.installing && row.id === 'apple' && <span className="text-xs text-ink-soft">{tx('Downloading…')}</span>}
          {row.action === 'remove' && !row.installing && <button className="btn btn-quiet-danger" onClick={() => { if (window.confirm(row.id === 'apple' ? 'Release the Apple speech language pack? macOS may keep it for other apps.' : 'Remove the downloaded Nekko Voice runtime and model? Custom files are not deleted.')) void act(async () => { if (row.active) await update({ enabled: false }); await window.nekko.voiceUninstall(row.id); }); }}>{row.id === 'apple' ? tx('Remove') : tx('Uninstall')}</button>}
        </li>)}
@@ -6669,11 +6698,21 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..800090f5735791a80289ef7222969d37
        <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
        </>}
 -      <label className={row}>{tx('Recognition language')}<input className={field} value={voice.language ?? 'en'} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
-+      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} title={russian ? 'Автоопределение доступно только в многоязычных моделях' : undefined} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
++      <label className={row}>{tx('Recognition language')}{local
++        ? <select className={field} value={language} data-tinyasr-language onChange={e => {
++            localStorage.setItem(recognitionKey, e.target.value);
++            setLanguage(recognitionLanguage());
++          }}>
++            <option value="auto">{russian ? 'Авто · RU / EN' : 'Auto · RU / EN'}</option>
++            <option value="ru">{russian ? 'Русский' : 'Russian'}</option>
++            <option value="en">{russian ? 'Английский' : 'English'}</option>
++          </select>
++        : <input className={field} value={voice.language ?? 'en'} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} />}
++      </label>
        <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
        <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>
-@@ -103,7 +130,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -103,7 +142,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Higher detects quieter speech but may pick up background noise. This does not change model accuracy.')}</p>
        <label className={row}>{tx('End utterance after silence (ms)')}<input className={`${field} max-w-[120px]`} type="number" min="300" max="5000" value={voice.silenceMs ?? 1200} onChange={e => void update({ silenceMs: Number(e.target.value) })} /></label>
        <div className={row}>{tx('Enable “Nekko…” commands')}<Toggle label={tx('Enable “Nekko…” commands')} value={voice.commandsEnabled !== false} onChange={v => void update({ commandsEnabled: v })} /></div>
@@ -6853,6 +6892,37 @@ index 29daa0f2639e200d9a186c32e141dcc8dcf947f1..18da4445e3b01b811026cedc368c00f1
                </span>
                {on && <CheckIcon className="ml-auto h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
              </button>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx b/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
+index 8e5c28f970d0da4922f1a9e1c11e6212250576d2..37233762a75e179334d47ac68abe16b1a21f70eb 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
+@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
+ import { DEFAULT_VOICE_CHAT_PARAMS, type Session, type VoiceChatParams, type VoiceTask } from '@nekko-agent/shared';
+ import { chatModeOf, chatModesFor, ChatModePicker } from './ChatModePicker.js';
+ import { ConfigurationsChip, configurationsOpenOf, panelModeOf } from './ConfigurationsPanel.js';
+-import { isRecording, localeLanguage, mediaPathsOf, voiceLanguageOf, voicesForLanguage, RUNNABLE_VOICE_TASKS, suggestVoiceTask, VoiceConfigurations, VoiceTaskSettings, voiceParamsOf } from './VoiceConfigurations.js';
++import { configuredVoice, isRecording, localeLanguage, mediaPathsOf, voiceLanguageOf, voicesForLanguage, RUNNABLE_VOICE_TASKS, suggestVoiceTask, VoiceConfigurations, VoiceTaskSettings, voiceParamsOf } from './VoiceConfigurations.js';
+ 
+ describe('chat modes', () => {
+   it('reads an absent chatType as Chat and names every mode', () => {
+@@ -202,3 +202,17 @@ describe('voice configurations', () => {
+     expect(html).not.toContain('data-voice-task-not-yet');
+   });
+ });
++
++it('offers F1 for Russian and English narration, preserving an explicit system voice', () => {
++  const voices = [
++    { id: 'tiny-vanya:f1', name: 'Tiny Vanya F1', locale: 'ru-RU' },
++    { id: 'Zira', name: 'Zira', locale: 'en-US' },
++  ];
++  const params = voiceParamsOf({ voiceParams: { task: 'narrate' } });
++  for (const voiceLanguage of ['auto', 'ru', 'en']) {
++    expect(configuredVoice({ ...params, voiceLanguage }, voices, false)).toBe('tiny-vanya:f1');
++  }
++  expect(configuredVoice({ ...params, voiceId: 'Zira', voiceLanguage: 'en' }, voices, false)).toBe('Zira');
++  expect(voicesForLanguage(voices, 'ru', false)).toEqual({ voices: [voices[0]] });
++  expect(voicesForLanguage(voices, 'ja', false).voices).toEqual([]);
++});
 diff --git a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx b/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
 index 5f6f25f3a5beb2980e45ce5fcd4b6e317ef09a3c..7b1f1e05a44721ffe64fbcb8b86495fa6fd1a607 100644
 --- a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
@@ -7116,7 +7186,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2f33324fa 100644
+index 1448ce1416baacbeff007be1f8b13a7067f6a2b0..537cd33cf08e926aafaa9f7285b55f3169a2786a 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 @@ -3,7 +3,8 @@ import React, { memo, useContext, useEffect, useRef, useState } from 'react';
@@ -7129,9 +7199,9 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
  import { withRecommendedFixes } from '../../replyChoices.js';
  import { ReplyChoicesMessage } from '../ReplyChoices.js';
  import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
-@@ -20,6 +21,9 @@ import { UntestedRow } from './UntestedRow.js';
- import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
+@@ -21,6 +22,9 @@ import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
  import { missingPicture, PictureNotHere } from './PictureNotHere.js';
+ import { formatBytes } from '../storageFormat.js';
  import { useMotionAllowed, useWordFade } from './streamText.js';
 +import { beginReading } from '../../localVoice.js';
 +import { speakLocally } from '../../speakLocally.js';
@@ -7139,15 +7209,15 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
  import { tx } from '../../texts.js';
  
  /**
-@@ -90,6 +94,7 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -91,6 +95,7 @@ export const MessageBubble = memo(function MessageBubble({
    const isUser = message.role === 'user';
    const claudeCode = useClaudeCodeReply(message.turnStats);
    const displayText = isUser && message.skill ? message.skill.input : message.content;
 +  const digest = isUser && !message.skill ? summaryForDisplay(displayText) : undefined;
-   const [draft, setDraft] = useRowState('edit-draft', displayText);
-   const editRequest = useContext(EditRequestContext);
-   const editAsked = !!onResend && editRequest?.messageId === message.id;
-@@ -163,6 +168,7 @@ export const MessageBubble = memo(function MessageBubble({
+   // Edit, Reset here and Split here re-send words and pictures only: on a message carrying an
+   // imported chat's attachments they would drop them without saying so, so they are not offered.
+   const resendable = !message.attachments?.length;
+@@ -167,6 +172,7 @@ export const MessageBubble = memo(function MessageBubble({
                // A note between steps floats its actions over its corner rather than holding an empty line open below it.
                <div className={`${voice === 'working' ? 'absolute right-0 top-0 rounded bg-surface px-1.5 py-0.5 touch:static touch:mt-1 touch:bg-transparent touch:p-0' : 'mt-1'} flex gap-3 text-2xs text-ink-faint opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70`} data-message-actions>
                  <button onClick={copy} title={tx('Copy message')} className="inline-flex items-center gap-1 hover:text-ink">{copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}{copied ? tx('Copied') : tx('Copy')}</button>
@@ -7155,7 +7225,7 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
                  {onRestart && (
                    <button onClick={() => onRestart(message.id)} title="Keep the chat up to this reply and delete everything after it" className="hover:text-ink" data-message-restart>
                      Restart from here
-@@ -178,6 +184,7 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -182,6 +188,7 @@ export const MessageBubble = memo(function MessageBubble({
        message.toolCalls.forEach((c) => parts.push(<ToolCard key={c.id} call={c} />));
      }
      if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} onEditImage={onEditImage} />);
@@ -7163,7 +7233,7 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
      if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
      if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
      return <>{parts}</>;
-@@ -240,7 +247,12 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -245,7 +252,12 @@ export const MessageBubble = memo(function MessageBubble({
          {message.transcript && <TranscriptReply transcript={message.transcript} text={message.content} entering={entering} />}
          {displayText && !message.transcript && (pendingPrompt
            ? <div data-chat-search-text className="whitespace-pre-wrap break-words">{displayText}</div>
@@ -7177,7 +7247,7 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
          {message.toolCalls?.map((c) => <ToolCard key={c.id} call={c} />)}
          {!isUser && !entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length} stats={message.turnStats} />}
          {!isUser && !entering && !message.interrupted && <ReplyChoicesMessage.Provider value={message.id}><UntestedRow untested={message.turnStats?.untested} /></ReplyChoicesMessage.Provider>}
-@@ -386,6 +398,53 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
+@@ -391,6 +403,53 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
    return bits.join(' \u00B7 ');
  }
  
@@ -7231,7 +7301,7 @@ index e57850ca21626c789cb4cb7509a300741fd39cd3..811846f7db7def1ea9bf5d9a30d94df2
  const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
  
  /**
-@@ -555,7 +614,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -560,7 +619,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -7521,6 +7591,77 @@ index 8e013f3fef09baf88374a04e923100bf3d6efaec..afc9481d5cef72400266b79350d371ad
        >
          <BrainGearIcon className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
          <span className="min-w-0 truncate" data-strategy-summary>
+diff --git a/apps/desktop/src/renderer/components/agent-console/VoiceConfigurations.tsx b/apps/desktop/src/renderer/components/agent-console/VoiceConfigurations.tsx
+index 73b06021fbd1491a3bb606456208e5b71ecb5488..c88786c2d75d2a6115b7b00e99807fb770556e4e 100644
+--- a/apps/desktop/src/renderer/components/agent-console/VoiceConfigurations.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/VoiceConfigurations.tsx
+@@ -47,6 +47,12 @@ export const VOICE_OVER_HINT: Record<VoiceChatParams['script'], string> = {
+   translate: 'Pick the language to translate into. Words you type are a note for the translation.',
+ };
+ 
++const F1 = 'tiny-vanya:f1';
++function speaksLanguage(voice: SystemVoice, lang: string) {
++  return voice.id === F1 ? lang === 'en' || lang === 'ru'
++    : localeLanguage(voice.locale) === lang && (lang === 'en' || !isKokoro(voice.id));
++}
++
+ const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25];
+ // Loudness targets, for the title: Podcast is −16 LUFS, Video −14 LUFS (EBU R128 practice).
+ 
+@@ -112,7 +118,8 @@ export function voiceLanguageOf(params: Pick<VoiceChatParams, 'task' | 'script'
+  */
+ export function voicesForLanguage(voices: SystemVoice[], language: string | null, kokoro: boolean): { voices: SystemVoice[]; note?: string } {
+   if (!language) return { voices };
+-  const fit = voices.filter((v) => localeLanguage(v.locale) === language && (language === 'en' || !isKokoro(v.id)));
++  const fit = voices.filter(v => speaksLanguage(v, language));
++  if (fit.some(v => v.id === F1)) return { voices: fit };
+   const name = languageName(language);
+   if (language !== 'en') {
+     if (!fit.length) return { voices: fit, note: `This computer has no ${name} voice. Kokoro voices are English only, so add a ${name} voice in your system's speech settings.` };
+@@ -164,7 +171,7 @@ export function VoiceTaskSettings({ params, save, disabled, voices = [], withVoi
+   // A language the voice does not speak clears the voice, so the computer's voice for the language is used.
+   const pickLanguage = (voiceLanguage: string) => {
+     const mismatch = params.voiceId && voiceLanguage !== 'auto'
+-      && !voices?.some((v) => v.id === params.voiceId && localeLanguage(v.locale) === voiceLanguage);
++      && !voices?.some((v) => v.id === params.voiceId && speaksLanguage(v, voiceLanguage));
+     save({ voiceLanguage, ...(mismatch ? { voiceId: undefined } : {}) });
+   };
+   switch (params.task) {
+@@ -255,6 +262,8 @@ const isKokoro = (id?: string) => !!id?.startsWith('kokoro:');
+ /** The voice shown must match the language-specific engine default. */
+ export function configuredVoice(params: VoiceChatParams, voices: SystemVoice[], kokoro: boolean): string | undefined {
+   const language = voiceLanguageOf(params);
++  if ((!params.voiceId || isKokoro(params.voiceId) || params.voiceId === F1) &&
++      voices.some(v => v.id === F1 && (!language || speaksLanguage(v, language)))) return F1;
+   if (!language || language === 'en') return effectiveVoice(params.voiceId, kokoro);
+   const fitting = voicesForLanguage(voices, language, kokoro).voices;
+   return fitting.find((v) => v.id === params.voiceId)?.id ?? fitting[0]?.id;
+@@ -309,6 +318,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
+   const fitting = voicesForLanguage(voices ?? [], language, kokoro);
+   const nonEnglish = !!language && language !== 'en';
+   const voice = configuredVoice(params, voices ?? [], kokoro);
++  const f1 = fitting.voices.find(v => v.id === F1);
+   const name = nonEnglish && !voice ? 'No matching voice' : voiceName(voices, voice);
+   const converting = params.task === 'convert';
+   const made = useConvertVoices(converting);
+@@ -335,7 +345,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
+               <PersonaAvatar name={name} />
+               <span className="flex min-w-0 flex-1 flex-col items-start">
+                 <span className="config-persona-name max-w-full truncate">{voices === null ? 'Loading voices…' : name}</span>
+-                <span className="config-persona-line max-w-full truncate">{isKokoro(voice) && !nonEnglish ? 'Kokoro voice' : params.voiceId && params.voiceId === voice ? 'System voice' : 'The computer’s own voice'}{(!params.voiceId || params.voiceId !== voice) && ' · default'}{language ? ` · ${languageName(language)}` : ''} · this computer</span>
++                <span className="config-persona-line max-w-full truncate">{voice === F1 ? 'RU / EN' : isKokoro(voice) && !nonEnglish ? 'Kokoro voice' : params.voiceId && params.voiceId === voice ? 'System voice' : 'The computer’s own voice'}{(!params.voiceId || params.voiceId !== voice) && ' · default'}{language ? ` · ${languageName(language)}` : ''} · this computer</span>
+               </span>
+               <span className="ctl-caret shrink-0">▾</span>
+             </>}
+@@ -343,7 +353,7 @@ export function VoiceConfigurations({ session, onChange, busy, onFold }: { sessi
+             {(close) => <>
+               {fitting.note && <div className="px-2 pt-2 text-2xs text-ink-faint" data-voice-language-note>{fitting.note}</div>}
+               <OptionRow selected={!params.voiceId || params.voiceId !== voice} onPick={() => { close(); void save({ voiceId: undefined }); }} data-voice-option="">
+-                <span className="flex min-w-0 flex-col items-start"><span className="text-xs font-medium">Default</span><span className="text-2xs text-ink-faint">{kokoro && !nonEnglish ? `${voiceName(voices, DEFAULT_KOKORO_VOICE)} (Kokoro)` : nonEnglish ? `The computer’s ${languageName(language!)} voice` : 'The computer’s own voice'}</span></span>
++                <span className="flex min-w-0 flex-col items-start"><span className="text-xs font-medium">Default</span><span className="text-2xs text-ink-faint">{f1 ? f1.name : kokoro && !nonEnglish ? `${voiceName(voices, DEFAULT_KOKORO_VOICE)} (Kokoro)` : nonEnglish ? `The computer’s ${languageName(language!)} voice` : 'The computer’s own voice'}</span></span>
+               </OptionRow>
+               {/* Grouped by where each voice runs: Kokoro first, then the computer's own. */}
+               {voiceGroups(fitting.voices).map((g) => <div key={g.title} role="group" aria-label={g.title}>
 diff --git a/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx b/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx
 index 74beed10f089fbcec6bd6cbef7387744be89ac71..d8606911ad14be4974f31806be8f74cac1025c64 100644
 --- a/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx
@@ -8861,10 +9002,10 @@ index 0000000000000000000000000000000000000000..8f5d34acefbc47d6f2359cd1857327da
 +});
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d5f180ade29dee8f837bd63427832b61dba4c098
+index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4bf9e9a7e9
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,143 @@
 +import { mediaMode, runMedia, type MediaSettings } from '../mediaRoutes.js';
 +import { useStore } from './store.js';
 +
@@ -8876,10 +9017,19 @@ index 0000000000000000000000000000000000000000..d5f180ade29dee8f837bd63427832b61
 +      ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
 +      warm(scope?: 'stt'): Promise<void>;
 +      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
-+      hear(samples: number[], release?: boolean): Promise<string>;
++      hear(samples: number[], release?: boolean, language?: string): Promise<string>;
 +      say(text: string, speed?: number, intonation?: number): Promise<string>;
 +    };
 +  }
++}
++
++export const recognitionKey = 'nekko.tinyasr.language';
++export function recognitionLanguage() {
++  try {
++    const lang = localStorage.getItem(recognitionKey);
++    if (lang === 'ru' || lang === 'en') return lang;
++  } catch { /* Bilingual by default. */ }
++  return 'auto';
 +}
 +
 +const speechKey = 'nekko.tiny-vanya.f1';
@@ -8917,11 +9067,15 @@ index 0000000000000000000000000000000000000000..d5f180ade29dee8f837bd63427832b61
 +  const voice = useStore.getState().settings?.voice;
 +  const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
 +  if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
++  const hear = (wav: number[], release?: boolean) => {
++    const lang = recognitionLanguage();
++    return lang === 'auto' ? studio.hear(wav, release) : studio.hear(wav, release, lang);
++  };
 +  if (mode === 'local') {
 +    if (!(await studio.ready('voice')).stt) throw Error('Для диктовки на ПК установите TinyASR.');
-+    return studio;
++    return { hear };
 +  }
-+  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
++  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => hear(wav, release), async () => {
 +    if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
 +    useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
 +    return studio.onlineVoice('stt', wav);
@@ -11835,7 +11989,7 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
 diff --git a/crates/nekko-import/src/grok.rs b/crates/nekko-import/src/grok.rs
-index 7f70f0c365af2d9dbe57127f9e9ec4cfc552410f..0b1f204a5a77981bc9c60352590387d017bade3f 100644
+index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530abaff5262 100644
 --- a/crates/nekko-import/src/grok.rs
 +++ b/crates/nekko-import/src/grok.rs
 @@ -158,7 +158,8 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
@@ -11848,7 +12002,7 @@ index 7f70f0c365af2d9dbe57127f9e9ec4cfc552410f..0b1f204a5a77981bc9c60352590387d0
  
          // A reply with no words of its own (a tool step, or only citations) is left out and counted.
          if text.trim().is_empty() {
-@@ -193,6 +194,38 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+@@ -194,6 +195,38 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
  const RENDER_OPEN: &str = "<grok:render";
  const RENDER_CLOSE: &str = "</grok:render>";
  
@@ -11887,7 +12041,7 @@ index 7f70f0c365af2d9dbe57127f9e9ec4cfc552410f..0b1f204a5a77981bc9c60352590387d0
  /// Remove Grok's inline `<grok:render …>…</grok:render>` blocks (search citations that hold only an id), keeping
  /// the words around them. From a block that never closes, or opens another before closing, the text is left as it is.
  fn strip_citations(text: &str) -> String {
-@@ -214,8 +247,15 @@ fn strip_citations(text: &str) -> String {
+@@ -215,8 +248,15 @@ fn strip_citations(text: &str) -> String {
              break;
          }
  
@@ -11904,7 +12058,7 @@ index 7f70f0c365af2d9dbe57127f9e9ec4cfc552410f..0b1f204a5a77981bc9c60352590387d0
  
          // A block written after a space would leave two, or a space before punctuation: keep none.
          if rest
-@@ -601,7 +641,7 @@ mod tests {
+@@ -602,7 +642,7 @@ mod tests {
                      response("u1", "human", "Rye?", None, 0),
                      response("r1", "assistant", &one, Some("u1"), 1),
                      response("u2", "human", "Salt?", Some("r1"), 2),
@@ -11913,7 +12067,7 @@ index 7f70f0c365af2d9dbe57127f9e9ec4cfc552410f..0b1f204a5a77981bc9c60352590387d0
                  ],
              )],
              &[],
-@@ -622,6 +662,39 @@ mod tests {
+@@ -623,6 +663,39 @@ mod tests {
          assert_eq!(out.counts, Counts::default());
      }
  
@@ -14809,6 +14963,153 @@ index 88c8cc169a6b20a2f0c0ec9946e21194183a504a..84d169e21379437633420b86bae65ab6
      ("media_models", Level::Profile, "Caller::Agent for cloud models; local models are this computer's"),
      ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
      // The chat itself.
+diff --git a/crates/nekkod/src/voice_language.rs b/crates/nekkod/src/voice_language.rs
+index e2cb3d60665b5540bc53e8197ec1b262e4c5fdea..79874fbc0a1a5872400f160832fc7c91d4702cec 100644
+--- a/crates/nekkod/src/voice_language.rs
++++ b/crates/nekkod/src/voice_language.rs
+@@ -133,6 +133,10 @@ pub fn with_voice(params: &Value, language: Option<&str>, system: &[Value]) -> R
+ 
+ /// `with_voice` after asking the computer for its voices (only when a language needs one).
+ pub async fn resolve(params: &Value, language: Option<&str>) -> Result<Value, String> {
++    #[cfg(windows)]
++    if let Some(resolved) = crate::voice_turns::tiny_vanya::resolve(params, language) {
++        return Ok(resolved);
++    }
+     if language.is_none_or(kokoro_speaks) {
+         return Ok(params.clone());
+     }
+diff --git a/crates/nekkod/src/voice_over.rs b/crates/nekkod/src/voice_over.rs
+index 44f11871a61a1fe500b38c2edbebca6562f0fc63..c34550e6ef655dc6f9445a193c4d817fdc528dc4 100644
+--- a/crates/nekkod/src/voice_over.rs
++++ b/crates/nekkod/src/voice_over.rs
+@@ -173,6 +173,7 @@ pub struct Settings {
+     pub original: Original,
+     pub subtitles: Subtitles,
+     pub speed: f64,
++    pub intonation: f64,
+     pub voice: Option<String>,
+     /// The file type asked for when the source is a recording, not a video.
+     pub format: &'static str,
+@@ -216,6 +217,7 @@ pub fn settings_of(params: &Value) -> Settings {
+         original,
+         subtitles: Subtitles::of(params.get("subtitles")),
+         speed: reading.speed,
++        intonation: reading.intonation,
+         voice: reading.voice,
+         format: reading.format,
+         language,
+@@ -684,7 +686,7 @@ impl Speaker {
+         let voice = crate::voice_turns::engine_for(s.voice.as_deref(), kokoro.is_some())?;
+         // A system voice writes its own file type; WAV is the one every platform can.
+         let reading =
+-            Reading { voice: s.voice.clone(), speed: s.speed, format: "wav", skip_code: false, by_heading: false };
++            Reading { voice: s.voice.clone(), speed: s.speed, intonation: s.intonation, format: "wav", skip_code: false, by_heading: false };
+         Ok(Speaker { kokoro: kokoro.zip(voice), reading, ffmpeg: ffmpeg.clone(), dir: dir.to_path_buf() })
+     }
+ 
+@@ -1361,6 +1363,7 @@ pub fn reply(source: &str, made: &Made, stored: &Stored, s: &Settings, from: Fro
+             "fastLines": s.fast_lines,
+             "language": s.target,
+             "speed": s.speed,
++            "intonation": s.intonation,
+             "format": made.format,
+             "video": made.video,
+             "encoder": made.encoder,
+diff --git a/crates/nekkod/src/voice_redo.rs b/crates/nekkod/src/voice_redo.rs
+index c1bfade24a7868e38e2eceb4fe1a3a8ff5f69a87..9cc20573d9971a0cfcd0729ed364d9c85d9bb4d2 100644
+--- a/crates/nekkod/src/voice_redo.rs
++++ b/crates/nekkod/src/voice_redo.rs
+@@ -323,7 +323,10 @@ async fn change(ctx: &Ctx, opts: &Value, what: Change) -> Result<Value, String>
+                 return Err("There is nothing to read aloud in that part.".into());
+             }
+             let asked = reading_of(&json!({ "format": message["spoken"]["askedFormat"] })).format;
+-            let reading = Reading { voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false };
++            let reading = Reading {
++                voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false,
++                intonation: reading_of(&message["spoken"]).intonation,
++            };
+             let kokoro = ctx.voice_packs.kokoro();
+             let engine = engine_for(reading.voice.as_deref(), kokoro.is_some())?;
+             let tag = format!("redo{part}");
+diff --git a/crates/nekkod/src/voice_turns/tiny_vanya.rs b/crates/nekkod/src/voice_turns/tiny_vanya.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..75900c517872708ee26ed2fc476cc0336a8b4170
+--- /dev/null
++++ b/crates/nekkod/src/voice_turns/tiny_vanya.rs
+@@ -0,0 +1,73 @@
++//! Local Windows F1 voice for Narrate and Voice over. No microphone, network or shell.
++use super::{Pcm, Reading, chunks, join_pieces, read_wav};
++use base64::Engine;
++use serde_json::{Value, json};
++use std::path::PathBuf;
++use std::process::Stdio;
++use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
++
++pub const ID: &str = "tiny-vanya:f1";
++
++pub fn available() -> bool {
++    let root = std::path::Path::new("C:/AI/MODELS/audio/tts/tiny-vanya");
++    ["onnx/f1.onnx", "onnx/f1.json", "packages/tiny_vanya/onnx_infer.py", "packages/espeakng_loader/__init__.py"]
++        .iter()
++        .all(|file| root.join(file).is_file())
++        && runtime().is_some()
++}
++
++fn runtime() -> Option<(PathBuf, PathBuf)> {
++    let exe = std::env::current_exe().ok()?;
++    let bin = exe.parent()?;
++    let python = bin.join("atomic/python/python.exe");
++    let script = bin.join("diffusion/speech.py");
++    (python.is_file() && script.is_file()).then_some((python, script))
++}
++
++pub fn resolve(params: &Value, lang: Option<&str>) -> Option<Value> {
++    let requested = params.get("voiceId").and_then(Value::as_str).unwrap_or("");
++    if !matches!(lang, None | Some("ru" | "en"))
++        || (!requested.is_empty() && requested != ID && !requested.starts_with("kokoro:"))
++        || !available()
++    {
++        return None;
++    }
++    let mut result = params.as_object()?.clone();
++    result.insert("voiceId".into(), json!(ID));
++    let speed = params.get("speed").and_then(Value::as_f64).unwrap_or(1.0);
++    result.insert("speed".into(), json!(speed.clamp(0.75, 1.35)));
++    Some(Value::Object(result))
++}
++
++pub async fn take(reading: &Reading, text: &str) -> Result<Pcm, String> {
++    let (python, script) = runtime().ok_or("Не найден модуль озвучки Tiny Vanya.")?;
++    let mut child = tokio::process::Command::new(python)
++        .args(["-I", "-B", "-X", "utf8", "-u"])
++        .arg(script)
++        .creation_flags(0x0800_0000)
++        .kill_on_drop(true)
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::null())
++        .spawn()
++        .map_err(|_| "Не удалось запустить Tiny Vanya.")?;
++    let mut input = child.stdin.take().ok_or("Нет входного потока Tiny Vanya.")?;
++    let mut output = BufReader::new(child.stdout.take().ok_or("Нет выходного потока Tiny Vanya.")?).lines();
++    let mut pieces = Vec::new();
++    for piece in chunks(text, 600) {
++        let job = json!({"text": piece, "speed": reading.speed, "intonation": reading.intonation});
++        let line = tokio::time::timeout(std::time::Duration::from_secs(90), async {
++            input.write_all(format!("{job}\n").as_bytes()).await?;
++            output.next_line().await
++        })
++        .await
++        .map_err(|_| "Tiny Vanya не ответила вовремя.")?
++        .map_err(|_| "Не удалось прочитать ответ Tiny Vanya.")?
++        .ok_or("Проверьте файлы Tiny Vanya F1.")?;
++        let reply: Value = serde_json::from_str(&line).map_err(|_| "Некорректный ответ Tiny Vanya.")?;
++        let wav = reply["wav"].as_str().filter(|v| v.len() <= 24_000_000).ok_or("Не удалось озвучить текст.")?;
++        let bytes = base64::engine::general_purpose::STANDARD.decode(wav).map_err(|_| "Ошибка декодирования WAV.")?;
++        pieces.push(read_wav(&bytes)?);
++    }
++    join_pieces(&pieces)
++}
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
 index 947672eae1f70e72a7b757221bf97f85be208c01..351df479a1d05ebbeddcadb50036ac30add73aad 100644
 --- a/crates/nekkod/src/workspace.rs
