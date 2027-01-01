@@ -1828,6 +1828,8 @@ The hybrid run reduced reported device bytes from 10729443084 to 10686928652 and
 
 The saved time is specific to a shared prefix that now fits the rewind margin. It does not carry over to unrelated inputs, earlier edits or longer generations. All eight greedy copy token digests matched. The sampled copy for 3313 changed from 453963 to 456429, which is wrong. These results cannot establish quality parity. With 512-token blocks the same final worker kept the 4096-cell ring. Its short profile measured 5228.6 / 5232.8 / 5234.6 ms and 34.6210 tokens/s, with all three response digests matching the pre-0014 repeat.
 
+**Installed r17 verification.** The installed Windows worker (SHA-256 `3ed7cab08efa521fc6bdcda4ecd146cb5895d8b1ba40bb7f166bfd282a48c631`) repeated the 512-token test after patch 0014. The first 130880 tokens took 474746.0 ms. Seven full replies yielded 30.6932 tokens/s pooled and a minimum of 30.6833. It found 5/7 amounts and copied 16/16 exact rows. The edited prompt reused 129777 of 129817 tokens and took 395.0 ms. These runs used low reasoning effort and include reasoning tokens. They do not establish a general decode improvement or identical quality. On normal app startup this desktop selected the 256-token profile described above.
+
 **Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
 
 | Format, K × N | Original, ms | Selected, ms |

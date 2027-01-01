@@ -84,7 +84,7 @@ These [measurements](docs/perf-history.md#muse-r17) span several builds and cali
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r17) | Atomic r17, 130,880 input tokens, seven replies | **30.49 tokens/s** pooled. Prefill 489.5 → 474.8 s. Correct amounts 5/7, exact copies 16/16 |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r17) | Atomic r17, 130,880 input tokens, seven replies | **30.54 tokens/s** at 256 tokens per block, **30.69** at 512. Correct amounts 5/7 on both. Exact copies 15/16 and 16/16 |
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
