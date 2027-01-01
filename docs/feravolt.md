@@ -1,5 +1,8 @@
 # FeraVolt AIO для RX 6700 XT
 
+> Историческая документация FeraVolt для RX 6700 XT. Для RX 580 используйте [руководство Polaris](../README.md).
+
+
 Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
 
 [Каталог AIO GPT](aio-gpt.md) содержит ссылки на модели, папки и проверку SHA-256. Откройте его после установки, в мастере настройки, в меню «Настройки → Основные → Язык и справка» или в разделе «Модели → Движки». Для новых установок выберите файл NekkoAgent-Setup. Обновления используют базовый установщик.
@@ -96,11 +99,11 @@
 
 В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Сначала Неко ищет R3, затем GSQ и R2. Обычно Atomic читает R3 блоками по 512 токенов. Если перед запуском занято от 1024 МиБ видеопамяти, блок уменьшается до 256 токенов. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
 
-[Калибровка Muse из BF16](../scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК. Чтобы сравнить две калибровки, сохраните R2 под старым именем, а к имени R3 добавьте `-R3` перед `.gguf`. В меню у R3 появится отдельная строка. Выбор для новых чатов при этом сохранится. В R3 все 52 выходные матрицы внимания пересчитаны из BF16 в Q6_K. Она занимает на 528 МиБ больше R2. Размер контекста остаётся прежним, 131 072 токена.
+[Калибровка Muse из BF16](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК. Чтобы сравнить две калибровки, сохраните R2 под старым именем, а к имени R3 добавьте `-R3` перед `.gguf`. В меню у R3 появится отдельная строка. Выбор для новых чатов при этом сохранится. В R3 все 52 выходные матрицы внимания пересчитаны из BF16 в Q6_K. Она занимает на 528 МиБ больше R2. Размер контекста остаётся прежним, 131 072 токена.
 
 В обычном чате кнопки, выбор модели и рой собраны под полем ввода. Та же строка доступна на стене чатов и в отдельном окне ввода. При нехватке памяти во время генерации видео Неко повторяет текущий фрагмент и делает оставшиеся короче. Готовые фрагменты сохраняются, общая длительность не меняется. Если не помещается даже секунда, Неко попросит освободить видеопамять.
 
-При продолжении чата на RX 6700 XT движок обрабатывает короткие фрагменты запроса блоками по 32 или 64 токена. Если в последнем блоке остались пустые позиции, они не попадают в историю. Для воспроизводимой проверки в [сценарии замеров](../scripts/muse/benchmark.py) есть отдельные режимы для генерации, коротких продолжений, проверки ответов и поиска в длинном документе.
+При продолжении чата на RX 6700 XT движок обрабатывает короткие фрагменты запроса блоками по 32 или 64 токена. Если в последнем блоке остались пустые позиции, они не попадают в историю. Для воспроизводимой проверки в [сценарии замеров](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/benchmark.py) есть отдельные режимы для генерации, коротких продолжений, проверки ответов и поиска в длинном документе.
 
 Проектор INT4 загружается с Muse и остаётся в ОЗУ до выгрузки модели. На восьмиядерном Haswell-EP с 16 логическими процессорами во время анализа изображения Atomic задействует AVX2 и один поток на ядро. Движок один раз подготавливает каждый блок входных данных и передаёт его всем потокам. Разрешение, веса и порядок суммирования сохраняются. Перед генерацией возвращается исходный набор процессоров. Для сравнения со штатным планировщиком задайте NEKKO_VISION_AFFINITY=0 до запуска.
 
@@ -247,36 +250,8 @@ Fusion выбирает модель для запроса. Режим «Тол�
 
 ## Сборка и проверка
 
-В форке задания Nightly release и Promote stable запускаются только вручную. Ночные сборки основной ветки больше не должны автоматически подменять выпуск `-feravolt.N` в канале Latest. После публикации сверьте тег Latest, состав файлов и контрольные суммы.
-
-Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
-
-В версии 0.12.1028-feravolt.1 использованы Неко `fa373c6fc`, Atomic Engine `398793e4e` с 18 патчами, stable-diffusion.cpp `400a53052` с 13 патчами и TinyASR `c2e03f264` с двумя патчами. [Список изменений](../patches/README.md) и [замеры Muse](perf-history.md#muse-r14). В R3 движок выбирает размер блока по числу оставшихся токенов запроса. Для сравнения с r13 задайте `GLIMMER_R3_TILES=0` до запуска приложения. Квантование весов и кэша не менялось. Сборка использует O3, AVX2 и ThinLTO для кода C и C++ на Haswell, полную LTO для Rust и HIP для gfx1031. Драйвер и веса моделей устанавливаются отдельно.
-
-Если при проверке Kilo один участник достиг суточного лимита, скрипт сначала ищет доступную бесплатную замену с оценкой AA. Если ответили только четыре модели, пятую можно сохранить из прошлого списка при подтверждённом суточном лимите и наличии модели в текущем каталоге. Остальные ошибки не дают такого исключения.
-
-Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В этой сборке использован Rust 1.101.0. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
-
-```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1028-feravolt.1 -Pinned
-git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
-python -B patches/export.py --check
-node --test apps/desktop/scripts/russian-copy.node-test.mjs
-cargo test --locked -p nekko-engine --test image_families
-target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-moss.py
-target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-studio.py
-cargo test --locked -p nekko-remote --test phone_image
-npm.cmd exec -w @nekko-agent/desktop -- vitest run ImageModeControls PhotoModelSetup EditModelOffer SavedConfigurations
-npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
-$model = (Get-ChildItem C:\AI\MODELS\text\Muse-Glimmer-1.5\*-R3.gguf).FullName
-python -B scripts/test-muse.py $model
-python -B scripts/test-muse-prompt.py $model --r3
-$projector = (Get-ChildItem C:\AI\MODELS\text\Muse-Glimmer-1.5\mmproj-*.gguf).FullName
-python -B scripts/muse/vision-ab.py $projector --mask 0x5555
-python -B scripts/test-aio-cpu.py target/release/nekkod.exe --muse --vision
-```
-
-Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серии патчей обоих движков и контрольные деревья в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
+[Текущая сборка Polaris](../scripts/polaris/README.md) предназначена для RX 580 и Vulkan.
+[Архив сборки FeraVolt](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/docs/feravolt.md#сборка-и-проверка) содержит старые инструкции для HIP.
 
 ## Проверка медиа 0.12.1021
 

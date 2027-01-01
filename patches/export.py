@@ -24,6 +24,12 @@ def emit(name, expected):
     elif path.read_bytes() != expected:
         raise SystemExit(f"Regenerate {name} from committed changes")
 
+def ordered_patches(directory):
+    names = (directory / "series").read_text(encoding="utf8").splitlines()
+    if sorted(names) != sorted(p.name for p in directory.glob("*.patch")):
+        raise SystemExit(f"Check missing, duplicate or unlisted patches in {directory}")
+    return [directory / name for name in names]
+
 def replay(repo, base, patches, excludes=(), expected_tree=None):
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
@@ -31,7 +37,10 @@ def replay(repo, base, patches, excludes=(), expected_tree=None):
         for p in patches:
             git(repo, "apply", "--cached", "--whitespace=nowarn", str(p), env=env)
         if expected_tree:
-            if git(repo, "write-tree", env=env).decode().strip() != expected_tree:
+            # A partial clone may omit large unchanged fixtures. Their object
+            # IDs still participate in the exact tree comparison below.
+            flags = ("--missing-ok",) if b".promisor=true" in git(repo, "config", "--local", "--list") else ()
+            if git(repo, "write-tree", *flags, env=env).decode().strip() != expected_tree:
                 raise SystemExit(f"Unexpected replay tree for {repo}")
             return
         git(repo, "diff", "--exit-code", "--cached", "HEAD", "--", ".", *excludes, env=env)
@@ -56,26 +65,32 @@ for name, files in sorted(topics.items()):
                    "--no-color", "--diff-algorithm=myers", BASE, "HEAD", "--", *files))
 series = sorted(topics)
 emit("series", "".join(n + "\n" for n in series).encode())
-replay(ROOT, BASE, [PATCHES / p for p in series], [exclude])
+replay(ROOT, BASE, ordered_patches(PATCHES), [exclude])
 llama = Path(os.environ.get("NEKKO_LLAMA_SOURCE", ROOT / "vendor/llama.cpp"))
+directory = PATCHES / "llama.cpp"
+ordered = ordered_patches(directory)
 if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
-    directory = PATCHES / "llama.cpp"
-    ordered = (directory / "series").read_text(encoding="utf8").splitlines()
-    replay(llama, (directory / "base-commit").read_text().strip(), [directory / name for name in ordered],
-           expected_tree="5ff60102f131507947832fdedf33d4d95b0ab687")
+    replay(llama, (directory / "base-commit").read_text().strip(), ordered,
+           expected_tree="409460cbb8110d6eaad603517132e10e6ea7ddaf")
     print("llama.cpp Polaris replay OK")
-engine = Path(os.environ.get("NEKKO_ATOMIC_SOURCE", ROOT / "vendor/atomic-engine"))
-atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))
-emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
-if (engine / ".git").exists():
-    replay(engine, (PATCHES / "atomic-engine/base-commit").read_text().strip(), atomic,
-           expected_tree="935aed0169fe6bcc8b5f54e9f93bb53268615d67")
-    print("Atomic Engine replay OK")
-sd = ROOT / "vendor/stable-diffusion.cpp"
+else:
+    print("llama.cpp skipped (set NEKKO_LLAMA_SOURCE)")
+sd = Path(os.environ.get("NEKKO_SD_SOURCE", ROOT / "vendor/stable-diffusion.cpp"))
 diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
-if (sd / ".git").exists():
+if (sd / ".git").exists() or os.environ.get("NEKKO_SD_SOURCE"):
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
            expected_tree="c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065")
     print("stable-diffusion.cpp replay OK")
+else:
+    print("stable-diffusion.cpp skipped (set NEKKO_SD_SOURCE)")
+tiny = Path(os.environ.get("NEKKO_TINYASR_SOURCE", ROOT / "vendor/tinyasr"))
+directory = PATCHES / "tinyasr"
+ordered = ordered_patches(directory)
+if (tiny / ".git").exists() or os.environ.get("NEKKO_TINYASR_SOURCE"):
+    replay(tiny, (directory / "base-commit").read_text().strip(), ordered,
+           expected_tree="8cfed6bbfa14c61f9dd6df65b26295565cbdb676")
+    print("TinyASR replay OK")
+else:
+    print("TinyASR skipped (set NEKKO_TINYASR_SOURCE)")
 print("Nekko replay OK")

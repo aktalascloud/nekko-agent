@@ -324,7 +324,7 @@ numbers and conditions here even when raw traces are linked elsewhere.
 <a id="muse-r16"></a>
 ### Windows · Atomic r16 · Muse R3 near 128K (2026-12-31)
 
-[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0020](../patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
+[Probe and settings](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md#r16) · [Atomic patch 0020](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
 
 | Run | Initial prefill (ms) | Min stream (tok/s) | Pooled (tok/s) | Correct amounts |
 | --- | ---: | ---: | ---: | ---: |
@@ -354,7 +354,7 @@ The intermediate build copied all eight test rows verbatim at each of temperatur
 <a id="muse-r15"></a>
 ### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
 
-Area: HIP decode at the 131,072-token boundary. [Reproduction](../scripts/muse/README.md#r15) · [patch 0019](../patches/atomic-engine/0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch).
+Area: HIP decode at the 131,072-token boundary. [Reproduction](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md#r15) · [patch 0019](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/patches/atomic-engine/0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch).
 
 Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e), Muse Glimmer 1.5 IQ2_S RU RDNA2 R3, DIO, Q8_0 global and sliding caches, 512-token chunks, CPU INT4 vision, one slot, no draft model. Installed r14 and local r15 ran sequentially with identical inputs. Each run built a Russian document, asked six questions, then extended the prefix to 130,880 prompt tokens for six more questions. Each boundary answer used all 192 tokens. Stream rates count the 191 intervals after the first token, including reasoning. Temperature 1, top-k 64, top-p 0.95, seed 42.
 
@@ -371,7 +371,7 @@ Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, [Atomic 398793e4e](https:
 
 All 24 greedy answers matched, with different intermediate tokens in two cases. The measured boundary rate rose 3.92% in this pair of runs and stayed below 35 tokens/s. This is a single sequential comparison. CPU builds overlapped parts of the tests. Amount 456703 for order 3333 was substituted for 429303 on order 3133 in both boundary sets and in the r15 warm-up set. The [previous r14 run](#muse-r14) also missed 3133 in both sets. All twelve long token streams differed across builds. Three of six short streams differed. Repeating the first three short prompts with the unchanged r14 binary and fixed seed changed the third answer too. Turning off the mixed kernel on r15 also produced a different third answer. These observations do not establish quality equivalence or isolate a cause.
 
-The [GPU regression suite](../scripts/test-muse-prompt.hip) passed 3,145,728 split-join comparisons, 38,195,200 bitwise attention comparisons and 3,071,360 projection checks against GGML across five quantization formats.
+The [GPU regression suite](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/test-muse-prompt.hip) passed 3,145,728 split-join comparisons, 38,195,200 bitwise attention comparisons and 3,071,360 projection checks against GGML across five quantization formats.
 
 Kernel experiments on the same GPU, separate from the end-to-end tests:
 
@@ -385,7 +385,7 @@ A separate diagnostic with the r14 operator profiler counted 10,390.2 MB of proj
 <a id="muse-r14"></a>
 ### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
 
-Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](../patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](../scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
+Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
 
 | Tokens | r13 | r14 | r14 with extra tiles off |
 |---:|---:|---:|---:|
@@ -402,7 +402,7 @@ Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2
 
 For five R3 weight types, HIP can select blocks of 8, 24, 48, 80 or 112 rows to avoid padding. Full groups retain their original path. At 235 tokens an early version split off the last 107 rows. Two runs in opposite order showed a regression from 708.7 to 733.0 ms and 710.9 to 733.4 ms. Restricting the 112-row block to a single group avoids the second launch. Standalone inputs up to 16 tokens bypass this path. The 7, 128 and 235 token results are effectively flat. An earlier r13 pass during concurrent HIP builds took 298.3 ms at 7 tokens and 852.4 ms at 235. Excluded that pass from the comparison.
 
-The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](../scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
+The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
 
 For `decode`, six short Russian prompts, temperature 1, seed 42, 448 tokens per reply including reasoning. The sum of 2,682 inter-token intervals took 81.29985500000475 s on r13 and 80.71747570001753 s on r14, or **32.98898872574672 and 33.227005388120894 tokens/s**. The first r14 candidate measured 33.30145730753089. Treat this small difference as inconclusive. Two of six visible answers changed. The timing excludes prompt processing and the first token.
 
@@ -415,9 +415,9 @@ The SD tokenizer checks covered empty, whitespace-only, multiline English, Russi
 <a id="muse-r13"></a>
 ### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
 
-Xeon E5-1680 v3, RX 6700 XT 12 GB (HIP gfx1031), Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, Q8_0 KV, context configured for 131,072, one slot, 512-token chunks, CPU INT4 projector, no draft. Compare the previous installed Atomic r12 with [Atomic 06df01ef3](https://github.com/AtomicBot-ai/atomic-engine/commit/06df01ef3) and the [r13 patches](../patches/atomic-engine/series). The new HIP code uses 16 or 96 rows for partial groups where padding to the next larger size wasted work. Only the R3 launcher opts in. Set `GLIMMER_ADAPTIVE_TILES=0` for the prior dispatch.
+Xeon E5-1680 v3, RX 6700 XT 12 GB (HIP gfx1031), Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, Q8_0 KV, context configured for 131,072, one slot, 512-token chunks, CPU INT4 projector, no draft. Compare the previous installed Atomic r12 with [Atomic 06df01ef3](https://github.com/AtomicBot-ai/atomic-engine/commit/06df01ef3) and the [r13 patches](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/patches/atomic-engine/series). The new HIP code uses 16 or 96 rows for partial groups where padding to the next larger size wasted work. Only the R3 launcher opts in. Set `GLIMMER_ADAPTIVE_TILES=0` for the prior dispatch.
 
-Run [benchmark.py](../scripts/muse/benchmark.py) with the same GGUF and `--mmproj` for each runtime. The `tiles` suite changes the first token, checks zero reused tokens, rotates four lengths and records worker prefill time. One warm-up per length, then the median of seven. The first r13 build used b7f3026ce. The final update concerned DeepSeek, with no diff in the Glimmer source. These are sequential runs on a working desktop with some compilation and packaging overlap.
+Run [benchmark.py](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/benchmark.py) with the same GGUF and `--mmproj` for each runtime. The `tiles` suite changes the first token, checks zero reused tokens, rotates four lengths and records worker prefill time. One warm-up per length, then the median of seven. The first r13 build used b7f3026ce. The final update concerned DeepSeek, with no diff in the Glimmer source. These are sequential runs on a working desktop with some compilation and packaging overlap.
 
 | Input tokens | r12 (ms) | r13 before the final upstream sync (ms) | r13 release (ms) |
 |---:|---:|---:|---:|
@@ -499,7 +499,7 @@ Both runs passed bilingual retrieval, routing, scoped API access and rejection c
 <a id="muse-r12"></a>
 ### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
 
-Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
+Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
 
 A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings during compilation. The first order lookup had 500019.2 ms of prefill. Five of six visible answers around 130K included the correct amount. Then six prompts of 130880 tokens each shared a long prefix and generated 192 tokens each, ending at position 131072. The worker streamed **28.76104264672394 tokens/s** overall with a minimum of 28.746011679009282. Four of the six visible replies contained the expected amount. The answer for order 3133 was incorrect, and order 3333 yielded no visible answer within budget. Throughput includes reasoning. The earlier r8 boundary run reported 29.04 tokens/s under different load. No speedup is established.
 
@@ -507,7 +507,7 @@ A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings du
 
 Area: Windows, Atomic Glimmer HIP placement and KV cache
 Result: hybrid reduced the allocation but slowed short replies
-Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context capacity. First three Russian prompts in `scripts/muse/benchmark.py`, warmed up, greedy, up to 224 tokens each, 669 timed tokens excluding the first token of each reply. One run per configuration.
+Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context capacity. First three Russian prompts in [scripts/muse/benchmark.py](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/benchmark.py), warmed up, greedy, up to 224 tokens each, 669 timed tokens excluding the first token of each reply. One run per configuration.
 
 | CPU FFN groups per layer | Global / sliding KV | Tokens/s |
 |---|---|---:|
@@ -529,7 +529,7 @@ Atomic Engine r9 packs each block of input rows once and lets all output tiles r
 | icon-512.png, 512 × 512 | 361 | 13.12, 13.30, 13.42 | 9.76, 9.64, 9.95 | 26.6% |
 | background.png, 640 × 400 | 308 | 11.69, 11.64, 11.61 | 8.41, 8.43, 8.51 | 27.6% |
 
-Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555`, ROCm 10.2 Clang, O3, ThinLTO, no image cache. [Reproduction](../scripts/muse/README.md#проверка-проектора-и-префилла-r3) alternates the encoder before patch 0016 and the patched encoder in separate processes, with a three-second pause. The timer excludes loading the projector and generating the text reply. A different loop order in the screening run took 9.97 s against 9.98 s for the selected order, too close to justify another change. Earlier runs during compilation are excluded from this comparison.
+Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555`, ROCm 10.2 Clang, O3, ThinLTO, no image cache. [Reproduction](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md#проверка-проектора-и-префилла-r3) alternates the encoder before patch 0016 and the patched encoder in separate processes, with a three-second pause. The timer excludes loading the projector and generating the text reply. A different loop order in the screening run took 9.97 s against 9.98 s for the selected order, too close to justify another change. Earlier runs during compilation are excluded from this comparison.
 
 Every FP32 output byte matched in all six encodes per image. The SHA-256 digests were `c126244f19792929cb133a68f0151550f78f60f0c667a58971935aee70a6e4d4` for the icon and `494dd071129112ab47c8a553c0d6767da96da20057cfc8bb7362bcbfdb9b8b5d` for the background. Coverage is limited to these inputs. A separate RX 6700 XT test of the five R3 quantized prompt formats found 0 failures in 1,488,640 comparisons across 18 widths. All 38,195,200 global attention results matched bit for bit.
 
@@ -576,7 +576,7 @@ Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local
 
 Area: Atomic r8 Glimmer, HIP gfx1031
 Result: measurement correction and rejected experiments
-Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GiB, 131072 context, Q8_0 for both KV caches, 512-token chunks for every model, mmap, CPU vision, no draft model. The installed .2 runtime was the control for .3. Use [the benchmark](../scripts/muse/README.md). The six streamed replies in each set include reasoning. Throughput is total token intervals divided by total elapsed time between first and last tokens.
+Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GiB, 131072 context, Q8_0 for both KV caches, 512-token chunks for every model, mmap, CPU vision, no draft model. The installed .2 runtime was the control for .3. Use [the benchmark](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md). The six streamed replies in each set include reasoning. Throughput is total token intervals divided by total elapsed time between first and last tokens.
 
 | Model | Short, tokens/s | Around 130k input tokens, tokens/s | First prefill, s | Retrieved totals | Russian checks |
 |---|---:|---:|---:|---:|---:|
@@ -606,7 +606,7 @@ Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 1
 | Short decode, r8 during compilation (tokens/s) | 31.4086 | 34.2790 | 32.7700 |
 | Short decode, r8 after compilation (tokens/s) | 32.4987 | 34.9709 | 33.3717 |
 
-Pooled L2 over **all** 1417674752 attention output values against OpenUncensored BF16 fell from 0.01979186 (GSQ) to 0.01722678 (R3). Every one of the 52 matrices improved. Across all sampled families GSQ was closer on 34 of 417 individual matrices. The original pre-quantization checkpoint for GSQ may differ. The [96-task suite](../scripts/muse/ru_checks.py) uses temperature 0 and counts timeouts or empty outputs as failures. On r7 we rescored 84 earlier answers for GSQ and R2, added 12 new cases to both, and ran all 96 for R3. R3 and GSQ split the six disagreements evenly. This does not demonstrate higher general intelligence.
+Pooled L2 over **all** 1417674752 attention output values against OpenUncensored BF16 fell from 0.01979186 (GSQ) to 0.01722678 (R3). Every one of the 52 matrices improved. Across all sampled families GSQ was closer on 34 of 417 individual matrices. The original pre-quantization checkpoint for GSQ may differ. The [96-task suite](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/ru_checks.py) uses temperature 0 and counts timeouts or empty outputs as failures. On r7 we rescored 84 earlier answers for GSQ and R2, added 12 new cases to both, and ran all 96 for R3. R3 and GSQ split the six disagreements evenly. This does not demonstrate higher general intelligence.
 
 The short test uses six Russian requests capped at 448 generated tokens each, temperature 1, seed 42 and low reasoning. Divide total inter-token intervals by total elapsed streaming seconds. After compilation, six of six R3, five of six R2 and five of six GSQ visible answers matched the r7 runs. R3 used 512-token chunks for this final run, the other two used 1024. Separate runs can change generated text even at a fixed seed. The background build is a confounder.
 
@@ -625,7 +625,7 @@ Isolated experiments at position 129991, generic vs linear Q8_0 addressing. The 
 
 ### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
 
-Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](../patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
 
 | Same six Russian prompts, low reasoning | Abiray GSQ IQ2_S | BF16 calibration R1 | BF16 calibration R2 |
 |---|---:|---:|---:|
@@ -641,7 +641,7 @@ Timing uses 447 token intervals per short response, counting reasoning. The firs
 
 On the previous r6 worker, retested with the same template, GSQ and R1 decoded at 31.316 and 34.546 tokens/s. Median prefill took 650.2 and 703.7 ms. Changing the projection tiling for 17–64 new tokens and shortening the last tile of larger inputs saved repeated weight reads. On R1, a repeat with the earlier 64-token tile followed by the old algorithm measured 236 versus 1176 ms for 62 new tokens. For 117 tokens the prototype regressed from 388 to 404 ms. The final 32/64/128 layout took 384 ms there. Changing prompt arithmetic can change sampled continuations. On R1 the median first visible answer became slower than the previous 3.792 s.
 
-A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurations per projection. IQ2_S gate projection median time fell from 113.25 to 111.15 microseconds with 32 waves per group. IQ3_S down projection fell from 149.53 to 145.30 microseconds with 24 waves and two-way unrolling. The wider prompt layout regressed on IQ3_S, so full tiles retain the earlier geometry. Skipping guaranteed empty attention partitions measured 35.081 versus 35.020 tokens/s over 12 R1 responses each in ABBA order. This difference is small. The [HIP check](../scripts/test-muse-prompt.py) passed 3275008 projection comparisons across 11 formats and 18 lengths, maximum normalized absolute error 6.65e-8, plus 262144 attention comparisons with exact equality.
+A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurations per projection. IQ2_S gate projection median time fell from 113.25 to 111.15 microseconds with 32 waves per group. IQ3_S down projection fell from 149.53 to 145.30 microseconds with 24 waves and two-way unrolling. The wider prompt layout regressed on IQ3_S, so full tiles retain the earlier geometry. Skipping guaranteed empty attention partitions measured 35.081 versus 35.020 tokens/s over 12 R1 responses each in ABBA order. This difference is small. The [HIP check](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/test-muse-prompt.py) passed 3275008 projection comparisons across 11 formats and 18 lengths, maximum normalized absolute error 6.65e-8, plus 262144 attention comparisons with exact equality.
 
 | Against OpenUncensored BF16 | Abiray GSQ | R1 | R2 |
 |---|---:|---:|---:|
@@ -652,7 +652,7 @@ A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurati
 | Answer NLL, BF16 1.95456 | 2.11493 | 2.05515 | 2.07561 |
 | Same most likely token | 430/491 | 422/491 | 427/491 |
 
-[Reproduction and data sources](../scripts/muse/README.md). Weighted L2 uses 57344 matched rows in 417 matrices. The attention output projection alone was closer in GSQ (0.01978 versus 0.14993 in R2). R2 uses IQ3_S there to reduce weight traffic. The probability comparison uses 491 held-out answer positions in two groups. On the 213 positions using the deployed template, GSQ and R2 both matched 188 times. The reference and Abiray may differ before quantization. The measurements describe these checkpoints and this small sample, without a general intelligence ranking.
+[Reproduction and data sources](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/muse/README.md). Weighted L2 uses 57344 matched rows in 417 matrices. The attention output projection alone was closer in GSQ (0.01978 versus 0.14993 in R2). R2 uses IQ3_S there to reduce weight traffic. The probability comparison uses 491 held-out answer positions in two groups. On the 213 positions using the deployed template, GSQ and R2 both matched 188 times. The reference and Abiray may differ before quantization. The measurements describe these checkpoints and this small sample, without a general intelligence ranking.
 
 After offline calibration ended, a second experiment assigned two logical processors on different physical cores to the worker and ran R2, GSQ, GSQ, R2. Across two passes over the same six Russian requests, 448 tokens each, R2 measured 35.104 and 35.136 tokens/s, GSQ 32.635 and 32.617. Pooled throughput was 35.120 versus 32.626. R2 ranged from 35.03 to 35.14 across 12 responses. Median time to first visible output was 2.715 versus 3.566 seconds. Outputs repeated within each model. These are short prompts in a 128K window. The result does not extend to a full window. Separate 256-token probes disabling suffix reuse or repacking measured 34.888 and 34.893 tokens/s against 34.789 and 34.896 in controls. Both defaults were retained.
 
@@ -704,7 +704,7 @@ A local end-to-end smoke test produced one second of silent H.264 video in 56.5 
 
 #### Atomic worker
 
-[Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
+[Worker benchmark](https://github.com/aktalascloud/nekko-agent/blob/v0.12.1034/scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
 
 | Prompt processing | First five, ms | Return, ms | Tokens reused on each return |
 |---|---|---|---:|

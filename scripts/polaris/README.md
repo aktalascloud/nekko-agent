@@ -1,32 +1,16 @@
 # Локальная сборка Polaris
 
-## Выпуск 0.12.1034
+## Исходники после 0.12.1034
 
-FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 20 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 13 патчами и дополнительными правками сервера, DIO и ggml.
+В [релизе 0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches) было 20 патчей llama.cpp. Из текущей серии исключён отладочный переключатель №16 для ручного задания высоты блока Flash Attention. Штатный запуск его не задавал. Для точного повторения старого релиза используйте его тег целиком. Для текущих исходников следуйте [реестру патчей](../../patches/README.md).
+
+FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 13 патчами и дополнительными правками сервера, DIO и ggml.
 
 DeskDive f50349147 (0.6.0-rc1) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 
-## Выпуск 0.12.1033
-
-Слияние FeraVolt до e41125530 (#61). В llama.cpp ffb7903aa константа 4 задаёт число столбцов в блоке. Настройки Polaris для IQ3_XXS и IQ3_S перенесены в 5 и 6 соответственно. Константа 5 зарезервирована для upstream IQ3_S. Профиль Wave64 выбирает число потоков в шейдере. Не меняйте порядок аргументов на стороне CPU отдельно от шейдера. Патч 20 возвращает обработку неполных строк для четырёх шейдеров IQ3_S, IQ3_XXS, IQ4_XS и Q6_K.
-
-TinyASR c2e03f264 использует две правки CPU. Для stable-diffusion.cpp 400a53052 примените 13 патчей, затем сервер и DIO. DeskDive 68349a83f собирается отдельно с RUSTFLAGS=-Ctarget-cpu=haswell, opt-level=3, fat LTO и одним блоком генерации кода. В установщике его нет.
-
-## Выпуск 0.12.1032
-
-FeraVolt #54 (2f7edfce7), llama.cpp 46974534e, TinyASR c2e03f264 с повторным использованием фильтров Mel и памяти VAD, stable-diffusion.cpp 400a53052 с 12 патчами. Atomic остаётся архивом. Для проверки архива задайте NEKKO_ATOMIC_SOURCE. DeskDive собирается отдельно для локального MCP и в установщик не входит.
-
-Патчи Vulkan 16–18 переносят [выбор строк Flash Attention](https://github.com/ggml-org/llama.cpp/pull/36233), [выделение временной памяти](https://github.com/ggml-org/llama.cpp/pull/36317) и [события устройства](https://github.com/ggml-org/llama.cpp/pull/36318). После обновления ggml проверяйте, что типы Turbo3 и Turbo4 разрешены в SET_ROWS (патч 19). Одной проверки применения серии недостаточно. Запускайте bench-neo.py с реальным GGUF.
-
-## Выпуск 0.12.1031
-
-Выполнено слияние истории FeraVolt до d7a563512, включая 11 патчей stable-diffusion.cpp и локальный TinyASR. Для следующих синхронизаций сохраняйте оба родителя слияния. Squash отбрасывает связь с upstream. Проверка после обновления — `git rev-list --left-right --count origin/main...upstream/main`, справа должен быть ноль на момент слияния.
-
-Проверены на RX 580 2048SP и Xeon E5-2696 v3 запуск NeoHorse с E5 и Laya в отдельном профиле, RU/EN через локальные процессы Kokoro и TinyASR, генерация WAV в SA3 и ACE-Step, а также PNG 256 × 256 через MOSS (8 шагов, 40,20 с на граф). Физический микрофон, удалённые ответы Kilo и LAN и приложение телефона не проверены. Набор для распознавания загружается отдельно. Запустите `python -B scripts/install-tinyasr.py` из корня проекта.
-
 ## Проверка NeoHorse при 128К
 
-Ветка Polaris использует [llama.cpp b13792](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
+Ветка Polaris использует [llama.cpp 7f5d6806d](https://github.com/ggml-org/llama.cpp/commit/7f5d6806daf908a21f9ce87afc5ef23eb6e5086e). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
 
 Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
 
@@ -39,7 +23,7 @@ g++ -std=c++17 -O2 -Iinclude -Icommon -Iggml/include "$repo/scripts/polaris/test
 & ./build/bin/check-sparse.exe
 ```
 
-Параметр `--chat` вместо `--full` запускает короткие задания из `compare.py`, три поиска по заказам и два ответа по 512 токенов с разными настройками завершения. Сравнивайте хеши ответов, число правильных решений и скорость отдельно.
+Параметр `--chat` вместо `--full` запускает короткие задания из самого `bench-neo.py`, три поиска по заказам и два ответа по 512 токенов с разными настройками завершения. Сравнивайте хеши ответов, число правильных решений и скорость отдельно.
 
 Для отдельного замера выгрузите модель, оставьте GPU свободным и выполните из корня проекта
 
@@ -59,19 +43,6 @@ python -B scripts/polaris/bench-neo.py runtime/resources/bin/atomic "$env:NEKKO_
 
 TinyASR и Kokoro прогреваются на CPU. Файлы для распознавания установите через `python -B scripts/install-tinyasr.py` в `C:/AI/MODELS/audio/stt/tinyasr`. Проверены восемь синтетических команд на русском и английском. Физический микрофон не проверялся. Whisper CLI нужен только для проверки русского вокала в студии.
 
-### Архивный вариант для сравнения
-
-Для предыдущего профиля отдельно использовались два файла.
-
-- `NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf` — [веса автора](https://huggingface.co/abenzerps/NeoHorse-1-9B-Uncensored-GSQ-RCO-GGUF/blob/main/NeoHorse-1-9B-GSQ-RCO-IQ4_XS.gguf). Замените первый дефис на подчёркивание, иначе старый сканер пропускает файл как вспомогательный. SHA-256 `d465fb8b661122ed0309a27c467c6b866bfc9306737cef537e03a424e7eeeaff`. У этой копии смешанные веса, в заголовке GGUF указан IQ3_S.
-- `Qwen3.5-9B.mmproj-Q8_0.gguf` — проектор изображений на CPU.
-
-Выберите `local/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS` в Неко. В профиле модели задайте 131072 токена, один слот, 12 потоков, отключите рассуждения. Скрипт `apps/desktop/atomic/launch.py` фиксирует TurboQuant 4, Flash Attention, batch 1024, ubatch 512, генерацию без MTP и сэмплинг на Vulkan для оригинала. Для запуска необходим проектор. Проверка аргументов — `python -B scripts/polaris/test_launch.py`.
-
-### Локальные калиброванные варианты
-
-Поместите проверенный GGUF в подкаталог `.companions` рядом с исходной моделью. После сверки SHA-256 с результатом сборки запишите в UTF-8 файл `.companions/NeoHorse-active.txt` одно имя из `NeoHorse-EO.gguf`, `NeoHorse-Fit.gguf`, `NeoHorse-Fast.gguf`, `NeoHorse-Precision.gguf`, `NeoHorse-Hybrid.gguf` или `NeoHorse-Sprint.gguf`. Это локальные варианты. Веса в репозиторий не входят. При следующей загрузке лаунчер подставит выбранный путь в `-m`. ID чатов, оригинал и путь к проектору сохранятся. Удалите файл выбора или установите `NEKKO_NEO_ORIGINAL=1` до запуска для возврата к оригиналу. При некорректном выборе запуск прервётся.
-
 ### NeoHorse Precision на RX 580 2048SP
 
 Для этого профиля нужны локальный GGUF с базовыми весами Fast, патчи 11 и 12 из [серии llama.cpp](../../patches/llama.cpp/series) и соответствующий `libllama.dll`. Обычный GGUF не содержит дополнительных матриц. Переименование файла не создаёт профиль. Патч ищет в GGUF дополнительные двумерные матрицы с окончанием `.prefill`, проверяет форму и типы. При обработке пакета из нескольких токенов он подставляет выбранные матрицы. На каждом одиночном шаге остаются исходные веса Fast. Поэтому значение последнего токена и повторное использование части запроса могут влиять на результат.
@@ -84,7 +55,6 @@ TinyASR и Kokoro прогреваются на CPU. Файлы для расп�
 | 1662–2291 | 8 | 105 |
 | Больше 2291 или нет данных | 0 | 0 |
 
-В b13743 промежуточный вариант с 32 матрицами набрал 100/174 и 24/35 по таблице, а восемь матриц дали 103/174 и 26/35. В автоматическом выборе оставлены варианты 44 и 8 и базовый режим.
 
 Патч 12 ограничивает только временную распаковку K/V через `NEKKO_T4_SCRATCH_MIB`. Из 2652 МиБ вычитаются занятая до старта память и дополнительные веса. Остаток округляется вниз до 16 МиБ, пределы от 0 до 1024 МиБ. Если чтение через CIM не удалось, лаунчер обращается к системной библиотеке PDH по примеру [FeraVolt №37](https://github.com/feravolt/nekko-agent/pull/37). Если оба счётчика недоступны, лаунчер не загружает дополнительные веса и отключает распаковку. При высокой нагрузке даже базовые веса могут оставить меньше 500 МиБ. Оценка действует на момент запуска. Для нового замера выгрузите и загрузите модель.
 
@@ -177,7 +147,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    Этот каталог нужен для статической линковки ONNX Runtime.
 5. Соберите 7f5d6806d из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
    Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
-   Файл содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
+   Серия содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
    для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
    Для w64devkit GCC 16.2, Vulkan SDK с glslc и SPIRV-Headers (укажите префикс установки через CMAKE_PREFIX_PATH) и Ninja из каталога исходников движка
 
@@ -192,7 +162,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    ninja -C build -j 8 llama-server
    ```
 
-   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 20 патчей — `5ff60102f131507947832fdedf33d4d95b0ab687`.
+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `409460cbb8110d6eaad603517132e10e6ea7ddaf`.
 
    Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
    Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -206,7 +176,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
 Для аппаратной проверки выберите локальный профиль Precision. При свободной видеокарте выполните команду из корня. Проверка загружает модель дважды, записывает 6080 одинаковых входных токенов, сверяет 64 выходных ID и факт работы обоих разбиений. Запрос синтетический, сервер слушает только loopback.
 
 ```powershell
-python -B scripts/polaris/test_turbo4.py runtime/resources/bin/atomic C:/AI/MODELS/text/NeoHorse-Polaris/NeoHorse_1-9B-GSQ-RCO-IQ4_XS.gguf
+python -B scripts/polaris/test_turbo4.py runtime/resources/bin/atomic C:/AI/MODELS/text/NeoHorse_Precision.gguf
 ```
 
 Из корня в PowerShell при свободной видеопамяти
@@ -218,23 +188,13 @@ node --test apps/desktop/scripts/russian-copy.node-test.mjs
 $bin = 'runtime/resources/bin'
 & "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-moss.py
 & "$bin/atomic/python/python.exe" -I -B -X utf8 scripts/test-studio.py
-$mini = 'C:/AI/MODELS/text/MiniCPM5-15B-A2.5B-abliterated-FIT-IQ3_XXS.gguf'
-python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --reason
-python -X utf8 -B scripts/test-atomic.py $mini --context 131072 --kv turbo4
-python -X utf8 -B scripts/polaris/compare.py "$bin/atomic/bin/llama-server.exe" $mini --kv turbo4 --ub 1024 --polaris-moe --moe4 --prefill --orders 128
-# Для контроля используйте предыдущий сервер, --ub 512 и уберите --moe4.
-# Для короткого запроса задайте --orders 32. Для проверки вывода уберите --prefill.
+python -B scripts/test-atomic.py "$env:NEKKO_MODELS/text/NeoHorse_Precision.gguf" --context 131072 --kv turbo4
 # Для установленного комплекта с NeoHorse, MOSS, E5 и Laya
 python -X utf8 -B scripts/test-aio-cpu.py "$bin/nekkod.exe" --neohorse
 # Для архивного комплекта без NeoHorse вместо --neohorse укажите --minicpm5.
 cargo test --locked -p nekko-engine --test image_families -p nekko-remote --test phone_image
 python -B patches/export.py --check
 ```
-
-Серия Atomic Engine в patches/atomic-engine сохранена для сравнения с исходным портом.
-В engine/src/poly/engine.cpp для ревизии 7927c244c проверка loop_adapter принимает только
-qwen4exp. В engine/CMakeLists.txt нет Vulkan-бэкенда Strata. Параметры HIP из старого
-профиля не передаются в llama.cpp. Папка atomic оставлена для совместимости путей Python.
 
 ## Выпуск для Windows
 
