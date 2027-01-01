@@ -19,10 +19,20 @@ spec.loader.exec_module(launcher)
 model = Path(sys.argv[1])
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)
-    for requested, expected in (("dio", "dio"), ("mmap", "mmap"), ("", "auto")):
+    for requested, expected in (("dio", "dio"), ("mmap", "mmap"), ("auto", "auto")):
         with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE=requested):
             plan = launcher.configure(model, "muse", 131072, "mtp", "tq4", True, path)
             assert plan["args"][plan["args"].index("--load-mode")+1] == expected
+    with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE=""):
+        r3_file = path / "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf"
+        r3_file.write_bytes(b"test")
+        with patch.object(launcher, "available_ram", return_value=7):
+            assert launcher.muse_read_mode(r3_file) == "auto"
+        with patch.object(launcher, "available_ram", return_value=8):
+            assert launcher.muse_read_mode(r3_file) == "mmap"
+            assert launcher.muse_read_mode(path / "other.gguf") == "auto"
+            with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE="dio"):
+                assert launcher.muse_read_mode(r3_file) == "dio"
     args = plan["args"]
     assert plan["arch"] == "muse-glimmer" and args[args.index("--load-mode")+1] == "auto"
     assert plan["env"]["GLIMMER_COMPACT_TILE"] == "1"
@@ -86,8 +96,8 @@ with tempfile.TemporaryDirectory() as temp:
                      function=dict(name=name, arguments=args))]),
                 dict(role="tool", tool_call_id="call_1", content=result)]
     for args in ({}, None, ""):
-        first = exchange("weather", "ясно", args)
-        following = [dict(role="assistant", content="Ясно.")] + exchange("time", "12:00", {})
+        first = exchange("weather", "СЏСЃРЅРѕ", args)
+        following = [dict(role="assistant", content="РЇСЃРЅРѕ.")] + exchange("time", "12:00", {})
         render = lambda rows: chat.render(rows, reasoning_effort="low", add_generation_prompt=False)
         before = render(first)
         after = render(first + following)

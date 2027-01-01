@@ -147,16 +147,31 @@ index df5524265f7ff88ea14972074b4b431d248f0586..047e44fe261cf4b0756623945edc019c
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5399565e6923f58d141319851c97c0d7a728afa1
+index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f8243cd0561b
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,100 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 +
++## Загрузка по группам
++
++[Каталог на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models) открывается из установщика, приветственного окна и настроек движков. В нём указаны источники, назначение моделей и условия использования. Веса не входят в установщик. Для ручной загрузки выберите файл в каталоге и сохраните его по указанному пути.
++
++Из папки исходников своей версии запустите Python 3.11 или новее. Для озвучки нужен Python 3.13 x64. Первая команда только показывает размеры групп. Остальные скачивают выбранные файлы, в том числе с серверов авторов.
++
++```powershell
++py -3.13 -B scripts/download-aio.py --list
++py -3.13 -B scripts/download-aio.py chat vision agents
++py -3.13 -B scripts/download-aio.py voice
++py -3.13 -B scripts/install-tiny-vanya.py
++```
++
++Параметр `--all` выбирает все группы. Проверка SHA-256 проходит до установки каждого файла. Если файл отличается или доступна только ссылка на исходник, программа сохранит остальные загрузки и вернёт ненулевой код. Строка `Manual` означает, что точную версию нужно найти отдельно. Исходники без конвертации могут не подойти. Не удаляйте рабочие файлы до проверки.
++
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-+2. Сверьте названия и папки с [перечнем 42 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++2. Сверьте названия и папки с [перечнем 44 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 +3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 +
 +Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
@@ -165,7 +180,7 @@ index 0000000000000000000000000000000000000000..5399565e6923f58d141319851c97c0d7
 +
 +При калибровке медиамоделей на RX 6700 XT ориентиром были 8 ГиБ видеопамяти. Для Muse Glimmer этот ориентир не использовался. При обычном запуске Неко не ограничивает объём видеопамяти по результатам калибровки.
 +
-+[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса. Установщик .4 поддерживает замену E5 и Laya.
++[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса. Файлы E5 и Laya можно заменить при закрытом приложении.
 +
 +## Muse Glimmer
 +
@@ -180,7 +195,7 @@ index 0000000000000000000000000000000000000000..5399565e6923f58d141319851c97c0d7
 +
 +После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 +
-+Atomic выбирает способ чтения автоматически. Для ручного выбора задайте `NEKKO_MUSE_LOAD_MODE` равной `dio` или `mmap`. Контекст растёт с 4096 до 131 072 токенов. Кеш Q8_0, один запрос за раз, зрение работает на ЦП.
++Если свободной ОЗУ хватает на два файла R3, Atomic использует `mmap`, чтобы повторно читать модель из кеша Windows. В остальных случаях движок выбирает способ чтения сам. Переменная `NEKKO_MUSE_LOAD_MODE` принимает `dio`, `mmap` и `auto`. Указанное вручную значение имеет приоритет. Контекст растёт с 4096 до 131 072 токенов. Кеш Q8_0, один запрос за раз, зрение работает на ЦП.
 +
 +## E5 · Laya
 +
@@ -286,6 +301,312 @@ index 0000000000000000000000000000000000000000..d87391ef2e0b4e48d994ef59967b0ae2
 +78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69  audio/stt/tinyasr/en-ru-uk.tzf
 +f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31  audio/stt/tinyasr/silero_vad.onnx
 +fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc  audio/stt/tinyasr/tinylid.bin
+diff --git a/docs/aio-models.json b/docs/aio-models.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3eaa3101027
+--- /dev/null
++++ b/docs/aio-models.json
+@@ -0,0 +1,300 @@
++{
++  "chat": {
++    "name": "Muse Glimmer 1.5 30B R3",
++    "files": [
++      {
++        "path": "text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf",
++        "bytes": 13098643584,
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf"
++      }
++    ]
++  },
++  "vision": {
++    "name": "Muse INT4 mmproj",
++    "files": [
++      {
++        "path": "text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
++        "bytes": 1664293760,
++        "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
++      }
++    ]
++  },
++  "agents": {
++    "name": "Laya + multilingual E5",
++    "files": [
++      {
++        "path": "decision/laya-multilingual/config.json",
++        "bytes": 1938,
++        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.config.json"
++      },
++      {
++        "path": "decision/laya-multilingual/model_fp16.onnx",
++        "bytes": 454783692,
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/decision/laya-multilingual/model_fp16.onnx"
++      },
++      {
++        "path": "decision/laya-multilingual/rl_agent_config.json",
++        "bytes": 472,
++        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.rl_agent_config.json"
++      },
++      {
++        "path": "decision/laya-multilingual/tokenizer_config.json",
++        "bytes": 502,
++        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer_config.json"
++      },
++      {
++        "path": "decision/laya-multilingual/tokenizer.json",
++        "bytes": 34363188,
++        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer.json"
++      },
++      {
++        "path": "embeddings/multilingual-e5-small/model_int8.onnx",
++        "bytes": 186022448,
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/embeddings/multilingual-e5-small/model_int8.onnx"
++      },
++      {
++        "path": "embeddings/multilingual-e5-small/tokenizer.json",
++        "bytes": 17082730,
++        "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/tokenizer.json"
++      }
++    ]
++  },
++  "voice": {
++    "name": "Tiny Vanya F1 + TinyASR + Silero VAD + TinyLID",
++    "files": [
++      {
++        "path": "audio/tts/tiny-vanya/NOTICE",
++        "bytes": 1548,
++        "sha256": "d3bab51d4b1f34b13a80520ce2541828a6d3550aa45c94642bbd0396904057c2",
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/NOTICE"
++      },
++      {
++        "path": "audio/tts/tiny-vanya/LICENSE-Dialogs-OpenRAIL.md",
++        "bytes": 3736,
++        "sha256": "e136a6af001dd43a9002f20f39dd56d200afa9a6d408e28a625d90c9a0c22143",
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md"
++      },
++      {
++        "path": "audio/tts/tiny-vanya/LICENSE",
++        "bytes": 11358,
++        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE"
++      },
++      {
++        "path": "audio/tts/tiny-vanya/code/tiny_vanya-0.4.14-py3-none-any.whl",
++        "bytes": 4592705,
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/code/tiny_vanya-0.4.14-py3-none-any.whl"
++      },
++      {
++        "path": "audio/tts/tiny-vanya/onnx/f1.json",
++        "bytes": 4555279,
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.json"
++      },
++      {
++        "path": "audio/tts/tiny-vanya/onnx/f1.onnx",
++        "bytes": 149805497,
++        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.onnx"
++      },
++      {
++        "path": "audio/stt/tinyasr/en-ru-uk.tzf",
++        "bytes": 38257705,
++        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz",
++        "gzip": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
++      },
++      {
++        "path": "audio/stt/tinyasr/silero_vad.onnx",
++        "bytes": 2204103,
++        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz",
++        "gzip": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
++      },
++      {
++        "path": "audio/stt/tinyasr/tinylid.bin",
++        "bytes": 4443098,
++        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tinylid.bin.gz",
++        "gzip": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876"
++      }
++    ]
++  },
++  "photo": {
++    "name": "MOSS Qizhen + Qwen3.5 TE + Flux2 VAE",
++    "files": [
++      {
++        "path": "images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf",
++        "bytes": 5401115776,
++        "source": "https://civitai.com/models/3013588?modelVersionId=3491407"
++      },
++      {
++        "path": "images/tokenizer.json",
++        "bytes": 19989325,
++        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json"
++      },
++      {
++        "path": "text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf",
++        "bytes": 10400747104,
++        "source": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT"
++      },
++      {
++        "path": "vae/flux2-vae-FP32-original-2026-11-17.safetensors",
++        "bytes": 249521372,
++        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/vae/diffusion_pytorch_model.safetensors"
++      }
++    ]
++  },
++  "loras": {
++    "name": "MOSS Realism Enhancer + Ultra Real MOSS",
++    "files": [
++      {
++        "path": "loras/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors",
++        "bytes": 72608464,
++        "source": "https://civitai.com/models/3023438?modelVersionId=3433342"
++      },
++      {
++        "path": "loras/ultra_real_moss_v3.safetensors",
++        "bytes": 145336824,
++        "source": "https://civitai.com/models/2462105?modelVersionId=3478360"
++      }
++    ]
++  },
++  "restore": {
++    "name": "YuNet + SFace + GPEN + GaterV3 + ClearReality + MODNet",
++    "files": [
++      {
++        "path": "detailers/faces/face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx",
++        "bytes": 232589,
++        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
++      },
++      {
++        "path": "detailers/faces/face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx",
++        "bytes": 38696353,
++        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
++      },
++      {
++        "path": "detailers/faces/gpen_bfr_512-FP32-original-2026-11-17.onnx",
++        "bytes": 284340240,
++        "url": "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx"
++      },
++      {
++        "path": "detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx",
++        "bytes": 86388840,
++        "url": "https://github.com/Phhofm/models/releases/download/1xgaterv3_r_restore/1xgaterv3_r_restore_fp32_op17.onnx"
++      },
++      {
++        "path": "upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx",
++        "bytes": 1718947,
++        "url": "https://huggingface.co/Kim2091/ClearRealityV1/resolve/0aa9f446eec2ca3d9c6f7dd5ee903f52bb852b41/ONNX/fp32/4x-ClearRealityV1-fp32-opset17.onnx"
++      },
++      {
++        "path": "detailers/matting/modnet.onnx",
++        "bytes": 25888640,
++        "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx"
++      }
++    ]
++  },
++  "video": {
++    "name": "Wan 2.2 TI2V 5B Turbo + UMT5 + DR34ML4Y + Wan VAE + LightVAE Pro",
++    "files": [
++      {
++        "path": "video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
++        "bytes": 3003275968,
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
++      },
++      {
++        "path": "text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
++        "bytes": 3618248512,
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
++      },
++      {
++        "path": "loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors",
++        "bytes": 322511720,
++        "source": "https://civitai.com/models/1811313?modelVersionId=2099309"
++      },
++      {
++        "path": "vae/wan22-vae-FP16-original-2026-11-17.safetensors",
++        "bytes": 1409400960,
++        "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors"
++      },
++      {
++        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/start.onnx",
++        "bytes": 502752,
++        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++      },
++      {
++        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/step.onnx",
++        "bytes": 518044,
++        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++      },
++      {
++        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin",
++        "bytes": 1384604064,
++        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++      }
++    ]
++  },
++  "motion": {
++    "name": "RIFE 4.6 + Wav2Lip GAN",
++    "files": [
++      {
++        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.bin",
++        "bytes": 10614320,
++        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
++        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.bin"
++      },
++      {
++        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param",
++        "bytes": 16749,
++        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
++        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.param"
++      },
++      {
++        "path": "detailers/lipsync/wav2lip_gan_96-FP32-original-2026-11-17.onnx",
++        "bytes": 145175489,
++        "url": "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx"
++      }
++    ]
++  },
++  "music": {
++    "name": "ACE-Step 1.5 Turbo Q8 + Whisper Large v3 Turbo",
++    "files": [
++      {
++        "path": "music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf",
++        "bytes": 6185468096,
++        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/0dc9c9307387635eb7731ae879671026c6994824/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"
++      },
++      {
++        "path": "audio/stt/ggml-large-v3-turbo-q8_0.bin",
++        "bytes": 874188075,
++        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"
++      }
++    ]
++  },
++  "sfx": {
++    "name": "Stable Audio 3 Small SFX + SAME + T5Gemma",
++    "files": [
++      {
++        "path": "audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf",
++        "bytes": 793184,
++        "url": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf"
++      },
++      {
++        "path": "audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
++        "bytes": 489208512,
++        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
++      },
++      {
++        "path": "audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
++        "bytes": 114107680,
++        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
++      },
++      {
++        "path": "audio/sfx/t5gemma-b-b-ul2-encoder-0.3B-v1.0-FP16-FP32-original-2026-11-17.gguf",
++        "bytes": 563243808,
++        "url": "https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-encoder-0.3B-v1.0-F16.gguf"
++      },
++      {
++        "path": "audio/sfx/t5gemma-b-b-ul2-v1.0-vocab-original-2026-11-17.gguf",
++        "bytes": 13838496,
++        "url": "https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-v1.0-vocab.gguf"
++      }
++    ]
++  }
++}
 diff --git a/docs/brand/feravolt.svg b/docs/brand/feravolt.svg
 new file mode 100644
 index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9b529b95f
@@ -321,7 +642,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..93c4ea6f08378755b76e8f3d17594568866910a6
+index 0000000000000000000000000000000000000000..8aa6032997f378edb295a0835f49ede05a140aa7
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,306 @@
@@ -551,7 +872,7 @@ index 0000000000000000000000000000000000000000..93c4ea6f08378755b76e8f3d17594568
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `7b05136b6`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `7b05136b6`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -645,13 +966,15 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b7d41ae119fb90fde61fbe17d277c30bfd1797a7 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b9508bd5cea70be21ebca6c4598191f7c37deed5 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -37,6 +37,14 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
++On Windows, the FeraVolt setup wizard and **Engines** settings open the [model catalogue](https://huggingface.co/FeraVolt/Nekko-AIO-Models). Choose individual downloads or use the [group downloader](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md). Third-party weights have separate terms. The app never uploads your model list to the catalogue.
++
 +On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. For a local audio file, open a Voice chat and choose Narrate. Voice over adds speech to an attached video. With Tiny Vanya F1 installed, both default to F1 in Russian and English. File tools have their own speed and style controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
@@ -684,7 +1007,7 @@ index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..1c34c98fe3582ce0f7850c37411f6401394f81b3 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e574c4072db 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1175,10 +1498,57 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..1c34c98fe3582ce0f7850c37411f6401
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,61 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,108 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
++<a id="muse-r17"></a>
++## Windows · Muse R3 on RX 6700 XT (2027-01-02)
++
++Area: Atomic 3742a223c with the Windows patch series, HIP gfx1031, Xeon E5-1680 v3, 64 GiB DDR4-2400, Radeon RX 6700 XT 12 GB. One 131072-token slot, Q8_0 global and sliding KV, R3 IQ2_S with Q6_K output projections, INT4 projector on CPU. No draft model. Temperature 1, top-k 64, top-p 0.95, seed 42. [Reproduction](../scripts/muse/README.md#r17). CPU compilation overlapped some runs. No locked clocks or forced file-cache flush.
++
++**What changed.** Patch 0013 offsets shared-memory planes in the 128-token HIP projection tile. The subset is IQ2_S, IQ3_S and Q6_K on gfx1031. The arithmetic, reductions, weights, context, vision setup and sampling parameters stay the same. The launcher also prefers the Windows file cache for R3 when available physical RAM covers twice the file size. Explicit read modes win.
++
++| Application benchmark | Before 0013 | With 0013 |
++|---|---:|---:|
++| 2048 uncached tokens, three passes, ms | 5436.2 / 5444.0 / 5446.6 | 5214.7 / 5219.6 / 5223.3 |
++| Three short Russian streams, 192 token intervals, tokens/s | 34.5386513142401 | 34.3442491520808 |
++
++Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
++
++**Repeat after compilation.** The same profile, with no compiler running, gave the following results. The three 2048-token inputs each reused zero tokens. With GPU inference the output token digests matched on all three short replies in this repeat. The R3 arithmetic suite returned the expected integer on 24/24 questions.
++
++| Worker | Prefill times, ms | Pooled short decode, tokens/s |
++|---|---|---:|
++| Baseline, GPU | 5452.2 / 5455.5 / 5458.3 | 34.5311 |
++| Baseline, one CPU FFN group per layer | 16370.1 / 16374.5 / 16317.1 | 14.5898 |
++| Patch 0013, GPU | 5212.7 / 5216.7 / 5221.5 | 34.6026 |
++
++The hybrid run reduced reported device bytes from 10729443084 to 10686928652 and the sliding ring from 4096 to 2560. It moved work to a slower memory path. The repeat bandwidth test measured 13.380 GB/s to the GPU, 14.277 GB/s back and 332.181 GB/s for device reads plus writes. AVX2 sequential reads at 1 / 4 / 6 / 8 / 16 threads reached 18.678 / 57.167 / 63.480 / 62.754 / 56.764 GB/s. Keeping FFN on GPU avoids the observed penalty.
++
++**Desktop under VRAM pressure.** The installed launcher selected a 256-token block when at least 1024 MiB was already in use. A separate matched profile at that size gave 5755.7 / 5761.8 / 5766.5 ms before and 5534.3 / 5538.3 / 5541.3 ms after. Short decode measured 34.4162 and 34.4158 tokens/s. Two of three reply digests matched. This mode retains Q8_0 and reduces the sliding history ring to 2304 cells.
++
++**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
++
++**Full context.** The same 6931-order fixture used one initial fill of 130880 tokens per worker and six follow-ups at the same length. Each reply contains 191 measured token intervals. Input processing fell from 489457.2 to 474761.7 ms (267.398 to 275.675 tokens/s). Pooled decode moved from 30.5687 to 30.4944 tokens/s, with per-reply minima of 30.5155 and 30.4204. These differences do not support a decode speedup. Both workers found 5 of 7 amounts. Both missed order 3133 twice, with the patched worker selecting 3333 both times. Exact row copies went from 15/16 to 16/16. Removing 55 rows restored the correct amount on both. This small sample cannot demonstrate equivalent model quality.
++
++**Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
++
++| Format, K × N | Original, ms | Selected, ms |
++|---|---:|---:|
++| IQ2_S 6656 × 19968 | 7.0479 / 7.0506 | 6.8276 / 6.8305 |
++| IQ3_S 19968 × 6656 | 6.2486 / 6.2538 | 5.7430 / 5.7497 |
++| Q6_K 4096 × 6656 | 1.4567 / 1.4519 | 1.4130 / 1.4098 |
++| IQ3_S 6656 × 4096 | 1.3216 / 1.3144 | 1.2174 / 1.2141 |
++
++**Other paths.** On the original worker, 256 / 512 / 768 / 1024-token chunks gave 5769.2 / 5450.1 / 5437.2 / 5387.9 ms median on the same 2048-token input using mmap. The 1024-token choice needed 10844280588 device bytes and a 3072-cell sliding ring. Retaining 512 keeps the 4096-cell history ring at 10729443084 bytes. The larger ring tolerates longer edits before losing prefix reuse. The ZE suffix experiment accepted zero speculative tokens over three 128-step streams. It was left disabled.
++
++The launcher's auto mode chose unbuffered reads. One direct read stalled at 141.717 s. Other direct starts took 21.638, 22.021 and 20.560 s. Mapped starts across the chunk sweep took 25.650, 27.181, 11.393 and 11.585 s. These are worker startup times before READY. The OS page cache, SSD state, compilation and prior launches differed. Neither loading method consistently won on a cold start.
++
++**Bandwidth.** A separate 512 MiB buffer test used one warm-up and the median of seven synchronous copies. HIP host to device measured 13.384 GB/s, device to host 14.256 GB/s, device copy counting reads and writes 326.207 GB/s. AVX2 sequential reads using 1 / 4 / 6 / 8 / 16 threads measured 17.627 / 54.718 / 53.931 / 55.601 / 55.887 GB/s during a CPU build. Copy throughput is not a model benchmark.
++
++Atomic's operator profiler on a short input reported 4435.8 MB for FFN gate/up and 2963.4 MB for FFN down per step. Together these used 20.685 of 33.655 ms of accounted GPU time. Profiling disables some graph and paired paths. All five weight categories total about 10.39 GB per single-token step. At 61 tokens/s that suggests about 634 GB/s of logical weight traffic alone. The [RX 6700 XT reference specification](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) lists up to 384 GB/s. This simple estimate ignores cache hits and additional KV traffic. Doubling decode at the same precision would require substantial cross-token reuse or another way to reduce traffic. The tests did not demonstrate that.
++
 +## Windows · Voice and CPU helpers (2027-01-02)
 +
 +Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
@@ -1237,7 +1607,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..1c34c98fe3582ce0f7850c37411f6401
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3758,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3805,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1247,7 +1617,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..1c34c98fe3582ce0f7850c37411f6401
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +3972,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4019,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1494,7 +1864,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0c9625122a1a8c0bc83ad9fe91ae4b64a1bb1ca
+index 0000000000000000000000000000000000000000..1d4b1e591e565524017f04886165835b99b677cc
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,203 @@
@@ -1570,7 +1940,7 @@ index 0000000000000000000000000000000000000000..d0c9625122a1a8c0bc83ad9fe91ae4b6
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'a680d5e343b7b65eedcde7cd1c034afa21c172e3'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'a64aeddf4da708e3402fbb455c9cfce7b5652650'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -2183,6 +2553,141 @@ index 0000000000000000000000000000000000000000..240571c6680e1251c1b4139fb1605de9
 +    throw
 +}
 +Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
+diff --git a/scripts/download-aio.py b/scripts/download-aio.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8266b43375d23a38ce15fe14e05eb7b14c3213b5
+--- /dev/null
++++ b/scripts/download-aio.py
+@@ -0,0 +1,129 @@
++"""Fetch one or more verified groups from the Nekko AIO catalogue. Python 3.11+."""
++import argparse
++import gzip
++import hashlib
++import json
++import os
++from pathlib import Path
++import tempfile
++from urllib.parse import urlsplit
++from urllib.request import urlopen
++from zipfile import BadZipFile, ZipFile
++
++DOCS = Path(__file__).resolve().parents[1] / 'docs'
++CHUNK = 2**20
++
++
++def verified(path, item):
++    if path.stat().st_size != item['bytes']:
++        return False
++    with path.open('rb') as src:
++        return hashlib.file_digest(src, 'sha256').hexdigest() == item['sha256']
++
++
++def transfer(src, path, limit):
++    with path.open('xb') as dst:
++        while data := src.read(CHUNK):
++            if dst.tell() + len(data) > limit:
++                raise ValueError('Unexpected file size')
++            dst.write(data)
++
++
++def fetch(root, item, work, archives):
++    dest = (root / item['path']).resolve()
++    if not dest.is_relative_to(root) or dest == root:
++        raise ValueError('Path outside the model folder')
++    if dest.exists():
++        if not verified(dest, item):
++            raise FileExistsError(f'Local file differs. Keeping {dest}')
++        return 'OK'
++    if 'url' not in item:
++        return 'Manual · ' + item['source']
++    url = item['url']
++    parts = urlsplit(url)
++    if parts.scheme != 'https' or parts.hostname not in {'huggingface.co', 'github.com', 'media.githubusercontent.com'}:
++        raise ValueError('Unexpected source')
++    dest.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
++        stage = Path(tmp) / 'model'
++        if 'member' in item:
++            if url not in archives:
++                archive = work / str(len(archives))
++                with urlopen(url, timeout=120) as src:
++                    transfer(src, archive, 700_000_000)
++                archives[url] = archive
++            with ZipFile(archives[url]) as z, z.open(item['member']) as src:
++                transfer(src, stage, item['bytes'])
++        else:
++            with urlopen(url, timeout=120) as src:
++                if 'gzip' in item:
++                    archive = Path(tmp) / 'model.gz'
++                    transfer(src, archive, 40_000_000)
++                    with archive.open('rb') as data:
++                        if hashlib.file_digest(data, 'sha256').hexdigest() != item['gzip']:
++                            raise ValueError('Archive checksum mismatch')
++                    with gzip.open(archive) as data:
++                        transfer(data, stage, item['bytes'])
++                else:
++                    transfer(src, stage, item['bytes'])
++        if not verified(stage, item):
++            raise ValueError('File checksum mismatch')
++        # The publication must also fail if another process created the target during download.
++        if os.name == 'nt':
++            stage.rename(dest)
++        else:
++            os.link(stage, dest)
++    return 'Saved'
++
++
++def catalogue():
++    data = json.loads((DOCS / 'aio-models.json').read_text(encoding='utf8'))
++    expected = {p: h for h, p in (line.split('  ', 1) for line in
++                (DOCS / 'aio-gpt.sha256').read_text(encoding='utf8').splitlines())}
++    for group in data.values():
++        for item in group['files']:
++            if 'sha256' not in item:
++                item['sha256'] = expected.pop(item['path'])
++    if expected:
++        raise ValueError('Incomplete catalogue')
++    return data
++
++
++def main():
++    data = catalogue()
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('groups', nargs='*', metavar='GROUP', help=', '.join(data))
++    parser.add_argument('--all', action='store_true', help='Select all groups including third-party downloads')
++    parser.add_argument('--list', action='store_true', help='List groups without network access')
++    parser.add_argument('--root', default=Path('C:/AI/MODELS'), type=Path)
++    opts = parser.parse_args()
++    if set(opts.groups) - data.keys():
++        parser.error('Choose groups from --list')
++    groups = data if opts.all or not opts.groups else dict.fromkeys(opts.groups)
++    if opts.list or not (opts.groups or opts.all):
++        for key in groups:
++            items = data[key]['files']
++            size = sum(i['bytes'] for i in items)
++            print(f"{key:10} {size/2**30:6.2f} GiB · {sum('url' in i for i in items)}/{len(items)} direct · {data[key]['name']}")
++        return 0
++    root = opts.root.resolve()
++    root.mkdir(parents=True, exist_ok=True)
++    incomplete = 0
++    with tempfile.TemporaryDirectory(dir=root) as folder:
++        archives = {}
++        for key in groups:
++            for item in data[key]['files']:
++                print(item['path'], flush=True)
++                try:
++                    status = fetch(root, item, Path(folder), archives)
++                except (OSError, ValueError, BadZipFile, EOFError, RuntimeError) as error:
++                    status = f'Failed · {error}'
++                print('  ' + status)
++                incomplete += status not in {'Saved', 'OK'}
++    if 'voice' in groups:
++        print('After reviewing the voice terms, run scripts/install-tiny-vanya.py with Python 3.13 at the default model root.')
++    return 1 if incomplete else 0
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())
 diff --git a/scripts/install-tiny-vanya.py b/scripts/install-tiny-vanya.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..0912380f9cb9d731a74d64e5e80a71e442ad3764
@@ -2305,10 +2810,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e58d6b8aeb0ca6d64329cb44730904bface369e
+index 0000000000000000000000000000000000000000..eb196b6a48a5255d29dcfefbaa7abe706f9974e3
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,202 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -2500,12 +3005,23 @@ index 0000000000000000000000000000000000000000..3e58d6b8aeb0ca6d64329cb44730904b
 +Номер передавайте целиком, включая начальные нули. После номера нужен пробел, табуляция или конец строки. Если совпадений несколько или запись отсутствует, команда завершится с ошибкой. Сумму сверяйте по найденной строке. Таблицы Excel, PDF и многострочные записи этот пример не разбирает.
 +
 +Для отдельной проверки с моделью запустите `orders-index` вместо `orders`. В этом тесте поиск по точному номеру выбирает одну строку из тех же 6 931 записей. Мьюз получает только эту строку и вопрос. Сравнение показывает, что меняется при сокращении входа. Оно не оценивает способность модели самостоятельно найти запись в длинном документе. Поиск не включается автоматически в чат.
++
++<a id="r17"></a>
++### Профиль R3 для RX 6700 XT
++
++Вместо `orders` в примере [выше](#r16) укажите `profile`. Оставьте тот же GGUF, тот же проектор и окно 131 072. Входные данные синтетические. Для сравнения сборок задайте `--worker` с путём к проверяемому strata-glimmer.exe и запускайте по одному процессу. Не запускайте второй экземпляр на занятой видеокарте.
++
++- `load_s` измеряет время от запуска процесса до READY. Выберите одинаковый `$env:NEKKO_MUSE_LOAD_MODE='mmap'` для сравнения вычислений. Режим `auto` передаёт выбор движку, `dio` читает без файлового кеша. После опыта удалите переменную из текущей сессии.
++- В строках `fill0`–`fill2` сравните медиану `pp_ms`. В каждой должно быть 2048 токенов и `reused=0`. Отдельно проверьте размеры блока через `--prefill-chunk` со значениями 256, 512, 768 и 1024. Один запуск с `--cpu-ffn 1` переносит одну группу каждого слоя на ЦП.
++- Для `ru0`–`ru2` разделите сумму `stream_n` на сумму `stream_s`. Сравните хеши всех токенов, включая скрытые. Два токена в тесте префилла не дают устойчивой оценки генерации.
++- Для профиля операций включите `$env:GLIMMER_PROFILE_OPS='1'` в отдельном запуске. Удалите переменную из сеанса перед замерами скорости. Профилирование меняет путь выполнения.
++- Перепроверьте полное окно через `orders` и точность вычислений через `checks` и `scripts/test-muse-prompt.py` с флагом `--r3`. [Результаты](../../docs/perf-history.md#muse-r17).
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268b51d447b
+index 0000000000000000000000000000000000000000..85f22aa3e14f753103858aff36fad7f04e3975cb
 --- /dev/null
 +++ b/scripts/muse/benchmark.py
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,268 @@
 +"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 +import argparse
 +import hashlib
@@ -2595,6 +3111,8 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +    visible = next((i + 1 for i, token in enumerate(tokens)
 +                    if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
 +    answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
++    if label.startswith("fill") and (len(ids) != 2048 or int(fields[8])):
++        raise RuntimeError("Expected 2048 uncached tokens")
 +    # Include hidden and stop tokens. Equal visible text alone can hide drift.
 +    digest = hashlib.sha256(",".join(map(str, tokens)).encode("ascii")).hexdigest()
 +    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]), ids=digest,
@@ -2603,7 +3121,7 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +    return answer, len(times)-1, times[-1]-times[0]
 +
 +
-+def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None):
++def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None, cpu_ffn=None):
 +    use_family("muse")
 +    plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
 +    if plan["arch"] != "muse-glimmer":
@@ -2626,10 +3144,14 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +    if prefill_chunk is not None:
 +        args = plan["args"]
 +        args[args.index("--prefill-chunk") + 1] = str(prefill_chunk)
++    if cpu_ffn is not None:
++        args = plan["args"]
++        args[args.index("--cpu-ffn") + 1] = str(cpu_ffn)
 +    exe = Path(plan["exe"]) if worker_path is None else worker_path.resolve(strict=True)
 +    cmd = [str(exe), *plan["args"]]
 +    emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
 +         chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
++    started = perf_counter()
 +    with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
 +                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
 +                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
@@ -2638,6 +3160,8 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +        try:
 +            for line in worker.stdout:
 +                if line.startswith("READY"):
++                    emit(load_s=perf_counter()-started, mode=cmd[cmd.index("--load-mode")+1],
++                         cpu_ffn=cmd[cmd.index("--cpu-ffn")+1])
 +                    break
 +                if line.startswith("ERR"):
 +                    raise RuntimeError(line)
@@ -2647,6 +3171,16 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +            def gen(*args):
 +                return run(worker, encode, tok, *args)
 +
++            if suite == "profile":
++                # Use the same synthetic inputs across workers. Reject a cached prefill sample.
++                raw = tok.encode(" ".join(PROMPTS) * 13, False)
++                fixed = lambda ids: ids
++                run(worker, fixed, tok, "warm", raw[:100], 4, 1)
++                for j in range(3):
++                    run(worker, fixed, tok, f"fill{j}", [raw[5+j], *raw[:2047]], 2, 1)
++                for i, q in enumerate(PROMPTS[:3]):
++                    gen(f"ru{i}", q, 65, 1)
++                return
 +            if suite == "orders-index":
 +                indexed_probe(gen, emit)
 +                return
@@ -2748,13 +3282,14 @@ index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268
 +if __name__ == "__main__":
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("model", type=Path)
-+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
++    parser.add_argument("suite", choices=["profile", "score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
 +    parser.add_argument('--mmproj', type=Path)
 +    parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
 +    parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
++    parser.add_argument('--cpu-ffn', type=int, choices=(0, 1), help='Force zero or one CPU group per layer for A/B tests')
 +    options = parser.parse_args()
 +    with tempfile.TemporaryDirectory() as tmp:
-+        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker)
++        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker, options.cpu_ffn)
 diff --git a/scripts/muse/bf16-corpus.txt b/scripts/muse/bf16-corpus.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..9710250bdec3403ede36291b89e255b07036fcfa
@@ -6168,6 +6703,72 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +finally:
 +    proc.terminate()
 +    proc.wait(timeout=20)
+diff --git a/scripts/test-download-aio.py b/scripts/test-download-aio.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1427ce6de41bf2872d14c477715fe7981e7bab3
+--- /dev/null
++++ b/scripts/test-download-aio.py
+@@ -0,0 +1,60 @@
++"""Offline contract for the Windows download catalogue and its publication boundary."""
++import gzip
++import hashlib
++import io
++from pathlib import Path
++import runpy
++import tempfile
++import unittest
++from unittest.mock import patch
++from zipfile import ZipFile
++
++tool = runpy.run_path(str(Path(__file__).with_name('download-aio.py')))
++
++
++class CatalogueTest(unittest.TestCase):
++    def test_inventory(self):
++        groups = tool['catalogue']()
++        rows = [item for g in groups.values() for item in g['files']]
++        self.assertEqual(len(rows), len({i['path'].lower() for i in rows}))
++        for item in rows:
++            path = Path(item['path'])
++            self.assertFalse(path.is_absolute() or '..' in path.parts)
++            self.assertRegex(item['sha256'], '^[a-f0-9]{64}$')
++            self.assertGreater(item['bytes'], 0)
++            self.assertNotEqual('url' in item, 'source' in item)
++
++    def test_downloads(self):
++        with tempfile.TemporaryDirectory() as temp:
++            root = Path(temp).resolve()
++            data = b'a small fixture'
++            archive = io.BytesIO()
++            with ZipFile(archive, 'w') as z:
++                z.writestr('part', data)
++            packed = gzip.compress(data)
++            def digest(b):
++                return hashlib.sha256(b).hexdigest()
++
++            def fetch(path, raw, **extra):
++                item = dict(path=path, bytes=len(data), sha256=digest(data),
++                            url='https://huggingface.co/test')
++                item.update(extra)
++                with patch.dict(tool['fetch'].__globals__, urlopen=lambda *a, **kw: io.BytesIO(raw)):
++                    return tool['fetch'](root, item, root, {})
++
++            self.assertEqual(fetch('voice/item', data), 'Saved')
++            self.assertEqual(fetch('voice/item', b''), 'OK')
++            self.assertEqual(fetch('compressed', packed, gzip=digest(packed)), 'Saved')
++            self.assertEqual(fetch('model', archive.getvalue(), member='part'), 'Saved')
++            with self.assertRaises(ValueError):
++                fetch('../sibling', data)
++            with self.assertRaises(ValueError):
++                fetch('broken', data.upper())
++            self.assertFalse((root / 'broken').exists())
++            with self.assertRaises(FileExistsError):
++                fetch('model', data, sha256=digest(b'different'))
++            self.assertEqual((root / 'model').read_bytes(), data)
++
++
++if __name__ == '__main__':
++    unittest.main()
 diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..20e6aeea95774085bc312589abc12ef122400d56
@@ -6794,10 +7395,10 @@ index 0000000000000000000000000000000000000000..9f8c361c0f9a96bf38049bee5ff2f027
 +    check(args.model, args.r3)
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..22855f41739c1e45ae3d49447abd29c4f740e74e
+index 0000000000000000000000000000000000000000..d2be8244a0800364947e4b7c51fb7cc060def8d8
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,107 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -6819,10 +7420,20 @@ index 0000000000000000000000000000000000000000..22855f41739c1e45ae3d49447abd29c4
 +model = Path(sys.argv[1])
 +with tempfile.TemporaryDirectory() as temp:
 +    path = Path(temp)
-+    for requested, expected in (("dio", "dio"), ("mmap", "mmap"), ("", "auto")):
++    for requested, expected in (("dio", "dio"), ("mmap", "mmap"), ("auto", "auto")):
 +        with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE=requested):
 +            plan = launcher.configure(model, "muse", 131072, "mtp", "tq4", True, path)
 +            assert plan["args"][plan["args"].index("--load-mode")+1] == expected
++    with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE=""):
++        r3_file = path / "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf"
++        r3_file.write_bytes(b"test")
++        with patch.object(launcher, "available_ram", return_value=7):
++            assert launcher.muse_read_mode(r3_file) == "auto"
++        with patch.object(launcher, "available_ram", return_value=8):
++            assert launcher.muse_read_mode(r3_file) == "mmap"
++            assert launcher.muse_read_mode(path / "other.gguf") == "auto"
++            with patch.dict("os.environ", NEKKO_MUSE_LOAD_MODE="dio"):
++                assert launcher.muse_read_mode(r3_file) == "dio"
 +    args = plan["args"]
 +    assert plan["arch"] == "muse-glimmer" and args[args.index("--load-mode")+1] == "auto"
 +    assert plan["env"]["GLIMMER_COMPACT_TILE"] == "1"
@@ -6886,8 +7497,8 @@ index 0000000000000000000000000000000000000000..22855f41739c1e45ae3d49447abd29c4
 +                     function=dict(name=name, arguments=args))]),
 +                dict(role="tool", tool_call_id="call_1", content=result)]
 +    for args in ({}, None, ""):
-+        first = exchange("weather", "ясно", args)
-+        following = [dict(role="assistant", content="Ясно.")] + exchange("time", "12:00", {})
++        first = exchange("weather", "СЏСЃРЅРѕ", args)
++        following = [dict(role="assistant", content="РЇСЃРЅРѕ.")] + exchange("time", "12:00", {})
 +        render = lambda rows: chat.render(rows, reasoning_effort="low", add_generation_prompt=False)
 +        before = render(first)
 +        after = render(first + following)
@@ -7918,14 +8529,14 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
-index 135a3608225b6fb184415d9834c046f67c451f07..79900423ef3845ef7739cb3e6f9ee3a4cd9fa62f 100644
+index 135a3608225b6fb184415d9834c046f67c451f07..8a2808726cc2a3fca9e6cf44c0dcb82a98092a35 100644
 --- a/spec/brand/first-run-setup.md
 +++ b/spec/brand/first-run-setup.md
 @@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
  
  # First-run setup (planned onboarding wizard)
  
-+The Windows fork displays FeraVolt AIO and its bolt on the installer and desktop. The setup card and model settings link to the [model catalogue](../../docs/aio-gpt.md), including optional CPU helpers. Use Russian progress labels. Preserve the executable name, update channel and existing profile directory during upgrades. Weights remain separate downloads.
++The Windows fork displays FeraVolt AIO and its bolt on the installer and desktop. The setup card and model settings link to the [Hugging Face catalogue](https://huggingface.co/FeraVolt/Nekko-AIO-Models), including optional CPU helpers. Opening a link requires a click and sends no local inventory. The optional [downloader](../../docs/aio-gpt.md) must verify the versioned SHA-256 list, keep conflicting local files and report missing custom exports. It does not install Python packages or run downloaded code. Use Russian progress labels. Preserve the executable name, update channel and existing profile directory during upgrades. Weights remain separate downloads.
 +
  ## Next: onboarding v9 to v12 `[designed 2026-12-19, not built; #5384]`
  

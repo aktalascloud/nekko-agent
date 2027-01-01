@@ -1,12 +1,13 @@
 import { russian } from '../russian.js';
 
-const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
+const guide = 'https://huggingface.co/FeraVolt/Nekko-AIO-Models';
 const sections = [
-  ['E5 · Laya', 'e5--laya'],
-  ['MOSS · LoRA · MODNet', 'moss'],
-  ['Wan 2.2', 'wan-22'],
-  ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
-  ['Tiny Vanya · TinyASR · SA3', 'tiny-vanya--tinyasr--sa3'],
+  ['E5 · Laya', 'agents'],
+  ['MOSS · LoRA · MODNet', 'photo'],
+  ['Wan 2.2 · RIFE', 'video'],
+  ['Stable Audio 3', 'sfx'],
+  ['ACE-Step 1.5 Turbo', 'music'],
+  ['Tiny Vanya · TinyASR', 'voice'],
 ];
 
 function ModelLink({ title, url = guide }: { title: string; url?: string }) {
@@ -19,13 +20,13 @@ function ModelLink({ title, url = guide }: { title: string; url?: string }) {
 }
 
 export function AioModels({ categories = false }: { categories?: boolean }) {
-  const title = russian ? 'AIO GPT · Скачать модели и настроить папки' : 'AIO GPT · Download models and set up folders';
+  const title = russian ? 'Модели и установка · Hugging Face' : 'Models and setup · Hugging Face';
   if (!categories) return <ModelLink title={title} />;
   return <details className="py-2 text-sm text-ink-soft">
     <summary className="cursor-pointer transition-colors hover:text-ink">{title}</summary>
     <div className="flex flex-wrap gap-x-5">
       <ModelLink title={russian ? 'Все файлы и SHA-256' : 'All files and SHA-256'} />
-      <ModelLink title="Muse Glimmer 1.5 · R3" url="https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF" />
+      <ModelLink title="Muse Glimmer 1.5 · R3" url={guide + '#chat'} />
       {sections.map(([name, id]) => <ModelLink key={id} title={name} url={guide + '#' + id} />)}
     </div>
   </details>;

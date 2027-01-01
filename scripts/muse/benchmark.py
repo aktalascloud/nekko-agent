@@ -87,6 +87,8 @@ def run(worker, encode, tok, label, query, limit, temperature=0):
     visible = next((i + 1 for i, token in enumerate(tokens)
                     if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
     answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
+    if label.startswith("fill") and (len(ids) != 2048 or int(fields[8])):
+        raise RuntimeError("Expected 2048 uncached tokens")
     # Include hidden and stop tokens. Equal visible text alone can hide drift.
     digest = hashlib.sha256(",".join(map(str, tokens)).encode("ascii")).hexdigest()
     emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]), ids=digest,
@@ -95,7 +97,7 @@ def run(worker, encode, tok, label, query, limit, temperature=0):
     return answer, len(times)-1, times[-1]-times[0]
 
 
-def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None):
+def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None, cpu_ffn=None):
     use_family("muse")
     plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
     if plan["arch"] != "muse-glimmer":
@@ -118,10 +120,14 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
     if prefill_chunk is not None:
         args = plan["args"]
         args[args.index("--prefill-chunk") + 1] = str(prefill_chunk)
+    if cpu_ffn is not None:
+        args = plan["args"]
+        args[args.index("--cpu-ffn") + 1] = str(cpu_ffn)
     exe = Path(plan["exe"]) if worker_path is None else worker_path.resolve(strict=True)
     cmd = [str(exe), *plan["args"]]
     emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
          chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
+    started = perf_counter()
     with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
                           creationflags=subprocess.CREATE_NO_WINDOW) as worker:
@@ -130,6 +136,8 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
         try:
             for line in worker.stdout:
                 if line.startswith("READY"):
+                    emit(load_s=perf_counter()-started, mode=cmd[cmd.index("--load-mode")+1],
+                         cpu_ffn=cmd[cmd.index("--cpu-ffn")+1])
                     break
                 if line.startswith("ERR"):
                     raise RuntimeError(line)
@@ -139,6 +147,16 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
             def gen(*args):
                 return run(worker, encode, tok, *args)
 
+            if suite == "profile":
+                # Use the same synthetic inputs across workers. Reject a cached prefill sample.
+                raw = tok.encode(" ".join(PROMPTS) * 13, False)
+                fixed = lambda ids: ids
+                run(worker, fixed, tok, "warm", raw[:100], 4, 1)
+                for j in range(3):
+                    run(worker, fixed, tok, f"fill{j}", [raw[5+j], *raw[:2047]], 2, 1)
+                for i, q in enumerate(PROMPTS[:3]):
+                    gen(f"ru{i}", q, 65, 1)
+                return
             if suite == "orders-index":
                 indexed_probe(gen, emit)
                 return
@@ -240,10 +258,11 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
+    parser.add_argument("suite", choices=["profile", "score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
     parser.add_argument('--mmproj', type=Path)
     parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
+    parser.add_argument('--cpu-ffn', type=int, choices=(0, 1), help='Force zero or one CPU group per layer for A/B tests')
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker)
+        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker, options.cpu_ffn)
