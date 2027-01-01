@@ -8798,6 +8798,18 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..74e0aec3c1255235de513b4904975000
 +The Windows TinyASR worker can reuse filter coefficients, per-worker VAD scratch storage and PCM capacity across chunks. For a finished clip, language identification and recognition share one pass of Silero speech scores. Keep the thresholds for each stage separate and reset the detector between utterances. Audio from a previous request must never extend the next utterance. Test consecutive Russian and English requests and a route switch. The recognition model and the online fallback policy are unchanged.
 +
 +TinyASR and Tiny Vanya for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
+diff --git a/spec/phone/ios-and-android-stay-in-step.md b/spec/phone/ios-and-android-stay-in-step.md
+index 15c1662fc722f6f2bb2dea252eda6340eb167822..1b3cc56545a7a1edb1fddbeab06f380ff54fcef6 100644
+--- a/spec/phone/ios-and-android-stay-in-step.md
++++ b/spec/phone/ios-and-android-stay-in-step.md
+@@ -80,6 +80,7 @@ Both implementations use scoped counts and initial English `status`, `send to NA
+ | Connect checklist over the first message, then the closeable note, with Undo | Built (#2952) | Built 2026-11-25 (`ConnectChecklist` ported with the same cases) | None |
+ | The limit line in New chat and above an open chat's message box; phone keys from the last answer's rate-limit headers | Built (#2953) | Built 2026-11-25 (`LimitLine`, `PhoneRateLimits.providerLimits`, same cases) | None |
+ | Holiday greetings ([spec](../brand/holiday-greetings.md)) and the sparkle smile on a tap | Built 2027-01-01 | Built 2027-01-01 | None |
++| Swipe through screenshots in a reply ([iOS feature](https://github.com/nekko-labs/nekko-agent/issues/6282)) | Built upstream in [#6285](https://github.com/nekko-labs/nekko-agent/pull/6285) | External images appear as links | [Android follow-up](https://github.com/feravolt/nekko-agent/pull/67#android-follow-up) for the Windows fork. Add swipe and fullscreen, keep consent per external URL and verify on a device. |
+ | Model picker: size or context per model, dated snapshots folded, limits under each provider | Built (#2954) | Built 2026-11-25 (`ModelMeta`, `ModelSnapshots`, same cases) | None |
+ 
+ Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
 index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1cd6e5446 100644
 --- a/spec/platform/plugins.md
