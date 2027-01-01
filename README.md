@@ -1,6 +1,6 @@
 # Nekko Polaris · RX 580 8 GB
 
-[Русский](#ru) · [English](#en) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
+[Русский](#ru) · [English](#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
 
 <a id="ru"></a>
 
@@ -22,9 +22,13 @@
 
 **Из [FeraVolt](https://github.com/feravolt/nekko-agent/tree/main/patches)** — русский интерфейс, каталог AIO, голосовой диалог, рой и память RSI. Рой сохраняет готовые ответы и может взять замену из выбранного резерва. RSI ищет заметки по смыслу, показывает использованную память у ответа и позволяет её очистить. В [FeraVolt №62](https://github.com/feravolt/nekko-agent/pull/62) добавлен локальный журнал опыта. Решение становится навыком после трёх успешных проверок в разных ответах. После ошибки или изменения решения отсчёт начинается заново.
 
+### Состав Polaris
+
+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 13 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
+
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** Вместо профиля HIP для другой карты используется llama.cpp 7f5d6806d с [20 патчами](patches/llama.cpp/series). NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** На RX 580 работает llama.cpp 7f5d6806d с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
@@ -48,9 +52,13 @@
 
 **Nekko Agent** provides chat, projects, Git, scoped permissions, automations, web tasks, connectors, context management, local API, CLI and MCP. **FeraVolt** adds the Russian UI, AIO model guide, voice mode, swarm recovery, per-reply RSI memory and the Windows media tools. [FeraVolt #62](https://github.com/feravolt/nekko-agent/pull/62) adds a local journal. Three successful checks in separate turns promote a solution to a skill. A failed check or a changed solution resets the count.
 
+### Polaris components
+
+The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 13 stable-diffusion.cpp patches, 2 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 also included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
+
 **Polaris changes and supported configurations**
 
-- **Chat and vision.** Vulkan llama.cpp 7f5d6806d with [20 patches](patches/llama.cpp/series), a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
+- **Chat and vision.** Vulkan llama.cpp 7f5d6806d, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 - **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 - **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 - **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
