@@ -1007,7 +1007,7 @@ index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de78202
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e574c4072db 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..4797b92236e28aecf48a36569709c13184bf5581 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1498,7 +1498,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e57
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,108 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,123 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1531,6 +1531,21 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e57
 +**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
 +
 +**Full context.** The same 6931-order fixture used one initial fill of 130880 tokens per worker and six follow-ups at the same length. Each reply contains 191 measured token intervals. Input processing fell from 489457.2 to 474761.7 ms (267.398 to 275.675 tokens/s). Pooled decode moved from 30.5687 to 30.4944 tokens/s, with per-reply minima of 30.5155 and 30.4204. These differences do not support a decode speedup. Both workers found 5 of 7 amounts. Both missed order 3133 twice, with the patched worker selecting 3333 both times. Exact row copies went from 15/16 to 16/16. Removing 55 rows restored the correct amount on both. This small sample cannot demonstrate equivalent model quality.
++
++**Editing an existing prompt on a busy desktop.** Patch 0014 extends the single-slot R3 history ring from 2304 to 3584 cells for 256-token blocks. The local attention window stays at 2048. Reported device use rose from 10638174988 to 10665331468 bytes. Both runs used the same 6931-order input, seven long responses and sixteen row-copy requests. The last request removed 55 orders from the end of the list.
++
++| 256-token profile | Before 0014 | With 0014 |
++|---|---:|---:|
++| Initial 130880 tokens, ms | 514902.4 | 515224.4 |
++| Seven full-context streams, tokens/s | 30.5188 | 30.5372 |
++| Correct amounts | 5/7 | 5/7 |
++| Exact row copies at temperature 0 / 1 | 8/8 and 8/8 | 8/8 and 7/8 |
++| Reused tokens in the edited 129817-token input | 0 | 129777 |
++| Edited input, ms | 508874.8 | 396.7 |
++| First visible text after edit, s | 511.06 | 2.29 |
++| Answer after edit, expected 429303 | 456703 | 429303 |
++
++The saved time is specific to a shared prefix that now fits the rewind margin. It does not carry over to unrelated inputs, earlier edits or longer generations. All eight greedy copy token digests matched. The sampled copy for 3313 changed from 453963 to 456429, which is wrong. These results cannot establish quality parity. With 512-token blocks the same final worker kept the 4096-cell ring. Its short profile measured 5228.6 / 5232.8 / 5234.6 ms and 34.6210 tokens/s, with all three response digests matching the pre-0014 repeat.
 +
 +**Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
 +
@@ -1607,7 +1622,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e57
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3805,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3820,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1617,7 +1632,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..a45e0d07af0eeb07a10aaaebc7384e57
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4019,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4034,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
