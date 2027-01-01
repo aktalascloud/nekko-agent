@@ -148,7 +148,7 @@ impl Scene {
     pub fn ready_action(&self) -> Action {
         if self.cyrillic {
             Action {
-                button: "Открыть".into(), sub: Sub::Guide("AIO GPT · Скачать модели и настроить папки".into())
+                button: "Открыть".into(), sub: Sub::Guide("Модели и установка · Hugging Face".into())
             }
         } else {
             Action { button: "Open".into(), sub: Sub::Guide("AIO GPT · Download models and set up folders".into()) }

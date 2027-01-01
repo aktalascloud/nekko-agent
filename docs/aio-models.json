@@ -1,0 +1,300 @@
+{
+  "chat": {
+    "name": "Muse Glimmer 1.5 30B R3",
+    "files": [
+      {
+        "path": "text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf",
+        "bytes": 13098643584,
+        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf"
+      }
+    ]
+  },
+  "vision": {
+    "name": "Muse INT4 mmproj",
+    "files": [
+      {
+        "path": "text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+        "bytes": 1664293760,
+        "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
+      }
+    ]
+  },
+  "agents": {
+    "name": "Laya + multilingual E5",
+    "files": [
+      {
+        "path": "decision/laya-multilingual/config.json",
+        "bytes": 1938,
+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.config.json"
+      },
+      {
+        "path": "decision/laya-multilingual/model_fp16.onnx",
+        "bytes": 454783692,
+        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/decision/laya-multilingual/model_fp16.onnx"
+      },
+      {
+        "path": "decision/laya-multilingual/rl_agent_config.json",
+        "bytes": 472,
+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.rl_agent_config.json"
+      },
+      {
+        "path": "decision/laya-multilingual/tokenizer_config.json",
+        "bytes": 502,
+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer_config.json"
+      },
+      {
+        "path": "decision/laya-multilingual/tokenizer.json",
+        "bytes": 34363188,
+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer.json"
+      },
+      {
+        "path": "embeddings/multilingual-e5-small/model_int8.onnx",
+        "bytes": 186022448,
+        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/79cfb705ffbbe99812f3e84824f9e03ae383e330/embeddings/multilingual-e5-small/model_int8.onnx"
+      },
+      {
+        "path": "embeddings/multilingual-e5-small/tokenizer.json",
+        "bytes": 17082730,
+        "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/tokenizer.json"
+      }
+    ]
+  },
+  "voice": {
+    "name": "Tiny Vanya F1 + TinyASR + Silero VAD + TinyLID",
+    "files": [
+      {
+        "path": "audio/tts/tiny-vanya/NOTICE",
+        "bytes": 1548,
+        "sha256": "d3bab51d4b1f34b13a80520ce2541828a6d3550aa45c94642bbd0396904057c2",
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/NOTICE"
+      },
+      {
+        "path": "audio/tts/tiny-vanya/LICENSE-Dialogs-OpenRAIL.md",
+        "bytes": 3736,
+        "sha256": "e136a6af001dd43a9002f20f39dd56d200afa9a6d408e28a625d90c9a0c22143",
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md"
+      },
+      {
+        "path": "audio/tts/tiny-vanya/LICENSE",
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE"
+      },
+      {
+        "path": "audio/tts/tiny-vanya/code/tiny_vanya-0.4.14-py3-none-any.whl",
+        "bytes": 4592705,
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/code/tiny_vanya-0.4.14-py3-none-any.whl"
+      },
+      {
+        "path": "audio/tts/tiny-vanya/onnx/f1.json",
+        "bytes": 4555279,
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.json"
+      },
+      {
+        "path": "audio/tts/tiny-vanya/onnx/f1.onnx",
+        "bytes": 149805497,
+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.onnx"
+      },
+      {
+        "path": "audio/stt/tinyasr/en-ru-uk.tzf",
+        "bytes": 38257705,
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz",
+        "gzip": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
+      },
+      {
+        "path": "audio/stt/tinyasr/silero_vad.onnx",
+        "bytes": 2204103,
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz",
+        "gzip": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+      },
+      {
+        "path": "audio/stt/tinyasr/tinylid.bin",
+        "bytes": 4443098,
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tinylid.bin.gz",
+        "gzip": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876"
+      }
+    ]
+  },
+  "photo": {
+    "name": "MOSS Qizhen + Qwen3.5 TE + Flux2 VAE",
+    "files": [
+      {
+        "path": "images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf",
+        "bytes": 5401115776,
+        "source": "https://civitai.com/models/3013588?modelVersionId=3491407"
+      },
+      {
+        "path": "images/tokenizer.json",
+        "bytes": 19989325,
+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json"
+      },
+      {
+        "path": "text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf",
+        "bytes": 10400747104,
+        "source": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT"
+      },
+      {
+        "path": "vae/flux2-vae-FP32-original-2026-11-17.safetensors",
+        "bytes": 249521372,
+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/vae/diffusion_pytorch_model.safetensors"
+      }
+    ]
+  },
+  "loras": {
+    "name": "MOSS Realism Enhancer + Ultra Real MOSS",
+    "files": [
+      {
+        "path": "loras/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors",
+        "bytes": 72608464,
+        "source": "https://civitai.com/models/3023438?modelVersionId=3433342"
+      },
+      {
+        "path": "loras/ultra_real_moss_v3.safetensors",
+        "bytes": 145336824,
+        "source": "https://civitai.com/models/2462105?modelVersionId=3478360"
+      }
+    ]
+  },
+  "restore": {
+    "name": "YuNet + SFace + GPEN + GaterV3 + ClearReality + MODNet",
+    "files": [
+      {
+        "path": "detailers/faces/face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx",
+        "bytes": 232589,
+        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+      },
+      {
+        "path": "detailers/faces/face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx",
+        "bytes": 38696353,
+        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+      },
+      {
+        "path": "detailers/faces/gpen_bfr_512-FP32-original-2026-11-17.onnx",
+        "bytes": 284340240,
+        "url": "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx"
+      },
+      {
+        "path": "detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx",
+        "bytes": 86388840,
+        "url": "https://github.com/Phhofm/models/releases/download/1xgaterv3_r_restore/1xgaterv3_r_restore_fp32_op17.onnx"
+      },
+      {
+        "path": "upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx",
+        "bytes": 1718947,
+        "url": "https://huggingface.co/Kim2091/ClearRealityV1/resolve/0aa9f446eec2ca3d9c6f7dd5ee903f52bb852b41/ONNX/fp32/4x-ClearRealityV1-fp32-opset17.onnx"
+      },
+      {
+        "path": "detailers/matting/modnet.onnx",
+        "bytes": 25888640,
+        "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx"
+      }
+    ]
+  },
+  "video": {
+    "name": "Wan 2.2 TI2V 5B Turbo + UMT5 + DR34ML4Y + Wan VAE + LightVAE Pro",
+    "files": [
+      {
+        "path": "video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
+        "bytes": 3003275968,
+        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
+      },
+      {
+        "path": "text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
+        "bytes": 3618248512,
+        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
+      },
+      {
+        "path": "loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors",
+        "bytes": 322511720,
+        "source": "https://civitai.com/models/1811313?modelVersionId=2099309"
+      },
+      {
+        "path": "vae/wan22-vae-FP16-original-2026-11-17.safetensors",
+        "bytes": 1409400960,
+        "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors"
+      },
+      {
+        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/start.onnx",
+        "bytes": 502752,
+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
+      },
+      {
+        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/step.onnx",
+        "bytes": 518044,
+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
+      },
+      {
+        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin",
+        "bytes": 1384604064,
+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
+      }
+    ]
+  },
+  "motion": {
+    "name": "RIFE 4.6 + Wav2Lip GAN",
+    "files": [
+      {
+        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.bin",
+        "bytes": 10614320,
+        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
+        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.bin"
+      },
+      {
+        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param",
+        "bytes": 16749,
+        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
+        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.param"
+      },
+      {
+        "path": "detailers/lipsync/wav2lip_gan_96-FP32-original-2026-11-17.onnx",
+        "bytes": 145175489,
+        "url": "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx"
+      }
+    ]
+  },
+  "music": {
+    "name": "ACE-Step 1.5 Turbo Q8 + Whisper Large v3 Turbo",
+    "files": [
+      {
+        "path": "music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf",
+        "bytes": 6185468096,
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/0dc9c9307387635eb7731ae879671026c6994824/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"
+      },
+      {
+        "path": "audio/stt/ggml-large-v3-turbo-q8_0.bin",
+        "bytes": 874188075,
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"
+      }
+    ]
+  },
+  "sfx": {
+    "name": "Stable Audio 3 Small SFX + SAME + T5Gemma",
+    "files": [
+      {
+        "path": "audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf",
+        "bytes": 793184,
+        "url": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf"
+      },
+      {
+        "path": "audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
+        "bytes": 489208512,
+        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
+      },
+      {
+        "path": "audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
+        "bytes": 114107680,
+        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
+      },
+      {
+        "path": "audio/sfx/t5gemma-b-b-ul2-encoder-0.3B-v1.0-FP16-FP32-original-2026-11-17.gguf",
+        "bytes": 563243808,
+        "url": "https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-encoder-0.3B-v1.0-F16.gguf"
+      },
+      {
+        "path": "audio/sfx/t5gemma-b-b-ul2-v1.0-vocab-original-2026-11-17.gguf",
+        "bytes": 13838496,
+        "url": "https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-v1.0-vocab.gguf"
+      }
+    ]
+  }
+}

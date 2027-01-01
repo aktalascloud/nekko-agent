@@ -62,14 +62,43 @@ def dedicated_mib():
         return None
 
 
+def available_ram():
+    """Available physical bytes, including reclaimable Windows standby pages."""
+    if os.name != "nt":
+        return 0
+    import ctypes as ct
+
+    class Status(ct.Structure):
+        _fields_ = [("length", ct.c_uint32), ("load", ct.c_uint32),
+                    ("total", ct.c_uint64), ("available", ct.c_uint64),
+                    ("other", ct.c_uint64 * 5)]
+
+    status = Status()
+    status.length = ct.sizeof(status)
+    return status.available if ct.windll.kernel32.GlobalMemoryStatusEx(ct.byref(status)) else 0
+
+
+def muse_read_mode(model):
+    manual = os.environ.get("NEKKO_MUSE_LOAD_MODE", "").lower()
+    if manual in {"auto", "dio", "mmap"}:
+        return manual
+    # A second R3 load after switching media models can reuse Windows' file
+    # cache. Leave a model-sized margin for the rest of the desktop.
+    if model.name.lower().endswith("-ru-rdna2-r3.gguf") and model.is_file():
+        size = model.stat().st_size
+        if size > 0 and available_ram() >= 2 * size:
+            return "mmap"
+    return "auto"
+
+
 def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="auto"):
-    mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
+    mode = muse_read_mode(model)
     # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
     # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
     chunk = "512" if model.name.lower().endswith("-ru-rdna2-r3.gguf") else "1024"
     if pressure:
         chunk = "256"
-    args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
+    args = ["--serve", "--load-mode", mode, "--model", str(model), "--ctx", str(context),
             "--elastic", "1", "--kv-init", str(min(context, 4096)),
             "--kv", "q4_0" if kv == "q4_0" else "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", str(cpu_ffn),
             "--prefill-chunk", chunk, "--suffix", "auto"]

@@ -1783,6 +1783,37 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+<a id="muse-r17"></a>
+## Windows · Muse R3 on RX 6700 XT (2027-01-02)
+
+Area: Atomic 3742a223c with the Windows patch series, HIP gfx1031, Xeon E5-1680 v3, 64 GiB DDR4-2400, Radeon RX 6700 XT 12 GB. One 131072-token slot, Q8_0 global and sliding KV, R3 IQ2_S with Q6_K output projections, INT4 projector on CPU. No draft model. Temperature 1, top-k 64, top-p 0.95, seed 42. [Reproduction](../scripts/muse/README.md#r17). CPU compilation overlapped some runs. No locked clocks or forced file-cache flush.
+
+**What changed.** Patch 0013 offsets shared-memory planes in the 128-token HIP projection tile. The subset is IQ2_S, IQ3_S and Q6_K on gfx1031. The arithmetic, reductions, weights, context, vision setup and sampling parameters stay the same. The launcher also prefers the Windows file cache for R3 when available physical RAM covers twice the file size. Explicit read modes win.
+
+| Application benchmark | Before 0013 | With 0013 |
+|---|---:|---:|
+| 2048 uncached tokens, three passes, ms | 5436.2 / 5444.0 / 5446.6 | 5214.7 / 5219.6 / 5223.3 |
+| Three short Russian streams, 192 token intervals, tokens/s | 34.5386513142401 | 34.3442491520808 |
+
+Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
+
+**Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
+
+| Format, K × N | Original, ms | Selected, ms |
+|---|---:|---:|
+| IQ2_S 6656 × 19968 | 7.0479 / 7.0506 | 6.8276 / 6.8305 |
+| IQ3_S 19968 × 6656 | 6.2486 / 6.2538 | 5.7430 / 5.7497 |
+| Q6_K 4096 × 6656 | 1.4567 / 1.4519 | 1.4130 / 1.4098 |
+| IQ3_S 6656 × 4096 | 1.3216 / 1.3144 | 1.2174 / 1.2141 |
+
+**Other paths.** On the original worker, 256 / 512 / 768 / 1024-token chunks gave 5769.2 / 5450.1 / 5437.2 / 5387.9 ms median on the same 2048-token input using mmap. The 1024-token choice needed 10844280588 device bytes and a 3072-cell sliding ring. Retaining 512 keeps the 4096-cell history ring at 10729443084 bytes. The larger ring tolerates longer edits before losing prefix reuse. The ZE suffix experiment accepted zero speculative tokens over three 128-step streams. It was left disabled.
+
+The launcher's auto mode chose unbuffered reads. One direct read stalled at 141.717 s. Other direct starts took 21.638, 22.021 and 20.560 s. Mapped starts across the chunk sweep took 25.650, 27.181, 11.393 and 11.585 s. These are worker startup times before READY. The OS page cache, SSD state, compilation and prior launches differed. Neither loading method consistently won on a cold start.
+
+**Bandwidth.** A separate 512 MiB buffer test used one warm-up and the median of seven synchronous copies. HIP host to device measured 13.384 GB/s, device to host 14.256 GB/s, device copy counting reads and writes 326.207 GB/s. AVX2 sequential reads using 1 / 4 / 6 / 8 / 16 threads measured 17.627 / 54.718 / 53.931 / 55.601 / 55.887 GB/s during a CPU build. Copy throughput is not a model benchmark.
+
+Atomic's operator profiler on a short input reported 4435.8 MB for FFN gate/up and 2963.4 MB for FFN down per step. Together these used 20.685 of 33.655 ms of accounted GPU time. Profiling disables some graph and paired paths. All five weight categories total about 10.39 GB per single-token step. At 61 tokens/s that suggests about 634 GB/s of logical weight traffic alone. The [RX 6700 XT reference specification](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) lists up to 384 GB/s. This simple estimate ignores cache hits and additional KV traffic. Doubling decode at the same precision would require substantial cross-token reuse or another way to reduce traffic. The tests did not demonstrate that.
+
 ## Windows · Voice and CPU helpers (2027-01-02)
 
 Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.

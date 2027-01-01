@@ -6,7 +6,7 @@ split-from: SPEC.md (2026-10-22)
 
 # First-run setup (planned onboarding wizard)
 
-The Windows fork displays FeraVolt AIO and its bolt on the installer and desktop. The setup card and model settings link to the [model catalogue](../../docs/aio-gpt.md), including optional CPU helpers. Use Russian progress labels. Preserve the executable name, update channel and existing profile directory during upgrades. Weights remain separate downloads.
+The Windows fork displays FeraVolt AIO and its bolt on the installer and desktop. The setup card and model settings link to the [Hugging Face catalogue](https://huggingface.co/FeraVolt/Nekko-AIO-Models), including optional CPU helpers. Opening a link requires a click and sends no local inventory. The optional [downloader](../../docs/aio-gpt.md) must verify the versioned SHA-256 list, keep conflicting local files and report missing custom exports. It does not install Python packages or run downloaded code. Use Russian progress labels. Preserve the executable name, update channel and existing profile directory during upgrades. Weights remain separate downloads.
 
 ## Next: onboarding v9 to v12 `[designed 2026-12-19, not built; #5384]`
 

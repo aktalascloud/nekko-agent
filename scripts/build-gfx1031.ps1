@@ -70,7 +70,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'a680d5e343b7b65eedcde7cd1c034afa21c172e3'){throw 'Check the Atomic patch series'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'a64aeddf4da708e3402fbb455c9cfce7b5652650'){throw 'Check the Atomic patch series'}
 if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"

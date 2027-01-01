@@ -1,0 +1,23 @@
+diff --git a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
+index 8b270b1575ca5429872eadee02b2a2aabe1b0963..5fd5d54e437811dd500402ce53adfeb74eac7ba2 100644
+--- a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
++++ b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
+@@ -174,8 +174,16 @@ __global__ void __launch_bounds__(Tile > 64 ? 256 : 128) project_i8(const uint8_
+     }();
+     constexpr int L = (Q == 10 || Q == 29 || Q == 14 || Q == 11 || Q == 17 || Q == 22 || Q == 51) ? 2 : 1;
+     constexpr int D = 8 / L;
+-    __shared__ int sw[2][8][64], sx[2][8][Tile];
+-    __shared__ float dw[2][L][64], dx[2][Tile];
++    // Stagger neighboring LDS planes on gfx1031. Two lanes stage each
++    // row. Keep their products and the order of every FMA unchanged.
++#if defined(__gfx1031__)
++    constexpr bool stagger = Tile == 128 && (Q == 14 || Q == 21 || Q == 22);
++#else
++    constexpr bool stagger = false;
++#endif
++    constexpr int pad = stagger ? (Q == 22 ? 2 : 6) : 0;
++    __shared__ int sw[2][8][64 + pad], sx[2][8][Tile + pad];
++    __shared__ float dw[2][L][64 + (stagger ? 8 : 0)], dx[2][Tile + (stagger ? 16 : 0)];
+     __shared__ float mins[2][2][Q == 10 ? 64 : 1];
+     __shared__ int sums[2][2][Q == 10 ? Tile : 1];
+     const int tid = threadIdx.x, n = tid % 16, t = tid / 16;

@@ -2,7 +2,7 @@
 
 <img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
 
-# FeraVolt AIO
+# FeraVolt AIO · Nekko Agent
 
 **A local AI agent for code, files, voice and media with support for uncensored models**<br>
 Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
@@ -11,11 +11,13 @@ Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
 
 </div>
 
+**[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving. Some custom media exports require manual setup.
+
 FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
 
-**Windows release** · [0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) · Muse R3 by default, Atomic r17, SD r17, TinyASR and Tiny Vanya F1.
+**Windows release** · [0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) · Muse R3 by default, Atomic r17, SD r17, TinyASR and Tiny Vanya F1.
 
-**Current source** · [28 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
+**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
 
 **Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
 
@@ -113,9 +115,9 @@ These [measurements](docs/perf-history.md#muse-r16) span several builds and cali
 |---|---:|---:|
 | Solar Mini 4.5 | 22.76 | — |
 | Beam 1.0 | 15.40 | 34.66% |
-| Nemotron 3.5 Super VL | 12.51 | 30.72% |
 | Nemotron 3 Ultra 550B A55B | — | 28.41% |
 | Nemotron 3.5 Lightning | — | 10.57% |
+| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 
 [DirectML conditions](docs/perf-history.md#media-onnx) · [Vision and CPU helpers](docs/perf-history.md#helpers-r12) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 

@@ -369,7 +369,7 @@ impl App {
                     "xdg-open"
                 };
                 let _ = std::process::Command::new(command)
-                    .arg("https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md")
+                    .arg("https://huggingface.co/FeraVolt/Nekko-AIO-Models")
                     .spawn();
             }
             Hit::Link => open_path(&crate::log::path()),

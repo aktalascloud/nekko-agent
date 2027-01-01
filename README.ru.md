@@ -2,7 +2,7 @@
 
 <img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
 
-# FeraVolt AIO
+# FeraVolt AIO · Nekko Agent
 
 **Локальный ИИ-агент для кода, файлов, голоса и медиа с поддержкой моделей без цензуры**<br>
 Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx1031 · Русский и английский
@@ -11,11 +11,13 @@ Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx
 
 </div>
 
+**[Модели на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Скачайте только то, что нужно для чата, зрения, памяти, речи или медиа. В папке исходников запустите `py -3.13 -B scripts/download-aio.py --list`. Для загрузки замените `--list` названиями групп, например `chat vision agents`. Перед сохранением проверяется SHA-256. Часть медиамоделей нужно установить вручную.
+
 FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 
-**Готовая сборка** · [0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) · Muse R3 по умолчанию, Atomic r17, SD r17, TinyASR и Tiny Vanya F1.
+**Готовая сборка** · [0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) · Muse R3 по умолчанию, Atomic r17, SD r17, TinyASR и Tiny Vanya F1.
 
-**Исходники** · [28 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше.
+**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше.
 
 **Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 
@@ -113,9 +115,9 @@ FeraVolt AIO объединяет инструменты [Nekko Agent](https://g
 |---|---:|---:|
 | Solar Mini 4.5 | 22,76 | — |
 | Beam 1.0 | 15,40 | 34,66% |
-| Nemotron 3.5 Super VL | 12,51 | 30,72% |
 | Nemotron 3 Ultra 550B A55B | — | 28,41% |
 | Nemotron 3.5 Lightning | — | 10,57% |
+| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
 
 [Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение и модели на ЦП](docs/perf-history.md#helpers-r12) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 

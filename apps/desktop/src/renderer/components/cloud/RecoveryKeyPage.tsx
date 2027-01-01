@@ -18,9 +18,9 @@ const KeyArt = ({ eyes }: { eyes: CatEyes }) => (
 function KitPicture({ printed }: { printed: number }) {
   return (
     <svg key={printed} className="kit-sheet" data-printed={printed > 0 || undefined} width="62" height="80" viewBox="0 0 62 80" aria-hidden="true">
-      <rect width="62" height="80" rx="5" fill="#fdfbf6" /><path d="M8 10H34" stroke="#2b1230" strokeWidth="3" /><path d="M8 17H46M8 21H40" stroke="#b9afb7" strokeWidth="1.6" />
-      <path d="M8 29H54V41H8Z" fill="none" stroke="#6b2f62" /><path d="M11 33H51M11 37H45" stroke="#6b2f62" strokeWidth="1.6" strokeDasharray="5 2" />
-      <path d="M8 48h7v7H8zM20 48h7v7h-7zM8 60h7v7H8zM18 58h3v3h-3zM23 63h4v4h-4z" fill="#2b1230" /><path d="M33 50H54M33 55H50M33 60H54M33 65H46" stroke="#b9afb7" strokeWidth="1.6" />
+      <rect width="62" height="80" rx="5" fill="var(--ink)" /><path d="M8 10H34" stroke="var(--surface-2)" strokeWidth="3" /><path d="M8 17H46M8 21H40" stroke="var(--ink-faint)" strokeWidth="1.6" />
+      <path d="M8 29H54V41H8Z" fill="none" stroke="var(--surface-2)" /><path d="M11 33H51M11 37H45" stroke="var(--surface-2)" strokeWidth="1.6" strokeDasharray="5 2" />
+      <path d="M8 48h7v7H8zM20 48h7v7h-7zM8 60h7v7H8zM18 58h3v3h-3zM23 63h4v4h-4z" fill="var(--surface-2)" /><path d="M33 50H54M33 55H50M33 60H54M33 65H46" stroke="var(--ink-faint)" strokeWidth="1.6" />
     </svg>
   );
 }
