@@ -10,23 +10,26 @@ declare global {
       warm(scope?: 'stt'): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
       hear(samples: number[], release?: boolean): Promise<string>;
-      say(text: string, voice?: string): Promise<string>;
+      say(text: string, options?: SpeechSettings): Promise<string>;
     };
   }
 }
 
-export const kokoroVoices = { masha: 'Маша · Heart', sveta: 'Света · Heart', dima: 'Дима · Michael' } as const;
-export type KokoroVoice = keyof typeof kokoroVoices;
-const voiceKey = 'nekko.kokoro.voice';
-export function kokoroVoice(): KokoroVoice {
+export const defaultSpeech = { speed: 1.2, pitch_range: 1, pitch_shift: -0.173 };
+export type SpeechSettings = typeof defaultSpeech;
+const speechKey = 'nekko.tiny-vanya.f1';
+export function speechSettings(): SpeechSettings {
   try {
-    const id = localStorage.getItem(voiceKey);
-    if (id && Object.hasOwn(kokoroVoices, id)) return id as KokoroVoice;
-  } catch { /* storage blocked */ }
-  return 'masha';
+    const value = JSON.parse(localStorage.getItem(speechKey) || '{}');
+    const settings = { ...defaultSpeech };
+    for (const k of Object.keys(settings) as (keyof SpeechSettings)[]) {
+      if (Number.isFinite(value[k])) settings[k] = value[k];
+    }
+    return settings;
+  } catch { return { ...defaultSpeech }; }
 }
-export function saveKokoroVoice(id: KokoroVoice) {
-  if (Object.hasOwn(kokoroVoices, id)) localStorage.setItem(voiceKey, id);
+export function saveSpeechSettings(settings: SpeechSettings) {
+  localStorage.setItem(speechKey, JSON.stringify(settings));
 }
 
 async function onlineAllowed(sessionId: string | null | undefined) {
@@ -85,7 +88,7 @@ function play(src: string, signal: AbortSignal): Promise<void> {
   });
 }
 
-export async function readWithKokoro(parts: string[], signal: AbortSignal, sessionId?: string | null) {
+export async function readWithVanya(parts: string[], signal: AbortSignal, sessionId?: string | null) {
   const studio = window.nekkoStudio;
   if (!studio) return false;
   const mode = sessionId && studio.routes ? mediaMode(await studio.routes(), 'tts') : 'local';
@@ -99,13 +102,13 @@ export async function readWithKokoro(parts: string[], signal: AbortSignal, sessi
     const cut = pause ? 36 + pause.index : start.lastIndexOf(' ');
     if (cut > 35) sections.splice(0, 1, sections[0].slice(0, cut), sections[0].slice(cut).trimStart());
   }
-  const voice = kokoroVoice();
+  const settings = speechSettings();
   let announced = false;
-  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {
+  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, settings), async () => {
     if (!await onlineAllowed(sessionId) || signal.aborted) throw Error('Отправка текста для озвучки недоступна.');
     if (!announced) useStore.getState().pushToast('info', 'Озвучка онлайн · Hugging Face');
     announced = true;
-    return studio.onlineVoice('tts', text, voice);
+    return studio.onlineVoice('tts', text, 'masha');
   });
   let next = speak(sections[0]);
   for (let i = 0; i < sections.length; i++) {

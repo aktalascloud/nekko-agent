@@ -572,6 +572,6 @@ if (process.isMainFrame && process.platform === 'win32') {
     warm: (scope?: 'stt') => ipcRenderer.invoke('studio:warm', scope),
     film: (id: string) => ipcRenderer.invoke('studio:film', id),
     hear: (wav: number[], release?: boolean) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav), release),
-    say: (text: string, voice?: string) => ipcRenderer.invoke('studio:say', text, voice),
+    say: (text: string, options?: { speed: number; pitch_range: number; pitch_shift: number }) => ipcRenderer.invoke('studio:say', text, options),
   });
 }

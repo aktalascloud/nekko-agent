@@ -10,6 +10,7 @@ Thank you to everyone who built and maintains these.
 
 | Name | Used for | Version | License | License file | Source |
 | --- | --- | --- | --- | --- | --- |
+| Tiny Vanya F1 | Windows local speech, optional separate install | 0.4.14 | Apache-2.0 code, Dialogs OpenRAIL weights and stress dictionary | LICENSE, NOTICE, LICENSE-Dialogs-OpenRAIL.md in the downloaded pack | [region23](https://huggingface.co/region23/tiny-vanya/tree/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20) |
 | Opus | Built-in WebM audio support in stable-diffusion.cpp | 22244de | BSD-3-Clause | vendor/model-licenses/opus-COPYING.txt | [Xiph.Org](https://github.com/xiph/opus/tree/22244de5a79bd1d6d623c32e72bf1954b56235be) |
 | Ponytail | Russian adaptation of the coding skill for local agents | 356918e | MIT | skills/ponytail/LICENSE | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/356918eba965ee1eac64bd3a7f0dd02108350de5) |
 | MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |

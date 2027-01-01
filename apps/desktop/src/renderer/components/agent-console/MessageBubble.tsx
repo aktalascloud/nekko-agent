@@ -407,7 +407,7 @@ function ReadReply({ text }: { text: string }) {
     const current = beginReading();
     setReader(current);
     try { await speakLocally(text, current.signal, undefined, sessionId); }
-    catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Kokoro.'); }
+    catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Tiny Vanya.'); }
     finally { setReader(old => old === current ? null : old); }
   };
   return <button type="button" data-read-reply aria-pressed={!!reader} onClick={() => void read()} className="hover:text-ink">

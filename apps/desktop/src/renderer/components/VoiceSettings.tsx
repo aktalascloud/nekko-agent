@@ -97,7 +97,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
           {recognition === 'auto' && (russian ? ' · резерв онлайн' : ' · online fallback')}
           <span className="block text-xs text-ink-soft">{russian ? 'Отвечает выбранная модель чата.' : 'Your chat model answers.'} {playback === 'online'
             ? (russian ? 'Озвучка онлайн.' : 'Online speech.')
-            : speech ? (russian ? 'Озвучка — Kokoro RU v2.' : 'Speech by Kokoro RU v2.') : (russian ? 'Kokoro не установлен.' : 'Kokoro is missing.')}</span></span>
+            : speech ? (russian ? 'Озвучка — Tiny Vanya F1.' : 'Speech by Tiny Vanya F1.') : (russian ? 'Tiny Vanya не установлен.' : 'Tiny Vanya is missing.')}</span></span>
         <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? (russian ? 'Отключить диктовку' : 'Disable dictation') : (russian ? 'Включить диктовку' : 'Enable dictation')}</button>
       </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
