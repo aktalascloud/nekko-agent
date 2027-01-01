@@ -79,7 +79,9 @@ app.whenReady().then(async () => {
         const panel = "document.getElementById(" + js('settings-' + id) + ")";
         await run(`(() => {
           const section = ${panel};
-          const button = section.querySelector('button[aria-expanded]');
+          const nested = section.querySelector(':scope > [data-settings-open]');
+          if (nested) nested.click();
+          const button = section.querySelector(':scope > h3 > button[aria-expanded]');
           if (button?.getAttribute('aria-expanded') === 'false') button.click();
           section.scrollIntoView({ block: 'start' });
         })()`);
@@ -89,7 +91,7 @@ app.whenReady().then(async () => {
           const controls = [...section.querySelectorAll('button,label,h2,h3,p,summary')].filter(e => e.clientWidth);
           return {
             id: ${js(id)}, count: controls.length,
-            open: section.querySelector('button')?.getAttribute('aria-expanded') === 'true',
+            open: section.dataset.nested === 'true' || section.querySelector(':scope > h3 > button')?.getAttribute('aria-expanded') === 'true',
             clipped: controls.filter(e => e.scrollWidth > e.clientWidth + 3 && e.innerText).map(e => e.innerText.slice(0, 48)),
             placeholders: [...section.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => {
               if (!e.clientWidth || !e.placeholder) return false;
@@ -208,6 +210,15 @@ app.whenReady().then(async () => {
             } finally { window.Audio = original; }
           })()`);
         }
+        const back = await run(`(() => {
+          const section = ${panel};
+          if (!section.dataset.nested) return false;
+          const button = section.querySelector('[data-settings-back]');
+          if (!button) throw Error('Missing nested navigation');
+          button.click();
+          return true;
+        })()`);
+        if (back) await sleep(250);
       }
     }
     if (!pages.includes('Расходы и лимиты')) throw Error('Missing usage navigation');

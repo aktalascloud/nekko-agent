@@ -1783,6 +1783,25 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+## Windows · Voice and CPU helpers (2027-01-02)
+
+Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
+
+The new TinyASR worker calculates independent VAD features in groups, then advances recurrent state in order. Seven alternating pairs with the previous installed worker gave identical text on four synthetic clips. Silence and the 40 ms boundary cases also matched. Median milliseconds including language detection from `scripts/test-tinyasr-pair.py` follow.
+
+| PCM samples at 16 kHz | Language | Previous | New |
+|---:|---|---:|---:|
+| 118453 | Russian | 189.478 | 175.652 |
+| 78861 | English | 174.693 | 151.331 |
+| 46065 | Russian | 78.579 | 72.447 |
+| 38146 | English | 65.861 | 61.326 |
+
+The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
+
+On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
+
+The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
+
 ## Windows · Atomic package cleanup (2027-01-01)
 
 Compared the two staged terminal directories against the Atomic r16 Windows ZIP from [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1). The file count fell from 1,097 to 857 and unpacked size from 22,318,238 to 19,433,915 bytes. All retained files matched by SHA-256. This excludes native binaries, model weights and the installer. The changes remove 201 files from the isolated Muse import and omit 39 image test files from the second worker.

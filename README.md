@@ -13,9 +13,9 @@ Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
 
 FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
 
-**Windows release** · [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1) · Muse R3 by default, Atomic r16, SD r16, TinyASR and Kokoro.
+**Windows release** · [0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) · Muse R3 by default, Atomic r17, SD r17, TinyASR and Tiny Vanya F1.
 
-**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The next build omits 240 development files from the Strata runtimes. The published installer still contains the previous set.
+**Current source** · [28 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
 
 **Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
 
@@ -55,7 +55,7 @@ For private work, select a local chat model, keep the swarm local, turn off sync
 | Detail | YuNet selects up to two faces, GPEN restores them and SFace checks similarity. GaterV3 Restore runs at 1×. ClearReality enlarges new photos 4× unless you ask for “no upscale”. |
 | Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y LoRA, Wan VAE input, LightVAE Pro output and Cache-DiT. Generate from text or a photo, restore and enlarge 480p to 720p, interpolate to 24 fps with RIFE and export MP4. Segments support up to 60 seconds. |
 | Sound | ACE-Step 1.5 Turbo Q8 creates songs and instrumentals up to five minutes. Russian vocals vary. SA3 makes effects up to 20 seconds. Add music, effects, speech and Wav2Lip sync to video. |
-| Voice | [TinyASR](docs/aio-gpt.md#kokoro--tinyasr--sa3) and Kokoro preload into RAM. TinyASR on CPU transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
+| Voice | [TinyASR and Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) preload on CPU. Dictate in Russian or English. The chat model answers. The same female voice speaks in Talk, Read aloud and video narration. Preview the voice and adjust speed and intonation in Settings. |
 | Library | View, save, hide or restore images from regular local chats. Move disk files to the Windows Recycle Bin separately. Private and remote chats stay out of the gallery. |
 | Free alternatives | Switch providers for speech, audio, photos, edits, enhancement and video. [Alternatives outside ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, edits, background replacement and camera moves. |
 
@@ -86,8 +86,8 @@ These [measurements](docs/perf-history.md#muse-r16) span several builds and cali
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-| TinyASR INT4 | One synthetic Russian command, median of 9 warm CPU runs including language detection | **56.2 ms** |
-| Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
+| TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **78.579 → 72.447 ms** |
+| Tiny Vanya F1 | One 2.325 s Russian weather question, concurrent compilation | **833 ms** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 | ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
@@ -113,7 +113,7 @@ These [measurements](docs/perf-history.md#muse-r16) span several builds and cali
 |---|---:|---:|
 | Solar Mini 4.5 | 22.76 | — |
 | Beam 1.0 | 15.40 | — |
-| Nemotron 3.5 Super VL | 12.51 | — |
+| Nemotron 3 Ultra 550B A55B | — | 28.41% |
 | Nemotron 3.5 Lightning | — | 10.57% |
 | Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 

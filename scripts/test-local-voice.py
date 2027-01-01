@@ -16,7 +16,7 @@ RU = "Привет! Какая сегодня погода в Москве?"
 EN = "Good morning! What is the weather like in London today?"
 
 
-def test(binary, runs):
+def test(binary, runs, answer=None):
     with ExitStack() as stack:
         def worker(command, home):
             proc = stack.enter_context(subprocess.Popen(
@@ -44,11 +44,7 @@ def test(binary, runs):
                 assert .1 < duration < 30
             return data, duration, ms
 
-        synth("Добрый день! Good day!")
-        for text, word in ((RU, "погод"), (EN, "weather")):
-            samples = [synth(text) for _ in range(runs)]
-            data, duration, _ = samples[-1]
-            print("F1", round(duration, 3), "s, median ms", round(statistics.median(s[2] for s in samples), 2))
+        def hear(data):
             pcm = subprocess.run(["ffmpeg.exe", "-loglevel", "error", "-i", "pipe:0", "-ac", "1",
                                   "-ar", "16000", "-f", "s16le", "pipe:1"],
                                  input=data, stdout=subprocess.PIPE, check=True).stdout
@@ -56,7 +52,24 @@ def test(binary, runs):
             stt.stdin.flush()
             reply = json.loads(stt.stdout.readline())["text"]
             print("TinyASR", reply, flush=True)
-            assert word in reply.casefold()
+            return reply.casefold()
+
+        synth("Добрый день! Good day!")
+        for text, word in ((RU, "погод"), (EN, "weather")):
+            samples = [synth(text) for _ in range(runs)]
+            data, duration, _ = samples[-1]
+            print("F1", round(duration, 3), "s, median ms", round(statistics.median(s[2] for s in samples), 2))
+            assert word in hear(data)
+        if answer:
+            for question, keyword in (
+                ("Какого цвета снег? Ответь по-русски полным предложением.", "бел"),
+                ("What color is snow? Answer in English in a full sentence.", "white"),
+            ):
+                text = hear(synth(question)[0])
+                response = answer(text)
+                print("Muse", response[:120], flush=True)
+                assert keyword in response.casefold()
+                assert keyword in hear(synth(response)[0])
         slow, fast = [synth(RU, speed=rate)[1] for rate in (.75, 1.35)]
         print("Speed .75 / 1.35, seconds", round(slow, 3), round(fast, 3))
         assert slow > fast * 1.25

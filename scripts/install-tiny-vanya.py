@@ -1,14 +1,10 @@
-"""Install the external female Tiny Vanya voice for FeraVolt Windows builds."""
+"""Validate user-provided Tiny Vanya F1 files and prepare their isolated Python environment."""
 import hashlib
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 
-REV = "4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20"
-URL = "https://huggingface.co/region23/tiny-vanya/resolve/" + REV + "/"
 DEST = Path("C:/AI/MODELS/audio/tts/tiny-vanya")
 WHEEL = "code/tiny_vanya-0.4.14-py3-none-any.whl"
 FILES = {
@@ -30,28 +26,21 @@ def verify(path, expected):
 def install():
     if sys.platform != "win32" or sys.version_info[:2] != (3, 13) or sys.maxsize < 2**32:
         raise SystemExit("Use Windows x64 and Python 3.13 to match the bundled runtime.")
-    DEST.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=DEST.parent) as temp:
-        stage = Path(temp) / "tiny-vanya"
-        for name, expected in FILES.items():
-            path = DEST / name
-            if not path.exists():
-                path = stage / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with urllib.request.urlopen(URL + name, timeout=120) as response, path.open("xb") as data:
-                    shutil.copyfileobj(response, data)
-            verify(path, expected)
-        if not (DEST / "packages").exists():
-            wheel = DEST / WHEEL if (DEST / WHEEL).exists() else stage / WHEEL
+    # Weights, frontend and licence files come from the user's model folder.
+    for name, expected in FILES.items():
+        path = DEST / name
+        if not path.is_file():
+            raise SystemExit(f"Missing {path}. See docs/aio-gpt.md for the model revision and terms.")
+        verify(path, expected)
+    if not (DEST / "packages").exists():
+        with tempfile.TemporaryDirectory(dir=DEST) as temp:
+            packages = Path(temp) / "packages"
             subprocess.run([sys.executable, "-m", "pip", "install", "--no-compile", "--prefer-binary",
-                            "--target", str(stage / "packages"), str(wheel)], check=True)
-        if not DEST.exists():
-            stage.rename(DEST)
-        else:
-            for name in [*FILES, "packages"]:
-                if (stage / name).exists():
-                    (DEST / name).parent.mkdir(parents=True, exist_ok=True)
-                    (stage / name).rename(DEST / name)
+                            "--target", str(packages), str(DEST / WHEEL)], check=True)
+            packages.rename(DEST / "packages")
+    for filename in ("tiny_vanya/onnx_infer.py", "espeakng_loader/__init__.py"):
+        if not (DEST / "packages" / filename).is_file():
+            raise SystemExit(f"Missing package file {filename}. Check your Tiny Vanya environment.")
     print("Tiny Vanya F1", DEST)
 
 

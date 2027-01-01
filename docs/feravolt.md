@@ -202,7 +202,7 @@ Muse использует mmproj-Muse-Glimmer-1.5-30B-INT4.gguf из папки 
 
 Fusion выбирает модель для запроса. Режим «Только локально» запрещает переход в облако и отключает этот переключатель. Для автовыбора откройте настройки режима чата и выберите Fusion. В инкогнито используется одна модель.
 
-Проверка на отдельном профиле — `python -B scripts/test-aio-cpu.py target/release/nekkod.exe --muse --vision`. Используется значок приложения.
+Проверка на отдельном профиле — `python -B scripts/test-aio-cpu.py apps/desktop/resources/bin/nekkod.exe --muse --vision --talk`. Используется значок приложения.
 
 Нажмите «Рой» и выберите «На ПК» или Kilo. Локально Muse выполняет роли по очереди. В облаке пять моделей могут работать параллельно. Автовыбор поручает Laya подобрать до трёх участников. Если Laya недоступна, ответят все отмеченные. При выборе Kilo участники получают вопрос и общие правила, без истории и вложений. Основная модель Kilo может получить историю и вложения. Провайдер может использовать данные для обучения.
 
@@ -222,7 +222,7 @@ Fusion выбирает модель для запроса. Режим «Тол�
 
 ## Версии и обновления
 
-[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `323000b86`, Atomic `398793e4e` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
+[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `2bea3dd8a`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 
 Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 
@@ -264,7 +264,7 @@ python -B scripts/test-muse.py $model
 python -B scripts/test-muse-prompt.py $model --r3
 $projector = (Get-ChildItem C:\AI\MODELS\text\Muse-Glimmer-1.5\mmproj-*.gguf).FullName
 python -B scripts/muse/vision-ab.py $projector --mask 0x5555
-python -B scripts/test-aio-cpu.py target/release/nekkod.exe --muse --vision
+python -B scripts/test-aio-cpu.py apps/desktop/resources/bin/nekkod.exe --muse --vision --talk
 ```
 
 Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серии патчей обоих движков и контрольные деревья в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
