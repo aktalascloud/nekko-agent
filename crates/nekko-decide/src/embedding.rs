@@ -20,7 +20,15 @@ impl Embedder {
             .map_err(|e| e.to_string())?;
         let session = Session::builder()
             .map_err(|e| e.to_string())?
-            .with_intra_threads(4)
+            .with_intra_threads(
+                if cfg!(all(windows, target_arch = "x86_64"))
+                    && std::thread::available_parallelism().is_ok_and(|n| n.get() == 16)
+                {
+                    6
+                } else {
+                    4
+                },
+            )
             .map_err(|e| e.to_string())?
             .with_intra_op_spinning(false)
             .map_err(|e| e.to_string())?

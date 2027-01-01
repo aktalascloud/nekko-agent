@@ -75,7 +75,7 @@ def chat_checks(request):
                               output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
 
 
-def measure(port, full, checks):
+def measure(port, full, checks, reuse=False):
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def request(path, payload):
@@ -90,6 +90,19 @@ def measure(port, full, checks):
         " Для проверки скорости обработки длинного контекста измеряем время вычислений на видеокарте."
         " The quick brown fox jumps over the lazy dog. 12345."
     )})["tokens"]
+    if reuse:
+        # The second user turn keeps the previous document, changing only the question.
+        prefix = (tokens * (2048 // len(tokens) + 1))[:2048]
+        for suffix, cache in [(" Summarize.", True), (" Translate.", True), (" Translate.", False)]:
+            ids = prefix + request("tokenize", {"content": suffix})["tokens"]
+            answer = request("completion", {
+                "prompt": ids, "n_predict": 32, "temperature": 0, "seed": 42,
+                "ignore_eos": True, "cache_prompt": cache, "stream": False,
+            })
+            t = answer["timings"]
+            print(json.dumps(dict(cache=cache, length=len(ids), processed=t["prompt_n"],
+                                  prefill_ms=round(t["prompt_ms"], 2),
+                                  output_sha256=hashlib.sha256(answer["content"].encode()).hexdigest())), flush=True)
     samples = [(128, 16), (2048, 128)]
     if not checks:
         samples.append((2048, 128))
@@ -120,6 +133,7 @@ def main():
     parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
     parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
     parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
+    parser.add_argument("--reuse", action="store_true", help="Compare shared-prefix reuse against fresh prefill")
     args = parser.parse_args()
     model = args.model.resolve(strict=True)
     if model.name != "NeoHorse_Precision.gguf":
@@ -146,7 +160,7 @@ def main():
             time.sleep(1)
         else:
             raise TimeoutError("Server failed to become ready")
-        measure(port, args.full, args.chat)
+        measure(port, args.full, args.chat, args.reuse)
     finally:
         # launch.py owns the server in a Windows job with kill-on-close.
         proc.terminate()

@@ -23,6 +23,7 @@ ready:
   SetOutPath "$INSTDIR\scripts"
   File "scripts\check-aio.py"
   File "scripts\install-tinyasr.py"
+  File "scripts\install-tiny-vanya.py"
   SetOutPath "$INSTDIR\runtime"
   File /r "runtime\*.*"
   SetOutPath "$INSTDIR"

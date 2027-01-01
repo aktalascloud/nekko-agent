@@ -11,6 +11,38 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
+
+RX 580 2048SP 8 GB Vulkan, E5-2696 v3 AVX2, DIO, 131072 capacity, Turbo4 K/V, CPU Q8 projector. Each pair below is prefill / decode tok/s. No fresh full-window run. Same Precision file, greedy 2048 + 128 with fixed seed. The initial 0.12.1034 control gave 183.18 / 29.70 and 184.03 / 29.54. Rebuilding 7f5d6806d without the disabled tuning override produced 184.84 / 29.82 after the chat check. Repeated controls:
+
+0.12.1034 184.96 / 30.11 and 185.26 / 30.13. 0.12.1035 184.95 / 30.06 and 185.28 / 30.18. All four output hashes matched. The differences are within the observed spread.
+
+Parameter sweep on the original runtime, two passes per setting, identical output digest prefix 8187adba5 across all 30 samples. The first pass overlapped compilation. No sustained gain over the closing control. Retain four CPU threads, 1024/512 batch, tile 6, fused GDN, Q4/Q6 waves 4/8. Turning off the tile path costs significant prefill speed.
+
+| Setting | First | Second |
+| --- | --- | --- |
+| default | 156.28 / 29.80 | 185.06 / 29.95 |
+| cpu2 | 184.89 / 29.93 | 185.45 / 29.76 |
+| cpu8 | 183.76 / 29.37 | 184.53 / 29.61 |
+| cpu1 | 184.13 / 29.04 | 184.66 / 29.24 |
+| submit512 | 184.11 / 29.36 | 184.77 / 29.46 |
+| submit2048 | 183.98 / 29.39 | 184.87 / 28.93 |
+| q6w4 | 184.61 / 29.36 | 185.10 / 29.48 |
+| q4w8 | 184.33 / 28.79 | 184.81 / 28.94 |
+| rows4 | 184.46 / 29.38 | 185.06 / 29.33 |
+| gdn16 | 183.92 / 29.00 | 184.53 / 29.69 |
+| tile0 | 137.39 / 29.43 | 137.80 / 29.49 |
+| tile4 | 182.84 / 29.43 | 183.29 / 29.50 |
+| ub256 | 182.63 / 29.39 | 183.45 / 29.69 |
+| noGDN | 184.83 / 28.95 | 185.18 / 29.60 |
+| default2 | 184.95 / 29.74 | 185.48 / 29.91 |
+
+Vulkan buffer copy (128 MiB, 128 iterations, read plus write) reached 169.99, 172.12, 172.11 and 172.11 GB/s. AVX2 reads (512 MiB) at 1/2/4/8/16 threads reached 13.97/25.27/43.48/47.79/50.17 GB/s. An illustrative single read of 3,626,158,080 bytes of layer and output tensors per token would require about 218 GB/s at 60 tok/s before KV traffic. This excludes embeddings and auxiliary prefill matrices. Copy throughput is not a hardware ceiling or a kernel counter. No evidence for moving the main weights to CPU or for doubling general decode.
+
+With 44 Q6_K projections, `bench-neo.py --chat --reuse` retained 11/12 calibration, 7+6+7/27 and 3/3 table lookups. The next request processed 2 tokens in 103.26 ms versus 2050 in 11041.13 ms with reuse off, identical output. Existing prefix caching avoids work only when input matches. The ngram-simple trial accelerated repetitive greedy decode to 46.91 at 184.90 prefill but ordinary 512-token Russian prose moved from 30.04 to 29.85. Both isolated runs matched the control answer and prose hashes. A separate run reset the connection after one sample. A run with only 0/48 matrices due to VRAM contention scored 18/27 and changed the output. Exclude that run from comparative claims. Leave speculation disabled.
+
+CPU F1 to TinyASR, three warm samples per language, median 112.88 ms for 2.827 s RU and 141.95 ms for 3.819 s EN. Changing speed from 0.75 to 1.35 reduced the Russian sample from 3.765 to 2.101 s. Pitch range 0.5 and 1.5 produced distinct PCM at fixed duration. These are synthetic round trips, without microphone or speaker testing.
+
 ### NeoHorse Precision · Vulkan RMSNorm (2027-01-01)
 
 RX 580 2048SP 8 GB, E5-2696 v3, Haswell AVX2, Vulkan Wave64, DIO, CPU Q8 projector and Turbo4 K/V. Capacity 131072, short benchmark 2048 in + 128 out. Each pair is prefill / decode in tokens per second.
@@ -1969,6 +2001,50 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+## Windows · Voice and CPU helpers (2027-01-02)
+
+Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
+
+The new TinyASR worker calculates independent VAD features in groups, then advances recurrent state in order. Seven alternating pairs with the previous installed worker gave identical text on four synthetic clips. Silence and the 40 ms boundary cases also matched. Median milliseconds including language detection from `scripts/test-tinyasr-pair.py` follow.
+
+| PCM samples at 16 kHz | Language | Previous | New |
+|---:|---|---:|---:|
+| 118453 | Russian | 189.478 | 175.652 |
+| 78861 | English | 174.693 | 151.331 |
+| 46065 | Russian | 78.579 | 72.447 |
+| 38146 | English | 65.861 | 61.326 |
+
+A second seven-pair run of the staged TinyASR worker during a daemon rebuild showed 147.940 → 143.284, 106.564 → 103.457, 62.223 → 60.618 and 52.410 → 50.998 ms in the same row order. Both binaries returned identical text in every pair. Background activity varied across the two runs.
+
+The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
+
+On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
+
+With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
+
+F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor Xeon during Rust compilation. Each entry is a median of five timed syntheses after warming the model. Sweeping 4, 6, 3, 8 and 5 threads and then reversing the order gave these milliseconds at 4 → 6 threads.
+
+| Input | First pass | Reverse pass |
+|---|---:|---:|
+| Russian question | 67.40 → 58.04 | 68.87 → 57.98 |
+| English question | 90.96 → 72.75 | 87.53 → 72.81 |
+| Short Russian phrase | 27.82 → 24.02 | 27.68 → 23.84 |
+| Two Russian sentences | 165.63 → 160.21 | 167.57 → 136.80 |
+
+The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
+
+After staging the six-thread worker, five-run warm medians during the build were 60.14 ms (RU) and 81.21 ms (EN). The same 2.325 s and 3.157 s audio durations and question keywords were verified.
+
+A two-second SA3 effects request through the media worker took 6.368 s, then 2.149 s, including MP3 encoding. For a fixed seed and prompt, three warm WAV generations per configuration had medians of 1.970 s (8 threads), 1.978 s (6) and 1.974 s (4). All nine WAV digests matched. The small spread gave no reason to change the eight-thread default. An eight-second instrumental ACE-Step Turbo Q8 sample took 25.956 s with MP3 encoding. Both MP3 outputs decoded to non-silent PCM. These tests do not measure singing quality.
+
+The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
+
+## Windows · Atomic package cleanup (2027-01-01)
+
+Compared the two staged terminal directories against the Atomic r16 Windows ZIP from [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1). The file count fell from 1,097 to 857 and unpacked size from 22,318,238 to 19,433,915 bytes. All retained files matched by SHA-256. This excludes native binaries, model weights and the installer. The changes remove 201 files from the isolated Muse import and omit 39 image test files from the second worker.
+
+The consolidated SD series produced the same Git tree as before. On a Xeon E5-1680 v3 with Clang O3 and Haswell instructions, [the CPU regression test](../scripts/test-sd-cpu.py) measured scalar and vectorized INT8 at 2.093 and 0.695 ms, W4 at 25.772 and 0.715 ms, and original and patched Lanczos at 98.013 and 25.072 ms. Maximum absolute resize difference was 5.96046448e-08. These comparisons exercise existing kernels. Consolidation introduced no new kernel optimizations.
+
 ## TinyASR on Windows · upstream 82df8aaa (2027-01-01)
 
 With `scripts/test-tinyasr-pair.py`, the installed c2e03f264 build and the
@@ -3916,6 +3992,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 - Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 
 - Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
+- Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
+
 - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
 
 - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.

@@ -12,8 +12,8 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/Nekko-Polaris-0.12.1034-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/Nekko-Polaris-0.12.1034-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1034/SHA256SUMS.txt). Установщик без цифровой подписи.
-2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки нужен отдельный комплект Kokoro.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
+2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
 ### Что входит в сборку
@@ -24,7 +24,7 @@
 
 ### Состав Polaris
 
-[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 2 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 3 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 
 **Изменения Polaris поверх FeraVolt**
 
@@ -33,7 +33,7 @@
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
 - **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
-- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, Kokoro для озвучки. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
+- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 - **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
 
 <a id="en"></a>
@@ -45,7 +45,7 @@
 ### Getting started
 
 1. Close Nekko and download the [unsigned installer or portable ZIP](https://github.com/aktalascloud/nekko-agent/releases/latest). Verify the file against SHA256SUMS.txt.
-2. Download the [model and projector](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) separately. Put `NeoHorse_Precision.gguf` and `Qwen3.5-9B.mmproj-Q8_0.gguf` in `C:\AI\MODELS\text`. The [model guide](docs/aio-gpt.md) lists optional files. Run `python -B scripts/install-tinyasr.py` in the application directory to install speech recognition. Kokoro needs a separate local voice pack.
+2. Download the [model and projector](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) separately. Put `NeoHorse_Precision.gguf` and `Qwen3.5-9B.mmproj-Q8_0.gguf` in `C:\AI\MODELS\text`. The [model guide](docs/aio-gpt.md) lists optional files. Run `python -B scripts/install-tinyasr.py` in the application directory to install speech recognition. Install [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) separately after reviewing the Dialogs OpenRAIL terms.
 3. Run `Start-Polaris.cmd` and select NeoHorse Precision. The profile lives in `profile`. Run `python -B scripts/check-aio.py --sha256` to check the full Precision and media set. Basic chat only needs the chat files.
 
 ### Features and origin
@@ -54,7 +54,7 @@
 
 ### Polaris components
 
-The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 2 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
+The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 3 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
 
 **Polaris changes and supported configurations**
 
@@ -63,7 +63,7 @@ The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cp
 - **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 - **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
 - **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
-- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Kokoro reads responses. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
+- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Tiny Vanya F1 reads replies with adjustable speed, pitch and intonation. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 - **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
 
 **Kilo Free** · Solar Mini 4.5, Beam 1.0, Nemotron 3.5 Super VL, Nemotron 3.5 Lightning, Nemotron 3 Nano Omni 30B A3B Reasoning. [Каталог / Roster](apps/desktop/src/atomic/kilo-models.json). Доступность меняется. Availability may change.
@@ -76,22 +76,22 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 | Модель / Model | Условие / Workload | Результат / Result |
 | --- | --- | ---: |
-| NeoHorse Precision · 0.12.1034 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py · run 2 | 184.96 prefill / 30.08 decode tok/s |
+| NeoHorse Precision · 0.12.1035 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 184.84 prefill / 29.82 decode tok/s |
 | NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 | MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 | E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
 | Laya multilingual FP16 | English account intent, 5 warm calls, CPU, median | 60.08 ms |
 | TinyASR | 8 RU/EN commands, CPU, median | 69.6 ms · 8/8 |
 | Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
-| Kokoro RU v2 | 2.73 s speech, warm | 0.804 s |
+| Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
 | MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
 | Wan 2.2 + RIFE † | 1 s, 1280 × 720, 24 fps | 212.5 s |
 | ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 | SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 
-В тесте чата на 96af9c8e9 ответы совпали с 0.12.1033 (11/12, 20/27 и 3/3 в таблицах). Скорость 0.12.1034 измерена на 7f5d6806d с коротким запросом. Остальные строки относятся к предыдущим замерам.
+На 0.12.1035 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 103,26 мс против 11 041,13 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
 
-Chat answers on 96af9c8e9 matched 0.12.1033 (11/12, 20/27 and 3/3 lookups). The 0.12.1034 speed test used a short prompt on 7f5d6806d. Other rows retain earlier measurements.
+On 0.12.1035 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 103.26 ms vs 11041.13 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
 
 ‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 

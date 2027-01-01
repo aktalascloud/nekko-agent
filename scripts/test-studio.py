@@ -15,7 +15,7 @@ class StudioTests(unittest.TestCase):
     def test_quoted_speech_overrides_llm(self):
         p = plan(dict(kind='film', text='Он говорит «Доброе утро!» за кадром. Без музыки.',
                       plan=dict(lips=True, speech='hello', voice='dima', style='piano', speed=5)))
-        self.assertEqual(('Доброе утро!', 'dima', 'ru', 1.35, False, ''),
+        self.assertEqual(('Доброе утро!', 'F1', 'ru', 1.5, False, ''),
                          (p['speech'], p['voice'], p['language'], p['speed'], p['lips'], p['style']))
 
     def test_silent_even_without_a_plan(self):

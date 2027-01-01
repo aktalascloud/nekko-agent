@@ -8,6 +8,8 @@ During desktop setup, **Dictation** lets you use an installed speech engine or d
 
 For a local model with a draft, pick the full model. The computer loads its configured draft with it. Draft helpers are not separate chat choices on paired phones.
 
+If your computer refuses or stops a local load for memory, open **Model Server** on the phone. You can unload a resident model, try a smaller context for this load, or **Review apps**. The estimate is not a guarantee. Check the name and memory use before confirming a quit request. Save prompts may need attention on the computer. No app is closed automatically.
+
 On iPhone and Android, the row under your message holds **Configurations**, the model, and how much of the context window is used. Tap **Configurations** to choose the computer and folder the chat runs in and what it may do without asking. Tap the model to change it: the effort slider and your account's usage limits stay at the bottom of the list. The two thin lines under the model's name are its effort and how close that account is to its limit (green, then amber, then red). The chip after **+** switches between Chat, Photo, Video and Voice. Swipe down on the message box to put it away; while a long message is scrolled, the swipe scrolls it first. Connection help appears above the composer when needed.
 
 On desktop, an empty message box offers two voice buttons. The **microphone** dictates into the box. **Talk** (the sound bars) is a conversation: say something and pause, Nekko Agent sends it, reads the reply aloud with one of your computer's own voices, then listens again. Press it again to end it. Talk also ends if you say nothing for 40 seconds, if a reply takes over five minutes, if the chat needs your answer, or if the computer locks. **Send** takes Talk's place once you type or attach something. Talk isn't offered in Photo and Voice chats.
@@ -73,7 +75,7 @@ OpenAI now documents [GPT-6.3 Astra](https://developers.openai.com/api/docs/guid
 
 ## Returning to Agents
 
-New chats created through the API server, including benchmark runs, stay out of Agents. You can still list and resume them through the API. Older runs without a recorded origin may still appear.
+New chats created through the API server, including benchmark runs, stay out of Agents. You can still list and resume them through the API. When one needs your answer, it asks at the top of **Automations**. Older runs without a recorded origin may still appear.
 
 On desktop and the Local Web UI, the top of the Settings page shows an **← Agents / Settings** breadcrumb. Click **Agents** to return directly to your agents. Other pages keep their existing navigation.
 
@@ -126,6 +128,8 @@ See [File recovery and batch edits](/docs/file-recovery) for availability, the e
 For UI work, Nekko is instructed to show the actual before/after screenshots in the agent reply, rather than leaving evidence only in a PR. Matching images labeled **Before: screen name** and **After: screen name** appear as a comparison; the reply's **Next step** section also shows a **Verify the visual changes** panel with those same screenshots. Wide conversations show the pair side by side, while narrow conversations stack it. Evidence stays with the reply and chat where the work happened.
 
 Web searches default to a short answer with sources. Ask for a detailed comparison when you need one. On desktop, expand search activity to see intermediate steps. Photos from results load automatically as you scroll. Open a photo to browse its group at full size.
+
+**Videos play in the chat.** Press play on a recording an agent links and it plays in its reply; **Expand** fills the window with it. A YouTube, TikTok or Instagram link has a play button that opens the video under the message. Nothing is loaded from those sites until you press it, and turning off **In-app browser** in **Settings → Connections** keeps them off. Videos don't play in the phone apps yet.
 
 Displaying a screenshot does not mean it has been inspected or approved. The agent reports what it checked and what still needs review. New surfaces may have only an after image. Local screenshots retain Sandbox restrictions, and verified images, GitHub attachments and GitHub PR screenshots published through pr-media load as you scroll near them. **Load image** loads just one image. Below it, “Automatically load images from this source?” groups **Always load** and **Ignore**. Both choices remember the exact HTTPS host and port across desktop chats on this device. Ignore also blocks verified images. Use **Reset** on a card to restore the default behavior. If an image cannot load, its card shows the existing fallback rather than hiding the verification gap.
 
@@ -484,7 +488,7 @@ The icons beside **View** at the top of the Agents page open and close panels. T
 Next up has five tabs along its top:
 
 - **Your brief** (the sun) opens first: a few sentences on what is waiting, with a count for each kind. Click a count to see the full list. **Refresh brief** checks chats, your to-dos and tickets again. If you’ve turned on model writing, it can also request new wording. For the agent that has waited longest you can often answer right there: pick one of its options, or **Approve** or **Deny** a step for this time only. Otherwise **Answer in chat** opens it.
-- **Next up** (the compass) lists agents that need you (questions, approvals, secrets), unfinished chats, optional next steps, tickets assigned to you, and your to-dos. Click a row to open its chat or ticket. A simple question shows its options and a low-risk step shows Approve and Deny under its row; anything more opens the chat. **Hand off** starts a new agent with the ticket in its message box; nothing is sent until you press Send.
+- **Next up** (the compass) lists agents that need you (questions, approvals, secrets), unfinished chats, tickets assigned to you, and your to-dos. Click a row to open its chat or ticket. A simple question shows its options and a low-risk step shows Approve and Deny under its row; anything more opens the chat. **Hand off** starts a new agent with the ticket in its message box; nothing is sent until you press Send.
 - **What I did** (the page) shows a summary of your work for today, the last week, month or year: what you worked on, what agents did for you, and what is still open. Pick a period and choose **Set it up**; Nekko Agent then writes that summary on a schedule on this computer, from your chats (never incognito ones), with your default model. **Refresh** writes a new one now. **Open chat**, **Copy** and **Save to computer** (a Markdown file) work on the latest one.
 - **To-dos** (the check) and **Notes** (the pencil) are yours, kept on this computer. Deleting one offers Undo.
   - Put them in any order: drag a row by the dots that appear on its left, or focus it and press **Alt+Up** or **Alt+Down**. Drop a to-do on the middle of another to put it underneath as a step, or press **Alt+Right** and **Alt+Left** to move it in and out. Steps can go three levels deep.
@@ -495,9 +499,11 @@ Under each tab, **Like this feature?** takes a thumb up or down and, if you like
 
 ### System automations
 
-Automations the app sets up for you, such as the What I did summaries, are listed apart from your own under **Automations > System automations**, so you can always see what runs on your behalf. Each row says what it does, when it last ran and when it runs next. **Run now**, **Pause** and **Remove** work as they do for your own; removing one keeps the summaries it already wrote.
+Automations the app sets up for you, such as the What I did summaries, are on the Automations map under **Built in**, so you can always see what runs on your behalf. Open one to see what it does, when it last ran and when it runs next. **Run now**, **Pause** and **Remove** work as they do for your own; removing one keeps the summaries it already wrote.
 
-**Review agent work.** The brief previews unfinished chats and optional suggestions separately. A stopped turn stays for a week. Open plan steps and explicit follow-ups from the latest reply can stay longer. These are clues from the conversation, not a live check of whether a feature shipped. Suggestions never add to-dos. Click a title to read the chat, or choose **Draft recovery** or **Draft follow-up** to prepare a message there. Review and send it yourself.
+**Review unfinished work.** Next up counts the chats that stopped part-way, still have open steps or ended with a suggestion. Choose **Review with an agent** to have one agent go through them: it opens a new chat with `/unfinished` attached, where you can pick the model and press Send. The agent checks what is really left, merges chats about the same work, and answers with one list of to-dos. Tick the ones you want and it does only those. You can also type `/unfinished` in any chat on your computer.
+
+The message includes those chats' titles, first requests, open steps, latest replies and pull request links, so with a cloud model they go to that provider. Incognito chats are left out, and a chat with **Read other chats** off gets no list. **Show chats** lists them one by one; click a title to open the chat.
 
 Choose **Mark done** when you’re finished with a thread, even if the agent offered more help. This completes and archives the chat, so it stays out of the brief and Next up after a refresh. You can restore it from **Show archived**. Your tickets and to-dos are unchanged.
 
@@ -598,6 +604,8 @@ Right-click any item (or a group) and choose **Hide** to take it off the sidebar
 **Fleet** shows which of your computers take work and the chats Fleet placed. It appears when you create or join a fleet under **Settings > Account > Fleet**. Its **Team** tab holds the fleet you share with people: computers, members and invitations. Sending work through Fleet needs a Nekko Cloud plan or a server of your own.
 
 The first visit shows what Fleet does and walks you through it: connect your other computer, choose whether each one works **Always on**, **When free**, **Set hours** or **Never**, and send a first job. **Set up** at the top opens those steps again. **Set hours** takes days and times, such as 18:00 to 08:00 for nights.
+
+**Computers** lists your connected computers and the ones your organizations list, each once, with the organizations it is in. If you are in two or more organizations, choose **All**, one organization or **Just me** at the top to narrow the list. A code-paired computer you share can still appear once with its allocation controls when code-free account access is off. Fleet hides an organization's computer details when you lose access to them. Organizations never see which others a computer is in.
 
 **Map** draws every computer as a laptop, desktop, server or VM. A lit screen is working, a green light is free, and a faded one is asleep or not taking work. Drag to move, pinch or hold Ctrl (Command on a Mac) and scroll to zoom, or use the arrow keys. Choose a computer to see its work, its automations and when it takes work.
 

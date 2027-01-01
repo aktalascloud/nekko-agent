@@ -369,7 +369,7 @@ index df5524265f7ff88ea14972074b4b431d248f0586..ea1470860ab9d58a6444eb177f589dd1
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..28717446eccb4645d4d553edc6e637c28d117915
+index 0000000000000000000000000000000000000000..412c95a4e0d77a89698c38cb4380919780c919b1
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,96 @@
@@ -459,22 +459,22 @@ index 0000000000000000000000000000000000000000..28717446eccb4645d4d553edc6e637c2
 +
 +- Для музыки до 5 минут и русского вокала достаточно [ACE-Step 1.5 Turbo Q8_0 для audio.cpp](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf). Положите файл в `music/ace-step-1.5/turbo`. Для автоматической проверки слов установите Whisper.
 +
-+## Kokoro · TinyASR · SA3
++## Tiny Vanya · TinyASR · SA3
 +
 +- Диктовка и разговор · из корня репозитория запустите `python -B scripts/install-tinyasr.py`. Скрипт скачает [TinyASR, TinyLID и Silero VAD](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models), сверит SHA-256 архивов и распакованных файлов, затем сохранит их в `audio/stt/tinyasr`. Нужны три файла — en-ru-uk.tzf, tinylid.bin и silero_vad.onnx. Оба языка распознаются на ЦП. Включите «Авто» для повтора онлайн при ошибке или «Только на ПК», чтобы не отправлять аудио.
 +- Отдельная проверка русского пения · [Whisper large v3 turbo Q8_0](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin) в `audio/stt`.
-+- Чтение вслух и речь в видео · [исходные веса Kokoro RU](https://huggingface.co/zaakirio/kokoro-ru/tree/d649c57b239b18c4c384378127cbf01dba039bc1) в `audio/tts/kokoro-ru-v2`. Для голоса нужен также совместимый локальный комплект Python, голоса, конфигурация и проверяемый gateway.py. Он не распространяется вместе с весами. Не запускайте произвольные скрипты из архива модели.
++- [Tiny Vanya F1](https://huggingface.co/region23/tiny-vanya) озвучивает сообщения, голосовые ответы и видео на CPU. Файлы находятся в `audio/tts/tiny-vanya`. Веса, словарь и зависимости устанавливаются отдельно. Прочтите [Dialogs OpenRAIL](https://huggingface.co/region23/tiny-vanya/blob/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md), включая ограничения раздела 2. Если согласны, установите Git, Python 3.11+ и uv. Из папки установленной версии запустите `python -B scripts/install-tiny-vanya.py --accept-openrail`. Нужен интернет для загрузки. Для местного синтеза интернет не требуется. В разделе «Голос и аудио» можно прослушать голос и настроить скорость, выразительность и высоту. По умолчанию они равны 1,2×, 1× и примерно −3 полутонам. Настройки действуют для чтения и голосовых ответов. В студии параметры задаёт план ролика.
 +- Эффекты · в `audio/sfx` нужны [SA3 Small SFX DiT](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0.gguf), [SAME](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-same-s-v1.0-Q8_0.gguf), [conditioner](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf), [T5Gemma encoder](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-encoder-0.3B-v1.0-F16.gguf) и [vocab](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-v1.0-vocab.gguf). Для DiT и SAME приведены исходники Q8 до локальной GSQ-RCO.
 +
 +## Проверка комплекта
 +
-+Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
++Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Tiny Vanya.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..6b87af878b3bed21a85be61dc3415c411b1ab5ca
+index 0000000000000000000000000000000000000000..5d130714b677cc26fc2e98caafb8d27666075871
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,49 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -484,7 +484,8 @@ index 0000000000000000000000000000000000000000..6b87af878b3bed21a85be61dc3415c41
 +78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69  audio/stt/tinyasr/en-ru-uk.tzf
 +f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31  audio/stt/tinyasr/silero_vad.onnx
 +fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc  audio/stt/tinyasr/tinylid.bin
-+2b784920660089011888fe88f2f48339c01334ad627c91cc0f88d947bc64fcf3  audio/tts/kokoro-ru-v2/onnx/model.onnx
++a18f51254af1ee68d73e4294764b6d4f819de4d5079a2d3beb517fd85be01dc6  audio/tts/tiny-vanya/f1.onnx
++8c9d12916a86f21d6bc6b80b374946bf3542b1cd02f583adff68df86dfd25e22  audio/tts/tiny-vanya/f1.json
 +83f6916d13ef0f556ac461f28308dc2bffa7ebeadee8ec9e2db5812020ea5bb4  decision/laya-multilingual/config.json
 +d5b9c4cff507b3370ab19c4dcd6302bd529bca8e9adaede6d48e95a2364e6d42  decision/laya-multilingual/model_fp16.onnx
 +25061739243b617ad88d1219ba6f8a9c86c5881ca28df024fa2d9b3b2fcc30c6  decision/laya-multilingual/rl_agent_config.json
@@ -870,14 +871,14 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..1e0ea1f190a709d0fa295f9babd2f3c2ef622f3e 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..56b5e969962057662cb306d15c017ba99759247e 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
-+On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
++On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally with automatic detection or a fixed Russian or English language. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed, pitch and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. For a local audio file, open a Voice chat and choose Narrate. Voice over adds speech to an attached video. With Tiny Vanya F1 installed, both default to F1 in Russian and English. File tools have their own speed and style controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
@@ -887,10 +888,10 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..1e0ea1f190a709d0fa295f9babd2f3c2
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 0c749e7d1081903b2ca2122c0ad28a0be2a468d2..18ad05275692c42d9aa1e603bed1744271b8c6b3 100644
+index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112db842cf8 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
-@@ -89,7 +89,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
+@@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
  
  In desktop and the Local Web UI, click Nekko above an existing chat’s message box to make him smile. It doesn’t interrupt the agent or change your draft.
  
@@ -899,7 +900,7 @@ index 0c749e7d1081903b2ca2122c0ad28a0be2a468d2..18ad05275692c42d9aa1e603bed17442
  
  Use **+ > File** or drop files anywhere in an editable Agent chat. Mix photos, videos, documents and other files. Any file can be attached, and its chip says what the selected model gets: the model reads text, code and the text of a PDF (the chip shows its pages). **Scan, no text** means a PDF of pictures with no text in it. Nekko can read those, and the text in photos a model can't view, with a small model that runs on this computer: click **Install** under the files (a 1 GB download), and the chips turn to **Reading…** and then their pages. Recognized text can be wrong, so check names, numbers and dates that matter. It stays until you remove it under **Models → System models**. **Not read** means the model gets only the file's location, for example for Office documents, PDS/PSD projects or media it can't view; hover the chip to see why. A `.gdoc` is a shortcut: export the Google Doc as text to include its contents. Keep browser uploads under 18 MiB each. Large local media attaches as a file instead of a preview.
  
-@@ -147,6 +147,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
+@@ -151,6 +151,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
  
  ## Read this site in Japanese
  
@@ -908,28 +909,47 @@ index 0c749e7d1081903b2ca2122c0ad28a0be2a468d2..18ad05275692c42d9aa1e603bed17442
  The Nekko Agent website, including these docs, is available in English and Japanese. Open the menu and pick a language, or leave it on Automatic to follow your browser. More languages are planned; until then they show in English.
  
  ## Run it from source
-diff --git a/docs/import-chats.md b/docs/import-chats.md
-index 6d02b4fb15924b441c195e69ad3cab46b92f5a82..579f324a77acf4f26946aaa90b18fafba841a87d 100644
---- a/docs/import-chats.md
-+++ b/docs/import-chats.md
-@@ -14,7 +14,7 @@ Bring your chat history from another assistant into Nekko Agent from the data ex
- - **Chats**, with their titles, messages and dates. A chat with several branches keeps one: the one the export marks as current, or else the newest.
- - **Claude's saved memory**, only the entries you tick. Each one shows its text under **Read it** before you pick it. Grok's and ChatGPT's exports don't include saved memory.
- 
--Left out and counted on the receipt: attachments and uploads, tool steps and reasoning, system messages, and other branches.
-+Left out and counted on the receipt: attachments and uploads, tool steps and reasoning, system messages, and other branches. Grok replies lose inline search citation markers and their source IDs. The importer keeps user messages and other card types intact.
- 
- ## What can I do with an imported chat?
- 
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index c85bbf44d24508246604eeddfa77099da0914107..94eb99f37408fa6add3fc56a56afaa02a8877a00 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd120208f408 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,68 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,100 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
 +## January 2027 · Windows Polaris
++
++### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
++
++RX 580 2048SP 8 GB Vulkan, E5-2696 v3 AVX2, DIO, 131072 capacity, Turbo4 K/V, CPU Q8 projector. Each pair below is prefill / decode tok/s. No fresh full-window run. Same Precision file, greedy 2048 + 128 with fixed seed. The initial 0.12.1034 control gave 183.18 / 29.70 and 184.03 / 29.54. Rebuilding 7f5d6806d without the disabled tuning override produced 184.84 / 29.82 after the chat check. Repeated controls:
++
++0.12.1034 184.96 / 30.11 and 185.26 / 30.13. 0.12.1035 184.95 / 30.06 and 185.28 / 30.18. All four output hashes matched. The differences are within the observed spread.
++
++Parameter sweep on the original runtime, two passes per setting, identical output digest prefix 8187adba5 across all 30 samples. The first pass overlapped compilation. No sustained gain over the closing control. Retain four CPU threads, 1024/512 batch, tile 6, fused GDN, Q4/Q6 waves 4/8. Turning off the tile path costs significant prefill speed.
++
++| Setting | First | Second |
++| --- | --- | --- |
++| default | 156.28 / 29.80 | 185.06 / 29.95 |
++| cpu2 | 184.89 / 29.93 | 185.45 / 29.76 |
++| cpu8 | 183.76 / 29.37 | 184.53 / 29.61 |
++| cpu1 | 184.13 / 29.04 | 184.66 / 29.24 |
++| submit512 | 184.11 / 29.36 | 184.77 / 29.46 |
++| submit2048 | 183.98 / 29.39 | 184.87 / 28.93 |
++| q6w4 | 184.61 / 29.36 | 185.10 / 29.48 |
++| q4w8 | 184.33 / 28.79 | 184.81 / 28.94 |
++| rows4 | 184.46 / 29.38 | 185.06 / 29.33 |
++| gdn16 | 183.92 / 29.00 | 184.53 / 29.69 |
++| tile0 | 137.39 / 29.43 | 137.80 / 29.49 |
++| tile4 | 182.84 / 29.43 | 183.29 / 29.50 |
++| ub256 | 182.63 / 29.39 | 183.45 / 29.69 |
++| noGDN | 184.83 / 28.95 | 185.18 / 29.60 |
++| default2 | 184.95 / 29.74 | 185.48 / 29.91 |
++
++Vulkan buffer copy (128 MiB, 128 iterations, read plus write) reached 169.99, 172.12, 172.11 and 172.11 GB/s. AVX2 reads (512 MiB) at 1/2/4/8/16 threads reached 13.97/25.27/43.48/47.79/50.17 GB/s. An illustrative single read of 3,626,158,080 bytes of layer and output tensors per token would require about 218 GB/s at 60 tok/s before KV traffic. This excludes embeddings and auxiliary prefill matrices. Copy throughput is not a hardware ceiling or a kernel counter. No evidence for moving the main weights to CPU or for doubling general decode.
++
++With 44 Q6_K projections, `bench-neo.py --chat --reuse` retained 11/12 calibration, 7+6+7/27 and 3/3 table lookups. The next request processed 2 tokens in 103.26 ms versus 2050 in 11041.13 ms with reuse off, identical output. Existing prefix caching avoids work only when input matches. The ngram-simple trial accelerated repetitive greedy decode to 46.91 at 184.90 prefill but ordinary 512-token Russian prose moved from 30.04 to 29.85. Both isolated runs matched the control answer and prose hashes. A separate run reset the connection after one sample. A run with only 0/48 matrices due to VRAM contention scored 18/27 and changed the output. Exclude that run from comparative claims. Leave speculation disabled.
++
++CPU F1 to TinyASR, three warm samples per language, median 112.88 ms for 2.827 s RU and 141.95 ms for 3.819 s EN. Changing speed from 0.75 to 1.35 reduced the Russian sample from 3.765 to 2.101 s. Pitch range 0.5 and 1.5 produced distinct PCM at fixed duration. These are synthetic round trips, without microphone or speaker testing.
 +
 +### NeoHorse Precision · Vulkan RMSNorm (2027-01-01)
 +
@@ -994,7 +1014,7 @@ index c85bbf44d24508246604eeddfa77099da0914107..94eb99f37408fa6add3fc56a56afaa02
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +321,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +353,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1612,10 +1632,54 @@ index c85bbf44d24508246604eeddfa77099da0914107..94eb99f37408fa6add3fc56a56afaa02
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1969,17 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2001,61 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
++## Windows · Voice and CPU helpers (2027-01-02)
++
++Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
++
++The new TinyASR worker calculates independent VAD features in groups, then advances recurrent state in order. Seven alternating pairs with the previous installed worker gave identical text on four synthetic clips. Silence and the 40 ms boundary cases also matched. Median milliseconds including language detection from `scripts/test-tinyasr-pair.py` follow.
++
++| PCM samples at 16 kHz | Language | Previous | New |
++|---:|---|---:|---:|
++| 118453 | Russian | 189.478 | 175.652 |
++| 78861 | English | 174.693 | 151.331 |
++| 46065 | Russian | 78.579 | 72.447 |
++| 38146 | English | 65.861 | 61.326 |
++
++A second seven-pair run of the staged TinyASR worker during a daemon rebuild showed 147.940 → 143.284, 106.564 → 103.457, 62.223 → 60.618 and 52.410 → 50.998 ms in the same row order. Both binaries returned identical text in every pair. Background activity varied across the two runs.
++
++The CPU helper thread sweep reused the inputs from `scripts/calibrate-helpers.py`. Six threads reduced the Laya median from 63.259 ms (automatic) to 56.604 ms and E5 from 7.269 ms (four) to 6.659 ms. Maximum absolute output difference was zero for both. The six-thread default is restricted to the Windows x64 16-logical-processor profile.
++
++On the external Tiny Vanya F1 model, one warm Russian weather question took 832.99 ms to generate 2.325 s of speech and one English question took 642.21 ms for 3.157 s. Changing speed from 75% to 135% shortened the Russian sample from 3.125 s to 1.739 s. Changing pitch range at fixed speed preserved duration. The [synthetic test](../scripts/test-local-voice.py) uses FFmpeg and TinyASR. This is a new voice with different prosody. There is no direct latency comparison against the previous voice or live microphone.
++
++With no concurrent compiler, the warm F1 worker's five-request medians were 68.8 ms (Russian) and 96.0 ms (English) for those same two questions. The different loads preclude attributing this difference to a code change. A synthetic conversation passed through TinyASR, Muse R3 and F1 in both languages. Auto-detection initially classified the short reply “Snow is white” as Russian. Selecting English transcribed it correctly. The Electron preload and IPC test confirmed automatic language detection on both questions and explicit Russian and English on short replies. It also verified that changing speed altered audio duration and changing pitch range altered samples at constant duration.
++
++F1 thread sweep with the packaged CPU runtime on the same 16-logical-processor Xeon during Rust compilation. Each entry is a median of five timed syntheses after warming the model. Sweeping 4, 6, 3, 8 and 5 threads and then reversing the order gave these milliseconds at 4 → 6 threads.
++
++| Input | First pass | Reverse pass |
++|---|---:|---:|
++| Russian question | 67.40 → 58.04 | 68.87 → 57.98 |
++| English question | 90.96 → 72.75 | 87.53 → 72.81 |
++| Short Russian phrase | 27.82 → 24.02 | 27.68 → 23.84 |
++| Two Russian sentences | 165.63 → 160.21 | 167.57 → 136.80 |
++
++The 16-logical-processor profile uses six threads. In eight Russian and English checks, all sample counts and TinyASR transcripts matched. At most one 16-bit PCM unit changed per sample. This measures repeatability on those phrases, not human listening quality or all accents.
++
++After staging the six-thread worker, five-run warm medians during the build were 60.14 ms (RU) and 81.21 ms (EN). The same 2.325 s and 3.157 s audio durations and question keywords were verified.
++
++A two-second SA3 effects request through the media worker took 6.368 s, then 2.149 s, including MP3 encoding. For a fixed seed and prompt, three warm WAV generations per configuration had medians of 1.970 s (8 threads), 1.978 s (6) and 1.974 s (4). All nine WAV digests matched. The small spread gave no reason to change the eight-thread default. An eight-second instrumental ACE-Step Turbo Q8 sample took 25.956 s with MP3 encoding. Both MP3 outputs decoded to non-silent PCM. These tests do not measure singing quality.
++
++The existing [SD CPU checks](../scripts/test-sd-cpu.py) were rerun with Clang O3 on Haswell. Median scalar and optimized times in milliseconds were 2.111 and 0.704 (INT8), 25.884 and 0.722 (W4), 98.599 and 25.163 (Lanczos). The maximum absolute resize difference was 5.96046448e-08. These are kernel timings. The change to project-memory consolidation has functional coverage only.
++
++## Windows · Atomic package cleanup (2027-01-01)
++
++Compared the two staged terminal directories against the Atomic r16 Windows ZIP from [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1). The file count fell from 1,097 to 857 and unpacked size from 22,318,238 to 19,433,915 bytes. All retained files matched by SHA-256. This excludes native binaries, model weights and the installer. The changes remove 201 files from the isolated Muse import and omit 39 image test files from the second worker.
++
++The consolidated SD series produced the same Git tree as before. On a Xeon E5-1680 v3 with Clang O3 and Haswell instructions, [the CPU regression test](../scripts/test-sd-cpu.py) measured scalar and vectorized INT8 at 2.093 and 0.695 ms, W4 at 25.772 and 0.715 ms, and original and patched Lanczos at 98.013 and 25.072 ms. Maximum absolute resize difference was 5.96046448e-08. These comparisons exercise existing kernels. Consolidation introduced no new kernel optimizations.
++
 +## TinyASR on Windows · upstream 82df8aaa (2027-01-01)
 +
 +With `scripts/test-tinyasr-pair.py`, the installed c2e03f264 build and the
@@ -1630,7 +1694,7 @@ index c85bbf44d24508246604eeddfa77099da0914107..94eb99f37408fa6add3fc56a56afaa02
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2682,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2758,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1650,17 +1714,17 @@ index c85bbf44d24508246604eeddfa77099da0914107..94eb99f37408fa6add3fc56a56afaa02
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +3913,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3989,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
 +- Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
 +
 +- Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
- - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
+ - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
- - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
-@@ -3431,3 +4125,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
+@@ -3433,3 +4203,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1898,7 +1962,7 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a05c4702a1b569215e54788b12098963ddafd4f5
+index 0000000000000000000000000000000000000000..26599a492af93de7b9f1f2404efbf8e02880189b
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
 @@ -0,0 +1,50 @@
@@ -1936,7 +2000,7 @@ index 0000000000000000000000000000000000000000..a05c4702a1b569215e54788b12098963
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree', '--missing-ok'], cwd=repo, text=True).strip()
-+        if tree != '8cfed6bbfa14c61f9dd6df65b26295565cbdb676':
++        if tree != '47e90e7e518f6c09e64a1d4a39dcaeb40bfa4b41':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
@@ -2298,7 +2362,7 @@ index 59986c3b2959c5810e7840f0a55e070b89ff6542..e8b595bd07ebe33c1ea3b5176c3b8335
    assert.match(job('build'), /^ {4}if: needs\.scope\.outputs\.run == 'true' && needs\.scope\.outputs\.build == 'true'$/m);
 diff --git a/scripts/connect-voice-packs.ps1 b/scripts/connect-voice-packs.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafedc8f524a2
+index 0000000000000000000000000000000000000000..240571c6680e1251c1b4139fb1605de92604459e
 --- /dev/null
 +++ b/scripts/connect-voice-packs.ps1
 @@ -0,0 +1,34 @@
@@ -2322,7 +2386,7 @@ index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafed
 +}
 +$check = if ($dir) { $source } else { $target }
 +if ((Get-Item -LiteralPath $check).LinkType) { throw 'Unexpected link in the pack location.' }
-+foreach ($name in 'kokoro','transcribe','ffmpeg','openvoice') {
++foreach ($name in 'transcribe','ffmpeg','openvoice') {
 +    $pack = Get-Content -LiteralPath (Join-Path $check "$name\pack.json") -Raw | ConvertFrom-Json
 +    if (!$pack.version -or !$pack.files.Count) { throw "Incomplete pack: $name" }
 +}
@@ -2336,6 +2400,71 @@ index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafed
 +    throw
 +}
 +Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
+diff --git a/scripts/install-tiny-vanya.py b/scripts/install-tiny-vanya.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..175fe0f008e11c9e5e3c993a71ed6c31317b0849
+--- /dev/null
++++ b/scripts/install-tiny-vanya.py
+@@ -0,0 +1,59 @@
++"""Install the separately licensed F1 pack for the Windows x64 Polaris runtime."""
++import argparse
++import hashlib
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++import urllib.request
++
++BASE = "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/"
++WHEEL = "tiny_vanya-0.4.14-py3-none-any.whl"
++FILES = {
++    "onnx/f1.onnx": "a18f51254af1ee68d73e4294764b6d4f819de4d5079a2d3beb517fd85be01dc6",
++    "onnx/f1.json": "8c9d12916a86f21d6bc6b80b374946bf3542b1cd02f583adff68df86dfd25e22",
++    "code/" + WHEEL: "1e73d4f4dccfb371c6f0569b7c73407d250c1a2034daef4a1b85862a68a19acd",
++    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
++    "NOTICE": "d3bab51d4b1f34b13a80520ce2541828a6d3550aa45c94642bbd0396904057c2",
++    "LICENSE-Dialogs-OpenRAIL.md": "e136a6af001dd43a9002f20f39dd56d200afa9a6d408e28a625d90c9a0c22143"
++}
++
++
++def install():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--accept-openrail", action="store_true")
++    args = parser.parse_args()
++    if not args.accept_openrail:
++        parser.error("Read " + BASE + "LICENSE-Dialogs-OpenRAIL.md and use --accept-openrail if you agree.")
++    root = Path(os.environ.get("NEKKO_MODELS", "C:/AI/MODELS")) / "audio/tts"
++    dest = root / "tiny-vanya"
++    if dest.exists():
++        raise SystemExit(f"Already present, no files changed: {dest}")
++    root.mkdir(parents=True, exist_ok=True)
++    python = Path(__file__).resolve().parents[1] / "runtime/resources/bin/atomic/python/python.exe"
++    if not python.is_file():
++        raise SystemExit("Run from the installed Polaris directory.")
++    with tempfile.TemporaryDirectory(dir=root) as tmp:
++        stage = Path(tmp) / "pack"
++        stage.mkdir()
++        for name, expected in FILES.items():
++            target = (Path(tmp) if name.startswith("code/") else stage) / Path(name).name
++            with urllib.request.urlopen(BASE + name, timeout=180) as src, target.open("xb") as out:
++                digest = hashlib.sha256()
++                while chunk := src.read(1024 * 1024):
++                    digest.update(chunk)
++                    out.write(chunk)
++            if digest.hexdigest() != expected:
++                raise ValueError(f"SHA-256 mismatch for {name}")
++        subprocess.run(["uv", "pip", "install", "--python-version", "3.13", "--target",
++                        stage / "packages", Path(tmp) / WHEEL, "onnxruntime>=1.23,<2"], check=True)
++        subprocess.run([python, "-I", "-B", "-X", "utf8", "-c",
++                        "from pathlib import Path; import sys; sys.path.insert(0,str(Path('packages').resolve())); "
++                        "from tiny_vanya.onnx_infer import Speech; "
++                        "assert Speech(Path('f1.onnx')).speak('Привет!', 'F1').size > 0"], cwd=stage, check=True)
++        stage.rename(dest)
++    print(dest)
++
++
++if __name__ == "__main__":
++    install()
 diff --git a/scripts/install-tinyasr.py b/scripts/install-tinyasr.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..407fb0b0eea59aeb89f6061c76470589605a15e3
@@ -2513,11 +2642,15 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..6fe422bfe52f463b972640de0dc1a538f8af9086
+index 0000000000000000000000000000000000000000..2007cfd0501cb839f73999c49fb5d3e06773898c
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,218 @@
 +# Локальная сборка Polaris
++
++## 0.12.1035
++
++Слияние FeraVolt по №65 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
 +
 +## Исходники после 0.12.1034
 +
@@ -2525,7 +2658,7 @@ index 0000000000000000000000000000000000000000..6fe422bfe52f463b972640de0dc1a538
 +
 +FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
 +
-+DeskDive f50349147 (0.6.0-rc1) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
++DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 +
 +## Проверка NeoHorse при 128К
 +
@@ -2560,7 +2693,7 @@ index 0000000000000000000000000000000000000000..6fe422bfe52f463b972640de0dc1a538
 +
 +Старый каталог `text/NeoHorse-Polaris` с `.companions` поддерживается для ранее установленных профилей. Для нового варианта не создавайте второе имя. Проверка файлов — `python -B scripts/check-aio.py --sha256`.
 +
-+TinyASR и Kokoro прогреваются на CPU. Файлы для распознавания установите через `python -B scripts/install-tinyasr.py` в `C:/AI/MODELS/audio/stt/tinyasr`. Проверены восемь синтетических команд на русском и английском. Физический микрофон не проверялся. Whisper CLI нужен только для проверки русского вокала в студии.
++TinyASR и Tiny Vanya F1 прогреваются на CPU. Файлы для распознавания установите через `python -B scripts/install-tinyasr.py` в `C:/AI/MODELS/audio/stt/tinyasr`. Проверены восемь синтетических команд на русском и английском. Физический микрофон не проверялся. Whisper CLI нужен только для проверки русского вокала в студии.
 +
 +### NeoHorse Precision на RX 580 2048SP
 +
@@ -2722,7 +2855,7 @@ index 0000000000000000000000000000000000000000..6fe422bfe52f463b972640de0dc1a538
 +```powershell
 +$v = (Get-Content VERSION.txt -Raw).Trim()
 +makensis "/DVERSION=$v" scripts/polaris/installer.nsi
-+7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py scripts/install-tinyasr.py
++7z a -tzip -mx=5 "outputs/Nekko-Polaris-$v-win-x64.zip" runtime Start-Polaris.cmd Install-Polaris.cmd Install-Polaris.ps1 README.md README.ru.md LICENSE VERSION.txt docs/aio-gpt.md docs/aio-gpt.sha256 scripts/check-aio.py scripts/install-tinyasr.py scripts/install-tiny-vanya.py
 +7z t "outputs/Nekko-Polaris-$v-win-x64.zip"
 +7z t "outputs/Nekko-Polaris-$v-Setup.exe"
 +pwsh -File scripts/polaris/feed.ps1
@@ -2753,10 +2886,10 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +Get-ChildItem runtime/resources/bin -Name
 diff --git a/scripts/polaris/bench-neo.py b/scripts/polaris/bench-neo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d504b0500532a9aa9358a08e8db92f54cf220583
+index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3669792f2
 --- /dev/null
 +++ b/scripts/polaris/bench-neo.py
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,171 @@
 +"""Run an isolated 128K NeoHorse Precision benchmark through the Polaris launcher."""
 +import argparse
 +import hashlib
@@ -2834,7 +2967,7 @@ index 0000000000000000000000000000000000000000..d504b0500532a9aa9358a08e8db92f54
 +                              output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
 +
 +
-+def measure(port, full, checks):
++def measure(port, full, checks, reuse=False):
 +    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 +
 +    def request(path, payload):
@@ -2849,6 +2982,19 @@ index 0000000000000000000000000000000000000000..d504b0500532a9aa9358a08e8db92f54
 +        " Для проверки скорости обработки длинного контекста измеряем время вычислений на видеокарте."
 +        " The quick brown fox jumps over the lazy dog. 12345."
 +    )})["tokens"]
++    if reuse:
++        # The second user turn keeps the previous document, changing only the question.
++        prefix = (tokens * (2048 // len(tokens) + 1))[:2048]
++        for suffix, cache in [(" Summarize.", True), (" Translate.", True), (" Translate.", False)]:
++            ids = prefix + request("tokenize", {"content": suffix})["tokens"]
++            answer = request("completion", {
++                "prompt": ids, "n_predict": 32, "temperature": 0, "seed": 42,
++                "ignore_eos": True, "cache_prompt": cache, "stream": False,
++            })
++            t = answer["timings"]
++            print(json.dumps(dict(cache=cache, length=len(ids), processed=t["prompt_n"],
++                                  prefill_ms=round(t["prompt_ms"], 2),
++                                  output_sha256=hashlib.sha256(answer["content"].encode()).hexdigest())), flush=True)
 +    samples = [(128, 16), (2048, 128)]
 +    if not checks:
 +        samples.append((2048, 128))
@@ -2879,6 +3025,7 @@ index 0000000000000000000000000000000000000000..d504b0500532a9aa9358a08e8db92f54
 +    parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
 +    parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
 +    parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
++    parser.add_argument("--reuse", action="store_true", help="Compare shared-prefix reuse against fresh prefill")
 +    args = parser.parse_args()
 +    model = args.model.resolve(strict=True)
 +    if model.name != "NeoHorse_Precision.gguf":
@@ -2905,7 +3052,7 @@ index 0000000000000000000000000000000000000000..d504b0500532a9aa9358a08e8db92f54
 +            time.sleep(1)
 +        else:
 +            raise TimeoutError("Server failed to become ready")
-+        measure(port, args.full, args.chat)
++        measure(port, args.full, args.chat, args.reuse)
 +    finally:
 +        # launch.py owns the server in a Windows job with kill-on-close.
 +        proc.terminate()
@@ -3007,7 +3154,7 @@ index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea
 +cargo build --release --locked -p nekkod
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..540d5c9ed011791c4570d8c293bf1db8c571b361
+index 0000000000000000000000000000000000000000..3e2b2ee212afb825527271d3ba10d07d80840681
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -3019,7 +3166,7 @@ index 0000000000000000000000000000000000000000..540d5c9ed011791c4570d8c293bf1db8
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
@@ -3345,10 +3492,10 @@ index 0000000000000000000000000000000000000000..9b0f5b7cd3204b8438cdf27e050e4dcb
 +         vk::DeviceCreateInfo device_create_info{};
 diff --git a/scripts/polaris/installer.nsi b/scripts/polaris/installer.nsi
 new file mode 100644
-index 0000000000000000000000000000000000000000..4c9426e68eaaa61260043a33883938419bab8ce7
+index 0000000000000000000000000000000000000000..a5db82be91a58b3e2a1eae7b936da12a982a3ed9
 --- /dev/null
 +++ b/scripts/polaris/installer.nsi
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,36 @@
 +Unicode True
 +RequestExecutionLevel user
 +Name "Nekko Polaris"
@@ -3374,6 +3521,7 @@ index 0000000000000000000000000000000000000000..4c9426e68eaaa61260043a3388393841
 +  SetOutPath "$INSTDIR\scripts"
 +  File "scripts\check-aio.py"
 +  File "scripts\install-tinyasr.py"
++  File "scripts\install-tiny-vanya.py"
 +  SetOutPath "$INSTDIR\runtime"
 +  File /r "runtime\*.*"
 +  SetOutPath "$INSTDIR"
@@ -4234,7 +4382,7 @@ index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64
 +     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whats-new.json b/scripts/polaris/whats-new.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..46af6dfb1258ad256bcf48d4fa946c1d402e0b5d
+index 0000000000000000000000000000000000000000..6efd6a915ff339f1af79fda52980e072b46063b4
 --- /dev/null
 +++ b/scripts/polaris/whats-new.json
 @@ -0,0 +1,11 @@
@@ -4243,7 +4391,7 @@ index 0000000000000000000000000000000000000000..46af6dfb1258ad256bcf48d4fa946c1d
 +    "highlights": [
 +      {"title": "RSI", "detail": "The local journal promotes repeatable solutions after three successful checks in separate turns."},
 +      {"title": "NeoHorse Precision", "detail": "llama.cpp 7f5d6806d for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
-+      {"title": "TinyASR + Kokoro", "detail": "Updated CPU speech recognition with cached Mel filters and voice activity scores."},
++      {"title": "TinyASR + Tiny Vanya F1", "detail": "Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
 +      {"title": "LAN + Kilo Free", "detail": "Choose a second computer for chat or swarm roles, or one of five free Kilo models."},
 +      {"title": "Studio", "detail": "MOSS, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
 +    ]
@@ -4288,16 +4436,17 @@ index 74e075b952a17ad52d80e3026f6f2c518fd6edd6..69c8715a45322133adbc3bc0e0e4668a
      assert.equal(calls.length, 2);
 diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..44c848e018d81f351fb175e616cf992c56547b43
+index 0000000000000000000000000000000000000000..bd3bcba2802e4ecd106886c6eacf17863620be9b
 --- /dev/null
 +++ b/scripts/refresh-kilo.py
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,192 @@
 +"""Refresh the same verified free Kilo roster for the desktop and daemon."""
 +import json
 +from pathlib import Path
 +import re
 +import subprocess
 +import sys
++import time
 +from html import unescape
 +from decimal import Decimal, InvalidOperation
 +
@@ -4409,8 +4558,14 @@ index 0000000000000000000000000000000000000000..44c848e018d81f351fb175e616cf992c
 +def probe(model):
 +    try:
 +        sampling = {k: v for k, v in PROFILES.get(model['id'], {}).items() if k != 'visionTemperature'}
-+        status, body = request(BASE + '/chat/completions', dict(model=model['id'], stream=True, max_tokens=512,
-+                               messages=[dict(role='user', content='Reply only OK')], **sampling))
++        for attempt in range(3):
++            if attempt:
++                time.sleep(2 ** attempt)
++            status, body = request(BASE + '/chat/completions', dict(
++                model=model['id'], stream=True, max_tokens=512,
++                messages=[dict(role='user', content='Reply only OK')], **sampling))
++            if status not in (502, 503, 504):
++                break
 +    except (subprocess.CalledProcessError, ValueError):
 +        print(f"Skipping {model['id']} (unreachable)", flush=True)
 +        return False
@@ -4493,7 +4648,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..0287edb04fd7e8d53bcd9c80a9ee1dc5
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5ed281a9619ad165731af5d8d1f34aabb6cc0a3a
+index 0000000000000000000000000000000000000000..7ebe33fec65974629d2ca7ccedc3e89d6a251ce0
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -4554,7 +4709,7 @@ index 0000000000000000000000000000000000000000..5ed281a9619ad165731af5d8d1f34aab
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("400a53052-gfx1031.16\n", encoding="ascii")
++(output / "version.txt").write_text("400a53052-gfx1031.17\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd2776fff1
@@ -4858,10 +5013,10 @@ index 0000000000000000000000000000000000000000..22bdbd0c700d3cbf5c259c9a12be2146
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee1986c95497b2f4d02118aefb178155a1cdac5a
+index 0000000000000000000000000000000000000000..ff3ef8ab4f7d967f6d243fd13bad9f8c5d2bbc9f
 --- /dev/null
 +++ b/scripts/test-kilo.py
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,67 @@
 +"""Offline regression tests for the release roster. Never contact a model."""
 +import runpy
 +import unittest
@@ -4907,6 +5062,16 @@ index 0000000000000000000000000000000000000000..ee1986c95497b2f4d02118aefb178155
 +        with self.assertRaises(RuntimeError):
 +            select(ranked[:5], lambda m: m['id'] != '1', ranked[:5])
 +
++    def test_gateway_retry_is_bounded_and_never_retries_quota(self):
++        from unittest.mock import patch, Mock
++        probe = module['probe']
++        success = (200, 'data: {"choices":[{"delta":{"content":"OK"}}]}')
++        for events, result in [([(503, ''), success], True), ([(502, '')]*3, False), ([(429, '')], False)]:
++            send = Mock(side_effect=events)
++            with patch.dict(probe.__globals__, request=send, time=Mock()):
++                self.assertEqual(probe(provider(2)), result)
++            self.assertEqual(send.call_count, len(events))
++
 +    def test_availability_and_order(self):
 +        catalog = [provider(i) for i in range(8)]
 +        ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
@@ -4919,6 +5084,103 @@ index 0000000000000000000000000000000000000000..ee1986c95497b2f4d02118aefb178155
 +
 +if __name__ == '__main__':
 +    unittest.main()
+diff --git a/scripts/test-local-voice.py b/scripts/test-local-voice.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8d0c5d853ee1a4fb427e1c6e2797ec4866ca10e
+--- /dev/null
++++ b/scripts/test-local-voice.py
+@@ -0,0 +1,91 @@
++"""Exercise the packaged local speech workers without a microphone or network."""
++import argparse
++import base64
++import io
++import json
++from pathlib import Path
++import statistics
++import struct
++import subprocess
++import time
++import wave
++from contextlib import ExitStack
++
++AUDIO = Path("C:/AI/MODELS/audio")
++RU = "Привет! Какая сегодня погода в Москве?"
++EN = "Good morning! What is the weather like in London today?"
++
++
++def test(binary, runs, answer=None):
++    with ExitStack() as stack:
++        def worker(command, home):
++            proc = stack.enter_context(subprocess.Popen(
++                command, cwd=home, stdin=subprocess.PIPE, stdout=subprocess.PIPE))
++            stack.callback(proc.kill)
++            return proc
++
++        tts = worker([binary / "atomic/python/python.exe", "-I", "-B", "-X", "utf8", "-u",
++                      binary / "diffusion/speech.py"], AUDIO / "tts/tiny-vanya")
++        stt = worker([binary / "nekko-tinyasr.exe"], AUDIO / "stt/tinyasr")
++        assert json.loads(stt.stdout.readline())["ready"]
++        tts.stdin.write(b'{"warm":true}\n')
++        tts.stdin.flush()
++
++        def synth(text, speed=1., intonation=1.):
++            job = dict(text=text, speed=speed, pitch_range=intonation)
++            start = time.perf_counter()
++            tts.stdin.write((json.dumps(job) + "\n").encode("utf8"))
++            tts.stdin.flush()
++            data = base64.b64decode(json.loads(tts.stdout.readline())["wav"], validate=True)
++            ms = (time.perf_counter() - start) * 1000
++            with wave.open(io.BytesIO(data)) as wav:
++                assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (1, 2, 24000)
++                duration = wav.getnframes() / 24000
++                assert .1 < duration < 30
++            return data, duration, ms
++
++        def hear(data, language=None):
++            pcm = subprocess.run(["ffmpeg.exe", "-loglevel", "error", "-i", "pipe:0", "-ac", "1",
++                                  "-ar", "16000", "-f", "s16le", "pipe:1"],
++                                 input=data, stdout=subprocess.PIPE, check=True).stdout
++            flag = {None: 0, "ru": 1 << 30, "en": 2 << 30}[language]
++            stt.stdin.write(struct.pack("<I", len(pcm) | flag) + pcm)
++            stt.stdin.flush()
++            reply = json.loads(stt.stdout.readline())["text"]
++            print("TinyASR", reply, flush=True)
++            return reply.casefold()
++
++        synth("Добрый день! Good day!")
++        for text, word in ((RU, "погод"), (EN, "weather")):
++            samples = [synth(text) for _ in range(runs)]
++            data, duration, _ = samples[-1]
++            print("F1", round(duration, 3), "s, median ms", round(statistics.median(s[2] for s in samples), 2))
++            assert word in hear(data)
++        assert "white" in hear(synth("Snow is white.")[0], "en")
++        assert "бел" in hear(synth("Снег белый.")[0], "ru")
++        if answer:
++            for question, keyword, language in (
++                ("Какого цвета снег? Ответь по-русски полным предложением.", "бел", "ru"),
++                ("What color is snow? Answer in English in a full sentence.", "white", "en"),
++            ):
++                text = hear(synth(question)[0])
++                response = answer(text)
++                print("Muse", response[:120], flush=True)
++                assert keyword in response.casefold()
++                # Input is automatic. Check very short synthesized replies
++                # with the explicit language selected for their output.
++                assert keyword in hear(synth(response)[0], language)
++        slow, fast = [synth(RU, speed=rate)[1] for rate in (.75, 1.35)]
++        print("Speed .75 / 1.35, seconds", round(slow, 3), round(fast, 3))
++        assert slow > fast * 1.25
++        low, high = [synth(RU, intonation=amount)[0] for amount in (.5, 1.5)]
++        assert low != high and len(low) == len(high)
++        print("Pitch range .5 / 1.5 changes waveform at fixed duration")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("binary", type=Path, help="Path to resources/bin")
++    parser.add_argument("--runs", type=int, default=5)
++    args = parser.parse_args()
++    test(args.binary.resolve(strict=True), args.runs)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..73d66c9f2cbd4f2206de4ddac0d82a295593644b
@@ -5370,7 +5632,7 @@ index 0000000000000000000000000000000000000000..ec579c36cf504f05e600ac56bfbba416
 +    run([work/'check.exe'], check=True, cwd=work)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0c63af3c1fdcec2627e1fabb7ae0faee6ad85c5
+index 0000000000000000000000000000000000000000..ba88976031a3fa5176bf21a3dc4e04f011356d86
 --- /dev/null
 +++ b/scripts/test-studio.py
 @@ -0,0 +1,238 @@
@@ -5391,7 +5653,7 @@ index 0000000000000000000000000000000000000000..f0c63af3c1fdcec2627e1fabb7ae0fae
 +    def test_quoted_speech_overrides_llm(self):
 +        p = plan(dict(kind='film', text='Он говорит «Доброе утро!» за кадром. Без музыки.',
 +                      plan=dict(lips=True, speech='hello', voice='dima', style='piano', speed=5)))
-+        self.assertEqual(('Доброе утро!', 'dima', 'ru', 1.35, False, ''),
++        self.assertEqual(('Доброе утро!', 'F1', 'ru', 1.5, False, ''),
 +                         (p['speech'], p['voice'], p['language'], p['speed'], p['lips'], p['style']))
 +
 +    def test_silent_even_without_a_plan(self):
@@ -5679,7 +5941,7 @@ index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95
 +    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1582172273e12d4efaf304871432bcb318b0d4e1
+index 0000000000000000000000000000000000000000..58c78b2c06a65cc4ca0744015454d98c2cf56a7d
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,118 @@
@@ -5728,7 +5990,7 @@ index 0000000000000000000000000000000000000000..1582172273e12d4efaf304871432bcb3
 +
 +Show a collapsed memory marker on the specific assistant reply only when the local review reports recalled, added or revised notes. Look up both chat and answer IDs in the active profile and scope. Move enable, delete and clear controls to Memory. Never include personal note text in the swarm's cloud rules. Keep private, remote, imported and child sessions excluded. Test profile isolation, reload and clearing. Earlier version notes below describe historical behavior.
 +
-+Preload TinyASR and Kokoro on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
++Preload TinyASR and Tiny Vanya F1 on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
 +
 +## Selection
 +
@@ -5740,13 +6002,13 @@ index 0000000000000000000000000000000000000000..1582172273e12d4efaf304871432bcb3
 +
 +## Windows fork 0.12.1022
 +
-+While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses TinyASR by default on Windows, the chat model answers and optional Kokoro reads the response.
++While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses TinyASR by default on Windows, the chat model answers and Tiny Vanya F1 reads the response.
 +
 +## Windows fork 0.12.1024
 +
 +The public Windows update honours an existing per-user artwork directory outside the installation. Keep private artwork out of public packages. In narrow Focus chats reserve the extra vertical space only when a companion is actually open. The Russian settings pages distinguish built-in local instructions from editable additions. Seed the bundled Ponytail skill once per profile and respect removal.
 +
-+When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available TinyASR, Kokoro voice choices, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
++When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available TinyASR, Tiny Vanya F1 speech controls, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
 +
 +When enabled, the desktop launch password gates startup before the daemon and normal windows. Closing the prompt must exit. This does not encrypt stored data, lock an existing session or protect the API. Autostart of the Windows bundled loopback server populates a missing server key. A scoped key must work for its named model only, including the decision and embedding routes. A mismatching model or service is rejected. Replacing the server key invalidates derived keys. Keep secrets out of logs and releases.
 +
@@ -5802,7 +6064,7 @@ index 0000000000000000000000000000000000000000..1582172273e12d4efaf304871432bcb3
 +
 +The 8 GiB figure describes a calibration experiment for media on the RX 6700 XT. It does not apply to Swift or Muse calibration. Do not impose that budget at runtime, import benchmark settings into user presets or route requests online based on it. MOSS honors the saved offload option. Wan leaves the SD memory budget unset and keeps the independent LightVAE strips and temporal state. ACE-Step uses the Vulkan backend with the engine's own memory and decoder defaults.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index f0c88f66a01dee7b6461e3e356e22ab38576273d..e502b4f1a0f77d107bd6ac423862806c0ab6e838 100644
+index f0c88f66a01dee7b6461e3e356e22ab38576273d..456bb8c47a1664de1b38196b62baab7adb7992f6 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
 @@ -1,151 +1,201 @@
@@ -5968,7 +6230,7 @@ index f0c88f66a01dee7b6461e3e356e22ab38576273d..e502b4f1a0f77d107bd6ac423862806c
 +
 +A direct Russian or English creation request in an ordinary desktop chat routes to a bounded local job. Keep questions as text. The host accepts only the declared action and model pairs. The paired phone protocol must reject them. For animation, take one attached still or the most recent single picture in this conversation for an explicit photo-to-video request. Swift may inspect this frame locally to describe motion. Wan encodes the frame after the GPU handover. Respect pinned models and other traffic. Stop cancels the worker and its child processes. Show progress, play and save the MP4 or MP3 inline and keep the chat's original provider. Media bytes stay out of subsequent model prompts. Chat history can contain the file and is subject to the user's sync settings.
 +
-+The FeraVolt Windows build accepts 1–60 seconds of video, 4–300 seconds of music and 1–20 seconds of sound effects. Parse explicit durations before model estimates. Wan runs segments of at most three seconds, with full VAE input, the previous unfiltered frame re-encoded for conditioning and continuous LightVAE Pro state. Limit increases in temporal latent variance relative to the opening segment. Retry invalid numerical output, then subdivide a failed segment. Apply face restoration, RIFE, optional SA3, Kokoro and single-face Wav2Lip. The output target is 720p at 24 fps. Motion and lip continuity across long scenes require visual evaluation.
++The FeraVolt Windows build accepts 1–60 seconds of video, 4–300 seconds of music and 1–20 seconds of sound effects. Parse explicit durations before model estimates. Wan runs segments of at most three seconds, with full VAE input, the previous unfiltered frame re-encoded for conditioning and continuous LightVAE Pro state. Limit increases in temporal latent variance relative to the opening segment. Retry invalid numerical output, then subdivide a failed segment. Apply face restoration, RIFE, optional SA3, Tiny Vanya F1 and single-face Wav2Lip. The output target is 720p at 24 fps. Motion and lip continuity across long scenes require visual evaluation.
 +
 +Use ACE-Step 1.5 Turbo Q8 on Vulkan by default. Preserve quoted lyrics and the caption, pass the language and sample the first 45 seconds with local Whisper for Russian lyrics. Retry weak matches once and disclose unchecked or weak results. The check measures overlap and cannot guarantee exact pronunciation, lyrics or language throughout. A five-minute track and three 24-second Russian samples were tested locally. ACE-Step handles all local music, including film soundtracks.
 +
@@ -6202,7 +6464,7 @@ index 135a3608225b6fb184415d9834c046f67c451f07..79900423ef3845ef7739cb3e6f9ee3a4
  ## Independent palette and mode (desktop and Local Web UI)
  
 diff --git a/spec/brand/onboarding-model-steps.md b/spec/brand/onboarding-model-steps.md
-index 06fbb152aca0a260ff712a71f476c175fd58804f..c17332dc071efd9b33802999f9868c193fcb4656 100644
+index 06fbb152aca0a260ff712a71f476c175fd58804f..5862a3669ab625ea42ace29135152e188cd6bd6d 100644
 --- a/spec/brand/onboarding-model-steps.md
 +++ b/spec/brand/onboarding-model-steps.md
 @@ -5,6 +5,10 @@ area: brand
@@ -6216,6 +6478,14 @@ index 06fbb152aca0a260ff712a71f476c175fd58804f..c17332dc071efd9b33802999f9868c19
  Build 2 of the v8 onboarding ([design](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/onboarding-nekko-guide-design-v8.html), parent [#4737](https://github.com/nekko-labs/nekko-agent/issues/4737)). It replaces the single Providers step with four screens that start from what is already on the computer and what this machine can run, instead of asking people to understand providers first. At least one model is required across the first two screens; Next on the first is always enabled.
  
  **Status.** `[wired into the live setup flow 2026-12-18, replacing the Providers step: pages models, cloud and setup (Setting up, then Ready); the uses saved on You feed the For you picks; Cloud models keeps a Skip so nobody is stuck without a model; a setup saved on the old providers page resumes on Models; run end to end against a real engine and download in an isolated profile; not run against a real Claude or ChatGPT sign-in]`
+@@ -38,6 +42,7 @@ Cloud setup selects the named provider, with automatic model selection confined
+ A starred mode resets older overrides but retains overrides supplied in the same save. Mixed setup checks selected servers even if reading engine status failed.
+ 
+ Ready asks for consent even when only a connected cloud account remains after restart. Downloaded weights wait for their engine, and a cancelled engine install is stopped.
++If local setup fails, the English and Russian summaries identify the cloud connection as unused until the user opts in. The choice stays visible so it can be reversed.
+ 
+ Next may finish while installation continues without selecting the unavailable engine. Superseded setup passes stop before changing downloads. Ready locks choices and shows progress while saving.
+ 
 diff --git a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md b/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
 index eeb85b3657dadc3f13177929c24ad81dd5e4b1a4..4ff96b928f4e957899da361491500e1432466e86 100644
 --- a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
@@ -6364,7 +6634,7 @@ index d80e5818de41aee23c8df76b29aa1ecf10e42ff7..9a621c8faca119f1512513cae354688a
 +
 +Acceptance covers selection, opt-out, missing data, matching output tokens across head groups, the CPU projector, 131072 positions, direct reads and no MTP. The local checks cover one Windows machine. Neither a constant VRAM reserve nor a throughput floor at a full context is guaranteed. The hardware measurements and known regressions are in the [performance history](../../docs/perf-history.md).
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
-index 0eae095cc635bed093c6374fce68cdb5d67ad13e..eb8d088f630ef3677b679b029318aca002b1c756 100644
+index ac81e6cd1491e7823e9050d0152ae0b4fa734790..3c527c33205ea105ec0847836d136322cad05ab1 100644
 --- a/spec/models/models-providers.md
 +++ b/spec/models/models-providers.md
 @@ -165,3 +165,7 @@ Implemented: favorites remain in their original provider group as well as the pi
@@ -6410,19 +6680,6 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..e9dbfbb347d3d661bfa29a54b9d515b6
 +If the local renderer reports a GPU allocation failure, keep completed scenes and retry the remaining duration in smaller parts. Preserve the time offset, scene anchors and seed of the failed part. Stop after a failed one-second attempt. Invalid files and unrelated process errors do not trigger this retry. No media leaves the local worker. Simulated failures are covered by automated tests. A complete film under live VRAM pressure remains unverified.
 +
 +On Windows Polaris, the FeraVolt media calibration target does not impose a launch-time VRAM cap. Wan decodes strips without passing a fixed memory budget. MOSS respects an explicit CPU offload setting. ACE-Step leaves VAE tile options unset. Only a bundled runtime whose atomic/version.txt identifies Vulkan Polaris requests ace_step.mem_saver on Vulkan. On a Vulkan allocation failure it retries once on CPU without this option, preserving prompt, seed and duration. On RX 580 2048SP a short instrumental request failed twice without the saver and succeeded with it. Direct reads for supported diffusion weights stay enabled. These options are covered by argument and retry tests. Full-length video and audio under VRAM pressure remain hardware-dependent.
-diff --git a/spec/models/provider-data-import.md b/spec/models/provider-data-import.md
-index 7c4937ef84982334c282bcdf10ebf0312bc3210c..27a25fbfe2d3c7f47deaafc076c4d25452626913 100644
---- a/spec/models/provider-data-import.md
-+++ b/spec/models/provider-data-import.md
-@@ -19,7 +19,7 @@ This is a user-initiated migration, not continuous synchronization or permission
- 
- - **Read-only chats.** An imported chat records its source in `imported` (provider, account when the export names one, source chat id, format, batch, time) and syncs like any chat: another computer and the phones get a read-only copy, and undo reaches them. Nothing can be sent, queued or cut in it, and auto-archive skips it ([decision 0142](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0142-imported-chats-are-read-only-history-staged-then-synced.md)).
- - **Read locally, within limits.** `nekko-import` opens the zip within fixed limits (entries, expanded size, size of one entry) and refuses traversal, absolute paths, symlinks and encrypted entries. Chats are streamed, so a large export is never held whole. No model call, no network, nothing in the file executed.
--- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. The account file, with sign-in sessions, is never opened.
-+- **Grok** (`grok-export-2026-11`): chats from `prod-grok-backend.json`, keeping the branch the export marks. Remove closed `render_inline_citation` cards from assistant replies. Keep user examples, other card types and incomplete blocks. Count a citation-only reply as empty. The account file, with sign-in sessions, is never opened.
- - **What is left out is counted, not guessed at:** messages from other senders, messages with no text (tool steps), messages on other branches, attachments not brought over, empty and unreadable chats, repeats. The receipt names each.
- - **Daemon channels:** `sessions:previewImport` (titles, times and counts, no message text; writes nothing), `sessions:import` (every chat, or the ones in `only`), `sessions:undoImport`, `sessions:importBatches` (read from the chats on disk, so it survives a restart, plus interrupted imports with the request to retry). Not open to phones or other devices.
- - **Once, and undoable.** A chat's id comes from its provider, account, source id and creation time, so importing a file again writes nothing new. Undo removes a batch's chats and keeps any changed since. Only the computer that imported a batch lists and undoes it.
 diff --git a/spec/models/server-model-browser-and-desktop-tray.md b/spec/models/server-model-browser-and-desktop-tray.md
 index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c532413b057 100644
 --- a/spec/models/server-model-browser-and-desktop-tray.md
@@ -6437,19 +6694,24 @@ index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c53
  
  Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
-index 45ccde746c8dc1d5850103985c7552edf0d06bc6..89725d700700a7467c1ec197b6d02783bde0ac81 100644
+index 45ccde746c8dc1d5850103985c7552edf0d06bc6..9a57dcee1c6835f49e27f51be6589d05f82eb0d4 100644
 --- a/spec/models/system-speech-models.md
 +++ b/spec/models/system-speech-models.md
-@@ -5,6 +5,8 @@ area: models
+@@ -5,6 +5,13 @@ area: models
  
  # System models: dictation on Apple's recognizer or Whisper
  
-+The Windows FeraVolt build preloads TinyASR, TinyLID, Silero VAD and Kokoro RU/EN in system RAM for local speech. It does not capture the microphone during preload. Online-only mode skips both CPU workers and unloads them on a switch. In Auto, only an allowed online request may replace failed local recognition. Silence never triggers a retry. Local-only reports missing models without sending audio. The music pipeline uses Whisper separately to check sung lyrics. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
++## Polaris Windows speech
++
++On the Windows Polaris distribution, Talk, read-aloud and the settings preview use the same local F1 worker. The user can set speed, pitch range and pitch, preview the result and restore the model defaults. Keep the settings on this device. Use 1.2, 1 and −0.173 log F0 by default. Studio accepts separate per-clip values. Reject unbounded inputs. Use the existing explicit media routes for online fallback. Local speech runs on CPU and never needs a cloud account. The external pack requires acceptance of Dialogs OpenRAIL. Tests cover local synthesis, different prosody settings and the synthetic speech-to-text round trip. Physical microphone, speakers and echo cancellation remain unverified.
++
++
++The Windows FeraVolt build preloads TinyASR, TinyLID, Silero VAD and Tiny Vanya F1 RU/EN in system RAM for local speech. It does not capture the microphone during preload. Online-only mode skips both CPU workers and unloads them on a switch. In Auto, only an allowed online request may replace failed local recognition. Silence never triggers a retry. Local-only reports missing models without sending audio. The music pipeline uses Whisper separately to check sung lyrics. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
 +
  The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
  
  **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.
-@@ -79,3 +81,9 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
+@@ -79,3 +86,11 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
  **Boundaries.** Recording is 16 kHz mono PCM, at most 30 seconds per always-on segment (60 for the settings' microphone test), validated before anything runs. A Mac without the helper (a build staged without `swiftc`) reports Apple as unsupported and dictation falls back to Whisper's row. Phones that dictate through the computer (`voice:transcribe`) use whichever engine is active.
  
  **Planned, not built.** A **Bark 3.0** row (Underdog's Parakeet-derived English model: the 163 MB file is a packed format for Underdog's own runtimes; the ONNX export runs on the in-tree `ort` crate at about 685 MB int8), Whisper on macOS, streaming partial results, spoken conversation with the agent, and voice-driven computer control beyond the "Nekko, ..." commands (the [offline PC-control plan](../automation/one-click-setup-for-safe-offline-pc-control.md), AN9d/AN9e).
@@ -6458,7 +6720,9 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..89725d700700a7467c1ec197b6d02783
 +
 +The Windows TinyASR worker can reuse filter coefficients, per-worker VAD scratch storage and PCM capacity across chunks. For a finished clip, language identification and recognition share one pass of Silero speech scores. Keep the thresholds for each stage separate and reset the detector between utterances. Audio from a previous request must never extend the next utterance. Test consecutive Russian and English requests and a route switch. The recognition model and the online fallback policy are unchanged.
 +
-+TinyASR and Kokoro for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
++TinyASR and Tiny Vanya F1 for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
++
++Windows Polaris supports automatic language detection and explicit Russian or English. Only the private copy of a validated PCM message carries the local language flag. A synthetic RU/EN round trip, fixed-duration pitch range change and speed change are tested by `scripts/test-local-voice.py`. The parallel VAD feature pass must preserve command recognition. F1 reads from the separately installed pack in `audio/tts/tiny-vanya`, including in Narrate. Hardware microphone and speaker feedback remain unverified.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
 index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1cd6e5446 100644
 --- a/spec/platform/plugins.md

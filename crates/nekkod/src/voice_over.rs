@@ -173,6 +173,7 @@ pub struct Settings {
     pub original: Original,
     pub subtitles: Subtitles,
     pub speed: f64,
+    pub intonation: f64,
     pub voice: Option<String>,
     /// The file type asked for when the source is a recording, not a video.
     pub format: &'static str,
@@ -216,6 +217,7 @@ pub fn settings_of(params: &Value) -> Settings {
         original,
         subtitles: Subtitles::of(params.get("subtitles")),
         speed: reading.speed,
+        intonation: reading.intonation,
         voice: reading.voice,
         format: reading.format,
         language,
@@ -683,8 +685,14 @@ impl Speaker {
         let kokoro = packs.kokoro();
         let voice = crate::voice_turns::engine_for(s.voice.as_deref(), kokoro.is_some())?;
         // A system voice writes its own file type; WAV is the one every platform can.
-        let reading =
-            Reading { voice: s.voice.clone(), speed: s.speed, format: "wav", skip_code: false, by_heading: false };
+        let reading = Reading {
+            voice: s.voice.clone(),
+            speed: s.speed,
+            intonation: s.intonation,
+            format: "wav",
+            skip_code: false,
+            by_heading: false,
+        };
         Ok(Speaker { kokoro: kokoro.zip(voice), reading, ffmpeg: ffmpeg.clone(), dir: dir.to_path_buf() })
     }
 
@@ -1361,6 +1369,7 @@ pub fn reply(source: &str, made: &Made, stored: &Stored, s: &Settings, from: Fro
             "fastLines": s.fast_lines,
             "language": s.target,
             "speed": s.speed,
+            "intonation": s.intonation,
             "format": made.format,
             "video": made.video,
             "encoder": made.encoder,

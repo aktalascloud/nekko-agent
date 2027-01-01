@@ -89,7 +89,7 @@ directory = PATCHES / "tinyasr"
 ordered = ordered_patches(directory)
 if (tiny / ".git").exists() or os.environ.get("NEKKO_TINYASR_SOURCE"):
     replay(tiny, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="8cfed6bbfa14c61f9dd6df65b26295565cbdb676")
+           expected_tree="47e90e7e518f6c09e64a1d4a39dcaeb40bfa4b41")
     print("TinyASR replay OK")
 else:
     print("TinyASR skipped (set NEKKO_TINYASR_SOURCE)")

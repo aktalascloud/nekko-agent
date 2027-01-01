@@ -13,19 +13,14 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   if (process.platform !== 'win32') return;
   const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
   const home = join(bin, 'diffusion');
-  const speech = 'C:/AI/MODELS/audio/tts/kokoro-ru-v2';
-  const python = join(speech, 'runtime/python.exe');
+  const speech = join(process.env.NEKKO_MODELS || 'C:/AI/MODELS', 'audio/tts/tiny-vanya');
+  const python = join(bin, 'atomic/python/python.exe');
   const script = join(home, 'speech.py');
   const allow = (event: Electron.IpcMainInvokeEvent) => {
     if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
   };
   const routes = setupMediaRoutes(dataDir, bin, allow, syncVoice);
-  const voices = ['masha', 'sveta', 'dima'];
-  const speechFiles = [
-    'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
-    ...voices.map(id => 'voices/' + id + '.bin'),
-    ...['onnx', 'english/onnx', 'dima/onnx'].flatMap(dir => ['encoder_fp32.onnx', 'decoder_fp32.onnx'].map(file => dir + '/' + file)),
-  ].map(file => join(speech, file));
+  const speechFiles = ['f1.onnx', 'f1.json', 'packages/tiny_vanya/onnx_infer.py', 'packages/onnxruntime/capi/onnxruntime_pybind11_state.pyd'].map(file => join(speech, file));
   ipcMain.handle('studio:ready', (event, scope?: string) => {
     allow(event);
     const stt = recognizer.available();
@@ -54,7 +49,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   const recognizer = tinyAsrWorker(bin);
   app.on('before-quit', recognizer.stop);
   let recognizing = false;
-  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
+  ipcMain.handle('studio:hear', async (event, input: Uint8Array, _release?: boolean, language?: string) => {
     allow(event);
     if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
     const data = Buffer.from(input);
@@ -65,6 +60,10 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     if (mediaMode(routes(), 'stt') === 'online') throw Error('Локальная диктовка отключена.');
     recognizing = true;
     try {
+      if (language && language !== 'ru' && language !== 'en') throw Error('Неизвестный язык речи.');
+      // Use the private copy only after validating the untagged WAV length.
+      const flag = language === 'ru' ? 0x40000000 : language === 'en' ? 0x80000000 : 0;
+      data.writeUInt32LE(data.length - 44 + flag, 40);
       return await recognizer.hear(data.subarray(40));
     } finally {
       recognizing = false;
@@ -78,7 +77,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     clearTimeout(idle);
     worker?.kill();
     worker = undefined;
-    pending?.reject(new Error('Kokoro не смог прочитать сообщение.'));
+    pending?.reject(new Error('Tiny Vanya не смог прочитать сообщение.'));
     pending = undefined;
   };
   app.on('before-quit', stop);
@@ -105,18 +104,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     if (worker || mediaMode(routes(), 'tts') === 'online' || !existsSync(script) ||
         !existsSync(python) || !speechFiles.every(p => existsSync(p))) return;
     const proc = worker = start();
-    // Keep the first voice responsive. Other acoustic models load between jobs.
-    function prepare(voice: string, language: string) {
-      if (worker !== proc || mediaMode(routes(), 'tts') === 'online') return;
-      if (pending) {
-        setTimeout(() => prepare(voice, language), 2000).unref();
-        return;
-      }
-      proc.stdin.write(JSON.stringify({ warm: true, voice, language }) + '\n');
-    }
-    prepare('masha', 'ru');
-    setTimeout(() => prepare('masha', 'en'), 9000).unref();
-    setTimeout(() => prepare('dima', 'ru'), 15000).unref();
+    proc.stdin.write(JSON.stringify({ warm: true }) + '\n');
   }
   // Keep both CPU workers in RAM while local voice is enabled. Starting them
   // does not request the microphone or send audio to a service.
@@ -134,17 +122,17 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     if (scope !== 'stt') warmSpeech();
     if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online') recognizer.warm();
   });
-  ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
+  ipcMain.handle('studio:say', (event, text: string, options: { speed?: number; pitch_range?: number; pitch_shift?: number } = {}) => {
     allow(event);
     if (mediaMode(routes(), 'tts') === 'online') throw Error('Локальная озвучка отключена.');
-    if (!voices.includes(voice) || typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
+    if (!options || typeof options !== 'object' || typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
     if (pending) stop();
     worker ??= start();
     clearTimeout(idle);
     idle = setTimeout(stop, 90_000);
     return new Promise<string>((resolve, reject) => {
       pending = { resolve, reject };
-      worker!.stdin.write(JSON.stringify({ text, voice }) + '\n');
+      worker!.stdin.write(JSON.stringify({ text, speed: options.speed, pitch_range: options.pitch_range, pitch_shift: options.pitch_shift }) + '\n');
     });
   });
 }

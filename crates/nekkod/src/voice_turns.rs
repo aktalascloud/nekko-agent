@@ -9,6 +9,9 @@
 //! image turn. System voices are the first engine; a downloaded one (Kokoro on
 //! sherpa-onnx) can replace `speak` without changing the turn or the reply.
 
+#[cfg(windows)]
+pub(crate) mod tiny_vanya;
+
 use crate::routes::Ctx;
 use base64::Engine;
 use serde_json::{Value, json};
@@ -184,6 +187,7 @@ pub fn speakable(script: &str, skip_code: bool, by_heading: bool) -> Vec<Part> {
 pub struct Reading {
     pub voice: Option<String>,
     pub speed: f64,
+    pub intonation: f64,
     pub format: &'static str,
     pub skip_code: bool,
     pub by_heading: bool,
@@ -199,6 +203,7 @@ pub fn reading_of(params: &Value) -> Reading {
     Reading {
         voice: params.get("voiceId").and_then(Value::as_str).filter(|v| !v.trim().is_empty()).map(str::to_string),
         speed,
+        intonation: params.get("intonation").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.5, 1.5),
         format,
         skip_code: params.get("skipCode").and_then(Value::as_bool).unwrap_or(true),
         by_heading: params.get("pauseAtHeadings").and_then(Value::as_bool).unwrap_or(true),
@@ -338,6 +343,10 @@ pub async fn voices(packs: &crate::voice_packs::VoicePacks) -> Result<Value, Str
     } else {
         Vec::new()
     };
+    #[cfg(windows)]
+    if tiny_vanya::available() {
+        list.insert(0, json!({"id": tiny_vanya::ID, "name": "Tiny Vanya F1", "locale": "ru-RU", "sample": "RU / EN", "engine": "system"}));
+    }
     let system = system_voices().await.map(|v| v["voices"].as_array().cloned().unwrap_or_default()).unwrap_or_default();
     list.extend(system.into_iter().map(|mut v| {
         v["engine"] = json!("system");
@@ -785,6 +794,10 @@ pub(crate) async fn speak(
 
 /// One part's words in the computer's voice, as a WAV take.
 pub(crate) async fn speak_system_take(reading: &Reading, text: &str, dir: &Path, tag: &str) -> Result<Pcm, String> {
+    #[cfg(windows)]
+    if reading.voice.as_deref() == Some(tiny_vanya::ID) {
+        return tiny_vanya::take(reading, text).await;
+    }
     let os = os();
     let reading = Reading { format: "wav", ..reading.clone() };
     let text_file = dir.join(format!("{tag}.txt"));
@@ -830,6 +843,7 @@ pub fn narration_reply(spoken: &Spoken, reading: &Reading, parts: &[Part], ms: u
             "engine": spoken.engine,
             "voiceId": voice,
             "speed": reading.speed,
+            "intonation": reading.intonation,
             "format": format,
             "askedFormat": reading.format,
             "parts": parts.iter().enumerate().map(|(i, p)| {
