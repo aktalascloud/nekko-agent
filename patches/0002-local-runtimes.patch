@@ -11129,10 +11129,10 @@ index 81074c1c83a122069a8f5c7570b1e065b55096b7..605e5da792bbe36b2a89c18c53e82ac0
      } else {
 diff --git a/crates/nekko-decide/src/embedding.rs b/crates/nekko-decide/src/embedding.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d62645a3cc697069539ebea6dc7904058a695a4f
+index 0000000000000000000000000000000000000000..37b308fcab8f7a976f78a12bb8e8103050b9aa2c
 --- /dev/null
 +++ b/crates/nekko-decide/src/embedding.rs
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,121 @@
 +//! Local multilingual E5. The ONNX export returns token states, not sentence vectors.
 +use ort::{session::Session, value::Tensor};
 +use std::path::Path;
@@ -11155,13 +11155,15 @@ index 0000000000000000000000000000000000000000..d62645a3cc697069539ebea6dc790405
 +            .map_err(|e| e.to_string())?;
 +        let session = Session::builder()
 +            .map_err(|e| e.to_string())?
-+            .with_intra_threads(if cfg!(all(windows, target_arch = "x86_64"))
-+                && std::thread::available_parallelism().is_ok_and(|n| n.get() == 16)
-+            {
-+                6
-+            } else {
-+                4
-+            })
++            .with_intra_threads(
++                if cfg!(all(windows, target_arch = "x86_64"))
++                    && std::thread::available_parallelism().is_ok_and(|n| n.get() == 16)
++                {
++                    6
++                } else {
++                    4
++                },
++            )
 +            .map_err(|e| e.to_string())?
 +            .with_intra_op_spinning(false)
 +            .map_err(|e| e.to_string())?
@@ -14988,7 +14990,7 @@ index e2cb3d60665b5540bc53e8197ec1b262e4c5fdea..79874fbc0a1a5872400f160832fc7c91
          return Ok(params.clone());
      }
 diff --git a/crates/nekkod/src/voice_over.rs b/crates/nekkod/src/voice_over.rs
-index 44f11871a61a1fe500b38c2edbebca6562f0fc63..c34550e6ef655dc6f9445a193c4d817fdc528dc4 100644
+index 44f11871a61a1fe500b38c2edbebca6562f0fc63..88f26d8e88bb7d52c079476f42172c2e4fc67577 100644
 --- a/crates/nekkod/src/voice_over.rs
 +++ b/crates/nekkod/src/voice_over.rs
 @@ -173,6 +173,7 @@ pub struct Settings {
@@ -15007,16 +15009,24 @@ index 44f11871a61a1fe500b38c2edbebca6562f0fc63..c34550e6ef655dc6f9445a193c4d817f
          voice: reading.voice,
          format: reading.format,
          language,
-@@ -684,7 +686,7 @@ impl Speaker {
+@@ -683,8 +685,14 @@ impl Speaker {
+         let kokoro = packs.kokoro();
          let voice = crate::voice_turns::engine_for(s.voice.as_deref(), kokoro.is_some())?;
          // A system voice writes its own file type; WAV is the one every platform can.
-         let reading =
+-        let reading =
 -            Reading { voice: s.voice.clone(), speed: s.speed, format: "wav", skip_code: false, by_heading: false };
-+            Reading { voice: s.voice.clone(), speed: s.speed, intonation: s.intonation, format: "wav", skip_code: false, by_heading: false };
++        let reading = Reading {
++            voice: s.voice.clone(),
++            speed: s.speed,
++            intonation: s.intonation,
++            format: "wav",
++            skip_code: false,
++            by_heading: false,
++        };
          Ok(Speaker { kokoro: kokoro.zip(voice), reading, ffmpeg: ffmpeg.clone(), dir: dir.to_path_buf() })
      }
  
-@@ -1361,6 +1363,7 @@ pub fn reply(source: &str, made: &Made, stored: &Stored, s: &Settings, from: Fro
+@@ -1361,6 +1369,7 @@ pub fn reply(source: &str, made: &Made, stored: &Stored, s: &Settings, from: Fro
              "fastLines": s.fast_lines,
              "language": s.target,
              "speed": s.speed,
@@ -15025,16 +15035,20 @@ index 44f11871a61a1fe500b38c2edbebca6562f0fc63..c34550e6ef655dc6f9445a193c4d817f
              "video": made.video,
              "encoder": made.encoder,
 diff --git a/crates/nekkod/src/voice_redo.rs b/crates/nekkod/src/voice_redo.rs
-index c1bfade24a7868e38e2eceb4fe1a3a8ff5f69a87..9cc20573d9971a0cfcd0729ed364d9c85d9bb4d2 100644
+index c1bfade24a7868e38e2eceb4fe1a3a8ff5f69a87..60f41b04e17b2a05485ff55ac1b092514ec5ffd7 100644
 --- a/crates/nekkod/src/voice_redo.rs
 +++ b/crates/nekkod/src/voice_redo.rs
-@@ -323,7 +323,10 @@ async fn change(ctx: &Ctx, opts: &Value, what: Change) -> Result<Value, String>
+@@ -323,7 +323,14 @@ async fn change(ctx: &Ctx, opts: &Value, what: Change) -> Result<Value, String>
                  return Err("There is nothing to read aloud in that part.".into());
              }
              let asked = reading_of(&json!({ "format": message["spoken"]["askedFormat"] })).format;
 -            let reading = Reading { voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false };
 +            let reading = Reading {
-+                voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false,
++                voice: voice.clone(),
++                speed,
++                format: asked,
++                skip_code: false,
++                by_heading: false,
 +                intonation: reading_of(&message["spoken"]).intonation,
 +            };
              let kokoro = ctx.voice_packs.kokoro();
