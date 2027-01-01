@@ -321,7 +321,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b9ec894c00252c07a066fde695de8065cadabdc2
+index 0000000000000000000000000000000000000000..7af7667e88057a9ef1d1e3e3fe1c47efdf62af12
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,306 @@
@@ -551,7 +551,7 @@ index 0000000000000000000000000000000000000000..b9ec894c00252c07a066fde695de8065
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `1f88eb04e`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1031-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.2) содержит Неко `e7bc71550`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -662,10 +662,10 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b7d41ae119fb90fde61fbe17d277c30b
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 0fbc659ecb3c6776dbe182c9a0becc6c0e4b1009..a2131f729030c73e2dc11879c7883e91a95e3140 100644
+index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112db842cf8 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
-@@ -89,7 +89,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
+@@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
  
  In desktop and the Local Web UI, click Nekko above an existing chat’s message box to make him smile. It doesn’t interrupt the agent or change your draft.
  
@@ -674,7 +674,7 @@ index 0fbc659ecb3c6776dbe182c9a0becc6c0e4b1009..a2131f729030c73e2dc11879c7883e91
  
  Use **+ > File** or drop files anywhere in an editable Agent chat. Mix photos, videos, documents and other files. Any file can be attached, and its chip says what the selected model gets: the model reads text, code and the text of a PDF (the chip shows its pages). **Scan, no text** means a PDF of pictures with no text in it. Nekko can read those, and the text in photos a model can't view, with a small model that runs on this computer: click **Install** under the files (a 1 GB download), and the chips turn to **Reading…** and then their pages. Recognized text can be wrong, so check names, numbers and dates that matter. It stays until you remove it under **Models → System models**. **Not read** means the model gets only the file's location, for example for Office documents, PDS/PSD projects or media it can't view; hover the chip to see why. A `.gdoc` is a shortcut: export the Google Doc as text to include its contents. Keep browser uploads under 18 MiB each. Large local media attaches as a file instead of a preview.
  
-@@ -149,6 +149,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
+@@ -151,6 +151,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
  
  ## Read this site in Japanese
  

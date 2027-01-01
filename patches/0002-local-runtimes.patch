@@ -11702,7 +11702,7 @@ index 41e8433b6fdb88de2505be07dda438431768d47e..557e751bc66402b034ae2696d1b5e96b
      m
  }
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a98129447d 100644
+index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..04c53b888f1731d023748a51a092e7af98c3b5b1 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -217,6 +217,11 @@ fn kept_resident(c: &Child) -> bool {
@@ -11717,7 +11717,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
  #[derive(Clone, Debug)]
  struct Child {
      params: Value,
-@@ -470,7 +475,8 @@ fn js_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
+@@ -478,7 +483,8 @@ fn js_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
  
  /// A reload with the same settings is not a reload (`sameParams`).
  fn same_params(a: &Value, b: &Value) -> bool {
@@ -11727,7 +11727,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
          "contextTokens",
          "gpuLayers",
          "kvCacheDtype",
-@@ -507,6 +513,14 @@ fn placement_for(
+@@ -515,6 +521,14 @@ fn placement_for(
      gpu_capable: bool,
  ) -> (Option<Value>, Option<Value>, Option<&'static str>) {
      let total = model.get("layers").filter(|l| !l.is_null()).cloned();
@@ -11742,7 +11742,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
      if model.get("format").and_then(Value::as_str) == Some("mlx") {
          return (total.clone(), total, Some("gpu"));
      }
-@@ -1126,6 +1140,10 @@ impl ModelServer {
+@@ -1167,6 +1181,10 @@ impl ModelServer {
              self.set_error(id, &message);
              return reply(false, message);
          };
@@ -11753,7 +11753,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
          if !image && let Some(reason) = unsupported_load_reason(&model) {
              self.set_error(id, &reason);
              return reply(false, reason);
-@@ -1136,6 +1154,7 @@ impl ModelServer {
+@@ -1177,6 +1195,7 @@ impl ModelServer {
              && !mlx
              && !basalt
              && !prefer_bloomery
@@ -11761,7 +11761,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              && let Some(check) = load_check(&model, &in_use)
          {
              if check.level == Level::Blocked {
-@@ -1155,7 +1174,7 @@ impl ModelServer {
+@@ -1196,7 +1215,7 @@ impl ModelServer {
          if existing.is_some() {
              self.unload(id).await;
          }
@@ -11770,7 +11770,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              let copied = self.env.vc_runtime(&path::dirname(&bin));
              if !copied.is_empty() {
                  self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
-@@ -1164,6 +1183,37 @@ impl ModelServer {
+@@ -1205,6 +1224,37 @@ impl ModelServer {
  
          let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
          self.sync().await;
@@ -11808,7 +11808,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
          // Make room before spending minutes on a load that would push something
          // out anyway: under the resident limit, and (a llama.cpp model whose
          // size the planner knows, with a GPU probe that reads free memory)
-@@ -1171,7 +1221,7 @@ impl ModelServer {
+@@ -1212,7 +1262,7 @@ impl ModelServer {
          // or video model counts its companion files and sd.cpp's working
          // allowance. Idle models go first, least recently used first; a model
          // kept resident (its own TTL of 0) never goes.
@@ -11817,7 +11817,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              None
          } else if image {
              image_needed_bytes(&model, &params)
-@@ -1244,6 +1294,7 @@ impl ModelServer {
+@@ -1285,6 +1335,7 @@ impl ModelServer {
              && !basalt
              && !prefer_flyx
              && !prefer_bloomery
@@ -11825,7 +11825,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              && adapter_path.is_none()
              && draft_id.is_none()
          {
-@@ -1266,7 +1317,7 @@ impl ModelServer {
+@@ -1307,7 +1358,7 @@ impl ModelServer {
          }
  
          // Bloomery finds a vision projector or MTP draft beside the model by itself.
@@ -11834,7 +11834,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              Companions::default()
          } else {
              match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
-@@ -1348,7 +1399,9 @@ impl ModelServer {
+@@ -1389,7 +1440,9 @@ impl ModelServer {
          let mut capped_context: Option<f64> = None;
          let mut llama_placed = false;
          let mut launch_note: Option<String> = None;
@@ -11845,7 +11845,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
              Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
          } else if image {
              let mut m = model.clone();
-@@ -1515,6 +1568,9 @@ impl ModelServer {
+@@ -1557,6 +1610,9 @@ impl ModelServer {
                  let cur_path = std::env::var("PATH").unwrap_or_default();
                  spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
              }
@@ -11855,7 +11855,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -1765,6 +1821,61 @@ impl ModelServer {
+@@ -1820,6 +1876,61 @@ impl ModelServer {
          }
      }
  
@@ -11917,7 +11917,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
      /// Stop one model's server (`unload`). A model kept resident goes only when asked.
      pub async fn unload(&self, id: &str) -> Value {
          if remove(&mut self.state.lock().unwrap().children, id).is_none() {
-@@ -2110,6 +2221,13 @@ pub fn drafter_of(
+@@ -2168,6 +2279,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -11931,7 +11931,7 @@ index dde5591dd524eea439ef08c18ffe65e96da1975e..35b3cdbc2802008c7d704ccbec9fd8a9
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2183,6 +2301,17 @@ fn flyx_drafter(
+@@ -2241,6 +2359,17 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
@@ -11986,7 +11986,7 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
 diff --git a/crates/nekko-import/src/grok.rs b/crates/nekko-import/src/grok.rs
-index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530abaff5262 100644
+index aacef12e03ebc03292e6094a307c85e3a2c64744..9b229177aa239ad53ddb728974f1be467e189fb1 100644
 --- a/crates/nekko-import/src/grok.rs
 +++ b/crates/nekko-import/src/grok.rs
 @@ -158,7 +158,8 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
@@ -11999,15 +11999,17 @@ index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530a
  
          // A reply with no words of its own (a tool step, or only citations) is left out and counted.
          if text.trim().is_empty() {
-@@ -194,6 +195,38 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+@@ -194,6 +195,40 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
  const RENDER_OPEN: &str = "<grok:render";
  const RENDER_CLOSE: &str = "</grok:render>";
  
 +/// Match the exported citation type and its sole argument, not similar-looking render markup.
 +fn is_inline_citation(block: &str) -> bool {
-+    let Some((mut attrs, body)) = block.split_once('>') else { return false };
++    let Some((attrs, body)) = block.split_once('>') else { return false };
++    // Trim once so each attribute does not rescan the same trailing whitespace.
++    let mut attrs = attrs.trim_end();
 +    let mut inline = false;
-+    while !attrs.trim().is_empty() {
++    while !attrs.is_empty() {
 +        if !attrs.starts_with(char::is_whitespace) {
 +            return false;
 +        }
@@ -12038,7 +12040,7 @@ index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530a
  /// Remove Grok's inline `<grok:render …>…</grok:render>` blocks (search citations that hold only an id), keeping
  /// the words around them. From a block that never closes, or opens another before closing, the text is left as it is.
  fn strip_citations(text: &str) -> String {
-@@ -215,8 +248,15 @@ fn strip_citations(text: &str) -> String {
+@@ -215,8 +250,15 @@ fn strip_citations(text: &str) -> String {
              break;
          }
  
@@ -12055,7 +12057,7 @@ index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530a
  
          // A block written after a space would leave two, or a space before punctuation: keep none.
          if rest
-@@ -602,7 +642,7 @@ mod tests {
+@@ -602,7 +644,7 @@ mod tests {
                      response("u1", "human", "Rye?", None, 0),
                      response("r1", "assistant", &one, Some("u1"), 1),
                      response("u2", "human", "Salt?", Some("r1"), 2),
@@ -12064,7 +12066,7 @@ index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530a
                  ],
              )],
              &[],
-@@ -623,6 +663,39 @@ mod tests {
+@@ -623,6 +665,49 @@ mod tests {
          assert_eq!(out.counts, Counts::default());
      }
  
@@ -12084,6 +12086,16 @@ index aacef12e03ebc03292e6094a307c85e3a2c64744..bcb70028cddac3bb2820b458ceb8530a
 +
 +        assert_eq!(roles_and_text(&out.chats[0])[0], ("user".into(), prompt));
 +        assert_eq!(out.counts, Counts::default());
++    }
++
++    #[test]
++    fn citation_with_many_attributes_and_trailing_whitespace_is_removed() {
++        let attrs = r#" card_id="c1""#.repeat(4_096);
++        let padding = " \t\n\u{2003}".repeat(4_096);
++        let reply = format!(
++            "Source <grok:render type=\"render_inline_citation\"{attrs}{padding}><argument name=\"citation_id\">1</argument></grok:render>."
++        );
++        assert_eq!(strip_citations(&reply), "Source.");
 +    }
 +
 +    #[test]
@@ -14032,7 +14044,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index d8971389cf9a7707747f813be63808747497c1c2..854df7d1c210655eb9a297d62f7dd7773960ee62 100644
+index 81f2c397b74c92e48e1d305d5825dc5c2800d652..c21b391a3d34532f25a1e830366fe7fd96aa77b5 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
 @@ -357,6 +357,24 @@ impl Server {
@@ -14941,7 +14953,7 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..4a419b327364ce51577f4660241f0648
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 88c8cc169a6b20a2f0c0ec9946e21194183a504a..84d169e21379437633420b86bae65ab6c46dd58a 100644
+index 7577a156409c76ccf8bb990b4c219d838096e5ba..dd0cfeedabcd2a1b14bf04418f5b1e7451bef8ac 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
 @@ -590,6 +590,7 @@ pub const MACHINE: &[&str] = &[
@@ -14952,7 +14964,7 @@ index 88c8cc169a6b20a2f0c0ec9946e21194183a504a..84d169e21379437633420b86bae65ab6
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -796,6 +797,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -797,6 +798,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
