@@ -2,16 +2,16 @@
 
 [Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-В ветке `main` 27 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
+В ветке `main` 28 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
 The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [c1867f23a](https://github.com/nekko-labs/nekko-agent/commit/c1867f23a79249183eece12941f8eb779703db9f) | [4](series) |
+| Nekko Agent | [323000b86](https://github.com/nekko-labs/nekko-agent/commit/323000b86952a82ba9efa556499013b0157f8a3d) | [4](series) |
 | Atomic Engine | [398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4ea42e7e068aea5916affc718f1f2ea1f) | [12](atomic-engine/series) |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
-| TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [2](tinyasr/series) |
+| TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [3](tinyasr/series) |
 
 [stdio.patch](../vendor/agent-browser/stdio.patch) уже есть в исходной Неко. Это отдельный адаптер браузера. The upstream browser adapter is outside the four fork series.
 
@@ -65,6 +65,7 @@ Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes
 |---|---|---|
 | [01](tinyasr/0001-cache-filter-bank-and-reuse-vad-scratch.patch) | Повторное использование банка фильтров и буферов детектора речи | Cached filter bank and VAD scratch reuse |
 | [02](tinyasr/0002-share-silero-scores-for-finished-clips.patch) | Повторное использование оценок Silero в пределах одной записи | Shared speech scores per completed clip |
+| [03](tinyasr/0003-parallel-vad-features.patch) | Параллельный расчёт признаков речи с сохранением порядка состояний Silero | Parallel VAD features with ordered recurrent state |
 
 ## Проверка / Verification
 
@@ -73,6 +74,6 @@ python -B patches/export.py --check
 node --test apps/desktop/scripts/russian-copy.node-test.mjs
 ```
 
-- Run in a full checkout with the two patched engines under `vendor/`. The export check compares committed application changes with the four topic diffs and replays the engine series where a local engine checkout exists. It checks TinyASR file order. [The TinyASR build](../scripts/build-tinyasr.py) applies both patches to the pinned source and verifies the resulting tree.
+- Run in a full checkout with the two patched engines under `vendor/`. The export check compares committed application changes with the four topic diffs and replays the engine series where a local engine checkout exists. It checks TinyASR file order. [The TinyASR build](../scripts/build-tinyasr.py) applies all three patches to the pinned source and verifies the resulting tree.
 - For a new base, review upstream commits and open PRs, drop changes that landed upstream and replay the remaining engine patches with `git am --keep-cr`. Update the pins, tree checks and [archive names](../scripts/archive-gfx1031.py). Keep the required licences. Run the [CPU SD check](../scripts/test-sd-cpu.py), [Muse test](../scripts/test-muse.py) and [Windows checks](../docs/feravolt.md#сборка-и-проверка).
 - Commit application edits first. Run `python -B patches/export.py --write`, inspect the regenerated files, commit them and run `--check`. Use `-Pinned` only in a clean checkout of an existing release tag. New builds refresh the Kilo roster.

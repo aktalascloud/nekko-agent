@@ -213,6 +213,21 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
                     samples.append(1000 * (time.perf_counter() - then))
                 assert answer == expected
             print('Laya', answer, 'median ms', round(statistics.median(samples), 2), flush=True)
+        # Run the desktop's actual five-way swarm request against the local
+        # decision worker. Only the synthetic question is sent to loopback.
+        import shutil
+        if shutil.which('node'):
+            program = '''
+            import { routingRequest } from './apps/desktop/src/atomic/dispatch.ts';
+            console.log(JSON.stringify(routingRequest('Вычисли среднее арифметическое чисел 7, 12 и 20.', [0,1,2,3,4])));
+            '''
+            route = json.loads(subprocess.check_output(
+                ['node', '--experimental-strip-types', '--input-type=module', '-e', program],
+                cwd=Path(__file__).resolve().parents[1]))
+            result = post(port, 'v1/decisions', route, key)['answers']['lead']
+            assert result['choice'] == 'analysis', result
+            assert set(result['probabilities']) == set(route['questions']['lead']['criteria'])
+            print('Laya swarm lead', result['choice'], flush=True)
         if muse:
             assert selected == 'muse/' + stem + '-R3', selected
             assert [m['id'] for m in catalog['models']].count(selected) == 1

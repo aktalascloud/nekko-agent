@@ -4,7 +4,9 @@ c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stab
 26d7da5bdbe78b1bd11ac5e4b9b7a20ed43295bdd9eb3c1159b2cee004d9de43  audio/sfx/t5gemma-b-b-ul2-encoder-0.3B-v1.0-FP16-FP32-original-2026-11-17.gguf
 d58ef75568789d5d394a67231c853803bd24778d136aa0d1990210bcdd485d32  audio/sfx/t5gemma-b-b-ul2-v1.0-vocab-original-2026-11-17.gguf
 317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1  audio/stt/ggml-large-v3-turbo-q8_0.bin
-2b784920660089011888fe88f2f48339c01334ad627c91cc0f88d947bc64fcf3  audio/tts/kokoro-ru-v2/onnx/model.onnx
+1e73d4f4dccfb371c6f0569b7c73407d250c1a2034daef4a1b85862a68a19acd  audio/tts/tiny-vanya/code/tiny_vanya-0.4.14-py3-none-any.whl
+8c9d12916a86f21d6bc6b80b374946bf3542b1cd02f583adff68df86dfd25e22  audio/tts/tiny-vanya/onnx/f1.json
+a18f51254af1ee68d73e4294764b6d4f819de4d5079a2d3beb517fd85be01dc6  audio/tts/tiny-vanya/onnx/f1.onnx
 83f6916d13ef0f556ac461f28308dc2bffa7ebeadee8ec9e2db5812020ea5bb4  decision/laya-multilingual/config.json
 cfcf968a2b1b03a407a1f7f9093d0a011fb8dcbe19fbc362ae2c991c3b691b3d  decision/laya-multilingual/model_fp16.onnx
 25061739243b617ad88d1219ba6f8a9c86c5881ca28df024fa2d9b3b2fcc30c6  decision/laya-multilingual/rl_agent_config.json

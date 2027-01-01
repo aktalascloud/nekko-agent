@@ -157,6 +157,12 @@ fn builder_for(ep: Ep, plan: Plan) -> ort::Result<SessionBuilder> {
             .with_dimension_override("num_markers", markers as i64)?;
     }
     Ok(match ep {
+        // The desktop's eight-core Haswell profile shares CPU time with E5,
+        // vision and speech. Leave other host sizes on ORT's usual policy.
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        Ep::Cpu if std::thread::available_parallelism().is_ok_and(|n| n.get() == 16) => {
+            b.with_intra_threads(6)?.with_intra_op_spinning(false)?
+        }
         Ep::Cpu | Ep::Auto => b,
         // DirectML runs neither memory patterns nor parallel execution.
         #[cfg(windows)]

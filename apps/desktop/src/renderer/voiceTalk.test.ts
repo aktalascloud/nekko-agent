@@ -49,7 +49,7 @@ describe('Talk', () => {
   const send = vi.fn(async (text: string) => { h.messages.push(msg('u1', 'user', text)); return true; });
   const say = async () => { h.segment!([1]); await flush(); };
 
-  it('warms Kokoro and sends the locally recognized words to this chat', async () => {
+  it('warms Tiny Vanya and sends the locally recognized words to this chat', async () => {
     const warm = vi.fn(async () => {});
     const hear = vi.fn(async () => 'Проверка голоса');
     window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };

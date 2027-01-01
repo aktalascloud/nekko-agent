@@ -183,6 +183,30 @@ app.whenReady().then(async () => {
         if (id === 'voice') {
           await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
           await shot('voice-select');
+          await run(`(async () => {
+            const panel = document.querySelector('[data-local-speech]');
+            const inputs = [...panel.querySelectorAll('input[type=range]')];
+            if (inputs.length !== 2 || !panel.textContent.includes('Tiny Vanya F1')) throw Error('Missing voice controls');
+            const calls = [];
+            window.nekkoStudio.say = async (...args) => { calls.push(args); return 'test'; };
+            const original = window.Audio;
+            try {
+              window.Audio = class {
+                play() { queueMicrotask(() => this.onended()); return Promise.resolve(); }
+                pause() {}
+                removeAttribute() {}
+              };
+              for (const [i, value] of [1.2, 0.8].entries()) {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inputs[i], String(value));
+                inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+                await new Promise(resolve => setTimeout(resolve, 50));
+              }
+              panel.querySelector('button').click();
+              await new Promise(resolve => setTimeout(resolve, 100));
+              if (calls.length !== 2 || !calls.every(([text, speed, pitch]) =>
+                text.endsWith('?') && speed === 1.2 && pitch === 0.8)) throw Error('Voice preview missed speed or intonation');
+            } finally { window.Audio = original; }
+          })()`);
         }
       }
     }

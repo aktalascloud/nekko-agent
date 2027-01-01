@@ -41,14 +41,27 @@ export function checkResult(messages: ChatMessage[], answer: string) {
 }
 
 function latest(db: DatabaseSync): Row[] {
-  // Retrain on a changed recipe or after a failed check. Distinct answer IDs are unique in the table.
-  return db.prepare('WITH ranked AS (' +
-    'SELECT *,row_number() OVER (PARTITION BY topic ORDER BY seq DESC) AS pos,' +
-    'sum(outcome=1) OVER (PARTITION BY topic) wins,sum(outcome=-1) OVER (PARTITION BY topic) losses ' +
-    'FROM events WHERE ready=1) SELECT kind,topic AS key,body AS text,stamp,source,outcome,wins,losses,' +
-    '(SELECT count(*) FROM ranked b WHERE b.topic=a.topic AND b.outcome=1 AND b.seq>coalesce(' +
-    '(SELECT max(c.seq) FROM ranked c WHERE c.topic=a.topic AND (c.body<>a.body OR c.outcome=-1 OR c.kind<>a.kind)),0)) active ' +
-    'FROM ranked a WHERE pos=1 ORDER BY seq DESC LIMIT 200').all() as unknown as Row[];
+  // The table is capped at 1200 events. Accumulate each topic once,
+  // stopping its streak at the first failure or different recipe.
+  const topics = new Map<string, Row>();
+  const stopped = new Set<string>();
+  const rows = db.prepare('SELECT kind,topic AS key,body AS text,stamp,source,outcome FROM events WHERE ready=1 ORDER BY seq DESC');
+  for (const event of rows.iterate()) {
+    const item = event as unknown as Row;
+    let latest = topics.get(item.key);
+    if (!latest) {
+      if (topics.size === 200) continue;
+      latest = { ...item, wins: 0, losses: 0, active: 0 };
+      topics.set(item.key, latest);
+    }
+    if (item.outcome < 0) latest.losses++;
+    if (item.outcome < 0 || item.kind !== latest.kind || item.text !== latest.text) stopped.add(item.key);
+    if (item.outcome === 1) {
+      latest.wins++;
+      if (!stopped.has(item.key)) latest.active++;
+    }
+  }
+  return [...topics.values()];
 }
 
 function exportNotes(dir: string, rows: Row[]) {

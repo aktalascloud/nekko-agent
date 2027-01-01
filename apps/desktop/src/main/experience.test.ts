@@ -64,6 +64,23 @@ describe('Local experience', () => {
     journal(root,{scope,action:'forget'});
     expect(readdirSync(dir)).toEqual([]);
   }));
+  it('recalls a verified recipe in another chat but starts a fresh streak when its body changes', () => temp(root => {
+    const other = {...recall, sessionId:'second'};
+    const revised = {...recipe,text:'«‡ÔÛÒÚËÚ¸ ÚÂÒÚ˚ Ò ˜ËÒÚ˚Ï Í˝¯ÂÏ.'};
+    const record = (answer:string, note:Note) => journal(root,
+      {...request,action:'observe',answer,notes:[note],used:[]},session(answer));
+    for (const id of ['a','b','c']) record(id,recipe);
+    expect(journal(root,other)).toEqual([]);
+    journal(root,compact,session('c'));
+    expect(journal(root,other)).toEqual([recipe]);
+    record('d',revised);
+    record('e',revised);
+    journal(root,compact,session('e'));
+    expect(journal(root,other)).toEqual([]);
+    record('f',revised);
+    journal(root,compact,session('f'));
+    expect(journal(root,other)).toEqual([revised]);
+  }));
   it('keeps authorized goals with their own chat and never resumes a paused run', () => temp(root => {
     const goal={kind:'goal',id:'goal',sessionId:'chat',goal:'–°–æ–±—Ä–∞—Ç—å –ø—Ä–∏–ª–æ–∂–µ–Ω–∏–µ',status:'paused',updatedAt:5,plan:[{title:'–ó–∞–ø—É—Å—Ç–∏—Ç—å —Ç–µ—Å—Ç—ã',status:'pending'}]} as TrainingRun;
     journal(root,compact,{...session('a'),trainingRunId:goal.id},goal);

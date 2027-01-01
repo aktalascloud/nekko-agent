@@ -10,23 +10,29 @@ declare global {
       warm(scope?: 'stt'): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
       hear(samples: number[], release?: boolean): Promise<string>;
-      say(text: string, voice?: string): Promise<string>;
+      say(text: string, speed?: number, intonation?: number): Promise<string>;
     };
   }
 }
 
-export const kokoroVoices = { masha: 'Маша · Heart', sveta: 'Света · Heart', dima: 'Дима · Michael' } as const;
-export type KokoroVoice = keyof typeof kokoroVoices;
-const voiceKey = 'nekko.kokoro.voice';
-export function kokoroVoice(): KokoroVoice {
+const speechKey = 'nekko.tiny-vanya.f1';
+export const speechRanges = {speed: [0.75, 1.35], intonation: [0.5, 1.5]} as const;
+export type SpeechControls = Record<keyof typeof speechRanges, number>;
+
+export function speechControls(): SpeechControls {
+  const result: SpeechControls = { speed: 1, intonation: 1 };
   try {
-    const id = localStorage.getItem(voiceKey);
-    if (id && Object.hasOwn(kokoroVoices, id)) return id as KokoroVoice;
-  } catch { /* storage blocked */ }
-  return 'masha';
+    const saved = JSON.parse(localStorage.getItem(speechKey) ?? '{}');
+    for (const name of ['speed', 'intonation'] as const) {
+      const [min, max] = speechRanges[name];
+      if (Number.isFinite(saved?.[name])) result[name] = Math.min(max, Math.max(min, saved[name]));
+    }
+  } catch { /* Storage disabled or old settings. */ }
+  return result;
 }
-export function saveKokoroVoice(id: KokoroVoice) {
-  if (Object.hasOwn(kokoroVoices, id)) localStorage.setItem(voiceKey, id);
+
+export function saveSpeechControls(value: SpeechControls) {
+  localStorage.setItem(speechKey, JSON.stringify(value));
 }
 
 async function onlineAllowed(sessionId: string | null | undefined) {
@@ -85,27 +91,29 @@ function play(src: string, signal: AbortSignal): Promise<void> {
   });
 }
 
-export async function readWithKokoro(parts: string[], signal: AbortSignal, sessionId?: string | null) {
+export async function readWithVanya(parts: string[], signal: AbortSignal, sessionId?: string | null) {
   const studio = window.nekkoStudio;
   if (!studio) return false;
   const mode = sessionId && studio.routes ? mediaMode(await studio.routes(), 'tts') : 'local';
-  if (mode === 'local' && !(await studio.ready('voice')).tts) return false;
+  if (mode === 'local' && !(await studio.ready('voice')).tts) throw Error('Для озвучки на ПК установите Tiny Vanya F1.');
   const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
   if (!sections.length || signal.aborted) return true;
-  // Start playback at the first natural break while the next part synthesizes.
+  // Preserve whole questions. The F1 frontend needs their final punctuation
+  // to decide where the melody rises, even for the first audio chunk.
   if (mode !== 'online' && sections[0].length > 110) {
-    const start = sections[0].slice(0, 100);
-    const pause = /[.!?;:,]\s/u.exec(start.slice(35));
-    const cut = pause ? 36 + pause.index : start.lastIndexOf(' ');
-    if (cut > 35) sections.splice(0, 1, sections[0].slice(0, cut), sections[0].slice(cut).trimStart());
+    const end = /[.!?…]+(?=\s)/u.exec(sections[0]);
+    if (end && sections[0].slice(end.index + end[0].length).trim()) {
+      const cut = end.index + end[0].length;
+      sections.splice(0, 1, sections[0].slice(0, cut), sections[0].slice(cut).trimStart());
+    }
   }
-  const voice = kokoroVoice();
+  const { speed, intonation } = speechControls();
   let announced = false;
-  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {
+  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, speed, intonation), async () => {
     if (!await onlineAllowed(sessionId) || signal.aborted) throw Error('Отправка текста для озвучки недоступна.');
     if (!announced) useStore.getState().pushToast('info', 'Озвучка онлайн · Hugging Face');
     announced = true;
-    return studio.onlineVoice('tts', text, voice);
+    return studio.onlineVoice('tts', text, 'masha');
   });
   let next = speak(sections[0]);
   for (let i = 0; i < sections.length; i++) {

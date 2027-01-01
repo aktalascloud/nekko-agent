@@ -16,12 +16,12 @@
     "hle": 0.346617238183503
   },
   {
-    "id": "nvidia/nemotron-3.5-super-vl:free",
-    "name": "Nemotron 3.5 Super VL",
-    "slug": "nemotron-3-5-super-vl",
+    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "name": "Nemotron 3 Ultra 550B A55B",
+    "slug": "nemotron-3-ultra-550b-a55b",
     "contextLength": 1000000,
-    "score": 12.5096467208245,
-    "hle": 0.307228915662651
+    "score": null,
+    "hle": 0.284059314179796
   },
   {
     "id": "nvidia/nemotron-3.5-lightning:free",

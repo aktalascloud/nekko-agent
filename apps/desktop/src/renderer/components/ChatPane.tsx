@@ -2481,11 +2481,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const attached = pendingImages.length > 0;
+    const hasMediaInput = pendingImages.length > 0;
     const routedImage = imageMode && input.trim() && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId))
-      && mediaConfig && mediaMode(mediaConfig, attached ? 'edit' : 'image') !== 'local';
-    const direct = localWan && input.trim() ? wanTurn(attached) : routedImage ? {
-      localAction: attached ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
+      && mediaConfig && mediaMode(mediaConfig, hasMediaInput ? 'edit' : 'image') !== 'local';
+    const direct = localWan && input.trim() ? wanTurn(hasMediaInput) : routedImage ? {
+      localAction: hasMediaInput ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
       params: {...MOSS_DEFAULTS, ...session?.imageParams, modelId: MOSS_ID},
     } : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
       ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
