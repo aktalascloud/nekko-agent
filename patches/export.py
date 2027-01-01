@@ -62,7 +62,7 @@ if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     directory = PATCHES / "llama.cpp"
     ordered = (directory / "series").read_text(encoding="utf8").splitlines()
     replay(llama, (directory / "base-commit").read_text().strip(), [directory / name for name in ordered],
-           expected_tree="a20da891a456aab3ac23c0d91bda2a9da36a7dab")
+           expected_tree="a8b72fa8938a88a61ea1eb58cd1fad0daa50c99a")
     print("llama.cpp Polaris replay OK")
 engine = Path(os.environ.get("NEKKO_ATOMIC_SOURCE", ROOT / "vendor/atomic-engine"))
 atomic = sorted((PATCHES / "atomic-engine").glob("*.patch"))

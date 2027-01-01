@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 483316df2bc200bd65717c71eb6dc0ef04dac601..a37ec845df2b47a0e67706549664e21606e88a9d 100644
+index b201b5b546e469351dae349119276aa9ffedee51..e462d5e3082e5fd4f69f3862f1199e0804281f0a 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -4183,7 +4183,6 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -4186,7 +4186,6 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
  
      // the number of rows computed per shader depends on GPU model and quant
      uint32_t rm_stdq = 1;
@@ -10,28 +10,31 @@ index 483316df2bc200bd65717c71eb6dc0ef04dac601..a37ec845df2b47a0e67706549664e216
      uint32_t rm_kq = 2;
      uint32_t rm_stdq_int = 1;
      uint32_t rm_kq_int = 1;
-@@ -19601,6 +19600,16 @@ bool ggml_vk_can_fuse(const ggml_backend_vk_context * ctx, const struct ggml_cgr
-         return false;
-     }
+@@ -19392,6 +19391,19 @@ bool ggml_vk_can_fuse_hc_post_sigmoid_gate(const struct ggml_cgraph * cgraph, in
+            ggml_are_same_shape(sigmoid->src[0], scale_out);
+ }
  
++static bool polaris_can_fuse_residual(const ggml_backend_vk_context * ctx, const ggml_cgraph * cgraph, int node_idx) {
++    if (!ggml_can_fuse(cgraph, node_idx, {GGML_OP_MUL_MAT, GGML_OP_ADD})) return false;
++    const ggml_tensor * base = cgraph->nodes[node_idx];
++    if (base->src[2] != nullptr) return false;
 +    // The generated epilogue cannot read Valight's reordered Q4_K/Q6_K
 +    // weights. Keep the single-token residual in the specialized shader.
-+    if (ops.size() == 2 && base->op == GGML_OP_MUL_MAT && ops.begin()[1] == GGML_OP_ADD) {
-+        const ggml_tensor * add = cgraph->nodes[node_idx + 1];
-+        const ggml_tensor * residual = add->src[0] == base ? add->src[1] : add->src[0];
-+        return ggml_nrows(base) == 1 && valight_wants(ctx, base) && valight_can_fuse_add(ctx, base) &&
-+               base->type == residual->type && ggml_are_same_shape(base, residual) &&
-+               ggml_are_same_stride(base, residual) && get_misalign_bytes(ctx, residual) == 0;
-+    }
++    const ggml_tensor * add = cgraph->nodes[node_idx + 1];
++    const ggml_tensor * residual = add->src[0] == base ? add->src[1] : add->src[0];
++    return ggml_nrows(base) == 1 && valight_wants(ctx, base) && valight_can_fuse_add(ctx, base) &&
++           base->type == residual->type && ggml_are_same_shape(base, residual) &&
++           ggml_are_same_stride(base, residual) && get_misalign_bytes(ctx, residual) == 0;
++}
 +
-     if ((ops.size() == 2 || ops.size() == 3 || ops.size() == 4) &&
-         ops.begin()[0] == GGML_OP_RMS_NORM && ops.begin()[1] == GGML_OP_MUL) {
-         // additional constraints specific to this fusion
-@@ -20627,6 +20636,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+ bool ggml_vk_can_fuse_ssm_conv(const struct ggml_cgraph * cgraph, int node_idx, int num_extra) {
+     const ggml_tensor * conv = cgraph->nodes[node_idx];
+     if (conv->op != GGML_OP_SSM_CONV) {
+@@ -20268,6 +20280,11 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
                  ctx->num_additional_fused_ops = 9;
                  fusion_string = "VALIGHT_GDN_PREP";
                  std::fill_n(op_srcs_fused_elementwise, 10, false);
-+            } else if (reordered_mat && ggml_vk_can_fuse(ctx, cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_ADD })) {
++            } else if (reordered_mat && polaris_can_fuse_residual(ctx, cgraph, i)) {
 +                ctx->num_additional_fused_ops = 1;
 +                fusion_string = "VALIGHT_MUL_MAT_ADD";
 +                op_srcs_fused_elementwise[0] = false;
