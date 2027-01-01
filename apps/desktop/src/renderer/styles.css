@@ -42,7 +42,7 @@ html[data-app-inactive] .rail-menu { animation-play-state: running !important; }
 /* The update screens open as the app starts, often behind another window: paused at its first frame, one is invisible. */
 html[data-app-inactive] .moment, html[data-app-inactive] .moment * { animation-play-state: running !important; }
 /* Settings' pages and their examples come in once each: one opened while another app is in front would stay blank. */
-html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .banner-cat-eyes, .sync-visual li) { animation-play-state: running !important; }
+html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .banner-cat-eyes, .sync-visual li, .settings-banner *, .settings-sub, .disk-bar *, .key-groups *, .kit-sheet, .pay-card, .trial-days *, .fold-in, .row-in, .worktree-gone, .video-embed) { animation-play-state: running !important; }
 /* A one-shot entrance, not a loop: held at its first frame, a group's rows would stay invisible in an unfocused window. */
 
 /* Context menus remain neutral even when a preset gives the page a vivid tint. */
@@ -2535,9 +2535,17 @@ select.models-inline-select:not([multiple]):not([size]):hover { color: var(--ink
     --member-pro: #2b1230; --member-pro-cat: #45204b; --member-team: #10283a; --member-team-cat: #1b3d55; --member-ink: #fbf1f8; --member-soft: #dcc3d3;
     --invite-cat: #16161c; --invite-cat-edge: #f3e8ee;
     --sync-cat-far: #173449; --sync-cat-mid: #1d4059; --sync-cat-near: #265170;
+    /* Settings' other banners: a deep ground each, with its cat a step lighter (docs/design-system.md). */
+    --banner-trial: #25183f; --banner-trial-cat: #40306a; --banner-alert: #402610; --banner-alert-cat: #6b4320; --banner-rest: #22232d; --banner-rest-cat: #353745;
+    --banner-fleet: #10302b; --banner-fleet-cat: #1c4a42; --banner-fleet-metal: #2a655a; --banner-lamp: #5de0a4; --banner-job: #f3c98b;
+    --banner-disk: #33220f; --banner-disk-cat: #5b3f1f; --banner-full: #4a1f18; --banner-full-cat: #7c3a2d; --banner-box: #8a6232; --banner-box-lit: #a67a42; --banner-tape: #6f4d25;
+    --banner-key: #2f2a12; --banner-key-cat: #4d4620; --banner-key-dull: #8b7f3c; --banner-key-lit: #f0d675;
+    /* Storage's parts, told apart at a glance. */
+    --disk-1: #6f58d0; --disk-2: #2f7fbd; --disk-3: #21876e; --disk-4: #b9588f; --disk-5: #b97a1f; --disk-6: #8a8ca0;
     /* The theme card takes its depth from the theme's own accent: one lightness for all, so the words on it always read. */
     --look-card: oklch(from var(--accent) 0.44 min(c, 0.11) h); --look-cat: oklch(from var(--accent) 0.54 min(c, 0.12) h); --look-cat-lit: oklch(from var(--accent) 0.7 min(c, 0.12) h);
   }
+  [data-theme='dark'] { --disk-1: #8f7ae8; --disk-2: #4fa3e0; --disk-3: #3fb89a; --disk-4: #dd8fb9; --disk-5: #e0a95a; --disk-6: #767a95; }
   [data-theme='dark'] { --look-card: oklch(from var(--accent) 0.3 min(c, 0.06) h); --look-cat: oklch(from var(--accent) 0.38 min(c, 0.07) h); --look-cat-lit: oklch(from var(--accent) 0.52 min(c, 0.09) h); }
   :root { --cta: var(--accent); --cta-hover: color-mix(in srgb, var(--accent) 88%, var(--ink)); --cta-ink: var(--on-accent); }
   [data-preset^='x-plum'] { --cta: #5a2352; --cta-hover: #6b2c62; --cta-ink: #fdf6fa; }
@@ -4134,6 +4142,43 @@ select.models-inline-select:not([multiple]):not([size]):hover { color: var(--ink
 .artifact-download-button { width: 28px; min-width: 28px; padding-inline: 0; }
 @media (pointer: coarse) { .artifact-download-button { width: 44px; } }
 .artifact-card-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+/* Videos in a chat: a recording's card, and a YouTube, TikTok or Instagram player
+   (VideoStage.tsx). One recording is wider than a card beside others. */
+.chat-artifact-grid > .video-card:only-child { grid-column: 1 / -1; }
+.video-card { width: 100%; max-width: min(100%, 560px); }
+.video-box { display: block; aspect-ratio: 16 / 9; background: var(--surface-2); }
+.video-pane { display: block; height: 100%; padding: 16px; }
+.video-slot, .video-stage, .video-stage-picture { display: block; width: 100%; height: 100%; }
+.video-fill { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
+/* A phone's recording is tall: in a chat it keeps to a card's height, and Expand shows it whole. */
+.video-card .video-stage:not([data-expanded]) .video-fill { max-height: 420px; }
+.video-note, .video-play {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 100%; padding: 16px; text-align: center; font-size: var(--text-xs); color: var(--ink-soft);
+}
+.video-play { cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .video-play:hover { color: var(--ink); } }
+.video-play:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.video-progress { display: block; width: min(160px, 60%); height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.video-progress > span { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
+.video-embed { display: block; width: 100%; max-width: 560px; margin-block: 8px; overflow: hidden; animation: video-in 200ms var(--ease-out); }
+.video-embed[data-tall] { max-width: 320px; }
+.video-embed[data-tall] .video-box { aspect-ratio: 9 / 16; }
+@keyframes video-in { from { opacity: 0; transform: translateY(-4px); } }
+.video-stage[data-expanded] {
+  position: fixed; inset: 0; z-index: 55; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0;
+  overflow: hidden; background: none; color: var(--ink); -webkit-app-region: no-drag;
+}
+.video-stage[data-expanded]::before { content: ''; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--paper) 94%, transparent); }
+.video-stage-bar { display: flex; align-items: center; gap: 8px; width: 100%; }
+.video-stage[data-expanded] > .video-stage-picture {
+  width: min(100%, calc((100dvh - 32px - 56px) * var(--video-ratio))); height: auto; aspect-ratio: var(--video-ratio);
+  margin-block: auto; transform-origin: 0 0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-float);
+}
+@media (prefers-reduced-motion: reduce) { .video-embed { animation: none; } .video-progress > span, .video-play { transition: none; } }
+html[data-reduce-motion='always'] .video-embed { animation: none; }
 .artifact-live-label { color: var(--ink-soft); }
 @media (prefers-reduced-motion: reduce) { .artifact-card, .artifact-card-action, .artifact-card-open { transition: none; } }
 
@@ -4750,8 +4795,8 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
 :root[data-theme-density='compact'] .agent-chip { padding-block: 3px; border-radius: var(--radius-md); }
 :root[data-theme-density='compact'] .agent-panel-group .space-y-1 > * { margin-block: 0; }
 @media (hover: hover) {
-  :root[data-theme-density='compact'] .agent-chip-model:not(:has([data-session-pr-chip])) { height: 0; margin-top: 0; opacity: 0; }
-  :root[data-theme-density='compact'] .agent-chip:is(:hover, :focus-visible) .agent-chip-model:not(:has([data-session-pr-chip])) {
+  :root[data-theme-density='compact'] .agent-chip-model:not(:has([data-session-pr-chip], [data-terminal-pr])) { height: 0; margin-top: 0; opacity: 0; }
+  :root[data-theme-density='compact'] .agent-chip:is(:hover, :focus-visible) .agent-chip-model:not(:has([data-session-pr-chip], [data-terminal-pr])) {
     position: absolute; z-index: 5; top: calc(100% - 2px); left: 24px; max-width: calc(100% - 32px); height: auto; padding: 4px 10px; opacity: 1; pointer-events: none;
     border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: var(--shadow-float);
     transition: opacity var(--dur-fast) var(--ease-out) 450ms;
@@ -5344,7 +5389,6 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
 .models-rail { margin-left: var(--models-gutter); }
 .automations-rail { flex-basis: 240px; }
 .models-rail .view-title, .automations-rail .view-title { margin-bottom: 20px; }
-.automations-filters { margin-top: 20px; }
 .automations-content { flex: 1; min-width: 0; overflow-y: auto; padding: 20px 0 64px; }
 /* Rows reach 12px past the text on both sides; the scroller has room for them, so the page never scrolls sideways. */
 .plugins-content { margin-inline: -12px; padding-inline: 12px; }

@@ -90,12 +90,27 @@ it.runIf(!!daemon)('uses Laya on CPU and dispatches only to the selected team', 
       return 'test';
     }};
     const routed = vi.fn();
+    const slots: number[][] = [];
+    let replacements = 0;
     const replies = await swarm(bridge,session.id,kilo,[0,1,2,3,4],
-      'Вычисли 17 + 25. Верни только число без объяснений.',[],controller.signal,()=>{},undefined,
+      'Вычисли 17 + 25. Верни только число без объяснений.',[],controller.signal,rows => {
+        slots.push(rows.map(w => w.role));
+        replacements = rows.reduce((sum, w) => sum + (w.replaced?.length ?? 0), 0);
+      },undefined,
       {auto:true,localModel:settings.defaultModelId,onRoute:routed});
     console.log('Assigned', roles, 'answers',replies.map(r=>r.answer.slice(0,60)));
     expect(routed).toHaveBeenCalledWith(true);
-    expect(new Set(roles).size).toBe(3);
+    // A failed request can use a checked reserve, never an extra slot.
+    expect(slots.length).toBeGreaterThan(0);
+    for (const row of slots) {
+      expect(row).toHaveLength(3);
+      expect(new Set(row).size).toBe(3);
+    }
+    expect(roles.slice(0, 3)).toEqual(slots[0]);
+    expect(roles.every(role => [0,1,2,3,4].includes(role))).toBe(true);
+    expect(new Set(roles).size).toBe(roles.length);
+    expect(roles).toHaveLength(3 + replacements);
+    expect(new Set(replies.map(r => r.role)).size).toBe(3);
     expect(replies).toHaveLength(3);
     if (kilo) expect(replies.every(r => r.answer.includes('42'))).toBe(true);
     if (gpu) {

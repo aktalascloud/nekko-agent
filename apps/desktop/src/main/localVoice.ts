@@ -49,7 +49,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   const recognizer = tinyAsrWorker(bin);
   app.on('before-quit', recognizer.stop);
   let recognizing = false;
-  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
+  ipcMain.handle('studio:hear', async (event, input: Uint8Array, _release?: boolean, language?: string) => {
     allow(event);
     if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
     const data = Buffer.from(input);
@@ -60,6 +60,10 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     if (mediaMode(routes(), 'stt') === 'online') throw Error('Локальная диктовка отключена.');
     recognizing = true;
     try {
+      if (language && language !== 'ru' && language !== 'en') throw Error('Неизвестный язык речи.');
+      // Use the private copy only after validating the untagged WAV length.
+      const flag = language === 'ru' ? 0x40000000 : language === 'en' ? 0x80000000 : 0;
+      data.writeUInt32LE(data.length - 44 + flag, 40);
       return await recognizer.hear(data.subarray(40));
     } finally {
       recognizing = false;

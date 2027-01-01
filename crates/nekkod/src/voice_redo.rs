@@ -323,7 +323,14 @@ async fn change(ctx: &Ctx, opts: &Value, what: Change) -> Result<Value, String> 
                 return Err("There is nothing to read aloud in that part.".into());
             }
             let asked = reading_of(&json!({ "format": message["spoken"]["askedFormat"] })).format;
-            let reading = Reading { voice: voice.clone(), speed, format: asked, skip_code: false, by_heading: false };
+            let reading = Reading {
+                voice: voice.clone(),
+                speed,
+                format: asked,
+                skip_code: false,
+                by_heading: false,
+                intonation: reading_of(&message["spoken"]).intonation,
+            };
             let kokoro = ctx.voice_packs.kokoro();
             let engine = engine_for(reading.voice.as_deref(), kokoro.is_some())?;
             let tag = format!("redo{part}");

@@ -79,7 +79,9 @@ app.whenReady().then(async () => {
         const panel = "document.getElementById(" + js('settings-' + id) + ")";
         await run(`(() => {
           const section = ${panel};
-          const button = section.querySelector('button[aria-expanded]');
+          const nested = section.querySelector(':scope > [data-settings-open]');
+          if (nested) nested.click();
+          const button = section.querySelector(':scope > h3 > button[aria-expanded]');
           if (button?.getAttribute('aria-expanded') === 'false') button.click();
           section.scrollIntoView({ block: 'start' });
         })()`);
@@ -89,7 +91,7 @@ app.whenReady().then(async () => {
           const controls = [...section.querySelectorAll('button,label,h2,h3,p,summary')].filter(e => e.clientWidth);
           return {
             id: ${js(id)}, count: controls.length,
-            open: section.querySelector('button')?.getAttribute('aria-expanded') === 'true',
+            open: section.dataset.nested === 'true' || section.querySelector(':scope > h3 > button')?.getAttribute('aria-expanded') === 'true',
             clipped: controls.filter(e => e.scrollWidth > e.clientWidth + 3 && e.innerText).map(e => e.innerText.slice(0, 48)),
             placeholders: [...section.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => {
               if (!e.clientWidth || !e.placeholder) return false;
@@ -183,7 +185,49 @@ app.whenReady().then(async () => {
         if (id === 'voice') {
           await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
           await shot('voice-select');
+          await run(`(async () => {
+            const language = document.querySelector('[data-tinyasr-language]');
+            if (language?.value !== 'auto') throw Error('Expected automatic speech recognition');
+            for (const lang of ['en', 'ru', 'auto']) {
+              language.value = lang;
+              language.dispatchEvent(new Event('change', {bubbles: true}));
+              await new Promise(resolve => setTimeout(resolve, 50));
+              if (language.value !== lang || localStorage.getItem('nekko.tinyasr.language') !== lang)
+                throw Error('TinyASR language setting did not persist');
+            }
+            const panel = document.querySelector('[data-local-speech]');
+            const inputs = [...panel.querySelectorAll('input[type=range]')];
+            if (inputs.length !== 2 || !panel.textContent.includes('Tiny Vanya F1')) throw Error('Missing voice controls');
+            const calls = [];
+            window.nekkoStudio.say = async (...args) => { calls.push(args); return 'test'; };
+            const original = window.Audio;
+            try {
+              window.Audio = class {
+                play() { queueMicrotask(() => this.onended()); return Promise.resolve(); }
+                pause() {}
+                removeAttribute() {}
+              };
+              for (const [i, value] of [1.2, 0.8].entries()) {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inputs[i], String(value));
+                inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+                await new Promise(resolve => setTimeout(resolve, 50));
+              }
+              panel.querySelector('button').click();
+              await new Promise(resolve => setTimeout(resolve, 100));
+              if (calls.length !== 2 || !calls.every(([text, speed, pitch]) =>
+                text.endsWith('?') && speed === 1.2 && pitch === 0.8)) throw Error('Voice preview missed speed or intonation');
+            } finally { window.Audio = original; }
+          })()`);
         }
+        const back = await run(`(() => {
+          const section = ${panel};
+          if (!section.dataset.nested) return false;
+          const button = section.querySelector('[data-settings-back]');
+          if (!button) throw Error('Missing nested navigation');
+          button.click();
+          return true;
+        })()`);
+        if (back) await sleep(250);
       }
     }
     if (!pages.includes('Расходы и лимиты')) throw Error('Missing usage navigation');

@@ -133,6 +133,10 @@ pub fn with_voice(params: &Value, language: Option<&str>, system: &[Value]) -> R
 
 /// `with_voice` after asking the computer for its voices (only when a language needs one).
 pub async fn resolve(params: &Value, language: Option<&str>) -> Result<Value, String> {
+    #[cfg(windows)]
+    if let Some(resolved) = crate::voice_turns::tiny_vanya::resolve(params, language) {
+        return Ok(resolved);
+    }
     if language.is_none_or(kokoro_speaks) {
         return Ok(params.clone());
     }

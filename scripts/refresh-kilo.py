@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from html import unescape
 from decimal import Decimal, InvalidOperation
 
@@ -115,8 +116,14 @@ class DailyQuota(Exception):
 def probe(model):
     try:
         sampling = {k: v for k, v in PROFILES.get(model['id'], {}).items() if k != 'visionTemperature'}
-        status, body = request(BASE + '/chat/completions', dict(model=model['id'], stream=True, max_tokens=512,
-                               messages=[dict(role='user', content='Reply only OK')], **sampling))
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 ** attempt)
+            status, body = request(BASE + '/chat/completions', dict(
+                model=model['id'], stream=True, max_tokens=512,
+                messages=[dict(role='user', content='Reply only OK')], **sampling))
+            if status not in (502, 503, 504):
+                break
     except (subprocess.CalledProcessError, ValueError):
         print(f"Skipping {model['id']} (unreachable)", flush=True)
         return False

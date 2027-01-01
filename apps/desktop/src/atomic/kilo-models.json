@@ -24,19 +24,19 @@
     "hle": 0.307228915662651
   },
   {
+    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "name": "Nemotron 3 Ultra 550B A55B",
+    "slug": "nemotron-3-ultra-550b-a55b",
+    "contextLength": 1000000,
+    "score": null,
+    "hle": 0.284059314179796
+  },
+  {
     "id": "nvidia/nemotron-3.5-lightning:free",
     "name": "Nemotron 3.5 Lightning",
     "slug": "nemotron-3-5-lightning",
     "contextLength": 1000000,
     "score": null,
     "hle": 0.105653382761817
-  },
-  {
-    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "name": "Nemotron 3 Nano Omni 30B A3B Reasoning",
-    "slug": "nemotron-3-nano-omni-30b-a3b",
-    "contextLength": 256000,
-    "score": null,
-    "hle": 0.0481927710843374
   }
 ]

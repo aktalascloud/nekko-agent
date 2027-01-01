@@ -43,6 +43,16 @@ class Roster(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             select(ranked[:5], lambda m: m['id'] != '1', ranked[:5])
 
+    def test_gateway_retry_is_bounded_and_never_retries_quota(self):
+        from unittest.mock import patch, Mock
+        probe = module['probe']
+        success = (200, 'data: {"choices":[{"delta":{"content":"OK"}}]}')
+        for events, result in [([(503, ''), success], True), ([(502, '')]*3, False), ([(429, '')], False)]:
+            send = Mock(side_effect=events)
+            with patch.dict(probe.__globals__, request=send, time=Mock()):
+                self.assertEqual(probe(provider(2)), result)
+            self.assertEqual(send.call_count, len(events))
+
     def test_availability_and_order(self):
         catalog = [provider(i) for i in range(8)]
         ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
