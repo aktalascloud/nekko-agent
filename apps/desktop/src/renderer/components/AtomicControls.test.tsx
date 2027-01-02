@@ -64,7 +64,7 @@ it('lists LAN beside NeoHorse and selects its real provider and model as primary
   vi.stubGlobal('nekko',{listModels:async (id:string) => id === local.id ? [neo] : [glimmer]});
   await act(async () => root.render(<ModelPicker expanded open providers={[local,lan]} providerId={local.id}
     models={[neo]} modelId={neo.id} onModel={pick} onProvider={vi.fn()} onOpenChange={vi.fn()}/>));
-  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-column="local"] [data-model-name]'));
+  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-part="local"] [data-model-name]'));
   const row = rows.find(el => el.textContent?.includes(glimmer.id));
   expect(row).toBeDefined();
   await act(async () => row!.click());

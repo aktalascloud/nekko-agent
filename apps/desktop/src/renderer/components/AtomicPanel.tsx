@@ -54,7 +54,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const hasNeo = useStore(s => !!lanProvider(s.providers, NEO_LAN));
   const allowNeo = hasNeo && !chat?.offline && !chat?.cloudOnly;
   const lanMain = providerId === LAN || providerId === NEO_LAN;
-  const allowed = (pid: string, mid?: string) => pid === NEO_LAN ? allowNeo && mid === NEO_LAN_MODEL : allowLan && mid === LAN_MODEL;
+  const allowed = (pid: string, mid?: string | null) => pid === NEO_LAN ? allowNeo && mid === NEO_LAN_MODEL : allowLan && mid === LAN_MODEL;
   const available = (!lanMain || allowed(providerId!, modelId)) && bridge && !remote && chat && chat.id === sessionId && safe(chat);
   const key = memoryKey(profile, chat?.memory === 'project' ? chat.workspaceId : null);
   const canLearn = available && profile && !chat.cloudOnly && chat.memory !== 'off' &&

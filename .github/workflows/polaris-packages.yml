@@ -42,8 +42,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           git -c core.autocrlf=false clone --filter=blob:none --no-checkout https://github.com/lymvista/DeskDive.git desk
           git -C desk -c core.autocrlf=false checkout --detach b47bf4f39
-          git -C desk -c core.autocrlf=false apply --index --ignore-space-change "$PWD/scripts/polaris/deskdive-roi.patch"
-          if ((git -C desk write-tree) -ne '207d6e94d071cc3797774739298f0998c7cf7497') { throw 'Unexpected DeskDive tree' }
+          git -C desk -c core.autocrlf=false apply --index "$PWD/scripts/polaris/deskdive-roi.patch"
+          $tree = git -C desk write-tree
+          Write-Host "DeskDive tree $tree"
+          if ($tree -ne '207d6e94d071cc3797774739298f0998c7cf7497') { throw 'Unexpected DeskDive tree' }
           Set-Location desk
           (Get-Content Cargo.toml) | Where-Object { $_ -notmatch 'trim-paths' } | Set-Content Cargo.toml
           $env:RUSTFLAGS = "-C target-cpu=haswell --remap-path-prefix=$PWD=build"

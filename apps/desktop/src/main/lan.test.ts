@@ -62,3 +62,37 @@ it('blocks restricted sessions, public addresses and disabled providers before f
     expect(fetcher).not.toHaveBeenCalled();
   } finally { fetcher.mockRestore(); }
 });
+
+const neo = {...provider, id:'neo-lan', baseUrl:'http://192.168.0.5:9001/v1/'};
+const lead = {providerId:neo.id, modelId:'local/NeoHorse_Precision', effort:'medium'};
+const job = {id:'a',sessionId:'s',kind:'lan' as const,role:0,input:'test',lanProviderId:'neo-lan' as const};
+it('routes three roles to NeoHorse LAN with two concurrent streams and no personal context', async () => {
+  let active = 0, peak = 0;
+  const fetcher = vi.spyOn(globalThis,'fetch').mockImplementation(async () => {
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    active--;
+    return new Response('data: {"choices":[{"delta":{"content":"42"}}]}\n\ndata: [DONE]\n');
+  });
+  try {
+    const rows = await swarm({run:(j,delta) => consult(service(lead,neo),j,signal,delta),cancel:vi.fn()},
+      's',false,[0,1,2],'test',[],signal,vi.fn(),[],{auto:false,lan:true,lanProviderId:'neo-lan',onRoute:vi.fn()});
+    expect(peak).toBe(2);
+    expect(rows.map(row => row.answer)).toEqual(['42','42','42']);
+    for (const [url, opts] of fetcher.mock.calls) {
+      expect(url).toBe('http://192.168.0.5:9001/v1/chat/completions');
+      expect(opts?.body).not.toContain('personal');
+      expect(JSON.parse(String(opts?.body))).toMatchObject({model:lead.modelId,temperature:0.7,thinking_budget_tokens:1024});
+    }
+  } finally { fetcher.mockRestore(); }
+});
+it('rejects missing, invalid, disabled and offline NeoHorse LAN without falling through to Glimmer', async () => {
+  const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected network'));
+  try {
+    for (const s of [service(),service({offline:true},neo),service({cloudOnly:true},neo),
+      service({}, {...neo,enabled:false}),service({}, {...neo,apiKey:''}),service({}, {...neo,baseUrl:'https://example.org/v1'})]) {
+      await expect(consult(s,job,signal,vi.fn())).rejects.toThrow();
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally { fetcher.mockRestore(); }
+});
