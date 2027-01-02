@@ -10,11 +10,11 @@ const out = path.join(repo, '.shots/layout-evidence', label);
 const source = process.env.NEKKO_TEST_SOURCE || repo;
 const renderer = path.join(source, 'apps/desktop/src/renderer');
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'fixture.css'), `@import "${renderer}/styles.css";\n@source "${renderer}";\n@source "${__dirname}/model-picker-viewport-fixture.tsx";\n`);
+fs.writeFileSync(path.join(out, 'picker-styles.css'), `@import "${renderer}/styles.css";\n@source "${renderer}";\n@source "${__dirname}/model-picker-viewport-fixture.tsx";\n`);
 const profile = fs.mkdtempSync(path.join(out, 'profile-'));
 const result = spawnSync(process.execPath, [path.join(__dirname, 'layout-evidence-integration.cjs')], {
   stdio: 'inherit', windowsHide: true,
-  env: { ...process.env, NEKKO_TEST_LABEL: label, NEKKO_PICKER_STAGE: stage, NEKKO_PICKER_PROFILE: profile, NEKKO_LAYOUT_FIXTURE: 'model-picker-viewport-fixture.tsx', NEKKO_LAYOUT_SANDBOX: 'model-picker-viewport-sandbox.cjs' },
+  env: { ...process.env, NEKKO_TEST_LABEL: label, NEKKO_PICKER_STAGE: stage, NEKKO_PICKER_PROFILE: profile, NEKKO_LAYOUT_FIXTURE: 'model-picker-viewport-fixture.tsx', NEKKO_LAYOUT_STYLES: 'picker-styles.css', NEKKO_LAYOUT_SANDBOX: process.env.NEKKO_PICKER_SANDBOX || 'model-picker-viewport-sandbox.cjs' },
 });
 fs.rmSync(profile, { recursive: true, force: true });
 if (result.error) throw result.error;
