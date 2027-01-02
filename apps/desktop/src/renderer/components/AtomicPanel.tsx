@@ -238,7 +238,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     {open && createPortal(<div ref={popup} data-atomic-panel style={anchor} role="region" aria-label="Настройки роя"
       className="quiet-popover fixed z-[100] overflow-y-auto overscroll-contain p-3 text-sm"
       onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { setOpen(false); menu.current?.querySelector('button')?.focus(); } }}>
-      <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Режим роя">
+      <div className="flex flex-wrap gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Режим роя">
         {modes.map(([value, label]) => <button key={value} type="button" data-swarm-mode={value}
           aria-pressed={value === mode} disabled={busy}
           className={'flex-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-medium transition-colors ' +

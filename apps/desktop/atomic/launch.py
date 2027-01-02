@@ -260,7 +260,7 @@ def configure_neo(model, weights=None):
                   file=sys.stderr, flush=True)
         if tuned:
             os.environ.pop("GGML_VK_SINGLE_SYNC", None)
-            os.environ.update(GGML_VK_MAX_NODES_PER_SUBMIT="1024", NEKKO_SPARSE_PENALTIES="1")
+            os.environ.update(GGML_VK_MAX_NODES_PER_SUBMIT="2048", NEKKO_SPARSE_PENALTIES="1")
         os.environ["GGML_VK_IQ3_ROWS"] = "8"
         # Generated epilogues can consume reordered weights with the original layout.
         # Disable them only for this profile, before Vulkan initializes.

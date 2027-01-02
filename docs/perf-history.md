@@ -11,6 +11,13 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### NeoHorse Precision and Vulkan scheduling · 0.12.1038 (2027-01-02)
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, DIO, Turbo4 131072 allocated, Q8 projector on CPU, no draft. `bench-neo.py --chat --reuse` with 2048 prompt and 128 generated tokens measured prefill/decode in tokens/s. The 0.12.1037 runtime gave 184.31/29.69. The new 236835ddb runtime with the original 1024-node submission limit gave 183.85/29.75. Raising it to 2048 permits larger command batches and measured 184.30/29.97. For 512 generated tokens with normal EOS the three runs gave 29.920525580087848, 29.903625472247594 and 30.030049442625238. All output hashes matched, including 11/12 calibration, 7/9, 6/9 and 7/9 seeded checks and three correct 2330-token retrievals. Full capacity was not filled in this run.
+
+Separate paired 2048/128 trials, submission limit/microbatch → prefill and decode. 512/512 → 164.20 and 29.67, 184.46 and 29.82. 2048/512 → 184.31 and 29.69, 184.42 and 29.77. 1024/256 → 182.62 and 29.67, 182.72 and 29.92. 1024/512 → 184.24 and 29.46, 184.42 and 29.74. Kept 2048/512 for consistent prefill. Background builds overlapped some runs. The small differences are within run-to-run variation.
+
+
 ### Juggernaut MOSS Turbo v2 · Polaris (2027-01-02)
 
 Before the packaging change, sd-cli 400a530 on RX 580 2048SP Vulkan, CPU Qwen3.5, Flux2 VAE, no LoRA, 512×512 Euler CFG 1, eight steps. Three matched scenes with seeds 7129, 1441 and 5017. Qizhen sampling took 65.82, 44.11 and 40.17 s. Juggernaut took 38.80, 38.30 and 37.58 s. RedCraft took 37.63, 37.91 and 38.54 s. The first trials overlapped with conversion and disk activity varied. These numbers do not establish a speedup from the release. Peak sampled adapter usage was 6263, 6259 and 6260 MiB respectively. Juggernaut was selected for portrait detail. LSQ reduced relative weight error against decoded FP8/BF16 from 0.56261% to 0.54773%. Activation collection failed on both backends.

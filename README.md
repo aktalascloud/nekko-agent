@@ -2,6 +2,8 @@
 
 [Русский](#ru) · [English](#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
 
+**0.12.1038 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **184.30** · генерация / decode **29.97** ток/с. Контекст выделен, заполнение 2048 токенов. [Условия / Method](docs/perf-history.md#january-2027--windows-polaris)
+
 <a id="ru"></a>
 
 ## Русский
@@ -12,7 +14,7 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/Nekko-Polaris-0.12.1038-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/Nekko-Polaris-0.12.1038-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -28,10 +30,10 @@
 
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** На RX 580 работает llama.cpp 1642219b9 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** На RX 580 работает llama.cpp 236835ddb с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
-- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
+- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. NeoHorse LAN выполняет до трёх ролей, по две одновременно. Одноимённая модель на этом ПК выбирается отдельно. Секреты и адрес вашей машины в комплект не входят.
 - **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. Juggernaut MOSS Turbo v2 Q8_0 LSQ и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 - **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 - **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
@@ -58,10 +60,10 @@ The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cp
 
 **Polaris changes and supported configurations**
 
-- **Chat and vision.** Vulkan llama.cpp 1642219b9, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
+- **Chat and vision.** Vulkan llama.cpp 236835ddb, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 - **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 - **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
-- **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
+- **LAN.** Use **NeoHorse LAN** (`local/NeoHorse_Precision`) or Glimmer (`glimmer-open-gsq`) as the main model or a swarm worker via a private OpenAI-compatible endpoint. NeoHorse LAN runs up to three roles, two at a time. A matching local model stays separate. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
 - **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. Juggernaut MOSS Turbo v2 Q8_0 LSQ, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
 - **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Tiny Vanya F1 reads replies with adjustable speed, pitch and intonation. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 - **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
