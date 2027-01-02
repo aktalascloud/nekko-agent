@@ -4457,7 +4457,6 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       providerId={pickerProviderId}
       models={pickerProviderId === providerId ? models : []}
       modelId={pickerModelId}
-      recent={recentModels}
       resolvedModelId={resolvedClaudeCodeModel}
       open={modelMenuOpen}
       onOpenChange={openModelMenu}

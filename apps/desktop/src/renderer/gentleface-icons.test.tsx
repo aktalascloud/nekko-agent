@@ -49,7 +49,7 @@ describe('Gentleface controls', () => {
   });
 
   it('bundles the 0.6.0 glyphs as line and solid artwork in the inherited colour', () => {
-    for (const name of ['search', 'keyboard', 'palette', 'cloud', 'puzzle', 'sparkles'] as const) {
+    for (const name of ['search', 'keyboard', 'palette', 'cloud', 'puzzle', 'sparkles', 'star'] as const) {
       const html = renderToStaticMarkup(<GfIcon name={name} />);
       expect(html, name).toContain('gf-icon-line');
       expect(html, name).toContain('gf-icon-solid');

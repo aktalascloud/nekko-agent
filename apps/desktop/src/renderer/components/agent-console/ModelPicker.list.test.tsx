@@ -124,11 +124,11 @@ it('jumps between Local and Cloud, opening a folded one, and says which is in vi
 });
 
 it('keeps the requested jump current when neither heading can reach the top', async () => {
-  const box = await show({ recent: ['cloud::claude-opus-5-5'] });
+  const box = await show();
   const list = box.querySelector<HTMLElement>('[data-model-scroll]')!;
   const local = list.querySelector<HTMLElement>('[data-model-part="local"]')!;
   const cloud = list.querySelector<HTMLElement>('[data-model-part="cloud"]')!;
-  // Recent puts both headings below the top at the 20px scroll limit.
+  // What is pinned on top puts both headings below the top at the 20px scroll limit.
   Object.defineProperties(list, { clientHeight: { value: 400 }, scrollHeight: { value: 420 } });
   local.getBoundingClientRect = () => new DOMRect(0, 80 - list.scrollTop);
   cloud.getBoundingClientRect = () => new DOMRect(0, 280 - list.scrollTop);

@@ -353,7 +353,7 @@ Type in the search field at the top of the model picker to find a model. While y
 search, **All**, **Cloud** and **Local** appear inside the field to narrow the matches.
 Filtering does not select a model or change the chat's mode. Older versions and less
 common models are under **Show more** and are always searchable. On desktop, the
-current model and models in **Recent** or **Starred** also stay in their provider's
+current model and models in **Starred** also stay in their provider's
 list. Scroll inside the picker in a short window; the model list scrolls without
 moving the search and Effort controls when there is room. The **Local** and
 **Cloud** shortcuts jump to those sections and highlight the one you chose, even

@@ -30,7 +30,7 @@ function Fixture() {
   return <main className="relative h-dvh bg-paper text-ink">
     <div className="composer-bar absolute inset-x-5 bottom-5 flex items-center rounded-xl bg-surface p-2">
       <ModelPicker providers={providers} providerId={selection.provider} modelId={selection.model}
-        models={catalog[selection.provider]} open={open} onOpenChange={setOpen} recent={recent}
+        models={catalog[selection.provider]} open={open} onOpenChange={setOpen} {...{ recent }}
         onProvider={() => {}} onModel={(provider, model) => { select({ provider, model }); setRecent((prev) => [...new Set([`${provider}::${model}`, ...prev])]); }}
         leading={<EffortChipBar {...effort} />} footer={<div className="menu-divider mt-1 shrink-0 px-1"><EffortSection {...effort} /></div>}
         fusion={() => <div className="px-4 text-xs">Fusion</div>} />
