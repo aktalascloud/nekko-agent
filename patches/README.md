@@ -10,8 +10,8 @@ The four series on `main` contain 30 patches. Use the order in each `series` fil
 |---|---|---|
 | Nekko Agent | [7b05136b6](https://github.com/nekko-labs/nekko-agent/commit/7b05136b6f740532c5dea9c6e6ce913b67f2d052) | [4](series) |
 | Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
-| stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
-| TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [3](tinyasr/series) |
+| stable-diffusion.cpp | [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9) | [6](stable-diffusion.cpp/series) |
+| TinyASR | [e708d1154](https://github.com/dkaraush/tinyasr/commit/e708d1154b5da759ca9badf4d0a34d5949860fa0) | [3](tinyasr/series) |
 
 [stdio.patch](../vendor/agent-browser/stdio.patch) уже есть в исходной Неко. Это отдельный адаптер браузера. The upstream browser adapter is outside the four fork series.
 

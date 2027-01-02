@@ -35,7 +35,7 @@ function Get-UpstreamSnapshot {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='3742a223cf4f7c395b17acf443d020e41f303ba5'
-$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
+$sdPin='46b35a91792ea73ba31313020ab2fbc63a20a4f9'
 if ($Pinned) {
     $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
     if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
@@ -71,7 +71,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '52fd40ea103e27e3474a48e9e6425b385311aa8d'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"

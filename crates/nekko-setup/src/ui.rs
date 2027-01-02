@@ -49,6 +49,8 @@ enum State {
     NeedsClose,
     /// Done: the bar fills, then folds into Open.
     Ready,
+    /// Open was pressed: the card stays until the app has started.
+    Opening,
     Failed,
 }
 
@@ -302,6 +304,8 @@ impl App {
                 self.step = Step::Finishing;
                 self.frame.action = Some(self.scene.ready_action());
             }
+            // Handled in user_event, which can end the event loop.
+            Msg::Opened => {}
             Msg::Failed(failure) => {
                 self.state = State::Failed;
                 // Open log has to be readable over the card.
@@ -382,13 +386,10 @@ impl App {
                     self.back_to_installing();
                 }
                 State::Ready => {
+                    self.state = State::Opening;
                     self.send(Cmd::Open);
-                    if let Some(w) = &self.window {
-                        w.set_visible(false);
-                    }
-                    self.finish(event_loop);
                 }
-                State::Installing => {}
+                State::Installing | State::Opening => {}
             },
         }
     }
@@ -442,7 +443,14 @@ impl ApplicationHandler<Msg> for App {
         }
     }
 
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, msg: Msg) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, msg: Msg) {
+        if matches!(msg, Msg::Opened) {
+            if let Some(w) = &self.window {
+                w.set_visible(false);
+            }
+            self.finish(event_loop);
+            return;
+        }
         self.on_msg(msg);
     }
 

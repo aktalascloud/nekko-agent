@@ -28,11 +28,11 @@ def media_turns(api, photos, output):
     ]:
         action = 'combine' if name == 'background' else name
         video = action == 'animate'
-        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-                      cfgScale=1, steps=4 if video else 8, seed=281238)
+                      cfgScale=1, steps=4 if video else 6, seed=281238)
         if action == 'generate':
-            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
+            params.update(width=1152, height=1728, enable_hr=False, upscale4x=True)
         opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
         if attachments:
             opts['images'] = attachments
@@ -168,7 +168,7 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, t
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert 'Muse-Glimmer' in selected and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
-        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        assert selected in ids and any('Juggernaut-MOSS-Turbo' in name for name in ids), ids
         # A side-by-side calibration shares the projector, never the API identity.
         stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
         muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')

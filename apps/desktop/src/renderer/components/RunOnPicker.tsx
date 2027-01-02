@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { computerIdOf, type Session } from '@nekko-agent/shared';
-import { liveDraft, pauseHostDraft, seedHostDraft } from '../hostDraft.js';
+import { hasLocalFrames, liveDraft, pauseHostDraft, seedHostDraft } from '../hostDraft.js';
 import { addCreatedSession, useStore, viewEnabled } from '../store.js';
 import { createChat } from '../newChatFolders.js';
 import { putCachedSession } from '../sessionCache.js';
@@ -25,6 +25,11 @@ import { tx, useTexts } from '../texts.js';
  */
 export const canMoveChat = (session: Session | null): session is Session => !!session && session.messages.length === 0 && !session.parentSessionId;
 
+/** Whether the first composer prompt is bound for Fleet. The plan gate only offers new choices. */
+export function routesThroughFleet(session: Session | null, fleetEnabled: boolean, chosen: boolean): boolean {
+  return chosen && fleetEnabled && canMoveChat(session);
+}
+
 /** Whether "Run on" offers other computers at all: one is connected and Simple mode shows computers. */
 export function useRunOnShown(): boolean {
   const any = useStore((s) => s.computers.length > 0);
@@ -47,12 +52,17 @@ export async function moveBlankChat(fromId: string, computerId: string | null, f
     if (!current) throw Error('Reopen the chat to switch computers.');
     if (current.paths.length || source.attachedPaths?.length) throw Error('Remove local files before switching computers.');
     const { text, images, videos } = current;
+    if (images.length && (source.chatType === 'video' || hasLocalFrames(fromId))) {
+      throw Error('Remove the private first frame before switching computers.');
+    }
     const draft = text || images.length || videos.length ? { text, images, videos } : null;
     const localOnly = source.incognito || source.syncOff;
     if (localOnly && draft) throw Error('Private drafts stay on this computer.');
     const previous = localOnly ? null : await api.getComposerDraft(fromId);
     if (!draft && previous?.draft) throw Error('This chat has a draft on its host. Reopen it before moving.');
-    const next = computerId ? await api.createSessionOn(computerId, folderId) : await createChat(store, folderId);
+    const next = computerId ? await api.createSessionOn(computerId, folderId)
+      // A folder chosen here is that one or nothing: one that is gone fails the move, and the chat stays as it was.
+      : folderId ? await api.createSession(folderId) : await createChat(store);
     // Show it now: the other computer's list may not hold it yet, and a list without it would close its pane.
     addCreatedSession(next);
     const check = () => {
@@ -119,8 +129,8 @@ export function RunOnPicker({ session, disabled, chip }: { session: Session | nu
   if (!shown || !canMoveChat(session)) return null;
   const here = computerIdOf(session.id);
   const current = computers.find((c) => c.id === (moving === undefined ? here : moving)) ?? null;
-  const gate = fleetGate(cloud, computers);
-  const onFleet = fleetOn && fleetChosen && gate === 'ready';
+  const onFleet = routesThroughFleet(session, fleetOn, fleetChosen);
+  const gate = onFleet ? 'ready' : fleetGate(cloud, computers);
   const pick = async (computerId: string | null, folderId?: string) => {
     pop.setOpen(false);
     chooseFleet(session.id, false);

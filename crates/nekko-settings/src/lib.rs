@@ -811,7 +811,7 @@ impl SettingsStore {
             };
             let images = std::path::Path::new(r"C:\AI\MODELS\images");
             if first
-                && images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
+                && images.join("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf").is_file()
                 && !rows
                     .iter()
                     .any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
