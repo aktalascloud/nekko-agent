@@ -7538,7 +7538,7 @@ index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840f
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b1906fda2 100644
+index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492ae20ee5cd 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7559,7 +7559,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
  import type { FusionCatalog } from './FusionColumn.js';
  import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
  import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
-@@ -39,9 +42,10 @@ const PANE_WIDTH = 400;
+@@ -41,9 +44,10 @@ const PICKED_MS = 380;
  const AUTO_KEY = '__automatic__';
  /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
  const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
@@ -7573,7 +7573,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
  
  // The load controls and their planner come with the first local model looked at.
  const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
-@@ -232,7 +236,10 @@ export function ModelPicker({
+@@ -237,7 +241,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7585,7 +7585,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
      };
      position();
      window.addEventListener('resize', position);
-@@ -242,7 +249,7 @@ export function ModelPicker({
+@@ -247,7 +254,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7594,7 +7594,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -263,19 +270,21 @@ export function ModelPicker({
+@@ -268,19 +275,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7620,7 +7620,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -436,7 +445,7 @@ export function ModelPicker({
+@@ -452,7 +461,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7629,8 +7629,8 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -475,7 +484,7 @@ export function ModelPicker({
-         data-row-key={rowKey}
+@@ -492,7 +501,7 @@ export function ModelPicker({
+         data-picked={picked === key || undefined}
          data-load-state={local ? state : undefined}
        >
 -        {local && !hasPane ? <LocalModelDetails model={m} name={label.name} onChanged={!readOnly && p.id === ENGINE_PROVIDER_ID && !p.computerId ? refreshEngine : undefined}>{option}</LocalModelDetails> : option}
@@ -7638,7 +7638,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -528,8 +537,11 @@ export function ModelPicker({
+@@ -545,8 +554,11 @@ export function ModelPicker({
      if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
@@ -7652,7 +7652,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
        : curateProviderModels(matches, { keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
-@@ -663,7 +675,7 @@ export function ModelPicker({
+@@ -680,7 +692,7 @@ export function ModelPicker({
        <h3 className="sticky top-0 z-10 bg-surface pb-1">
          <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
            <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -7661,7 +7661,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b
            <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
            {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
          </button>
-@@ -855,14 +867,14 @@ export function ModelPicker({
+@@ -872,14 +884,14 @@ export function ModelPicker({
              ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
            ] as const).map(([value, label, title]) => (
              <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
