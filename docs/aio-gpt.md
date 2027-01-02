@@ -70,7 +70,7 @@ py -3.13 -B scripts/install-tiny-vanya.py
 | `detailers/restoration` | 1× GaterV3 Restore FP32 ONNX | [Phhofm](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `upscalers` | ClearReality V1 Normal FP32 ONNX | [Kim2091](https://huggingface.co/Kim2091/ClearRealityV1) |
 
-Команда `py -3.13 -B scripts/download-aio.py photo restore` скачает комплект с энкодером ACTCAL и моделями обработки. Для улучшения готовых фото достаточно группы `restore`.
+Команда `py -3.13 -B scripts/download-aio.py photo restore` скачает комплект с энкодером ACTCAL и моделями обработки. Для улучшения готовых фото достаточно группы `restore`. [Детейлеры](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/detailers) и [апскейлер](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/upscalers) есть в общем каталоге. GPEN загружается по ссылке на исходный файл. При повторе Неко использует исходное разрешение и сохранённую настройку увеличения.
 
 ## Wan 2.2
 
