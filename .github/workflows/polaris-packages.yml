@@ -21,6 +21,42 @@ jobs:
           path: target/release/nekkod.exe
           if-no-files-found: error
           retention-days: 2
+  native-tools:
+    if: github.repository == 'aktalascloud/nekko-agent'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: python -B scripts/build-tinyasr.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tinyasr
+          path: apps/desktop/resources/bin/nekko-tinyasr.exe
+          if-no-files-found: error
+          retention-days: 2
+      - name: Build on-demand DeskDive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git -c core.autocrlf=false clone --filter=blob:none --no-checkout https://github.com/lymvista/DeskDive.git desk
+          git -C desk -c core.autocrlf=false checkout --detach b47bf4f39
+          git -C desk -c core.autocrlf=false apply --index "$PWD/scripts/polaris/deskdive-roi.patch"
+          if ((git -C desk write-tree) -ne '207d6e94d071cc3797774739298c7cf7497') { throw 'Unexpected DeskDive tree' }
+          Set-Location desk
+          (Get-Content Cargo.toml) | Where-Object { $_ -notmatch 'trim-paths' } | Set-Content Cargo.toml
+          $env:RUSTFLAGS = "-C target-cpu=haswell --remap-path-prefix=$PWD=build"
+          $env:CARGO_PROFILE_RELEASE_OPT_LEVEL = '3'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '1'
+          $env:CARGO_PROFILE_RELEASE_LTO = 'fat'
+          cargo +stable build --locked --release --bin deskdive
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deskdive
+          path: desk/target/release/deskdive.exe
+          if-no-files-found: error
+          retention-days: 2
   desktop:
     if: github.repository == 'aktalascloud/nekko-agent'
     runs-on: windows-2022

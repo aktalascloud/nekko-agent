@@ -49,7 +49,7 @@ it('keeps the slower local catalog alive when a cloud default answers first', as
   await act(async () => render());
   await act(async () => release([muse]));
   expect(listModels).toHaveBeenCalledTimes(2);
-  const row=host.querySelector<HTMLElement>('[data-model-column="local"] [data-model-name]');
+  const row=host.querySelector<HTMLElement>('[data-provider-group="provider:nekko-engine"] [data-model-name]');
   expect(row?.textContent).toContain('Muse Glimmer');
   await act(async () => row!.click());
   expect(pick).toHaveBeenCalled();

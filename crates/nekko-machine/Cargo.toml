@@ -19,7 +19,9 @@ tokio.workspace = true
 [target.'cfg(windows)'.dependencies]
 # Wdk_System_SystemInformation + Win32_System_WindowsProgramming: the kernel's
 # process snapshot, for what WSL's VM holds (sysinfo cannot open vmmemWSL).
-windows-sys = { workspace = true, features = ["Wdk_System_SystemInformation", "Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_WindowsProgramming", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+windows-sys = { workspace = true, features = ["Wdk_System_SystemInformation", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_WindowsProgramming", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+# DXCore (COM, which windows-sys does not cover): each GPU's name, memory and whether it is integrated.
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DXCore"] }
 
 # macOS temperature sensors (IOKit HID). Only there: on Windows sysinfo's
 # component support is WMI with process-wide COM security, which the daemon

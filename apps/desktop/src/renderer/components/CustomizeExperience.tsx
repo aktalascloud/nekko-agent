@@ -79,7 +79,7 @@ export function ExperienceControls({ onSettings }: { onSettings: (group: string)
     </section>
     <section>
       <h3>{tx('Working steps')}</h3>
-      <p>{tx('What you see while a reply is being written. Finished steps fold to one line.')}</p>
+      <p>{tx("What you see of a reply's steps: a row for each, or one line you can open.")}</p>
       <WorkingStepsExample />
     </section>
   </div>;

@@ -15,8 +15,8 @@ const labels: Record<MediaKind, [string, string, string, string]> = {
   stt: ['Диктовка', 'Dictation', 'TinyASR', 'Whisper Large v3'],
   sfx: ['Звуковые эффекты', 'Sound effects', 'SA3', 'Stable Audio 3 SFX'],
   music: ['Музыка', 'Music', 'ACE-Step', 'Stable Audio 3 Music'],
-  image: ['Создание фото', 'Create pictures', 'MOSS', 'Pollinations · Sana'],
-  edit: ['Правка и объединение', 'Edit and combine', 'MOSS', 'Qwen Image Edit'],
+  image: ['Создание фото', 'Create pictures', 'Juggernaut Turbo V2', 'Pollinations · Sana'],
+  edit: ['Правка и объединение', 'Edit and combine', 'Juggernaut Turbo V2', 'Qwen Image Edit'],
   enhance: ['Улучшение фото', 'Enhance pictures', 'GPEN · GaterV3', 'Real-ESRGAN'],
   video: ['Видео', 'Video', 'Wan 2.2', 'LTX Video · 2 с'],
 };

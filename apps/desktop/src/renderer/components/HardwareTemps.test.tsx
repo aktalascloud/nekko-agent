@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { formatTemperature, temperatureTone } from '@nekko-agent/shared';
+import { formatTemperature, modelGpu, temperatureTone } from '@nekko-agent/shared';
 vi.mock('../store.js', () => ({ useStore: (select: (s: unknown) => unknown) => select({ settings: {} }) }));
 import { hardwareRows } from './MonitorsDock.js';
 
@@ -17,6 +17,19 @@ describe('Hardware monitor temperatures', () => {
     expect(hardwareRows(on, { ...system, temps: { gpuC: 70 } }, gpu([{ name: 'Radeon' }]))[2].temp).toBe(70);
     expect(hardwareRows(on, { ...system, temps: { gpuC: 70 } }, gpu([{ name: 'A' }, { name: 'B' }])).slice(2, 4).map((r) => r.temp)).toEqual([undefined, undefined]);
     expect(hardwareRows(on, { ...system, temps: { gpuC: 70 } }, gpu([{ name: 'A', temperatureC: 40 }]))[2].temp).toBe(40);
+  });
+
+  it('gives a laptop both GPUs, the integrated one with its own memory row', () => {
+    const both = gpu([{ name: 'RTX 5070 Ti' }]);
+    both.devices.push({ name: 'Intel Arc', memoryTotalMB: 18432, memoryUsedMB: 3072, memoryFreeMB: 15360, utilizationPct: 48, outsideTotals: true } as never);
+    expect(hardwareRows(on, system, both).slice(2).map((r) => [r.label, r.text])).toEqual([
+      ['GPU 1: RTX 5070 Ti', '5%'], ['GPU 2: Intel Arc', '48%'], ['VRAM', '0.0 / 0.0 GiB (0%)'], ['GPU 2 memory', '3.0 / 18.0 GiB (17%)'],
+    ]);
+    const only = { source: 'windows' as const, unified: true, totalMB: 18432, usedMB: 3072, freeMB: 15360, devices: [{ name: 'Intel Arc', memoryTotalMB: 18432, memoryUsedMB: 3072, memoryFreeMB: 15360, utilizationPct: 48 }] };
+    expect(hardwareRows(on, system, only).slice(2).map((r) => [r.label, r.text])).toEqual([['GPU 1: Intel Arc', '48%'], ['GPU memory', '3.0 / 18.0 GiB (17%)']]);
+    // For showing only: models are not placed by it, so no memory pool for them.
+    expect(modelGpu(only)).toBeNull();
+    expect(modelGpu(both)).toBe(both);
   });
 
   it('shows nothing where there is no sensor or the monitor is off', () => {

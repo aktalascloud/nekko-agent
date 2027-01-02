@@ -32,7 +32,7 @@ def build():
         for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
             git('apply', '--index', str(PATCHES / patch))
         tree = subprocess.check_output(['git', 'write-tree', '--missing-ok'], cwd=repo, text=True).strip()
-        if tree != 'e18133eeefb2bbde2baff233aa84c015cb5cd236':
+        if tree != '2bcd8494ee22ddc2f02566e7f34319eed7d8c6fa':
             raise ValueError('Check the TinyASR patch series')
         (repo / 'src/bin').mkdir(exist_ok=True)
         shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')

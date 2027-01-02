@@ -93,7 +93,7 @@ describe('pictures of a synced chat that are not here (#3298)', () => {
   it('a generated picture still on its way keeps its size and offers no Edit', () => {
     const generated = { modelId: 'm/flux', width: 768, height: 512, steps: 4, cfgScale: 1, seed: 7, ms: 900 };
     const message = { id: 'a1', role: 'assistant' as const, content: '', createdAt: 1, images: [`nekko-blob:${'b'.repeat(64)}.png`], generated };
-    const html = renderToStaticMarkup(<MessageBubble message={message as never} chronological onEditImage={vi.fn()} />);
+    const html = renderToStaticMarkup(<MessageBubble message={message as never} chronological />);
     expect(html).toContain('data-picture-missing="coming"');
     expect(html).toContain('aspect-ratio:768 / 512');
     expect(html).not.toContain('data-edit-image');
@@ -118,6 +118,13 @@ describe('an imported message with attached documents (#4097)', () => {
     expect(html.indexOf('notes.txt')).toBeLessThan(html.indexOf('Summarise this.'));
   });
 
+  it.each([false, true])('shows documents attached to a reply (chronological=%s)', (chronological) => {
+    const html = renderToStaticMarkup(<MessageBubble message={{ ...message, role: 'assistant' as const, attachments: [{ name: 'out.md', text: '# Out' }] }} chronological={chronological} />);
+
+    expect(html).toContain('out.md');
+    expect(html).toContain('# Out');
+  });
+
   it('offers no Edit, Reset here or Split here, which would re-send it without its attachments', () => {
     const actions = { onResend: vi.fn(), onReset: vi.fn(), onSplit: vi.fn() };
 
@@ -131,8 +138,8 @@ describe('an imported message with attached documents (#4097)', () => {
     expect(attached).toContain('Copy');
   });
 
-  it('shows a message that is only an attachment', () => {
-    const html = renderToStaticMarkup(<MessageBubble message={{ ...message, content: '', attachments: [{ name: 'a.md', text: '# A' }] }} />);
+  it.each(['user', 'assistant'] as const)('shows an attachment-only %s message in chronological mode', (role) => {
+    const html = renderToStaticMarkup(<MessageBubble message={{ ...message, role, content: '', attachments: [{ name: 'a.md', text: '# A' }] }} chronological />);
 
     expect(html).toContain('<summary');
     expect(html).toContain('# A');

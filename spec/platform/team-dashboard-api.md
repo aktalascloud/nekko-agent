@@ -658,11 +658,13 @@ is not configured.
 ```json
 {
   "members": [
-    { "id": "uuid", "email": "philip@nekkolabs.com", "role": "admin", "created_at": "..." },
-    { "id": "uuid", "email": "travis@nekkolabs.com", "role": "staff", "created_at": "..." }
+    { "id": "uuid", "email": "philip@nekkolabs.com", "role": "admin", "created_at": "...", "can_be_admin": true },
+    { "id": "uuid", "email": "travis@nekkolabs.com", "role": "staff", "created_at": "...", "can_be_admin": true }
   ]
 }
 ```
+
+`can_be_admin`: the email is on the fixed list, so the `admin` role can be given.
 
 ### `PATCH /v1/staff/members/:id`
 
@@ -674,6 +676,22 @@ is not configured.
 
 **Error codes:**
 - 409: `{"error":"cannot-demote-self"}`
+- 409: `{"error":"not-on-admin-list"}`: `admin` is only for the emails fixed in the service's code ([admin accounts](admin-plan-switch.md#who-is-an-admin))
+
+Writes audit entry `change_role` in the same transaction.
+
+### `POST /v1/staff/members`
+
+**Role:** admin only. Adds an account that has signed in with a proven email. Writes audit entry `add_member` in the same transaction.
+
+**Request body:** `{ "email": "...", "role": "staff" | "admin" }`
+
+**Response (201):** `{ "id": "uuid", "role": "staff" }`
+
+**Error codes:**
+- 400: `invalid-email`, `invalid-role`
+- 404: `no-verified-account`
+- 409: `not-on-admin-list`, `already-member`
 
 ## Audit log
 

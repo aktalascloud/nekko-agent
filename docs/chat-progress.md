@@ -88,7 +88,7 @@ The initial presentation is shared by desktop and Local Web UI. Native phone pro
 
 ## Message times and starting a chat
 
-Swipe left on the trackpad, or drag left from non-interactive chat space, to reveal local times beside messages and working steps in the desktop or Local Web UI transcript. The pull stops at its limit; reversing direction pulls it back immediately. Swiping right does not reveal times. Expand working steps and purpose groups to see each tool call's start time. The gutter leaves room for the full time, including AM/PM.
+Swipe left on the trackpad, or drag left from non-interactive chat space, to reveal local times beside messages and working steps in the desktop or Local Web UI transcript. The pull stops at its limit; reversing direction pulls it back immediately. Swiping right does not reveal times. Open a reply's working steps to see each tool call's start time. The gutter leaves room for the full time, including AM/PM.
 
 A mouse or touch drag keeps the times visible while held still, then springs back on release. Vertical scrolling, buttons, links, editors and code blocks keep their normal behavior. Trackpad wheel events do not report finger release to the renderer, so the return starts after a brief 80ms without horizontal input rather than using an exact finger-up event. Trackpad momentum can still generate input after your fingers lift.
 
@@ -102,7 +102,7 @@ Settings > Look and layout > In a chat > **Working steps** decides how much of e
 - **Always show**: every chat shows its steps, as before.
 - **Always fold**: every chat folds them.
 
-The choice matters while a reply is being written: finished steps fold to one line either way. Two sample chats under the choices play the difference. **Customization**, in the account menu, has the same choices and samples.
+When steps show, each tool call keeps its own row, during the reply and after it. Click the summary line to fold them. Two sample chats under the choices play the difference. **Customization**, in the account menu, has the same choices and samples.
 
 A folded summary still opens with a click. The setting is kept on this computer.
 

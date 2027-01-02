@@ -27,7 +27,7 @@ area: chat
 
 Settings > Appearance > **Working steps**, and Customize > Experience. Kept on this computer (`nekko.workingSteps`); an unset or unknown value is **Smart**, so every install gets Smart from now on.
 
-- **Smart:** coding requests show their live steps. Other conversations fold them: each group stays closed even while the reply runs, and reasoning rows are out of sight. The group still opens with a click. After a reply, desktop groups can fold for readability as before.
+- **Smart:** coding requests show their live steps. Other conversations fold them: each group stays closed even while the reply runs, and reasoning rows are out of sight. The group still opens with a click. On the desktop, the steps of coding requests stay open after the reply too, one row per call (2027-01-02, [every step stays in sight](tool-calls-grouped-by-purpose.md#every-step-stays-in-sight-desktop-and-local-web-ui-2027-01-02)).
 - **Always show:** the behavior before 2026-12-01.
 - **Always fold:** every chat folds, as a conversation does under Smart.
 

@@ -231,7 +231,7 @@ impl Browsers {
             tasks.remove(session_id);
         }
         let scope = tasks.get_mut(session_id)?;
-        scope.last_used = std::time::Instant::now();
+        scope.touch();
         Some(scope.sites.clone())
     }
 

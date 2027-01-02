@@ -107,6 +107,9 @@ pub fn busiest_engine(readings: impl IntoIterator<Item = (u32, f64)>) -> HashMap
 }
 
 #[cfg(windows)]
+pub(crate) use platform::instances;
+
+#[cfg(windows)]
 mod platform {
     use std::collections::{HashMap, HashSet};
     use windows_sys::Win32::System::Performance::{
@@ -170,7 +173,7 @@ mod platform {
 
     /// Each instance of a wildcard counter, as `(instance name, value)`, from
     /// the query's last collection.
-    fn instances(counter: *mut core::ffi::c_void) -> Vec<(String, f64)> {
+    pub(crate) fn instances(counter: *mut core::ffi::c_void) -> Vec<(String, f64)> {
         // SAFETY: a counter handle the caller owns; the buffer is sized by the
         // first PdhGetFormattedCounterArrayW call, and the names it holds are
         // read before it is dropped.

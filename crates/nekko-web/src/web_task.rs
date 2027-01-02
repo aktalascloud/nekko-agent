@@ -26,7 +26,7 @@ pub const IDLE: Duration = Duration::from_secs(30 * 60);
 /// (`co.jp`, `com.au`): naming one would cover every site in that country.
 const REGISTRY_LABELS: &[&str] = &["co", "com", "org", "net", "ne", "or", "ac", "go", "gov", "edu"];
 
-/// One approved task: the sites it covers and when it was last used.
+/// One approved task: the sites it covers and when it ends unless it is used again.
 #[derive(Clone, Debug)]
 pub struct TaskScope {
     pub sites: Vec<String>,
@@ -477,6 +477,8 @@ mod tests {
         let mut old = scope.clone();
         old.simulated_idle = IDLE;
         assert!(old.expired());
+        old.touch();
+        assert!(!old.expired());
         scope.add("stripe.com".into());
         scope.add("stripe.com".into());
         assert_eq!(scope.sites, sites(&["fly.io", "stripe.com"]));

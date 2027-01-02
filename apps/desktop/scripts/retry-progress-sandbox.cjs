@@ -37,11 +37,11 @@ app.whenReady().then(async () => {
       await run(`layoutFixture.emit({type:'tool_call',call:{id:'${id}',name:'read_file',input:{path:'${name}'}}})`); await sleep(120);
       await run(`layoutFixture.emit({type:'tool_result',result:{toolCallId:'${id}',output:'Synthetic guidance'}})`); await sleep(120);
     }
-    await check(`!!document.querySelector('[data-purpose-group="guidance"]')`, 'Purpose grouping exists while the turn is still running');
+    await check(`document.querySelectorAll('[data-activity-group] li').length === 2`, 'Each call keeps its own row while the turn is still running');
     await capture('grouped-live-1280');
     await run(`layoutFixture.emit({type:'reasoning',delta:'Now inspect the source code.'})`); await sleep(250);
     await check(`document.querySelectorAll('[data-chat-thought]').length === 2`, 'Second thought expands immediately without hiding the first');
-    if (!before) await check(`document.querySelector('[data-chat-thought] + div button')?.getAttribute('aria-expanded') === 'false'`, 'Previous tool phase folds as the next thought arrives');
+    if (!before) await check(`document.querySelector('[data-chat-thought] + div button')?.getAttribute('aria-expanded') === 'true'`, 'Previous tool phase stays open as the next thought arrives');
     await capture('next-thought-1280');
     win.setContentSize(460, 1000); await sleep(500);
     await check(`document.documentElement.scrollWidth <= innerWidth`, 'No page overflow at mobile width');

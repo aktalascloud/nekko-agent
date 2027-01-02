@@ -82,6 +82,9 @@ class MossTests(TestCase):
                     self.assertFalse(restored.getexif())
 
     def test_tile_cost_and_edges(self):
+        for size in [(1152, 1728), (1728, 1152)]:
+            self.assertEqual(moss.tile_shape(size, 1), (576, 64))
+            self.assertEqual(moss.tile_shape(size, 4), (576, 32))
         for size in [(736, 1104), (1104, 736)]:
             self.assertEqual(moss.tile_shape(size, 1), (368, 64))
             self.assertEqual(moss.tile_shape(size, 4), (368, 32))

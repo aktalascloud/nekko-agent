@@ -817,7 +817,7 @@ pub fn diffusion_args(
             tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
         }
         if !tokenizer.is_file() {
-            return Err("MOSS-Image requires the official Qwen3.5 tokenizer.json beside the model.".into());
+            return Err("Для Juggernaut нужен tokenizer.json из набора MOSS-Image рядом с моделью.".into());
         }
         args.extend([
             "--tokenizer".into(),
@@ -827,7 +827,7 @@ pub fn diffusion_args(
             "-t".into(),
             "8".into(),
             "--steps".into(),
-            "8".into(),
+            "6".into(),
             "--cfg-scale".into(),
             "1".into(),
         ]);
@@ -1090,6 +1090,25 @@ pub fn is_muse(value: &str) -> bool {
     .any(|name| stem.eq_ignore_ascii_case(name))
 }
 
+pub(crate) fn juggernaut_files(model: &Value) -> Option<[(&'static str, std::path::PathBuf); 3]> {
+    let file = std::path::Path::new(model.get("path")?.as_str()?);
+    if !file.file_name()?.to_string_lossy().to_ascii_lowercase().starts_with("juggernaut-moss-turbo-") {
+        return None;
+    }
+    let models = file.parent()?.parent()?;
+    let mut tokenizer = file.with_file_name("tokenizer.json");
+    if !tokenizer.is_file()
+        && let Some(local) = std::env::var_os("LOCALAPPDATA")
+    {
+        tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
+    }
+    Some([
+        ("llm", models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")),
+        ("vae", models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")),
+        ("tokenizer", tokenizer),
+    ])
+}
+
 pub fn is_moss_profile(id: &str) -> bool {
     id.eq_ignore_ascii_case(MOSS_JUGGERNAUT) || id.eq_ignore_ascii_case(MOSS_QIZHEN)
 }
@@ -1100,7 +1119,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
     let request = if moss {
         profiled = request.clone();
         let obj = profiled.as_object_mut().ok_or("Invalid MOSS request")?;
-        for (k, value) in [("width", 736), ("height", 1104), ("steps", 8), ("cfgScale", 1)] {
+        for (k, value) in [("width", 736), ("height", 1104), ("steps", 6), ("cfgScale", 1)] {
             obj.entry(k).or_insert(json!(value));
         }
         &profiled
@@ -1155,9 +1174,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
             return Err("Тег настроек SD зарезервирован для профиля MOSS.".into());
         }
         let sample = &mut native["sample_params"];
-        sample["sample_method"] = json!("euler");
+        sample["sample_method"] = json!("euler_a");
         sample["scheduler"] = json!("simple");
-        sample["eta"] = json!(0);
+        sample["eta"] = json!(1);
         sample["flow_shift"] = json!(5);
         native["clip_skip"] = json!(-1);
         native["cache_mode"] = json!("cache-dit");
@@ -1175,7 +1194,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
             native["init_image"] = photo.clone();
             native["strength"] = json!(0.68);
             native["hires"] = json!({"enabled": false});
-        } else if request["enable_hr"] != false {
+        } else if request["enable_hr"] == true {
             // The requested size is the final SD frame, before the optional 4x pass.
             let base = |key: &str| {
                 let pixels = request[key].as_f64().unwrap_or_default() as u32;

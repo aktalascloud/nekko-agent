@@ -20,6 +20,8 @@ import { DoneRow } from './TurnStatsLine.js';
 import { UntestedRow } from './UntestedRow.js';
 import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
 import { missingPicture, PictureNotHere } from './PictureNotHere.js';
+import { PictureActionRow, PictureCompare, usePictures } from './PictureResult.js';
+import { pictureId } from './photoStage.js';
 import { formatBytes } from '../storageFormat.js';
 import { useMotionAllowed, useWordFade } from './streamText.js';
 import { beginReading } from '../../localVoice.js';
@@ -45,7 +47,6 @@ export const MessageBubble = memo(function MessageBubble({
   onRestart,
   onImageClick,
   onImageContextMenu,
-  onEditImage,
   partRedo,
   chronological,
   cards,
@@ -75,8 +76,6 @@ export const MessageBubble = memo(function MessageBubble({
   onRestart?: (id: string) => void;
   onImageClick?: (src: string) => void;
   onImageContextMenu?: (e: React.MouseEvent, src: string) => void;
-  /** Photo chats: an Edit button under each generated picture. */
-  onEditImage?: (src: string) => void;
   /** Narration replies: redo a part and switch its versions. `redoing` is the part being read again, as `messageId:index`. */
   partRedo?: PartRedoHandlers & { redoing?: string | null };
   chronological?: boolean;
@@ -158,17 +157,19 @@ export const MessageBubble = memo(function MessageBubble({
     if (message.reasoning) {
       parts.push(<ReasoningBlock key="reasoning" text={message.reasoning} live={false} duration={message.reasoningSeconds ?? null} />);
     }
-    if (displayText && !message.transcript) {
+    const hasText = displayText && !message.transcript;
+    if (hasText || message.attachments?.length) {
       parts.push(
         <div key="text" className={`group ${entering ? 'fade-in ' : ''}flex justify-start`} data-vt-stamp={stamp || undefined}>
           <div className="msg-ai" data-voice={voice} data-likely-note={likelyNote || undefined}>
             {!entering && claudeCode && <ClaudeCodeSpeaker />}
             {voice === 'working' && <ThoughtIcon className="msg-voice-icon" />}
-            <div data-chat-search-text className={fading ? 'word-fade' : undefined} ref={textRef}><ReplyArtifactCards.Provider value={cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={replyText} topics askTail={voice === 'reply' || voice === 'attention'} runnable /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>
+            {message.attachments?.length ? <AttachedTexts attachments={message.attachments} /> : null}
+            {hasText && <div data-chat-search-text className={fading ? 'word-fade' : undefined} ref={textRef}><ReplyArtifactCards.Provider value={cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={replyText} topics askTail={voice === 'reply' || voice === 'attention'} runnable /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
             {/* A note between steps is not the end of anything. */}
             {!entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length && voice !== 'working' && voice !== 'attention'} stats={message.turnStats} />}
             {!entering && !message.interrupted && <ReplyChoicesMessage.Provider value={message.id}><UntestedRow untested={message.turnStats?.untested} /></ReplyChoicesMessage.Provider>}
-            {displayText && message.content && (
+            {hasText && message.content && (
               // A note between steps floats its actions over its corner rather than holding an empty line open below it.
               <div className={`${voice === 'working' ? 'absolute right-0 top-0 rounded bg-surface px-1.5 py-0.5 touch:static touch:mt-1 touch:bg-transparent touch:p-0' : 'mt-1'} flex gap-3 text-2xs text-ink-faint opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70`} data-message-actions>
                 <button onClick={copy} title={tx('Copy message')} className="inline-flex items-center gap-1 hover:text-ink">{copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}{copied ? tx('Copied') : tx('Copy')}</button>
@@ -187,7 +188,7 @@ export const MessageBubble = memo(function MessageBubble({
     if (message.toolCalls?.length) {
       message.toolCalls.forEach((c) => parts.push(<ToolCard key={c.id} call={c} />));
     }
-    if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} onEditImage={onEditImage} />);
+    if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} />);
     if (message.localMedia) parts.push(<LocalPlayer key="local-media" media={message.localMedia} />);
     if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
     if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
@@ -243,7 +244,7 @@ export const MessageBubble = memo(function MessageBubble({
             })}
           </div>
         ) : null}
-        {isUser && message.attachments?.length ? <AttachedTexts attachments={message.attachments} /> : null}
+        {message.attachments?.length ? <AttachedTexts attachments={message.attachments} /> : null}
         {!isUser && message.reasoning && (
           <ReasoningBlock text={message.reasoning} live={false} duration={message.reasoningSeconds ?? null} />
         )}
@@ -585,43 +586,52 @@ function TranscriptReply({ transcript: t, text, entering }: { transcript: NonNul
   );
 }
 
-function GeneratedImages({ message, entering, onImageClick, onImageContextMenu, onEditImage }: {
+function GeneratedImages({ message, entering, onImageClick, onImageContextMenu }: {
   message: ChatMessage;
   entering: boolean;
   onImageClick?: (src: string) => void;
   onImageContextMenu?: (e: React.MouseEvent, src: string) => void;
-  /** Photo chats: put this picture in the composer to change it. */
-  onEditImage?: (src: string) => void;
 }) {
   const g = message.generated;
   const model = g?.modelId.split('/').pop();
+  // A Photo chat's own actions; anywhere else a picture is only shown.
+  const pictures = usePictures();
+  const [comparing, setComparing] = useState<number | null>(null);
+  const large = pictures?.openIn;
+  const shape = g ? { aspectRatio: `${g.width} / ${g.height}` } : undefined;
   return (
     <div className={`${entering ? 'fade-in ' : ''}flex flex-col items-start gap-2`}>
-      {message.images!.map((image, i) => missingPicture(image) ? (
-        <PictureNotHere key={`${message.id}-${i}`} why={missingPicture(image)!} className="w-full max-w-[512px] rounded-xl"
-          style={{ aspectRatio: g ? `${g.width} / ${g.height}` : '1 / 1' }} />
-      ) : (
-        <img
-          key={`${message.id}-${i}`}
-          loading={g ? 'lazy' : 'eager'} decoding="async"
-          src={image}
-          alt={g ? `Generated ${g.video ? 'clip' : 'image'}, ${g.width}×${g.height}` : 'Generated image'}
-          className="h-auto w-full max-w-[512px] cursor-pointer rounded-xl border border-line"
-          style={g ? { aspectRatio: `${g.width} / ${g.height}` } : undefined}
-          onClick={() => onImageClick?.(image)}
-          onContextMenu={(e) => onImageContextMenu?.(e, image)}
-          title="Click to preview · right-click to copy or save"
-        />
-      ))}
-      {onEditImage && g && !g.video && message.images!.map((image, i) => missingPicture(image) ? null : (
-        <button key={`edit-${message.id}-${i}`} type="button" className="btn btn-ghost py-0.5 text-xs" onClick={() => onEditImage(image)} data-edit-image
-          title="Attach this picture to the composer, then describe what to change">
-          Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
-        </button>
-      ))}
+      {message.images!.map((image, i) => {
+        const key = `${message.id}-${i}`;
+        const why = missingPicture(image);
+        if (why) return <PictureNotHere key={key} why={why} className="w-full max-w-[512px] rounded-xl" style={{ aspectRatio: g ? `${g.width} / ${g.height}` : '1 / 1' }} />;
+        const id = pictureId(message.id, i);
+        const version = pictures?.versions.get(id);
+        const beside = version && large;
+        return (
+          <div key={key} className="flex w-full flex-col items-start gap-2" data-picture>
+            {comparing === i && !beside && version?.from[0] ? (
+              <PictureCompare before={version.from[0]} after={image} className="w-full max-w-[512px]" style={shape} />
+            ) : (
+              <img
+                loading={g ? 'lazy' : 'eager'} decoding="async"
+                src={image}
+                alt={g ? `Generated ${g.video ? 'clip' : 'image'}, ${g.width}×${g.height}` : 'Generated image'}
+                className={`h-auto w-full ${beside ? 'max-w-[200px]' : 'max-w-[512px]'} cursor-pointer rounded-xl border ${beside && beside.id === id ? 'border-accent' : 'border-line'}`}
+                style={shape}
+                onClick={() => (beside ? beside.choose(id) : onImageClick?.(image))}
+                onContextMenu={(e) => onImageContextMenu?.(e, image)}
+                title={beside ? 'Show it beside the chat · right-click to copy or save' : 'Click to preview · right-click to copy or save'}
+                data-picture-image
+              />
+            )}
+            {version && pictures && !beside && <PictureActionRow version={version} actions={pictures} comparing={comparing === i} onCompare={(on) => setComparing(on ? i : null)} />}
+          </div>
+        );
+      })}
       {g?.moss ? (
         <p className="text-2xs text-ink-faint" data-moss-result>
-          {g.moss.enhanced ? 'GaterV3' : 'MOSS · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
+          {g.moss.enhanced ? 'GaterV3' : g.modelId?.toLowerCase().includes('juggernaut') ? 'Juggernaut Turbo V2 · GaterV3' : 'MOSS · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
         </p>
       ) : g && (
         <p className="text-2xs text-ink-faint">

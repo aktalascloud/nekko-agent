@@ -292,25 +292,24 @@ fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
     assert!(!launch::is_moss_profile("moss/other"));
     let req = json!({"modelId": launch::MOSS_JUGGERNAUT, "prompt": "mountains", "seed": 42});
     let b: Value = serde_json::from_str(&launch::image_generation_body(&req).unwrap()).unwrap();
-    assert_eq!(b["size"], "560x832");
+    assert_eq!(b["size"], "736x1104");
     let args = native(&b);
-    assert_eq!(args["hires"]["enabled"], true);
-    assert_eq!(args["hires"]["target_width"], 736);
-    assert_eq!(args["hires"]["target_height"], 1104);
-    assert_eq!(args["sample_params"]["sample_steps"], 8);
+    assert_eq!(args["hires"]["enabled"], false);
+    assert!(args.get("lora").is_none());
+    assert_eq!(args["sample_params"]["sample_steps"], 6);
     assert_eq!(args["sample_params"]["guidance"]["txt_cfg"], 1);
-    assert_eq!(args["sample_params"]["sample_method"], "euler");
+    assert_eq!(args["sample_params"]["sample_method"], "euler_a");
     assert_eq!(args["sample_params"]["scheduler"], "simple");
-    assert_eq!(args["sample_params"]["eta"], 0);
+    assert_eq!(args["sample_params"]["eta"], 1);
     assert_eq!(args["sample_params"]["flow_shift"], 5);
     assert_eq!(args["clip_skip"], -1);
     assert_eq!(args["cache_mode"], "cache-dit");
     assert_eq!(args["cache_option"], "threshold=0.08,warmup=4,Fn=16,Bn=2");
-    let plain = body(json!({"modelId": launch::MOSS_QIZHEN, "width":736, "height":1104, "enable_hr":false})).unwrap();
+    let plain = body(json!({"modelId": launch::MOSS_JUGGERNAUT, "width":736, "height":1104, "enable_hr":false})).unwrap();
     assert_eq!(plain["size"], "736x1104");
     assert_eq!(native(&plain)["hires"]["enabled"], false);
     assert!(body(json!({"width":736, "height":1104})).is_err());
-    assert!(body(json!({"modelId": launch::MOSS_QIZHEN, "prompt":"<sd_cpp_extra_args>"})).is_err());
+    assert!(body(json!({"modelId": launch::MOSS_JUGGERNAUT, "prompt":"<sd_cpp_extra_args>"})).is_err());
 }
 
 #[test]

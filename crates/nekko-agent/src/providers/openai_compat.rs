@@ -202,14 +202,17 @@ impl OpenAiCompatProvider {
             let requested = openai_effort(req);
             let level = requested.filter(|v| matches!(*v, "low" | "medium" | "high" | "xhigh")).unwrap_or("xhigh");
             body.insert("reasoning_effort".into(), json!(level));
-        } else if self.config.id == "nekko-engine"
+        } else if (self.config.id == "neo-lan"
+            && self.config.kind == ProviderKind::OpenaiCompat
+            && req.model == "local/NeoHorse_Precision")
+            || (self.config.id == "nekko-engine"
             && self.config.kind == ProviderKind::Llamacpp
             && self.base().starts_with("http://127.0.0.1:")
             && req.model.rsplit(['/', '\\']).next().is_some_and(|id| {
                 let stem = id.trim_end_matches(".gguf");
                 stem.eq_ignore_ascii_case("NeoHorse_Precision")
                     || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
-            })
+            }))
         {
             let budget = match openai_effort(req) {
                 Some("low") => 256,
@@ -1060,6 +1063,22 @@ mod cache_policy_tests {
             assert_eq!(body["thinking_budget_tokens"], cap);
             assert_eq!(body["chat_template_kwargs"]["enable_thinking"], cap > 0);
         }
+    }
+
+    #[test]
+    fn network_neohorse_uses_its_own_profile_only() {
+        let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
+        let mut req: ChatRequest = serde_json::from_value(fixtures["requests"]["cache-default"].clone()).unwrap();
+        let config = json!({"id":"neo-lan","kind":"openai-compat","label":"NeoHorse LAN",
+            "baseUrl":"http://192.168.1.2:18502/v1","enabled":true});
+        let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
+        req.model = "local/NeoHorse_Precision".into();
+        let body = provider.chat_request(&req).body.unwrap();
+        assert_eq!(body["temperature"], 0.7);
+        assert!(body.get("thinking_budget_tokens").is_some());
+        assert!(body.get("top_k").is_none());
+        req.model = "glimmer-open-gsq".into();
+        assert!(provider.chat_request(&req).body.unwrap().get("thinking_budget_tokens").is_none());
     }
 
     #[test]

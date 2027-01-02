@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { CatalogPlugin, InstalledPlugin, PluginCatalog } from '@nekko-agent/shared';
 import { CubeIcon } from '../icons.js';
 import { gitSourceWords, LevelWord } from './PluginWords.js';
-import { CATEGORY, categoryOf, levelOf, nameOf, installsWords, newer, PluginPreview, publisherOf } from './PluginsBrowse.js';
+import { CATEGORY, categoryOf, levelOf, nameOf, downloadProblem, installsWords, newer, PluginPreview, publisherOf } from './PluginsBrowse.js';
 import { PluginSlot } from '../mods/PluginSlot.js';
 import { tx } from '../texts.js';
 
@@ -138,7 +138,7 @@ function Link({ url, label }: { url: string; label: string }) {
 function Adds({ adds }: { adds: AddsState }) {
   if (adds.status === 'none') return null;
   if (adds.status === 'loading') return <p className="mt-(--q-section) text-xs text-ink-faint" data-plugin-adds-loading>{tx('Reading what it adds…')}</p>;
-  if (adds.status === 'failed') return <p className="mt-(--q-section) text-xs text-ink-faint" data-plugin-adds-failed>{tx("Couldn't read what it adds: {error}", { error: adds.reason })}</p>;
+  if (adds.status === 'failed') return <p className="mt-(--q-section) text-xs text-ink-faint" data-plugin-adds-failed>{tx("Couldn't read what it adds: {error}", { error: downloadProblem(adds.reason) ?? adds.reason })}</p>;
   const { adds: lines, asks, runs } = adds.value;
   const group = (title: string, items: string[], key: string) => items.length > 0 && (
     <section className="mt-(--q-section) first:mt-(--q-section)" data-plugin-adds={key}>

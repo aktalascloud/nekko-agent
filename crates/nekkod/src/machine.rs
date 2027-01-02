@@ -62,7 +62,7 @@ pub async fn route(
     args: &[Value],
 ) -> Result<Value, String> {
     match channel {
-        "gpu:stats" => Ok(machine.gpu_stats().await.map_or(Value::Null, |s| s.to_value())),
+        "gpu:stats" => Ok(machine.gpu_meter().await.map_or(Value::Null, |s| s.to_value())),
         "system:stats" => Ok(machine.system_stats().await.unwrap_or(Value::Null)),
         // `opts.language ?? 'en'`.
         "machine:readiness" => {
@@ -151,7 +151,7 @@ fn uptime_ms() -> u64 {
 pub async fn summary(ctx: &crate::routes::Ctx) -> Value {
     let profile = serde_json::to_value(ctx.machine.profile(false).await).unwrap_or(Value::Null);
     let live = ctx.machine.system_stats().await.unwrap_or(Value::Null);
-    let gpu = ctx.machine.gpu_stats().await.map_or(Value::Null, |s| s.to_value());
+    let gpu = ctx.machine.gpu_meter().await.map_or(Value::Null, |s| s.to_value());
     let engine = ctx.server.status().await;
     summary_value(&crate::small_services::app_info(&ctx.app.facts), &profile, &live, &gpu, &engine, uptime_ms())
 }

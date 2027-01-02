@@ -19,6 +19,9 @@ pub struct GpuDevice {
     pub utilization_pct: Option<f64>,
     /// Core temperature in °C, when the probe reports one.
     pub temperature_c: Option<f64>,
+    /// Shown beside the aggregate but not summed into it: an integrated GPU
+    /// next to a dedicated card (`adapters::merge`).
+    pub outside_totals: bool,
 }
 
 /// `GpuStats`: the devices and their aggregate.
@@ -27,6 +30,17 @@ pub struct GpuStats {
     pub source: &'static str,
     pub devices: Vec<GpuDevice>,
     pub unified: bool,
+    pub total_mb: f64,
+    pub used_mb: f64,
+    pub free_mb: f64,
+    /// The pool models are placed on, where the totals shown differ from it
+    /// (`adapters::merge`).
+    pub placement: Option<Pool>,
+}
+
+/// Total, used and free memory, in MB.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pool {
     pub total_mb: f64,
     pub used_mb: f64,
     pub free_mb: f64,
@@ -51,6 +65,9 @@ impl GpuStats {
                 if let Some(t) = d.temperature_c {
                     o.insert("temperatureC".into(), num(t));
                 }
+                if d.outside_totals {
+                    o.insert("outsideTotals".into(), json!(true));
+                }
                 Value::Object(o)
             })
             .collect();
@@ -63,6 +80,12 @@ impl GpuStats {
         o.insert("totalMB".into(), num(self.total_mb));
         o.insert("usedMB".into(), num(self.used_mb));
         o.insert("freeMB".into(), num(self.free_mb));
+        if let Some(p) = self.placement {
+            o.insert(
+                "placement".into(),
+                json!({ "totalMB": num(p.total_mb), "usedMB": num(p.used_mb), "freeMB": num(p.free_mb) }),
+            );
+        }
         Value::Object(o)
     }
 }
@@ -115,6 +138,7 @@ pub fn aggregate(source: &'static str, devices: Vec<GpuDevice>, unified: bool) -
         used_mb: used,
         free_mb: if unified { (first_total - used).max(0.0) } else { devices.iter().fold(0.0, |s, d| s + d.free_mb) },
         devices,
+        placement: None,
     })
 }
 
@@ -150,6 +174,7 @@ pub fn parse_nvidia_smi(stdout: &str) -> Option<GpuStats> {
                 .filter(|u| !u.is_empty() && **u != "[N/A]")
                 .map(|u| nekko_js::string_to_number(u)),
             temperature_c: smi_temperature(cols.get(5)),
+            outside_totals: false,
         })
         .filter(|d| d.total_mb > 0.0)
         .collect();
@@ -234,6 +259,7 @@ pub fn to_gpu_devices(entries: Vec<MacGpuEntry>, unified_total_mb: f64) -> Vec<G
                 free_mb: (unified_total_mb - used).max(0.0),
                 utilization_pct: e.utilization_pct,
                 temperature_c: None,
+                outside_totals: false,
             }
         })
         .collect()
@@ -297,6 +323,7 @@ pub fn listed_to_stats(listed: &[ListedDevice]) -> Option<GpuStats> {
             free_mb: d.free_mb,
             utilization_pct: None,
             temperature_c: None,
+            outside_totals: false,
         })
         .collect();
     aggregate("llama-server", devices, false)

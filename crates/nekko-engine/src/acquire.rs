@@ -434,6 +434,26 @@ fn present(p: &str) -> bool {
 
 /// What a model's set has on disk (`imageCompanionStatus`), or `null`.
 pub fn image_companion_status(model: &Value, dir: &str, beside: &Map<String, Value>, has_token: bool) -> Value {
+    if let Some(defaults) = crate::launch::juggernaut_files(model) {
+        let mut files = Vec::with_capacity(defaults.len());
+        for (role, default) in defaults {
+            let chosen = model["preset"]["diffusion"][role]
+                .as_str()
+                .filter(|v| !v.is_empty())
+                .or_else(|| beside.get(role).and_then(Value::as_str));
+            let path = chosen.map(std::path::Path::new).unwrap_or(&default);
+            let mut file = json!({"role": role, "name": path.file_name().unwrap_or_default().to_string_lossy()});
+            if path.is_file() {
+                file["path"] = json!(path);
+            }
+            files.push(file);
+        }
+        return json!({
+            "setId": "juggernaut-turbo-v2", "label": "Juggernaut Turbo V2", "manualSetup": true,
+            "ready": files.iter().all(|f| f.get("path").is_some()), "files": files, "missingBytes": 0,
+            "defaults": {"width":1152,"height":1728,"steps":6,"cfgScale":1}, "capabilities":["create","edit"]
+        });
+    }
     let Some(set) = image_companion_set_for(model) else { return Value::Null };
     let preset = model
         .get("preset")

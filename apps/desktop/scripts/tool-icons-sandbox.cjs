@@ -17,7 +17,6 @@ app.whenReady().then(async () => {
     await win.webContents.insertCSS('.fade-in { animation: none !important; opacity: 1 !important; }');
     await run(`document.documentElement.dataset.theme=${JSON.stringify(process.env.NEKKO_THEME || 'dark')}`);
     await sleep(500);
-    await run("document.querySelector('[data-purpose-group] button[aria-expanded=false]')?.click()");
     await sleep(100);
     for (const width of [1000, 460]) {
       win.setContentSize(width, 700); await sleep(250);

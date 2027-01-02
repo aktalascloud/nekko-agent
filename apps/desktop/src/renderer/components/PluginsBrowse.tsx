@@ -106,6 +106,13 @@ export function catalogPicture(id: string, path: string): Promise<string | null>
   return known;
 }
 
+/** What a download that kept failing says, in the person's language; undefined for any other reason. The engine's words are in plugin_catalog.rs. */
+export const downloadProblem = (reason: string): string | undefined => {
+  if (reason === "Couldn't reach GitHub. Check your internet connection and try again.") return tx("Couldn't reach GitHub. Check your internet connection and try again.");
+  if (reason === "GitHub isn't answering right now. Try again in a few minutes.") return tx("GitHub isn't answering right now. Try again in a few minutes.");
+  return undefined;
+};
+
 /** The plugin's own picture (its `preview`, or another listed `path`), or a quiet mark while it loads and when it has none. */
 export function PluginPreview({ plugin, thumb = false, path: picked, wide = false }: { plugin: CatalogPlugin | undefined; thumb?: boolean; path?: string; wide?: boolean }) {
   const [src, setSrc] = useState<string | null>(null);

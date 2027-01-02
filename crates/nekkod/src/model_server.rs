@@ -783,9 +783,7 @@ impl Server {
                     let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                     let status =
                         acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
-                    let (capabilities, defaults) = if launch::is_moss_profile(&id) {
-                        (json!(["create", "edit"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
-                    } else if status.is_null() {
+                    let (capabilities, defaults) = if status.is_null() {
                         (json!(["create"]), json!({}))
                     } else if status["ready"] == true {
                         (status["capabilities"].clone(), status["defaults"].clone())

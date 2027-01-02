@@ -9,11 +9,12 @@
  * - Write an audit log entry for every view of personal data, export, invite,
  *   reply, send, or settings change. See auditLog() helper.
  *
- * Admin-only routes require staff_members.role = 'admin'.
+ * Admin-only routes require isAdmin (admins.ts): on the fixed list, proven email, role = 'admin'.
  */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { adminEmailSet, isAdmin } from "./admins.js";
 import { authenticate } from "./auth.js";
 import type { Db } from "./db.js";
 import type { Mailer, Email } from "./confirmations.js";
@@ -39,17 +40,6 @@ async function isStaff(db: Db, userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** True when `userId` is a staff member with role = 'admin', or when their email is listed in `adminEmails`. */
-async function isAdmin(db: Db, userId: string, adminEmails?: Set<string>): Promise<boolean> {
-  const { rows } = await db.query<{ role: string; email: string }>(
-    "select sm.role, u.email from staff_members sm join users u on u.id = sm.user_id where sm.user_id = $1 and u.email_verified = true",
-    [userId],
-  );
-  if (!rows.length) return false;
-  if (rows[0].role === "admin") return true;
-  return adminEmails != null && adminEmails.has(rows[0].email.toLowerCase());
-}
-
 /** Writes one row to staff_audit_log. Never throws: audit failures must not block the response. */
 async function auditLog(
   db: Db,
@@ -68,6 +58,14 @@ async function auditLog(
   } catch {
     // Audit failures must never surface to the caller.
   }
+}
+
+/** The audit row of a role change, written with it: unlike auditLog, a failure undoes the change. */
+async function auditRole(tx: Db, actorId: string, action: string, userId: string, detail: Record<string, unknown>): Promise<void> {
+  await tx.query(
+    "insert into staff_audit_log (actor_id, action, target_kind, target_id, detail) values ($1, $2, 'user', $3, $4::jsonb)",
+    [actorId, action, userId, JSON.stringify(detail)],
+  );
 }
 
 /** Clamps a number to [1, max]. */
@@ -234,8 +232,8 @@ export interface TeamDashboardOptions {
   mailer?: Mailer;
   publicUrl?: string;
   screenshotSigningKey?: string;
-  /** Emails whose owners are always admin regardless of `staff_members.role`. Sourced from NEKKO_ADMIN_EMAILS. */
-  adminEmails?: string[];
+  /** Who may be an admin; ADMIN_EMAILS (admins.ts) unless a test or the local dev server passes its own. */
+  adminEmails?: readonly string[];
   vapid?: VapidConfig;
   /** Postal address line to include in newsletter footers (required by law). */
   postalAddress?: string;
@@ -248,7 +246,7 @@ export interface TeamDashboardOptions {
 export function registerTeamDashboard(app: FastifyInstance, db: Db, opts: TeamDashboardOptions = {}): void {
   const publicUrl = (opts.publicUrl ?? "https://nekko-agent-api.fly.dev").replace(/\/$/, "");
   const postalAddress = opts.postalAddress ?? COMPANY_ADDRESS;
-  const adminEmailSet = new Set((opts.adminEmails ?? []).map((e) => e.toLowerCase()));
+  const admins = adminEmailSet(opts.adminEmails);
 
   // All routes in this module return no-store and require authentication.
   app.addHook("onRequest", async (_req, reply) => {
@@ -1254,7 +1252,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const { id } = req.params as { id: string };
     if (!isUuid(id)) return reply.code(404).send({ error: "not-found" });
@@ -1321,7 +1319,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const { id } = req.params as { id: string };
     if (!isUuid(id)) return reply.code(404).send({ error: "not-found" });
@@ -1498,7 +1496,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const { rows } = await db.query<{ events: Record<string, boolean>; email_digest: boolean }>(
       "select events, email_digest from staff_notification_defaults where id = 1",
@@ -1512,7 +1510,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const body = (req.body ?? {}) as Record<string, unknown>;
     const events = body.events && typeof body.events === "object" ? body.events as Record<string, boolean> : DEFAULT_EVENTS;
@@ -1534,7 +1532,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const { rows } = await db.query<{ id: string; email: string; role: string; created_at: string }>(
       `select u.id, u.email, sm.role, sm.created_at
@@ -1542,14 +1540,43 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
        order by sm.created_at, sm.user_id`,
       [],
     );
-    return { members: rows };
+    return { members: rows.map((r) => ({ ...r, can_be_admin: admins.has(r.email.toLowerCase()) })) };
+  });
+
+  // Add someone who has signed in once. Only an email on the fixed list can be given `admin`.
+  app.post("/v1/staff/members", async (req, reply) => {
+    const caller = await authenticate(db, req);
+    if (!caller) return reply.code(401).send({ error: "unauthenticated" });
+    if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const role = body.role;
+    if (!email) return reply.code(400).send({ error: "invalid-email" });
+    if (role !== "staff" && role !== "admin") return reply.code(400).send({ error: "invalid-role" });
+    if (role === "admin" && !admins.has(email)) return reply.code(409).send({ error: "not-on-admin-list" });
+
+    // Answered after the commit, so a 201 always means it was saved.
+    const added = await db.transaction(async (tx) => {
+      const { rows: users } = await tx.query<{ id: string }>("select id from users where lower(email) = $1 and email_verified", [email]);
+      if (!users.length) return { status: 404, body: { error: "no-verified-account" } };
+      const { rows } = await tx.query<{ id: string; role: string }>(
+        "insert into staff_members (user_id, role) values ($1, $2) on conflict (user_id) do nothing returning user_id as id, role",
+        [users[0].id, role],
+      );
+      if (!rows.length) return { status: 409, body: { error: "already-member" } };
+      await auditRole(tx, caller.userId, "add_member", users[0].id, { role });
+      return { status: 201, body: rows[0] };
+    });
+    return reply.code(added.status).send(added.body);
   });
 
   app.patch("/v1/staff/members/:id", async (req, reply) => {
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
     if (!(await isStaff(db, caller.userId))) return reply.code(404).send({ error: "not-found" });
-    if (!(await isAdmin(db, caller.userId, adminEmailSet))) return reply.code(403).send({ error: "admin-required" });
+    if (!(await isAdmin(db, caller.userId, admins))) return reply.code(403).send({ error: "admin-required" });
 
     const { id } = req.params as { id: string };
     if (!isUuid(id)) return reply.code(404).send({ error: "not-found" });
@@ -1560,12 +1587,20 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
 
     if (id === caller.userId && role !== "admin") return reply.code(409).send({ error: "cannot-demote-self" });
 
-    const { rows } = await db.query<{ user_id: string; role: string }>(
-      `update staff_members set role = $1, updated_at = now() where user_id = $2 returning user_id as id, role`,
-      [role, id],
-    );
-    if (!rows.length) return reply.code(404).send({ error: "not-found" });
-    return rows[0];
+    return db.transaction(async (tx) => {
+      const { rows: before } = await tx.query<{ email: string; role: string }>(
+        "select lower(u.email) as email, sm.role from staff_members sm join users u on u.id = sm.user_id where sm.user_id = $1 for update of sm",
+        [id],
+      );
+      if (!before.length) return reply.code(404).send({ error: "not-found" });
+      if (role === "admin" && !admins.has(before[0].email)) return reply.code(409).send({ error: "not-on-admin-list" });
+      const { rows } = await tx.query<{ id: string; role: string }>(
+        "update staff_members set role = $1, updated_at = now() where user_id = $2 returning user_id as id, role",
+        [role, id],
+      );
+      await auditRole(tx, caller.userId, "change_role", id, { from: before[0].role, to: role });
+      return rows[0];
+    });
   });
 
   // -------------------------------------------------------------------------
