@@ -4094,3 +4094,25 @@ outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
 832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
 no full-frame float temporary. Packed pixels matched NumPy byte for byte.
 These are host conversion times only, excluding inference and video encoding.
+
+### 2027-01-02 · TinyASR · English and Russian on Haswell
+
+The r19 recognizer caches the last 24 TDT states by exact token sequence
+within one utterance. It preserves timing and path scores separately.
+See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
+observation that durations can differ while the decoder prefix is the same.
+
+Seven alternating pairs per synthetic clip, matching Haswell release builds,
+default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
+before and after, during concurrent compilation on E5-1680 v3.
+
+| Samples | Language | Before | After |
+|---:|:---|---:|---:|
+| 118453 | RU | 422.720 | 382.017 |
+| 78861 | EN | 272.935 | 252.036 |
+| 46065 | RU | 167.123 | 140.959 |
+| 38146 | EN | 126.345 | 116.105 |
+
+All four transcripts matched on every run. A separate pass over 20 short
+synthetic clips yielded 19 matching nonempty transcripts and one empty result
+in both builds. This is a regression check, not a word error rate evaluation.

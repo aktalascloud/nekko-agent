@@ -32,10 +32,14 @@ def build():
         for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
             git('apply', '--index', str(PATCHES / patch))
         tree = subprocess.check_output(['git', 'write-tree'], cwd=repo, text=True).strip()
-        if tree != 'bb210a4018e27a1c4efafb235cca61465f83dd4f':
+        if tree != 'ea05a1872cafe511eb4bc98c9d1901316b784f43':
             raise ValueError('Check the TinyASR patch series')
         (repo / 'src/bin').mkdir(exist_ok=True)
         shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
+        # A repository-local TEMP directory would otherwise inherit Nekko's Cargo workspace.
+        # Keep the dependency-free recognizer standalone after verifying its exact tree.
+        with (repo / 'Cargo.toml').open('a', encoding='utf8', newline='\n') as manifest:
+            manifest.write('\n[workspace]\n')
         env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',
                    CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1', CARGO_TARGET_DIR=str(repo / 'target'),
                    RUSTFLAGS='-Ctarget-cpu=haswell')
