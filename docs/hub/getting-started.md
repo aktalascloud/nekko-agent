@@ -357,7 +357,9 @@ Filtering does not select a model or change the chat's mode. Older versions and 
 common models are under **Show more** and are always searchable. On desktop, the
 current model and models in **Recent** or **Starred** also stay in their provider's
 list. Scroll inside the picker in a short window; the model list scrolls without
-moving the search and Effort controls when there is room.
+moving the search and Effort controls when there is room. The **Local** and
+**Cloud** shortcuts jump to those sections and highlight the one you chose, even
+if the list ends before its heading reaches the top.
 The iPhone and Android model lists show the same three while you search.
 
 ### See what's new in this version

@@ -5300,5 +5300,6 @@
   "A workspace for clips": "视频工作区",
   "Narrate, voice over, edit or convert audio": "朗读、配音、编辑或转换音频",
   "Mode: {mode}": "模式 · {mode}",
-  "Mode": "模式"
+  "Mode": "模式",
+  "Jump to": "跳转到"
 }

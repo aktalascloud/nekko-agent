@@ -106,6 +106,70 @@ it('folds Local and Cloud, says what is inside, and stays folded', async () => {
   expect(names(await show())).not.toContain('Local one');
 });
 
+it('jumps between Local and Cloud, opening a folded one, and says which is in view', async () => {
+  localStorage.setItem('nekko.modelPicker.folded', JSON.stringify(['cloud']));
+  const box = await show();
+  const list = box.querySelector<HTMLElement>('[data-model-scroll]')!;
+  const scrollTo = vi.fn();
+  list.scrollTo = scrollTo as never;
+  const [toLocal, toCloud] = box.querySelectorAll<HTMLButtonElement>('[data-model-jump] button');
+  expect(toLocal.getAttribute('aria-current')).toBe('true');
+  act(() => toCloud.click());
+  expect(box.querySelector('[data-model-part="cloud"] [data-model-part-toggle]')!.getAttribute('aria-expanded')).toBe('true');
+  expect(scrollTo).toHaveBeenCalledOnce();
+  expect(toCloud.getAttribute('aria-current')).toBe('true');
+  expect(toLocal.hasAttribute('aria-current')).toBe(false);
+  // Tab goes on from Cloud's heading, not from the row above the list.
+  expect(document.activeElement).toBe(box.querySelector('[data-model-part="cloud"] [data-model-part-toggle]'));
+});
+
+it('keeps the requested jump current when neither heading can reach the top', async () => {
+  const box = await show({ recent: ['cloud::claude-opus-5-5'] });
+  const list = box.querySelector<HTMLElement>('[data-model-scroll]')!;
+  const local = list.querySelector<HTMLElement>('[data-model-part="local"]')!;
+  const cloud = list.querySelector<HTMLElement>('[data-model-part="cloud"]')!;
+  // Recent puts both headings below the top at the 20px scroll limit.
+  Object.defineProperties(list, { clientHeight: { value: 400 }, scrollHeight: { value: 420 } });
+  local.getBoundingClientRect = () => new DOMRect(0, 80 - list.scrollTop);
+  cloud.getBoundingClientRect = () => new DOMRect(0, 280 - list.scrollTop);
+  const scroll = (top: number) => {
+    list.scrollTop = top;
+    list.dispatchEvent(new Event('scroll'));
+  };
+  list.scrollTo = (options?: ScrollToOptions | number, y: number = 0) => {
+    scroll(Math.min(typeof options === 'number' ? y : options?.top ?? 0, 20));
+  };
+
+  const [toLocal, toCloud] = box.querySelectorAll<HTMLButtonElement>('[data-model-jump] button');
+  act(() => toLocal.click());
+  expect(list.scrollTop).toBe(20);
+  expect(document.activeElement).toBe(local.querySelector('[data-model-part-toggle]'));
+  expect(toLocal.getAttribute('aria-current')).toBe('true');
+  expect(toCloud.hasAttribute('aria-current')).toBe(false);
+
+  act(() => toCloud.click());
+  expect(list.scrollTop).toBe(20);
+  expect(document.activeElement).toBe(cloud.querySelector('[data-model-part-toggle]'));
+  expect(toCloud.getAttribute('aria-current')).toBe('true');
+  act(() => toLocal.click());
+  expect(toLocal.getAttribute('aria-current')).toBe('true');
+
+  act(() => scroll(0));
+  act(() => scroll(20));
+  expect(toCloud.getAttribute('aria-current')).toBe('true');
+});
+
+it('has no jump row with only one kind of model', async () => {
+  expect((await show({ providers: [providers[0]] })).querySelector('[data-model-jump]')).toBeNull();
+  act(() => root!.unmount());
+  document.body.innerHTML = '';
+  // Both kinds, but one lists nothing: no button that goes nowhere.
+  const list = window.nekko.listModels;
+  vi.stubGlobal('nekko', new Proxy({ listModels: async (id: string) => (id === 'cloud' ? [] : list(id)) } as Record<string, unknown>, { get: (t, k: string) => t[k] ?? (async () => null) }));
+  const box = await show({ models: [], modelId: '' });
+  expect(!!box.querySelector('[data-model-jump]')).toBe(box.querySelectorAll('[data-model-part]').length === 2);
+});
+
 it('moves a group only among its own kind, and remembers it', async () => {
   const box = await show({ providers: [...providers, { id: 'oai', kind: 'openai', label: 'OpenAI', enabled: true, baseUrl: '' }] });
   const heads = () => [...box.querySelectorAll('[data-provider-heading]')].map((h) => h.textContent);
