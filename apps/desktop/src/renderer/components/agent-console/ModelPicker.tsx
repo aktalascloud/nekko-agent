@@ -21,7 +21,7 @@ import { Group, QuietTabs } from '../primitives/Quiet.js';
 import { Toggle } from '../primitives/index.js';
 import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
 import { LocalModelDetails } from './LocalModelDetails.js';
-import { FusionIcon, GfStarIcon } from '../../gentleface-icons.js';
+import { FusionIcon, GfIcon, GfStarIcon } from '../../gentleface-icons.js';
 import type { FusionCatalog } from './FusionColumn.js';
 import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
 import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
@@ -42,9 +42,10 @@ const PANE_WIDTH = 400;
 const AUTO_KEY = '__automatic__';
 /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
 const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
-const PART_EMOJI: Record<PickerPart, string> = { local: '💻', cloud: '☁️' };
-/** Where the models run, before the word that says it: decoration, so a screen reader skips it. */
-const PartEmoji = ({ part }: { part: PickerPart }) => <span className="shrink-0 leading-none" aria-hidden="true" data-part-emoji>{PART_EMOJI[part]}</span>;
+const PartIcon = ({ part }: { part: PickerPart }) => (
+  <GfIcon name={part === 'local' ? 'server' : 'cloud'} className="h-3.5 w-3.5 shrink-0" />
+);
+
 
 // The load controls and their planner come with the first local model looked at.
 const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
@@ -674,7 +675,7 @@ export function ModelPicker({
       <h3 className="sticky top-0 z-10 bg-surface pb-1">
         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
-          <PartEmoji part={id} />
+          <PartIcon part={id} />
           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
         </button>
@@ -866,14 +867,14 @@ export function ModelPicker({
             ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
           ] as const).map(([value, label, title]) => (
             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
-              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartEmoji part={value} />}{tx(label)}
+              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartIcon part={value} />}{tx(label)}
             </button>
           ))}
         </div>}
         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
           {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
-              <PartEmoji part={id} />{label}
+              <PartIcon part={id} />{label}
             </button>
           ))}
         </nav>}
