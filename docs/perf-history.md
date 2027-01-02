@@ -11,6 +11,21 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
+
+Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 positions allocated with Turbo4, 44/48 prefill matrices, Q8 vision on CPU. Each pair is prefill/decode in tokens/s, 128 output tokens. The 0.12.1038 baseline used the installed launcher. The two 0.12.1039 builds differ by patch 21. Background CPU compilation overlapped the runs, including a slow first pass on the unpatched build. Do not infer a general speedup from the cold measurement.
+
+| Vulkan build | 2048 prompt | 6144 prompt | 512-token story, normal EOS |
+| --- | --- | --- | --- |
+| 0.12.1038 | 184.08/29.73 | — | 29.882666965454348 |
+| 0ef1b2fa3 before patch 21 | 162.06/29.92, 184.45/30.01 | 180.09/29.19 | — |
+| 0ef1b2fa3 with patch 21 | 185.9/29.93, 185.76/29.95 | 182.03/29.3 | 30.09643699413985, 30.059647517396655 |
+
+A separate `--full` pass on 0.12.1039 measured 185.89/29.91 and 186.18/30.01 at 2048 + 128, then 67.98/19.48 at 130944 + 128 (all 131072 positions used). No paired full-depth baseline was run in this session.
+
+Patch 21 specializes dense attention and skips single-iteration column loops. The four existing direct Wave64 paths remain intact. Deterministic output hashes matched at both depths. The seeded short-answer checks matched 0.12.1038 (11/12, 7/9, 6/9, 7/9), as did all three retrieval checks. The sampled story at temperature 0.7 changed from hash prefix 7422d297 to b8ad29f1. Both EOS modes agreed within each build. This does not establish equivalent quality on other tasks. Run `scripts/polaris/bench-neo.py` with `--depth-check`, adding `--chat --reuse` for the quality pass.
+
+
 ### NeoHorse Precision and Vulkan scheduling · 0.12.1038 (2027-01-02)
 
 RX 580 2048SP 8 GB, Xeon E5-2696 v3, DIO, Turbo4 131072 allocated, Q8 projector on CPU, no draft. `bench-neo.py --chat --reuse` with 2048 prompt and 128 generated tokens measured prefill/decode in tokens/s. The 0.12.1037 runtime gave 184.31/29.69. The new 236835ddb runtime with the original 1024-node submission limit gave 183.85/29.75. Raising it to 2048 permits larger command batches and measured 184.30/29.97. For 512 generated tokens with normal EOS the three runs gave 29.920525580087848, 29.903625472247594 and 30.030049442625238. All output hashes matched, including 11/12 calibration, 7/9, 6/9 and 7/9 seeded checks and three correct 2330-token retrievals. Full capacity was not filled in this run.
@@ -4329,6 +4344,8 @@ Area: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, 64 GiB DDR4. Background co
 ClearReality produced identical output pixels on this test. For Gater the selected output differs from the previous tiles by 0.2310793 levels on average. Against one full 1152 × 1152 reference tile, mean absolute error fell from 0.237186 to 0.044072 and the maximum from 7 to 2. In the central seam strip it fell from 0.241753 to 0.045428. This checks one input, not perceptual equivalence across photos.
 
 A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six steps and CFG 1. It stored the prompt and the final 4608 × 6912 PNG. The daemon reported 290496 ms total including preparation, 2414 ms for faces, 4080 ms for Gater and 1308 ms for ClearReality. Both selected faces cleared the 0.97 SFace threshold (0.995721 and 0.997522). A follow-up with the release daemon and saved image controls took 103.134 s from submit to the stored reply (102457 ms reported by the daemon, including 2344 ms for faces, 4071 ms for Gater and 1344 ms for ClearReality). Both faces passed again at 0.997365 and 0.995746. The build load and cache state differed between requests. No model speedup is inferred from their wall times.
+
+**Repeat with 4× enabled.** The Windows test passed the saved 4608 × 6912 result metadata through the renderer’s repeat function to request 1152 × 1728 with a fresh seed. The stored PNG was 4608 × 6912 again, both selected faces passed SFace (0.997459 and 0.997685), and the chat's saved preset stayed unchanged. Submit to stored reply took 101.728 s (101101 ms reported by the daemon). This verifies the repeat path on the same machine with a different seed. It does not isolate a speed change.
 
 **CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 

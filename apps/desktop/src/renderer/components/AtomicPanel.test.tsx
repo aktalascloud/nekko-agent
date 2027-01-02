@@ -10,7 +10,7 @@ import { useAtomicPanel } from './AtomicPanel.js';
 
 vi.mock('../store.js', () => ({useStore: Object.assign((selector: (state: unknown) => unknown) => selector({
   settings: {privacyMode:'off'},
-  providers: [{id:'lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.2:8000/v1'}],
+  providers: [{id:'neo-lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.3:8000/v1'}, {id:'lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.2:8000/v1'}],
 }), {getState: () => ({settings:{privacyMode:'off'}})})}));
 
 it('reopens a profile, recalls a saved preference without swarm, and keeps it out of private chats and Kilo', async () => {
@@ -90,7 +90,9 @@ it('names local and cloud participants and never offers cloud to an offline chat
     expect(panel().textContent).not.toContain(kiloAgents[0].name);
     expect(container.textContent).toContain('авто');
     await click('[data-swarm-mode=lan]');
-    expect(panel().textContent).toContain('LAN получит вопрос');
+    expect(panel().querySelector('[data-swarm-mode=neo-lan]')).toBeNull();
+    for (const name of ['NeoHorse · удалённая','Glimmer','На этом ПК']) expect(panel().textContent).toContain(name);
+    expect(panel().textContent).not.toContain('Автовыбор');
     expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(3);
     await click('[data-swarm-mode=cloud]');
     for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));

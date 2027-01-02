@@ -57,7 +57,7 @@ describe('default model in the picker', () => {
     const prev = useStore.getState().settings;
     useStore.setState({ settings: { ...prev, defaultProviderId: 'p', defaultModelId: 'other' } as NonNullable<typeof prev> });
     try {
-      const out = renderToStaticMarkup(<ModelPicker expanded open providers={[{id:'p',kind:'openai',label:'Provider',enabled:true,baseUrl:'http://localhost'}]} providerId="p" modelId="other" models={[{id:'other',providerId:'p',name:'Other model'}]} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} recent={['p::other']} />);
+      const out = renderToStaticMarkup(<ModelPicker expanded open providers={[{id:'p',kind:'openai',label:'Provider',enabled:true,baseUrl:'http://localhost'}]} providerId="p" modelId="other" models={[{id:'other',providerId:'p',name:'Other model'}]} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
       expect(out).toContain('>Default<');
       expect(out.match(/role="option"/g)).toHaveLength(1);
       expect(out.indexOf('data-provider-heading="true">Provider')).toBeLessThan(out.indexOf('>Default<'));
@@ -319,29 +319,33 @@ describe('account-scoped provider usage', () => {
   });
 });
 
-describe('provider membership alongside shortcuts', () => {
-  it.each([true, false])('keeps a non-starred Recent model under OpenAI (selected: %s)', (selected) => {
+describe('provider membership', () => {
+  it.each([true, false])('lists a model once, under its provider, with no Recent group (selected: %s)', (selected) => {
     const provider: ProviderConfig = { id: 'fixture-openai', kind: 'openai', label: 'OpenAI', baseUrl: '', enabled: true };
     const models = ['gpt-6.3', 'gpt-6.4'].map((id) => ({ id, providerId: provider.id, name: id.toUpperCase() }));
     const html = renderToStaticMarkup(<ModelPicker expanded open providers={[provider]} providerId={provider.id}
-      modelId={models[selected ? 0 : 1].id} models={models} recent={[`${provider.id}::gpt-6.3`]}
+      modelId={models[selected ? 0 : 1].id} models={models}
       onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
     const providerStart = html.indexOf('data-provider-group="openai"');
     expect(providerStart).toBeGreaterThan(0);
-    expect(html.slice(0, providerStart)).toContain('data-model-name="true">GPT-6.3<');
+    expect(html.slice(0, providerStart)).not.toContain('data-model-name');
+    expect(html).not.toContain('>Recent<');
     expect(html.slice(providerStart)).toContain('data-model-name="true">GPT-6.3<');
   });
 });
 
 describe('starred provider rows', () => {
-  it.each(['starred', 'recent', 'default'])('keeps a %s favorite in its provider group too', (pin) => {
+  it.each(['starred', 'default'])('keeps a %s favorite in its provider group too', (pin) => {
     const prev = useStore.getState().settings;
     useStore.setState({ settings: { ...prev, favoriteModels: ['p::m'], defaultProviderId: pin === 'default' ? 'p' : undefined, defaultModelId: pin === 'default' ? 'm' : undefined } as NonNullable<typeof prev> });
     try {
-      const html = renderToStaticMarkup(<ModelPicker expanded open providers={[{ id: 'p', kind: 'openai', label: 'Provider', enabled: true, baseUrl: '' }]} providerId='p' modelId='m' models={[{ id: 'm', providerId: 'p', name: 'Favorite' }]} recent={pin === 'recent' ? ['p::m'] : []} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
+      const html = renderToStaticMarkup(<ModelPicker expanded open providers={[{ id: 'p', kind: 'openai', label: 'Provider', enabled: true, baseUrl: '' }]} providerId='p' modelId='m' models={[{ id: 'm', providerId: 'p', name: 'Favorite' }]} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
       // The default is shown once, highlighted in its own provider group (#1687), so it has no pinned copy.
       const copies = pin === 'default' ? 1 : 2;
       expect(html.match(/role="option"/g)).toHaveLength(copies);
+      // A Gentleface star leads the group's name, not a typed one.
+      if (pin === 'starred') expect(html).toMatch(/data-starred-heading="true"><span data-gf-icon="star"[^]*?<\/span>Starred</);
+      expect(html).not.toContain('★');
       expect(html).toContain('data-provider-heading="true">OpenAI');
       expect(html.match(/data-model-name="true">Favorite</g)).toHaveLength(copies);
     } finally { useStore.setState({ settings: prev }); }
@@ -383,14 +387,15 @@ describe('provider curation', () => {
     const models = [
       ['claude-opus-4-5', 'Active Opus'], ['claude-opus-5-5', 'Current Opus'], ['claude-opus-4-6', 'Hidden Opus'],
       ['claude-haiku-4-5', 'Default Haiku'], ['claude-haiku-5-5', 'Current Haiku'],
-      ['claude-sonnet-4-5', 'Starred Sonnet'], ['claude-sonnet-4-6', 'Recent Sonnet'], ['claude-sonnet-5-5', 'Current Sonnet'],
+      ['claude-sonnet-4-5', 'Starred Sonnet'], ['claude-sonnet-4-6', 'Older Sonnet'], ['claude-sonnet-5-5', 'Current Sonnet'],
     ].map(([id, name]) => ({ providerId: 'p', id, name }));
     try {
-      const out = renderToStaticMarkup(<ModelPicker expanded open providers={[provider]} providerId="p" modelId="claude-opus-4-5" models={models} recent={['p::claude-sonnet-4-6']} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
+      const out = renderToStaticMarkup(<ModelPicker expanded open providers={[provider]} providerId="p" modelId="claude-opus-4-5" models={models} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
       expect(out).toContain('aria-expanded="false" data-model-show-more="true"');
-      expect(out).toContain('Show more (1)');
-      expect(out).not.toContain('Hidden Opus');
-      for (const { name } of models.filter((m) => m.name !== 'Hidden Opus')) expect(out).toContain(`>${name}<`);
+      expect(out).toContain('Show more (2)');
+      const older = ['Hidden Opus', 'Older Sonnet'];
+      for (const name of older) expect(out).not.toContain(name);
+      for (const { name } of models.filter((m) => !older.includes(m.name))) expect(out).toContain(`>${name}<`);
     } finally { useStore.setState({ settings: prev }); }
   });
 });

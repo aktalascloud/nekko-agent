@@ -23,7 +23,13 @@
 .member-card[data-plan='free'] { --member-bg: var(--surface); --member-cat: var(--surface-2); --member-ink: var(--ink); --member-soft: var(--ink-soft); }
 .member-card[data-plan='pro'] { --member-bg: var(--member-pro); --member-cat: var(--member-pro-cat); }
 .member-card[data-plan='team'] { --member-bg: var(--member-team); --member-cat: var(--member-team-cat); }
-.member-card > :not(.member-cat) { position: relative; }
+.member-card > :not(.member-cat, .member-picture) { position: relative; }
+/* Your own cat or picture; pressing it opens where you change it. */
+.member-picture { position: absolute; z-index: 1; top: 16px; right: 20px; padding: 4px; border-radius: 20px; line-height: 0; cursor: pointer; transition: transform var(--dur-fast) var(--ease-out); }
+.member-picture:active { transform: scale(0.97); }
+.member-picture:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.member-card:has(.member-picture) :is(.member-plan, .member-name, .member-line) { margin-right: 116px; }
+.member-line { overflow-wrap: anywhere; }
 .member-cat { position: absolute; top: -46px; right: -30px; width: 300px; height: 300px; fill: var(--member-cat); }
 .member-cat-face { fill: var(--member-bg); }
 .member-plan { font-size: var(--text-sm); font-weight: 600; color: var(--member-soft); }

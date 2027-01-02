@@ -578,7 +578,7 @@ html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .bann
   padding: 4px 8px;
   color: var(--ink-soft);
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
-  &[aria-selected='true'], &[aria-pressed='true'], &[aria-checked='true'] { color: var(--ink); background: var(--q-wash-strong); }
+  &[aria-selected='true'], &[aria-pressed='true'], &[aria-checked='true'], &[aria-current='true'] { color: var(--ink); background: var(--q-wash-strong); }
   &:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
   @media (hover: hover) {

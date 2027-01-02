@@ -452,7 +452,7 @@ index df5524265f7ff88ea14972074b4b431d248f0586..ea1470860ab9d58a6444eb177f589dd1
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a1e5cadc9
+index 0000000000000000000000000000000000000000..c49f6c506b92de4e9aa9041dde0cb665f14cc485
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,104 @@
@@ -466,7 +466,7 @@ index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a
 +
 +## LAN
 +
-+**NeoHorse LAN** подключается отдельно. Задайте провайдера OpenAI-compatible с идентификатором `neo-lan`, адрес API частной сети IPv4 с окончанием `/v1` и его собственный ключ. В каталоге сервера должна быть `local/NeoHorse_Precision`. Выберите её в группе **NeoHorse LAN** для основного чата или нажмите **Рой → NeoHorse LAN** для консультации. Можно оставить локальную модель основной. Три роли выполняются по две одновременно, третья стартует после первой пары. Глубина рассуждений основной модели передаётся ролям только при совпадении провайдера и модели. Инструменты рою не передаются.
++**NeoHorse LAN** подключается отдельно. Задайте провайдера OpenAI-compatible с идентификатором `neo-lan`, адрес API частной сети IPv4 с окончанием `/v1` и его собственный ключ. В каталоге сервера должна быть `local/NeoHorse_Precision`. Выберите её в группе **NeoHorse LAN** для основного чата или нажмите **Рой → LAN** для консультации. Удалённая NeoHorse анализирует, Glimmer выполняет задачу, локальная модель проверяет результат независимо. Отмеченные участники получают вопрос одновременно. Если один недоступен, рой использует успешные ответы остальных. Основная модель не меняется. Глубина рассуждений основной модели передаётся ролям только при совпадении провайдера и модели. Инструменты рою не передаются.
 +
 +Основной чат передаёт серверу контекст чата. Работники роя получают вопрос и инструкцию роли без местного журнала. При сбое помощников автоматической отправки другому провайдеру нет. Используйте доверенную сеть или HTTPS, поскольку HTTP передаёт текст и ключ открыто.
 +
@@ -475,7 +475,7 @@ index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a
 +Для подключения второго ПК нужен включённый провайдер OpenAI-compatible с идентификатором `lan`, ключом и адресом API в частной сети IPv4 с окончанием `/v1`. Сервер должен отдавать `glimmer-open-gsq` в списке моделей. При HTTP ключ и текст передаются без шифрования. Используйте доверенную сеть.
 +
 +- Для обычного чата выберите **LAN → glimmer-open-gsq**. На второй ПК уходит контекст чата.
-+- Для консультаций оставьте основной моделью NeoHorse или Kilo. В меню **Рой → LAN** отметьте роли. Второй ПК получит только текущий вопрос и инструкции роли. При выборе Kilo ответы помощников войдут в запрос к Kilo.
++- Для консультаций оставьте основной моделью NeoHorse или Kilo. В меню **Рой → LAN** отметьте модели. Каждый удалённый участник получит только текущий вопрос и инструкции роли. При выборе Kilo ответы помощников войдут в запрос к Kilo.
 +- Когда основная модель находится в LAN, можно выбрать **Рой → На ПК**. Ответы локальных помощников получит LAN. В автономном и приватном режимах сетевые помощники недоступны.
 +
 +Для этой модели чат и помощники используют [настройки Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF#best-practices) `temperature=1.0`, `top_p=0.95`, `top_k=64`. В меню модели выберите глубину рассуждений для чата — `low`, `medium`, `high` или `xhigh` (по умолчанию). Если LAN ведёт рой, её помощники используют этот же уровень. При другой основной модели помощники LAN используют `xhigh`. Уровень задаёт режим рассуждения, точное число токенов выбирает модель.
@@ -962,14 +962,14 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..4f90b07cbcb167712da07162dad9e2461d2fe029 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..7f0a79429aec67550341ff0bee4fee73243bd7dc 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -2,6 +2,8 @@
  
  Nekko Agent is an open-source, local-first AI agent and model server for coding and everyday work. Use local models, supported online providers or both to work with files, run tools and automate tasks. You choose the model, project folders and permission policy. The desktop app supports Windows, Apple-silicon macOS and Linux; a self-hosted web interface and CLI use the same engine.
  
-+On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or choose it under **Swarm** to delegate roles while keeping the current primary model. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
++On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or open **Swarm → LAN** to select remote NeoHorse (analyst), Glimmer (executor) and the local model (reviewer). Checked participants run in parallel. The primary model stays selected. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
 +
  This is a capability guide, not a promise that every provider, platform or installer has identical support. The linked guides describe setup and limits. **Source features can arrive before an installer:** durable file-review originals and batch replacements are new source capabilities in [the recovery change](https://github.com/nekko-labs/nekko-agent/pull/2193); check its merge status and your release before relying on them.
  
@@ -982,13 +982,13 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..4f90b07cbcb167712da07162dad9e246
 +
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **Juggernaut MOSS Turbo v2 · Q8_0 LSQ**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
-+In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
++On Windows Polaris, Juggernaut starts at 736 × 1104 with six steps. Repeating a generation keeps the source photo when available. Restore an existing photo using the enhancement controls. Type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
  On iPhone and Android, open **Configurations** in an existing Voice, Photo or Video chat and choose **Save as configuration** to reuse that setup. In the saved list, tap a name to apply it, star it to start new chats of that mode with it, or delete it from the list. For a narration part or voice-over line, **Read again** can keep the original speed or use one of five speeds from 0.8x to 1.25x. Earlier takes are kept.
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 79bb634cd3665cebabeb2ca91a0ea54a7fcf2236..f78f380bfa28d9064a819cfe7b1d0bcd29866aa1 100644
+index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa7974a637d9a 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1010,14 +1010,29 @@ index 79bb634cd3665cebabeb2ca91a0ea54a7fcf2236..f78f380bfa28d9064a819cfe7b1d0bcd
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3eb436d97 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c71970361dfb7 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,133 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,148 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
 +## January 2027 · Windows Polaris
++
++### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
++
++Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 positions allocated with Turbo4, 44/48 prefill matrices, Q8 vision on CPU. Each pair is prefill/decode in tokens/s, 128 output tokens. The 0.12.1038 baseline used the installed launcher. The two 0.12.1039 builds differ by patch 21. Background CPU compilation overlapped the runs, including a slow first pass on the unpatched build. Do not infer a general speedup from the cold measurement.
++
++| Vulkan build | 2048 prompt | 6144 prompt | 512-token story, normal EOS |
++| --- | --- | --- | --- |
++| 0.12.1038 | 184.08/29.73 | — | 29.882666965454348 |
++| 0ef1b2fa3 before patch 21 | 162.06/29.92, 184.45/30.01 | 180.09/29.19 | — |
++| 0ef1b2fa3 with patch 21 | 185.9/29.93, 185.76/29.95 | 182.03/29.3 | 30.09643699413985, 30.059647517396655 |
++
++A separate `--full` pass on 0.12.1039 measured 185.89/29.91 and 186.18/30.01 at 2048 + 128, then 67.98/19.48 at 130944 + 128 (all 131072 positions used). No paired full-depth baseline was run in this session.
++
++Patch 21 specializes dense attention and skips single-iteration column loops. The four existing direct Wave64 paths remain intact. Deterministic output hashes matched at both depths. The seeded short-answer checks matched 0.12.1038 (11/12, 7/9, 6/9, 7/9), as did all three retrieval checks. The sampled story at temperature 0.7 changed from hash prefix 7422d297 to b8ad29f1. Both EOS modes agreed within each build. This does not establish equivalent quality on other tasks. Run `scripts/polaris/bench-neo.py` with `--depth-check`, adding `--chat --reuse` for the quality pass.
++
 +
 +### NeoHorse Precision and Vulkan scheduling · 0.12.1038 (2027-01-02)
 +
@@ -1147,7 +1162,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +386,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +401,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1765,7 +1780,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +2034,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2049,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1891,7 +1906,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2855,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2870,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1911,7 +1926,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +4086,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +4101,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1921,7 +1936,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4300,36 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4315,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1954,6 +1969,8 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9df8bb97a632cc75c6333d4031588cf3
 +ClearReality produced identical output pixels on this test. For Gater the selected output differs from the previous tiles by 0.2310793 levels on average. Against one full 1152 × 1152 reference tile, mean absolute error fell from 0.237186 to 0.044072 and the maximum from 7 to 2. In the central seam strip it fell from 0.241753 to 0.045428. This checks one input, not perceptual equivalence across photos.
 +
 +A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six steps and CFG 1. It stored the prompt and the final 4608 × 6912 PNG. The daemon reported 290496 ms total including preparation, 2414 ms for faces, 4080 ms for Gater and 1308 ms for ClearReality. Both selected faces cleared the 0.97 SFace threshold (0.995721 and 0.997522). A follow-up with the release daemon and saved image controls took 103.134 s from submit to the stored reply (102457 ms reported by the daemon, including 2344 ms for faces, 4071 ms for Gater and 1344 ms for ClearReality). Both faces passed again at 0.997365 and 0.995746. The build load and cache state differed between requests. No model speedup is inferred from their wall times.
++
++**Repeat with 4× enabled.** The Windows test passed the saved 4608 × 6912 result metadata through the renderer’s repeat function to request 1152 × 1728 with a fresh seed. The stored PNG was 4608 × 6912 again, both selected faces passed SFace (0.997459 and 0.997685), and the chat's saved preset stayed unchanged. Submit to stored reply took 101.728 s (101101 ms reported by the daemon). This verifies the repeat path on the same machine with a different seed. It does not isolate a speed change.
 +
 +**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 +
@@ -2622,6 +2639,43 @@ index 0000000000000000000000000000000000000000..240571c6680e1251c1b4139fb1605de9
 +    throw
 +}
 +Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
+diff --git a/scripts/enter-build-workspace.ps1 b/scripts/enter-build-workspace.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1f6619e33f89b3456eaee07b2c77145be2a975a
+--- /dev/null
++++ b/scripts/enter-build-workspace.ps1
+@@ -0,0 +1,31 @@
++#Requires -Version 7.4
++# Use the primary checkout for caches, even when building in a linked worktree.
++# Run in a dedicated PowerShell process. No persistent user or machine variables.
++& {
++    $ErrorActionPreference = 'Stop'
++    $common = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir
++    if ($LASTEXITCODE -ne 0 -or !$common) { throw 'Cannot locate the primary checkout' }
++    $root = Split-Path -Parent $common
++    $build = Join-Path $root '.scratch/build'
++    $paths = @{
++        TEMP = 'tmp'
++        TMP = 'tmp'
++        TMPDIR = 'tmp'
++        CARGO_HOME = 'cache/cargo'
++        npm_config_cache = 'cache/npm'
++        PIP_CACHE_DIR = 'cache/pip'
++        ELECTRON_CACHE = 'cache/electron'
++        ELECTRON_BUILDER_CACHE = 'cache/electron-builder'
++        HF_HUB_CACHE = 'cache/huggingface/hub'
++        HF_XET_CACHE = 'cache/huggingface/xet'
++        HF_ASSETS_CACHE = 'cache/huggingface/assets'
++    }
++    foreach ($entry in $paths.GetEnumerator()) {
++        $dir = [IO.Directory]::CreateDirectory((Join-Path $build $entry.Value))
++        [Environment]::SetEnvironmentVariable($entry.Key, $dir.FullName, 'Process')
++    }
++    $kit = Join-Path $root '.scratch/vision-kit'
++    if (!$env:NEKKO_BUILD_TOOLS -and (Test-Path -LiteralPath $kit -PathType Container)) {
++        $env:NEKKO_BUILD_TOOLS = $kit
++    }
++}
 diff --git a/scripts/install-tiny-vanya.py b/scripts/install-tiny-vanya.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..175fe0f008e11c9e5e3c993a71ed6c31317b0849
@@ -2864,11 +2918,25 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2b29b6c1c
+index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62ffceb38e9
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,242 @@
 +# Локальная сборка Polaris
++
++## Оптимизации для следующих сборок Windows x64
++
++Для Xeon E5-2696 v3 и RX 580 2048SP начинайте с максимальных совместимых оптимизаций скорости. Сверяйте фактические команды компилятора и линкера через Ninja и Cargo с подробным выводом.
++
++- C/C++ GCC — `-O3 -march=haswell -mtune=haswell`, AVX2, FMA, F16C. Отдельно соберите с `-flto=auto` на этапах компиляции и линковки вместо `-fno-lto`. Для MSVC используйте `/O2 /Ob3 /arch:AVX2` и проверяйте `/GL` с `/LTCG` для совместимых целей.
++- Rust — `--release --locked`, `-C target-cpu=haswell`, `opt-level=3`, `lto=fat`, `codegen-units=1`, `incremental=false`. Для nekkod сравните с контрольным профилем 0.12.1039 (ThinLTO, 4 блока генерации кода). DeskDive уже использует fat LTO.
++- Сравните прогретые запуски, ответы, префилл и генерацию при одинаковом контексте, включая заполнение 128К. Проверяйте медиа и речь отдельно. Оставляйте самый быстрый стабильный вариант без снижения качества. Не применяйте глобальный fast-math без проверки численной точности. Запишите причины отклонений и замеры в docs/perf-history.md.
++
++## 0.12.1039
++
++Для хранения временных файлов и кешей на диске проекта выполните `& ./scripts/enter-build-workspace.ps1` в отдельном процессе PowerShell 7.4+ до запуска сборки. Каталог `.scratch/build` общий для рабочих деревьев.
++
++Сборка Windows на основе Nekko aa65d9615 и FeraVolt 5f038cdab. Для llama.cpp 0ef1b2fa3 примените все 20 патчей в порядке списка. №21 сохраняет четыре пути Wave64 из №20. Проверяйте результат через `python -B patches/export.py --check` с путями к трём деревьям. Для сравнения скорости на 2048 и 6144 токенах добавьте `--depth-check` к команде bench-neo.py. Полное заполнение 128K включается отдельно через `--full`.
 +
 +## 0.12.1038
 +
@@ -2894,7 +2962,7 @@ index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2
 +
 +## Проверка NeoHorse при 128К
 +
-+Ветка Polaris использует [llama.cpp 236835ddb](https://github.com/ggml-org/llama.cpp/commit/236835ddbce2ee3daa0f5c48729d91ab38f44777). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
++Ветка Polaris использует [llama.cpp 0ef1b2fa3](https://github.com/ggml-org/llama.cpp/commit/0ef1b2fa3ecc28d46507f290e1ebeef3b2c6360a). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
 +
 +Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
 +
@@ -2982,7 +3050,7 @@ index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2
 +
 +### GDN и TurboQuant4
 +
-+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `236835ddb`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `0ef1b2fa3`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 +
 +- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 +- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -3018,7 +3086,7 @@ index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2
 +3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-+   `c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065`. Примените через git apply патч
++   `9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a`. Примените через git apply патч
 +   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -3029,7 +3097,7 @@ index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
 +   Этот каталог нужен для статической линковки ONNX Runtime.
-+5. Соберите 236835ddb из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++5. Соберите 0ef1b2fa3 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
 +   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
 +   Серия содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
 +   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -3040,13 +3108,13 @@ index 0000000000000000000000000000000000000000..601c56650d5ca952cbc870097e86cda2
 +   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
 +     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
 +     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-+     -DLLAMA_BUILD_COMMIT=236835ddb-polaris `
++     -DLLAMA_BUILD_COMMIT=0ef1b2fa3-polaris `
 +     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `7c8309f5ab222935d0413d17c25f43a6833d99df`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 20 патчей — `f8535313d20f52f7388f7b45067fb000f6ac7fe4`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -3118,10 +3186,10 @@ index 0000000000000000000000000000000000000000..208bda8d49e5fbe9b4d7c6ee308937b3
 +Get-ChildItem runtime/resources/bin -Name
 diff --git a/scripts/polaris/bench-neo.py b/scripts/polaris/bench-neo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3669792f2
+index 0000000000000000000000000000000000000000..5dd2c23dadecf3b977516871d97267e35b8ae3cf
 --- /dev/null
 +++ b/scripts/polaris/bench-neo.py
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,174 @@
 +"""Run an isolated 128K NeoHorse Precision benchmark through the Polaris launcher."""
 +import argparse
 +import hashlib
@@ -3199,7 +3267,7 @@ index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3
 +                              output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
 +
 +
-+def measure(port, full, checks, reuse=False):
++def measure(port, full, checks, reuse=False, depth_check=False):
 +    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 +
 +    def request(path, payload):
@@ -3228,8 +3296,10 @@ index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3
 +                                  prefill_ms=round(t["prompt_ms"], 2),
 +                                  output_sha256=hashlib.sha256(answer["content"].encode()).hexdigest())), flush=True)
 +    samples = [(128, 16), (2048, 128)]
-+    if not checks:
++    if not checks or depth_check:
 +        samples.append((2048, 128))
++    if depth_check:
++        samples.append((6144, 128))
 +    if full:
 +        samples.append((130944, 128))
 +    for length, count in samples:
@@ -3255,6 +3325,7 @@ index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("runtime", type=Path, help="Directory containing launch.py and bin/")
 +    parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
++    parser.add_argument("--depth-check", action="store_true", help="Repeat 2048 and add 6144 prompt tokens")
 +    parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
 +    parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
 +    parser.add_argument("--reuse", action="store_true", help="Compare shared-prefix reuse against fresh prefill")
@@ -3284,7 +3355,7 @@ index 0000000000000000000000000000000000000000..3b1f6925c1579fbf7884c403302f0ce3
 +            time.sleep(1)
 +        else:
 +            raise TimeoutError("Server failed to become ready")
-+        measure(port, args.full, args.chat, args.reuse)
++        measure(port, args.full, args.chat, args.reuse, args.depth_check)
 +    finally:
 +        # launch.py owns the server in a Windows job with kill-on-close.
 +        proc.terminate()
@@ -4103,7 +4174,7 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c928a980ec20fa3fdafaeb09b7fa69911e3fe509
+index 0000000000000000000000000000000000000000..01a722abe93feda080bcb3fab231455871bb736d
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,49 @@
@@ -4137,7 +4208,7 @@ index 0000000000000000000000000000000000000000..c928a980ec20fa3fdafaeb09b7fa6991
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    '236835ddb Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
++    '0ef1b2fa3 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
 +    '46b35a9 Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
@@ -4752,15 +4823,16 @@ index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64
 +     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whats-new.json b/scripts/polaris/whats-new.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..f1d74d956eb8c9ec165f766bc3424188cda358ca
+index 0000000000000000000000000000000000000000..064b204a468ed5779f696604252269688a7eec28
 --- /dev/null
 +++ b/scripts/polaris/whats-new.json
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,12 @@
 +{
 +  "0.12": {
 +    "highlights": [
++      {"title": "Model picker", "detail": "Jump between local and cloud models. Starred models stay at the top. NeoHorse LAN and the built-in engine remain separate."},
 +      {"title": "RSI", "detail": "The local journal promotes repeatable solutions after three successful checks in separate turns."},
-+      {"title": "NeoHorse Precision", "detail": "llama.cpp 236835ddb for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
++      {"title": "NeoHorse Precision", "detail": "llama.cpp 0ef1b2fa3 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
 +      {"title": "TinyASR + Tiny Vanya F1", "detail": "TinyASR reuses decoder states within a single utterance. Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
 +      {"title": "LAN + Kilo Free", "detail": "Choose NeoHorse LAN or Glimmer for chat or swarm roles. NeoHorse LAN runs two workers concurrently. Five Kilo Free models remain available."},
 +      {"title": "Studio", "detail": "Juggernaut MOSS Turbo v2 Q8_0 LSQ, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
@@ -5082,7 +5154,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3ac914104105a0fbf7fa0011cd85fd7bd1f6a6aa
+index 0000000000000000000000000000000000000000..d2f2c32c155f7cabb7c14332ca2a40b5b029a2f5
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
 @@ -0,0 +1,257 @@
@@ -5118,7 +5190,7 @@ index 0000000000000000000000000000000000000000..3ac914104105a0fbf7fa0011cd85fd7b
 +        video = action == 'animate'
 +        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
 +        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-+                      cfgScale=1, steps=4 if video else 8, seed=281238)
++                      cfgScale=1, steps=4 if video else 6, seed=281238)
 +        if action == 'generate':
 +            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
 +        opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
@@ -5220,7 +5292,7 @@ index 0000000000000000000000000000000000000000..3ac914104105a0fbf7fa0011cd85fd7b
 +            if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
 +                assert settings['agentPictureModel'] == jug
 +            session_id = api('session:create')['id']
-+            params = dict(modelId=jug, width=256, height=256, steps=8, cfgScale=1, seed=423,
++            params = dict(modelId=jug, width=256, height=256, steps=6, cfgScale=1, seed=423,
 +                          enable_hr=False, upscale4x=False)
 +            api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
 +                                          localAction='generate', params=params))
@@ -6346,7 +6418,7 @@ index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95
 +    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f13b2839c20d887c91fdf8da0d2b313743af85e8
+index 0000000000000000000000000000000000000000..70a28423e25503528a4e54fd8f4ea222a27f1b59
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,124 @@
@@ -6373,7 +6445,7 @@ index 0000000000000000000000000000000000000000..f13b2839c20d887c91fdf8da0d2b3137
 +
 +## NeoHorse LAN on Windows Polaris
 +
-+Select `neo-lan` and `local/NeoHorse_Precision` independently of the built-in provider with the same model id. A chat may use this computer as lead or consult it from a different lead. The lead receives normal chat context. Swarm requests carry the question and role instructions only. Limit dispatch to three roles in batches of two. Inherit reasoning only from a matching lead. For swarm jobs reject offline, cloud-only, missing credentials, unknown routes and non-private endpoints without falling back to Glimmer. The user supplies the endpoint and key in their own profile. HTTP is plaintext.
++Select `neo-lan` and `local/NeoHorse_Precision` independently of the built-in provider with the same model id. A chat may use this computer as lead or consult it from a different lead. The lead receives normal chat context. Swarm requests carry the question and role instructions only. Use one LAN tab. Dispatch the checked participants concurrently, one job each. Map analyst to remote NeoHorse, executor to Glimmer and reviewer to the local model. Hide disabled providers without reassigning their roles. Keep successful results when a peer fails. No automatic router in this mode. The separate local-only mode remains available. Inherit reasoning only from a matching lead. For swarm jobs reject offline, cloud-only, missing credentials, unknown routes and non-private endpoints without falling back to Glimmer. The user supplies the endpoint and key in their own profile. HTTP is plaintext.
 +
 +Implemented and checked with an isolated desktop profile and two simultaneous LAN replies. Provider selection, duplicate ids and privacy boundaries have automated coverage. Sustained concurrency depends on server slots.
 +
@@ -7007,7 +7079,7 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index e56d8329675c1c406e64a6e327b125c0ec52f599..4d251ec6b2e842edb11bc33fb3c6edb1977bb3a1 100644
+index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2022bace7 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 @@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
@@ -7060,7 +7132,7 @@ index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d851
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..d05df870309d28ed22920fc7e7aeba9e82b545bd 100644
+index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..1d3c9538a9c8cdc79a0d9e78e0bcb4a39b211ec9 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,22 @@ area: models
@@ -7077,7 +7149,7 @@ index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..d05df870309d28ed22920fc7e7aeba9e
 +
 +The Windows fork exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. For local edits, accept an optional bounded rectangle from Muse and feather the redrawn area into the original. Keep only unambiguous anchor faces with a matching pose and a verified composite. For multiple references, send the first frame to MOSS as well as the scene description from Muse Vision. Report that approximation in chat. For an explicit portrait and second-image background, skip sampling, use the MODNet alpha matte and fail clearly when no portrait can be separated. No model downloads at inference time. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
 +
-+Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers Juggernaut MOSS Turbo v2 Q8_0 LSQ if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
++On Windows Polaris, start at six Euler ancestral steps with CFG 1 and high-resolution refinement off to fit 8 GB. Keep photo restoration separate from diffusion retries. The original RX 6700 XT configuration differs. A new Photo chat prefers Juggernaut MOSS Turbo v2 Q8_0 LSQ if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
 +
 +The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
 +

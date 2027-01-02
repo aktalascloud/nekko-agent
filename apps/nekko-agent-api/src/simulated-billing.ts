@@ -17,6 +17,7 @@
 
 import { randomBytes, createHash } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { ADMIN_NOT_CHARGED } from "./admins.js";
 import { authenticate, type Plan } from "./auth.js";
 import type { Db } from "./db.js";
 import { featuresFor, type Features } from "./features.js";
@@ -846,6 +847,7 @@ export class SimulatedBillingProvider implements BillingProvider {
         methodId = body.method as TestMethodId;
       }
 
+      if (caller.admin) return reply.code(409).send({ error: "admin-account", message: ADMIN_NOT_CHARGED });
       if (caller.plan !== "free") return reply.code(409).send({ error: "already-subscribed", plan: caller.plan });
       const existing = await getSubscription(db, caller.userId);
       if (existing) return reply.code(409).send({ error: "already-subscribed", plan: caller.plan });
@@ -1477,6 +1479,7 @@ export class SimulatedBillingProvider implements BillingProvider {
     app.post("/v1/billing/checkout", async (req, reply) => {
       const caller = await gate(req, reply);
       if (!caller) return reply;
+      if (caller.admin) return reply.code(409).send({ error: "admin-account", message: ADMIN_NOT_CHARGED });
       return reply.code(200).send({
         mode: "simulated",
         trialRoute: "/v1/billing/trial",

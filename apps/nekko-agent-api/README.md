@@ -162,7 +162,11 @@ For loopback testing, generate design tokens with the website build, then start 
 - `GET /v1/auth/config`, `POST /v1/auth/session`, `GET /v1/auth/me`,
   `DELETE /v1/auth/session`: sign-in.
   `GET /v1/auth/me` also answers `account.staff` (a Nekko team account) and
-  `account.features` (`{billing}`: what this account may see).
+  `account.features` (`{billing}`: what this account may see). `account.plan` is the plan in
+  use. An admin (`src/admins.ts`) also gets `account.admin` (`{chosenPlan}`).
+- `PUT /v1/staff/preview-plan {plan}`: an admin uses Free, Pro or Team without billing
+  ([spec](../../spec/platform/admin-plan-switch.md)). 404 for anyone else. Gates and quotas read
+  `caller.plan`; only billing reads `caller.billedPlan`, and it starts no checkout for an admin.
 - `/v1/features`, `/v1/staff/features`: **switches for unreleased Cloud features**
   (decision 0092, [spec](../../spec/platform/plans-and-billing.md)). Each is `off`
   (the default), `team` (team accounts only) or `on` (everyone). `GET /v1/features`

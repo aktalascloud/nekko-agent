@@ -3,6 +3,13 @@ import { localModelName, assignedRoles } from './dispatch.js';
 import { kiloAgents, workerRoles, LAN_ROLES } from './kilo.js';
 import { cloudRules, localAdvice, relevantNotes, type Note } from './rsi.js';
 
+// Role ids stay stable when a provider is disabled or a participant is unchecked.
+export const lanTeam = [
+  {provider: 'neo-lan', name: 'NeoHorse · удалённая'},
+  {provider: 'lan', name: 'Glimmer'},
+  {provider: 'local', name: 'На этом ПК'},
+] as const;
+
 export type Worker = {
   role: number;
   label: string;
@@ -29,16 +36,16 @@ export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
   notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
   recalled?: Note[],
-  options?: { auto: boolean; lan?: boolean; lanProviderId?: 'lan' | 'neo-lan'; localModel?: string; onRoute: (automatic: boolean) => void },
+  options?: { auto: boolean; lan?: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 ) {
   const lan = !cloud && options?.lan;
   const label = (role: number) => roles[role] + ' · ' + (cloud ? kiloAgents[role].name :
-    lan ? (options?.lanProviderId === 'neo-lan' ? 'NeoHorse LAN' : 'LAN') : localModelName(options?.localModel ?? '') ?? 'На ПК');
+    lan ? lanTeam[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК');
   const limit = cloud ? kiloAgents.length : lan ? LAN_ROLES : workerRoles.length;
   selected = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < limit);
   let assigned = selected;
   let reserves: number[] = [];
-  if (options?.auto && selected.length > 1) {
+  if (!lan && options?.auto && selected.length > 1) {
     signal.throwIfAborted();
     const id = crypto.randomUUID();
     const stop = () => bridge.cancel(id);
@@ -74,10 +81,12 @@ export async function swarm(
   publish();
   async function run(worker: Worker) {
     if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
+    const target = lan ? lanTeam[worker.role].provider : undefined;
+    const network = target && target !== 'local';
     const job: PeerJob = {
-      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : lan ? 'lan' : 'local',
-      ...(lan && options?.lanProviderId ? {lanProviderId: options.lanProviderId} : {}),
-      ...(!cloud && !lan && options?.localModel ? {localModel: options.localModel} : {}),
+      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : network ? 'lan' : 'local',
+      ...(network ? {lanProviderId: target} : {}),
+      ...(!cloud && !network && options?.localModel ? {localModel: options.localModel} : {}),
       input, rules,
     };
     const cancel = () => bridge.cancel(job.id);
@@ -116,13 +125,8 @@ export async function swarm(
       await run(worker);
     }
   }
-  if (cloud) await Promise.all(workers.map(fill));
-  else if (lan && options?.lanProviderId === 'neo-lan') {
-    for (let i = 0; i < workers.length; i += 2) {
-      signal.throwIfAborted();
-      await Promise.all(workers.slice(i, i + 2).map(fill));
-    }
-  } else for (const worker of workers) await fill(worker);
+  if (cloud || lan) await Promise.all(workers.map(fill));
+  else for (const worker of workers) await fill(worker);
   signal.throwIfAborted();
   const answers = workers.filter(w => w.status === 'done').map(w => ({role:workerRoles[w.role].role, answer:w.answer.slice(0,2600)}));
   if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');

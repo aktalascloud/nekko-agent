@@ -114,6 +114,17 @@ describe('Edit on a generated picture', () => {
     expect(html).not.toContain('>Compare<');
     expect(inPhotoChat(generated, ['data:image/png;base64,BBBB'])).toContain('>Compare<');
   });
+  it('offers another seed only for generation, never for an enhanced attachment or previous photo', () => {
+    const moss = { enhanced: true, selected: 1, accepted: 1, upscale4x: true };
+    const restored = { ...generated, generated: { ...generated.generated, moss } };
+    expect(inPhotoChat(restored)).not.toContain('>Again<');
+    const withSource = inPhotoChat(restored, ['data:image/png;base64,BBBB']);
+    expect(withSource).not.toContain('>Again<');
+    expect(withSource).toContain('>Edit<');
+    expect(withSource).toContain('>Save<');
+    const normal = { ...generated, generated: { ...generated.generated, moss: { ...moss, enhanced: false } } };
+    expect(inPhotoChat(normal)).toContain('>Again<');
+  });
   it('shows none without the handler, or on a photo the user sent', () => {
     expect(renderToStaticMarkup(<MessageBubble message={generated} chronological />)).not.toContain('data-edit-image');
     const sent = { id: 'u', role: 'user' as const, content: 'make it orange', createdAt: 1, images: ['data:image/png;base64,AAAA'] };
