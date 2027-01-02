@@ -1084,8 +1084,7 @@ mod tests {
         assert!(!browsers.outside_task("chat-1", "billing.fly.io"));
         assert!(!browsers.outside_task("chat-2", "evil.example"), "another chat's task does not reach this one");
         // A task left idle has ended, and asking did not keep it alive.
-        let idle = std::time::Instant::now().checked_sub(web_task::IDLE).expect("the clock is past the idle limit");
-        lock(&browsers.tasks).get_mut("chat-1").expect("the task").last_used = idle;
+        lock(&browsers.tasks).get_mut("chat-1").expect("the task").simulated_idle = web_task::IDLE;
         assert!(!browsers.outside_task("chat-1", "evil.example"));
     }
 
