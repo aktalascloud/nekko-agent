@@ -990,10 +990,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e33e99a08
+index 0000000000000000000000000000000000000000..f0b1d8e0605610921cc13c1782ca1e30e14b103b
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5314 @@
+@@ -0,0 +1,5304 @@
 +{
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
@@ -1125,7 +1125,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "{name} cannot change automations from here yet. Add another model in Models, or use Edit.": "Модель «{name}» пока не может менять автоматизации. Добавьте другую в разделе «Модели» или нажмите «Изменить».",
 +  "Static preview": "Статичный просмотр",
 +  "Static preview · scripts off": "Статичный просмотр · скрипты отключены",
-+  "Agent behavior": "Поведение агентов",
 +  "Also told": "Дополнительные инструкции",
 +  "Can I freeze cooked rice?": "Можно ли замораживать варёный рис?",
 +  "Everyday tasks": "Обычные задачи",
@@ -1145,21 +1144,17 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Searching the web": "Ищу в интернете",
 +  "Shows you": "Показывает",
 +  "Skipped": "Пропущено",
-+  "Standing instructions": "Постоянные инструкции",
 +  "Steps run left to right. Switch to top to bottom.": "Шаги идут слева направо. Расположить сверху вниз.",
 +  "Steps run top to bottom. Switch to left to right.": "Шаги идут сверху вниз. Расположить слева направо.",
 +  "To any of {n} computers": "На любой из {n} компьютеров",
 +  "Top to bottom": "Сверху вниз",
 +  "Browser": "Браузер",
-+  "How replies sound. What Nekko can do stays the same.": "Меняется только стиль ответов. Возможности Неко остаются прежними.",
 +  "Play again": "Повторить",
 +  "Sending message…": "Отправляю сообщение…",
 +  "Starting chat…": "Начинаю чат…",
 +  "Waits for a computer to be free": "Ждёт, когда освободится компьютер",
 +  "Waits for your yes": "Ждёт подтверждения",
-+  "What every agent should know": "Что должны знать все агенты",
 +  "What you see of a reply's steps: a row for each, or one line you can open.": "Показывать каждый шаг отдельно или свернуть все шаги в одну строку.",
-+  "When agents ask first and how they delegate": "Когда запрашивать разрешение и как поручать задачи",
 +  "Who goes first": "Приоритет",
 +  "Searching…": "Поиск…",
 +  "Allocation": "Распределение",
@@ -1888,7 +1883,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Close": "Закрыть",
 +  "Close (Esc)": "Закрыть (Esc)",
 +  "Close ({keys})": "Закрыть {keys}",
-+  "Close Customize": "Закрыть настройку",
 +  "Close account": "Закрыть аккаунт",
 +  "Close full window": "Закрыть полное окно",
 +  "Close image": "Закрыть изображение",
@@ -2177,9 +2171,7 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Custom": "Свой режим",
 +  "Custom folder": "Обычная папка",
 +  "Custom whisper-server path": "Свой путь к whisper-server",
-+  "Customization": "Персонализация",
 +  "Customize": "Настроить",
-+  "Customize your experience": "Упорядочить свой опыт",
 +  "DFlash2 draft": "DFlash2 проект",
 +  "DFlash2 is experimental, slower in tests, and can change greedy output. Needs mlx-vlm 0.8.1. None uses usual MLX.": "DFlash2 является экспериментальным, медленнее в тестах и может изменить жадность выпуска.",
 +  "Daily updates after a day on Nightly, when there are changes.": "При наличии изменений обновления выходят ежедневно, через сутки после ночной сборки.",
@@ -2414,7 +2406,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Existing terminals": "Открытые терминалы",
 +  "Exited": "Завершён",
 +  "Expand": "Развернуть",
-+  "Experience": "Опыт",
 +  "Experimental project reuse": "Совместное использование ресурсов проекта (эксперимент)",
 +  "Experimental: claiming jobs, with a heartbeat every minute while one runs.": "Эксперимент. Получает задания и раз в минуту сообщает, что выполнение продолжается.",
 +  "Experimental: receives webhooks that start scheduled tasks.": "Эксперимент. Входящие вебхуки запускают задачи по расписанию.",
@@ -2960,7 +2951,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Loading models…": "Загрузка моделей…",
 +  "Loading original…": "Загрузка оригинала…",
 +  "Loading past this evicts whichever model was used least recently.": "Загрузка через эти изгнания, какая бы модель ни использовалась в последнее время.",
-+  "Loading preferences…": "Предпочтения при загрузке…",
 +  "Loading repository projects…": "Загружаю проекты репозиториев…",
 +  "Loading the design": "Загрузка конструкции",
 +  "Loading the preview": "Загрузка предварительного просмотра",
@@ -4480,7 +4470,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "Test microphone / grant access": "Проверить микрофон или предоставить доступ",
 +  "Testing…": "Проверка…",
 +  "Text size": "Размер текста",
-+  "Text size and accessibility →": "Размер и доступность текстов",
 +  "That Claude Code profile is already connected. Sign in again to add another account.": "That Claude Code профиль уже подключен. Подпишитесь снова, чтобы добавить другой счет.",
 +  "That QR isn’t a Nekko Agent pairing code.": "Этот QR — это не а Nekko Agent парный код.",
 +  "That card was declined. Try another card, or continue in your browser to use a wallet.": "Карта была отклонена. Попробуйте другую карту или продолжайте использовать бумажник в вашем браузере.",
@@ -4564,7 +4553,6 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "The server is off, so these run against your local data directory instead of this window.": "Сервер выключен, так что они работают против вашего локального каталога данных вместо этого окна.",
 +  "The simpler stretch: 0.5 doubles usable context, at a quality cost.": "Более простой интервал: 0,5 умножается на пригодный контекст при стоимости качества.",
 +  "The standard llama.cpp engine with built-in speculation only. No separate downloads, most tested.": "Стандарт llama.cpp - без отдельных загрузок, большинство из которых были испытаны;.",
-+  "The tools and reasoning behind each reply. The status line under the conversation always says what is happening now.": "Инструменты и рассуждения для каждого ответа. Текущее действие всегда видно в строке состояния под перепиской.",
 +  "The update could not be downloaded.": "Обновление не удалось загрузить.",
 +  "The update could not be installed.": "Обновление не удалось установить.",
 +  "The update failed. Try again or check the latest release.": "Обновление не сработало. Попробуйте снова или проверьте последний выпуск.",
@@ -5808,6 +5796,8 @@ index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e
 +  "(missing)": "(отсутствует)",
 +  "Fonts": "Шрифты",
 +  "Drop .ttf, .otf, .woff or .woff2 files into your fonts folder, then press Reload. Each file joins the choices above under its file name.": "Перетащите файлы .ttf, .otf, .woff или .woff2 в папку шрифтов и нажмите «Обновить». Шрифты появятся в списке под именами файлов.",
++  "Change your picture": "Сменить аватар",
++  "Colour or your own picture": "Цвет или своё изображение",
 +  "Your cat": "Ваш кот",
 +  "You use your own picture. Pick a cat to wear it instead.": "Сейчас выбрано Ваше изображение. Чтобы заменить его, выберите кота.",
 +  "Nekko Cloud, encrypted": "Nekko Cloud с шифрованием",

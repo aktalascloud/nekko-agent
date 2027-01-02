@@ -5020,10 +5020,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 2251f0a56a94f4d15ce8976079a37636f633e67e..c01f7cb9fad115e756283712b9b6b89082c422d2 100644
+index 4379d128e0139f822ecc7cec7bac4708781129f3..b85f400f4e9dc853e26a879e58440cfa8653041c 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -386,7 +386,6 @@
+@@ -385,7 +385,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -5031,7 +5031,7 @@ index 2251f0a56a94f4d15ce8976079a37636f633e67e..c01f7cb9fad115e756283712b9b6b890
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -396,7 +395,6 @@
+@@ -395,7 +394,6 @@
    "Switch profile",
    "Sync",
    "Tag name",
@@ -5039,7 +5039,7 @@ index 2251f0a56a94f4d15ce8976079a37636f633e67e..c01f7cb9fad115e756283712b9b6b890
    "Telegram bot token",
    "Test card",
    "Text size",
-@@ -419,7 +417,6 @@
+@@ -418,7 +416,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -5047,7 +5047,7 @@ index 2251f0a56a94f4d15ce8976079a37636f633e67e..c01f7cb9fad115e756283712b9b6b890
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -731,5 +728,7 @@
+@@ -730,5 +727,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -6906,24 +6906,6 @@ index f074d8f078ad52df6222af90079c596543d5fe6e..a586f1df6f3b693787089fadf59665c1
  function Cat({ x, y, scale, happy = false }: { x: number; y: number; scale: number; happy?: boolean }) {
    return (
      <g transform={`translate(${x} ${y}) scale(${scale})`} shapeRendering="crispEdges">
-diff --git a/apps/desktop/src/renderer/components/account/MembershipCard.tsx b/apps/desktop/src/renderer/components/account/MembershipCard.tsx
-index 6cf7b14abbb344d73671a5f85aa43897e726aa50..e9cd993c99a760838fbd03eb3e34c2bf19bfe77c 100644
---- a/apps/desktop/src/renderer/components/account/MembershipCard.tsx
-+++ b/apps/desktop/src/renderer/components/account/MembershipCard.tsx
-@@ -1,3 +1,4 @@
-+import { mascotHead } from '../../personal.js';
- import React from 'react';
- import type { CloudStatus } from '@nekko-agent/shared';
- import { tx, useTexts } from '../../texts.js';
-@@ -58,7 +59,7 @@ export function MembershipCard({ action, ...facts }: MembershipFacts & { action:
-   return (
-     <section className="member-card" data-plan={m.kind} aria-label={tx('Your membership')} data-testid="membership-card">
-       <svg className="member-cat" viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
--        <path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" />
-+        <path d={mascotHead} />
-         <path className="member-cat-face" d="M11 15H13V18H11Z M20 15H22V18H20Z M15 20H17V21H15Z" />
-       </svg>
-       <div className="member-plan" data-testid="account-plan">{m.plan}</div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 index 962021826c17de544879b8ab74c43027248fa114..ed941dba32cc353f87f6f407cd0e56fdc2192016 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
@@ -8015,14 +7997,14 @@ index 0000000000000000000000000000000000000000..bd7062f262ead8c26df6a8d62555887b
 +  return next;
 +}
 diff --git a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts b/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
-index 44083ab7662b5796072491b5960222fd9cce6cb6..7f5cbe6254e949c6bf2736bb49a0a9ee7232342b 100644
+index 44083ab7662b5796072491b5960222fd9cce6cb6..9a10955b61b8e9378b0868d54ef19589425c27b4 100644
 --- a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
 +++ b/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
 @@ -1,6 +1,6 @@
  import { describe, expect, it } from 'vitest';
  import { DEFAULT_IMAGE_CHAT_PARAMS, type ChatMessage, type ImageCompanionStatus, type LocalModel } from '@nekko-agent/shared';
 -import { PHOTO_SHAPES, awaitStage, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
-+import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
++import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, repeatParams, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
  
  it('keeps a manually chosen shape when another chat uses a photo', () => {
    const size = { width: 800, height: 600 };
@@ -8043,8 +8025,28 @@ index 44083ab7662b5796072491b5960222fd9cce6cb6..7f5cbe6254e949c6bf2736bb49a0a9ee
    it('reads detail from the steps a model was tuned for', () => {
      expect((['quick', 'standard', 'fine'] as const).map((d) => stepsFor(d, 28))).toEqual([14, 28, 42]);
      expect(detailOf(14, 28)).toBe('quick');
+@@ -64,6 +74,19 @@ describe('the photo stage', () => {
+     expect(stepShare('Loading the image model')).toBeNull();
+   });
+ 
++  it('repeats the native frame and applies the original ClearReality setting exactly once', () => {
++    const meta = { modelId: 'juggernaut', width: 4608, height: 6912, steps: 6, cfgScale: 1, seed: 17, ms: 1,
++      moss: { upscale4x: true, selected: 2, accepted: 2 } };
++    const kept = { ...DEFAULT_IMAGE_CHAT_PARAMS, upscale4x: false };
++    const next = repeatParams(kept, meta);
++    expect(next).toMatchObject({ width: 1152, height: 1728, upscale4x: true, seed: -1 });
++    expect(kept.upscale4x).toBe(false);
++    const small = { ...meta, width: 2048, height: 2048 };
++    expect(againSize(small)).toEqual({ width: 512, height: 512 });
++    expect(repeatParams(next, { ...small, moss: { ...meta.moss, upscale4x: false } }))
++      .toMatchObject({ width: 2048, height: 2048, upscale4x: false });
++  });
++
+   it('asks for a clip again in a size the engine takes, and a picture at its own', () => {
+     const meta = { modelId: 'm', steps: 1, cfgScale: 1, seed: 1, ms: 1 };
+     const requested = { width: 1024, height: 512 };
 diff --git a/apps/desktop/src/renderer/components/agent-console/photoStage.ts b/apps/desktop/src/renderer/components/agent-console/photoStage.ts
-index a2f46282fdbf4b484a1350a73c3b196977c09aa3..1390cb07d5f681c9f6d46a8b96a6462d111ea24e 100644
+index a2f46282fdbf4b484a1350a73c3b196977c09aa3..e8f3f28dc07193dcea270f35c61306f59b366381 100644
 --- a/apps/desktop/src/renderer/components/agent-console/photoStage.ts
 +++ b/apps/desktop/src/renderer/components/agent-console/photoStage.ts
 @@ -42,6 +42,16 @@ export function switchedParams(params: ImageChatParams, own: ImageCompanionStatu
@@ -8064,6 +8066,35 @@ index a2f46282fdbf4b484a1350a73c3b196977c09aa3..1390cb07d5f681c9f6d46a8b96a6462d
  /** The picture models on this computer and what each can do. */
  export async function readPictureModels(): Promise<{ models: LocalModel[]; statuses: Record<string, ImageCompanionStatus | null> }> {
    const models = (await window.nekko.engineModels()).filter((m) => m.modality === 'image');
+@@ -79,15 +89,26 @@ export function clipShapeFrom(sessionId: string, photo: string, size: { width: n
+   return { width, height };
+ }
+ 
+-/** The size Again asks for: a picture's own, and for a clip the shape it was asked in, because the engine sets a clip's pixels itself (832×480). */
++/** Reuse the generation size. The stored pixels include the exact 4× ClearReality pass. */
+ export function againSize(meta: GeneratedImageMeta): { width: number; height: number } {
+-  if (!meta.video) return { width: meta.width, height: meta.height };
++  if (!meta.video) {
++    const scale = meta.moss?.upscale4x ? 4 : 1;
++    return { width: meta.width / scale, height: meta.height / scale };
++  }
+   const size = meta.video.requested;
+   if (size && size.width > 0 && size.height > 0) return { width: size.width, height: size.height };
+   const [width, height] = nearestShape(PHOTO_SHAPES, meta).size.split('x').map(Number);
+   return { width, height };
+ }
+ 
++/** Keep the original finishing pass even if the chat preset has changed since. */
++export function repeatParams(kept: ImageChatParams, meta: GeneratedImageMeta) {
++  return {
++    ...kept, modelId: meta.modelId, steps: meta.steps, cfgScale: meta.cfgScale, seed: -1,
++    ...againSize(meta), ...(meta.moss ? { upscale4x: meta.moss.upscale4x } : {}),
++  };
++}
++
+ export interface PictureVersion {
+   /** `pictureId` of its reply and its place there. */
+   id: string;
 diff --git a/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts b/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts
 index eb882ffd371f365a916edade538c6dcfbbb82c3f..4894dc5244dcac7e18c85426b33fa4a176ff4edf 100644
 --- a/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts
@@ -9375,7 +9406,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0b31274ae 100644
+index e2ddd335697878f5ea98dcd81e887c701c113de0..feae0f779e1b3b956fdd16db3100c0110eb26545 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9400,7 +9431,7 @@ index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -9408,7 +9439,7 @@ index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9417,7 +9448,7 @@ index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
@@ -9431,7 +9462,7 @@ index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0
 +  "Mode": "Modus"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e7044d402913 100644
+index 0ef446de85ac86c991761a419bb9f0dfbe1bdfda..73a7c1cae9f919a0ae379d7f8bbd4853ba75ae4d 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9456,7 +9487,7 @@ index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e704
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -9464,7 +9495,7 @@ index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e704
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9473,7 +9504,7 @@ index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e704
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
@@ -9487,7 +9518,7 @@ index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e704
 +  "Mode": "Modo"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a177812cb714b 100644
+index fcbee132580781bc0d077b0631ec4747d228f52a..af716de8507cde6a010750301d192b99b2a5d23e 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9512,7 +9543,7 @@ index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a1778
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -9520,7 +9551,7 @@ index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a1778
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9529,7 +9560,7 @@ index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a1778
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
@@ -9543,7 +9574,7 @@ index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a1778
 +  "Mode": "Mode"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525bffc1f67 100644
+index 0472cdf33f19ac2779739d34d5e6947155954e53..2a0fc4667c79ca39b7acf21b17e952b57e9fcd13 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9568,7 +9599,7 @@ index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -9576,7 +9607,7 @@ index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9585,7 +9616,7 @@ index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
@@ -9599,7 +9630,7 @@ index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525
 +  "Mode": "モード"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982d595d59a 100644
+index 0903395de5b68657139b593b26d739aca88f0600..9a68dfc542211074d307b7b37f578403b5be2770 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9624,7 +9655,7 @@ index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -9632,7 +9663,7 @@ index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9641,7 +9672,7 @@ index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "Não foi possível acessar o GitHub. Verifique sua conexão com a internet e tente de novo.",
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
@@ -9655,7 +9686,7 @@ index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982
 +  "Mode": "Modo"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 64185abe4b4780b54a0513f3c6ce6b8e53abdc95..db9e18a163777bfe30f74bbcb869ce0510be807e 100644
+index baa34c77d6ac6baeb9c2a31100934649f888748c..c19244825b01f81d0704de2506b84e20b5e4e2ce 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9680,7 +9711,7 @@ index 64185abe4b4780b54a0513f3c6ce6b8e53abdc95..db9e18a163777bfe30f74bbcb869ce05
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -958,6 +975,7 @@
+@@ -955,6 +972,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -9688,7 +9719,7 @@ index 64185abe4b4780b54a0513f3c6ce6b8e53abdc95..db9e18a163777bfe30f74bbcb869ce05
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3905,7 +3923,7 @@
+@@ -3895,7 +3913,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9697,7 +9728,7 @@ index 64185abe4b4780b54a0513f3c6ce6b8e53abdc95..db9e18a163777bfe30f74bbcb869ce05
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5286,5 +5304,11 @@
+@@ -5276,5 +5294,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "无法连接到 GitHub。请检查你的网络连接，然后重试。",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
@@ -10326,7 +10357,7 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09d62e2809 100644
+index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986da81181da 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
 @@ -1,5 +1,11 @@
@@ -10369,7 +10400,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
  ];
  
  /**
-@@ -329,6 +336,16 @@ export function SettingsView() {
+@@ -335,6 +342,16 @@ export function SettingsView() {
                  <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
                    <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
                  </SettingsPanel>
@@ -10386,7 +10417,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
                  <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
                    <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
                      <SettingRow
-@@ -344,8 +361,12 @@ export function SettingsView() {
+@@ -350,8 +367,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
@@ -10399,7 +10430,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                    <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                    <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
-@@ -360,7 +381,7 @@ export function SettingsView() {
+@@ -366,7 +387,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -10408,7 +10439,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -488,7 +509,7 @@ export function SettingsView() {
+@@ -494,7 +515,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -10417,7 +10448,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1126,6 +1147,20 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -1132,6 +1153,20 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
    useFreshInstructions();
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
@@ -10438,7 +10469,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1135,10 +1170,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -1141,10 +1176,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
  function PromptWrapperSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
@@ -10452,7 +10483,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
        </div>
      </SettingsSection>
    );
-@@ -1199,7 +1234,7 @@ function GuardrailsSection({
+@@ -1205,7 +1240,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -10461,7 +10492,7 @@ index 50631a760edc6942173620d296e8a4034a5a8ab6..66eed5f000ded11fdb1ce1cab66c5e09
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1248,7 +1283,7 @@ function GuardrailsSection({
+@@ -1254,7 +1289,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
