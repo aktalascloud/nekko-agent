@@ -15,7 +15,7 @@
 | 0003 | Рой, RSI, выбор модели, LAN, Kilo Free и управление рассуждением |
 | 0004 | Сборка, проверки, CI, документация и спецификации |
 
-## llama.cpp · [7f5d6806d](https://github.com/ggml-org/llama.cpp/commit/7f5d6806daf908a21f9ce87afc5ef23eb6e5086e)
+## llama.cpp · [1642219b9](https://github.com/ggml-org/llama.cpp/commit/1642219b9d39a152f273ed18627efc509affa075)
 
 [Порядок применения](llama.cpp/series). Включение в сборку и выполнение на каждом запросе различаются. Выбор ядра зависит от типа матрицы, размера запроса и свободной VRAM. Профиль NeoHorse Precision использует Vulkan, DIO, Turbo4 K/V и Q8-проектор на CPU. MTP и Loop T2 выключены.
 
@@ -63,9 +63,13 @@
 
 ## Речь и управление рабочим столом
 
-[TinyASR 82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) получает [три патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
+[TinyASR 82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) получает [четыре патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. Четвёртый повторно использует состояния декодера для одинакового текста внутри одного поиска TDT ([TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217), 496ad8110). [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
 
 DeskDive 0.6.0-rc3 устанавливается отдельно как MCP по требованию. В серию патчей Неко не входит.
+
+## DeskDive
+
+[Границы снимка](../scripts/polaris/deskdive-roi.patch) — [DeskDive 472](https://github.com/lymvista/DeskDive/pull/472), 73dff80bf. Обрезает прямоугольник на границах экрана и сохраняет фактические координаты наблюдения. Устанавливается отдельно от приложения.
 
 ## Браузер
 

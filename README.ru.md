@@ -12,7 +12,7 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -24,7 +24,7 @@
 
 ### Состав Polaris
 
-[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 3 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 
 **Изменения Polaris поверх FeraVolt**
 
