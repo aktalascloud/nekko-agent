@@ -2,7 +2,7 @@
 
 [Русский](#ru) · [English](README.md#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
 
-**0.12.1038 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **184.30** · генерация / decode **29.97** ток/с. Контекст выделен, заполнение 2048 токенов. [Условия / Method](docs/perf-history.md#january-2027--windows-polaris)
+**0.12.1039 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **185.90** · генерация / decode **29.93** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
 
 **0.12.1039** · [FeraVolt #71](https://github.com/feravolt/nekko-agent/pull/71) · [Nekko #6426](https://github.com/nekko-labs/nekko-agent/pull/6426) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
 

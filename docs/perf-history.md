@@ -11,6 +11,19 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
+
+Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 positions allocated with Turbo4, 44/48 prefill matrices, Q8 vision on CPU. Each pair is prefill/decode in tokens/s, 128 output tokens. The 0.12.1038 baseline used the installed launcher. The two 0.12.1039 builds differ by patch 21. Background CPU compilation overlapped the runs, including a slow first pass on the unpatched build. Do not infer a general speedup from the cold measurement.
+
+| Vulkan build | 2048 prompt | 6144 prompt | 512-token story, normal EOS |
+| --- | --- | --- | --- |
+| 0.12.1038 | 184.08/29.73 | — | 29.882666965454348 |
+| 0ef1b2fa3 before patch 21 | 162.06/29.92, 184.45/30.01 | 180.09/29.19 | — |
+| 0ef1b2fa3 with patch 21 | 185.9/29.93, 185.76/29.95 | 182.03/29.3 | 30.09643699413985, 30.059647517396655 |
+
+Patch 21 specializes dense attention and skips single-iteration column loops. The four existing direct Wave64 paths remain intact. Deterministic output hashes matched at both depths. The seeded short-answer checks matched 0.12.1038 (11/12, 7/9, 6/9, 7/9), as did all three retrieval checks. The sampled story at temperature 0.7 changed from hash prefix 7422d297 to b8ad29f1. Both EOS modes agreed within each build. This does not establish equivalent quality on other tasks. Run `scripts/polaris/bench-neo.py` with `--depth-check`, adding `--chat --reuse` for the quality pass.
+
+
 ### NeoHorse Precision and Vulkan scheduling · 0.12.1038 (2027-01-02)
 
 RX 580 2048SP 8 GB, Xeon E5-2696 v3, DIO, Turbo4 131072 allocated, Q8 projector on CPU, no draft. `bench-neo.py --chat --reuse` with 2048 prompt and 128 generated tokens measured prefill/decode in tokens/s. The 0.12.1037 runtime gave 184.31/29.69. The new 236835ddb runtime with the original 1024-node submission limit gave 183.85/29.75. Raising it to 2048 permits larger command batches and measured 184.30/29.97. For 512 generated tokens with normal EOS the three runs gave 29.920525580087848, 29.903625472247594 and 30.030049442625238. All output hashes matched, including 11/12 calibration, 7/9, 6/9 and 7/9 seeded checks and three correct 2330-token retrievals. Full capacity was not filled in this run.
