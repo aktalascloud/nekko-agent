@@ -12764,10 +12764,10 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..35adb1ab32743a3768fea526ce229b5e
      fn lan_bind_needs_a_key() {
          for settings in [
 diff --git a/crates/nekko-engine/tests/image_families.rs b/crates/nekko-engine/tests/image_families.rs
-index 755662c319e8b2a486ec0e068e2ae729a4ed112b..c669ca4e7ab94deff34d3f925d6202699673ec43 100644
+index 755662c319e8b2a486ec0e068e2ae729a4ed112b..81e39ea9e0a82078d62f940015d0b5fcf6ff9e2b 100644
 --- a/crates/nekko-engine/tests/image_families.rs
 +++ b/crates/nekko-engine/tests/image_families.rs
-@@ -281,6 +281,37 @@ fn native(body: &Value) -> Value {
+@@ -281,6 +281,38 @@ fn native(body: &Value) -> Value {
      serde_json::from_str(&p[start..p.find("</sd_cpp_extra_args>").unwrap()]).unwrap()
  }
  
@@ -12795,7 +12795,8 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..c669ca4e7ab94deff34d3f925d620269
 +    assert_eq!(args["clip_skip"], -1);
 +    assert_eq!(args["cache_mode"], "cache-dit");
 +    assert_eq!(args["cache_option"], "threshold=0.08,warmup=4,Fn=16,Bn=2");
-+    let plain = body(json!({"modelId": launch::MOSS_JUGGERNAUT, "width":736, "height":1104, "enable_hr":false})).unwrap();
++    let plain =
++        body(json!({"modelId": launch::MOSS_JUGGERNAUT, "width":736, "height":1104, "enable_hr":false})).unwrap();
 +    assert_eq!(plain["size"], "736x1104");
 +    assert_eq!(native(&plain)["hires"]["enabled"], false);
 +    assert!(body(json!({"width":736, "height":1104})).is_err());
@@ -13864,17 +13865,20 @@ index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1c
  /// A panel or dock monitor drawn in the sandboxed frame.
  #[derive(Clone, Debug, PartialEq, Serialize)]
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 26f8b6aa86d24bd8b453ceea9294d58e0213762f..1abf9f89bc2845683f9ed3fb6344df887e2fda73 100644
+index 26f8b6aa86d24bd8b453ceea9294d58e0213762f..b9852de5c8f97a5cb96a1af856174feb0d858e49 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
-@@ -79,7 +79,15 @@ pub(crate) fn stage_problem(value: &Value, shape: bool) -> Option<String> {
+@@ -79,7 +79,18 @@ pub(crate) fn stage_problem(value: &Value, shape: bool) -> Option<String> {
  fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) -> Option<String> {
      let Some(o) = value.as_object() else { return Some("imageParams".into()) };
      let p = limits();
 +    // Only the local desktop accepts the MOSS switches. Signed phone messages
 +    // keep the original parameter allowlist, integer CFG and size constraints.
 +    let moss = !integer_cfg
-+        && value["modelId"].as_str().is_some_and(|s| (s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ") || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")));
++        && value["modelId"].as_str().is_some_and(|s| {
++            s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ")
++                || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")
++        });
 +    let grid = if moss { 16.0 } else { p["sizeMultiple"].as_f64().unwrap_or(0.0) };
      for key in o.keys() {
 +        if moss && matches!(key.as_str(), "enable_hr" | "upscale4x") && value[key].is_boolean() {
@@ -13883,7 +13887,7 @@ index 26f8b6aa86d24bd8b453ceea9294d58e0213762f..1abf9f89bc2845683f9ed3fb6344df88
          if !p["paramKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
              return Some(key.clone());
          }
-@@ -99,7 +107,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
+@@ -99,7 +110,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
                  && (n.fract() == 0.0 || (key == "cfgScale" && !integer_cfg))
                  && n >= p[key][0].as_f64().unwrap_or(f64::INFINITY)
                  && n <= p[key][1].as_f64().unwrap_or(f64::NEG_INFINITY)
@@ -13892,7 +13896,7 @@ index 26f8b6aa86d24bd8b453ceea9294d58e0213762f..1abf9f89bc2845683f9ed3fb6344df88
          });
          if !ok {
              return Some(key.into());
-@@ -124,6 +132,26 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
+@@ -124,6 +135,27 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
  fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
      let Some(o) = value.as_object() else { return Some("image request".into()) };
      for (key, v) in o {
@@ -13910,9 +13914,10 @@ index 26f8b6aa86d24bd8b453ceea9294d58e0213762f..1abf9f89bc2845683f9ed3fb6344df88
 +        if !phone
 +            && key == "localAction"
 +            && matches!(value[key].as_str(), Some("generate" | "enhance" | "edit" | "combine"))
-+            && value["params"]["modelId"]
-+                .as_str()
-+                .is_some_and(|s| (s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ") || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")))
++            && value["params"]["modelId"].as_str().is_some_and(|s| {
++                s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ")
++                    || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")
++            })
 +        {
 +            continue;
 +        }
@@ -16363,7 +16368,7 @@ index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45
  
      fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb92f29b6e 100644
+index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..e95c31f9047618cd068ad265a541d0e155a11e4a 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
 @@ -275,16 +275,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
@@ -16489,7 +16494,7 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb
      // Keep every live listing as admission evidence, without changing which
      // providers reuse their listing instead of querying their server.
      catalog_cache().put(id, key, &models);
-@@ -482,10 +569,45 @@ fn catalog_cache() -> &'static CatalogCache {
+@@ -482,10 +569,46 @@ fn catalog_cache() -> &'static CatalogCache {
      CACHE.get_or_init(CatalogCache::default)
  }
  
@@ -16502,7 +16507,8 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb
 +        && config["kind"] == "llamacpp"
 +        && base.starts_with("http://127.0.0.1:")
 +        && nekko_engine::launch::is_neohorse(model_id);
-+    let network_neo = config["id"] == "neo-lan" && config["kind"] == "openai-compat" && model_id == "local/NeoHorse_Precision";
++    let network_neo =
++        config["id"] == "neo-lan" && config["kind"] == "openai-compat" && model_id == "local/NeoHorse_Precision";
 +    let profile = if neo || network_neo {
 +        json!({"levels":[
 +            {"effort":"off","description":"Без отдельного рассуждения"},
@@ -16536,7 +16542,7 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb
  }
  
  /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).
-@@ -522,6 +644,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
+@@ -522,6 +645,9 @@ async fn ollama_loaded(base_url: &str) -> Vec<(String, u64)> {
  /// with on this provider when the server reports one, else the id guess.
  /// Never blocks a turn for long, and never fails it.
  pub async fn context_window_for(ctx: &Ctx, provider: &Value, model_id: &str) -> u64 {
@@ -16546,7 +16552,7 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb
      let guess = crate::context::guess_context_window(Some(model_id));
      let Some((windows, _)) = listing(ctx, provider).await else { return guess };
      windows.iter().rev().find(|(m, _)| m == model_id).map(|(_, w)| *w).unwrap_or(guess)
-@@ -593,6 +718,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
+@@ -593,6 +719,9 @@ async fn listing(ctx: &Ctx, provider: &Value) -> Option<(Vec<(String, u64)>, Vec
  /// `knownContextWindow` (context-window.ts): the window a turn last found for
  /// `model_id` on this provider, without asking anyone; else the id's guess.
  pub fn known_context_window(provider: &Value, model_id: &str) -> u64 {
@@ -16556,7 +16562,7 @@ index 4767c13264ea117aaf5de9f0ae5ee6c93f2ca700..a264f71208e3ead7308203bff953ebdb
      let guess = crate::context::guess_context_window(Some(model_id));
      let id = provider.get("id").and_then(Value::as_str).unwrap_or("");
      let cache = window_cache().lock().unwrap_or_else(|e| e.into_inner());
-@@ -698,6 +826,26 @@ async fn lms_installed() -> bool {
+@@ -698,6 +827,26 @@ async fn lms_installed() -> bool {
  mod tests {
      use super::*;
  
