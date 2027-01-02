@@ -802,6 +802,7 @@
   "clip": "クリップ",
   "Clipboard access failed. Use the keyboard shortcut or allow clipboard access.": "クリップボードにアクセスできませんでした。キーボードショートカットを使うか、クリップボードへのアクセスを許可してください。",
   "Close": "閉じる",
+  "Close internet notices": "インターネットのお知らせを閉じる",
   "Close (Esc)": "閉じる (Esc)",
   "Close ({keys})": "閉じる ({keys})",
   "Close account": "アカウントを閉鎖",
@@ -1769,6 +1770,7 @@
   "Internet blocked: online tools are off, local tools still work": "インターネットを遮断中: オンラインのツールはオフ、ローカルのツールは使えます",
   "Internet connectivity": "インターネット接続",
   "Internet connectivity notices": "インターネット接続のお知らせ",
+  "Internet notices closed.": "インターネットのお知らせを閉じました。",
   "Interrupt and send now": "中断して今すぐ送る",
   "interrupted": "中断",
   "Invitations": "招待",
@@ -5302,5 +5304,11 @@
   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
   "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
-  "Trying again…": "再試行中…"
+  "Trying again…": "再試行中…",
+  "An agent that talks, reads and uses tools": "会話や読み取り、ツール操作ができるエージェント",
+  "Make or edit a picture": "画像を作成・編集する",
+  "A workspace for clips": "動画の作業スペース",
+  "Narrate, voice over, edit or convert audio": "読み上げ、吹き替え、音声の編集や変換",
+  "Mode: {mode}": "モード · {mode}",
+  "Mode": "モード"
 }

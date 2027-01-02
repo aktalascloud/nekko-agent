@@ -32,7 +32,7 @@ Automatic recovery includes reconnecting. After a restart during a reply or a te
 
 For reconnect-only recovery, leave the broader options off:
 
-For native online model replies, the daemon checks reachability on the **computer running the agent**, not on a paired phone or browser. Timestamped loss/restoration notices appear in the chat's **Internet connectivity** history and, outside Incognito, its command log. Saved tool results are retained; notices are never sent to the model.
+For native online model replies, the daemon checks reachability on the **computer running the agent**, not on a paired phone or browser. Timestamped loss/restoration notices appear in the chat's **Internet connectivity** history and, outside Incognito, its command log. Saved tool results are retained; notices are never sent to the model. Fold the list by its title or close it with the x: each chat stays as you left it, also after a restart. A closed list comes back only when the internet is lost again.
 
 **Settings > Agents > While you’re away > Automatically resume after internet restoration** is **off by default**. With it off, confirmed loss interrupts the reply; select **Continue** after reconnecting. With it on, the same model request may continue after stable restoration for up to 30 minutes. **Additional provider usage may incur charges.** Completed tools are not replayed, and Stop ends the wait immediately. Turning it on after a reply already ended does not restart that reply. Existing retries for provider-specific failures are unchanged.
 

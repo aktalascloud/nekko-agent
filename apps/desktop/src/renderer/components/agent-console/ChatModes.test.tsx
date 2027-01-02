@@ -63,6 +63,11 @@ describe('the Configurations panel', () => {
     });
     await choosePanelMode('s', 'image', { chatType: 'video', imageParams: { modelId: 'mine', width: 1024 } } as Session);
     expect(calls.at(-1)).toEqual({ chatType: 'image', configurationsOpen: false });
+    const companions = window.nekko.engineImageCompanions;
+    window.nekko.engineImageCompanions = async (id) => id === 'mine' ? null : companions(id);
+    await choosePanelMode('s', 'image');
+    expect(calls.at(-1)).toEqual({ chatType: 'image', configurationsOpen: false });
+    window.nekko.engineImageCompanions = companions;
     Object.assign(window.nekko, { getSession: async () => ({ imageParams: { modelId: 'clip', width: 576, videoFrames: 81, steps: 8, cfgScale: 1 } }) });
     await choosePanelMode('s', 'image', { chatType: 'video', imageParams: { modelId: 'clip', width: 1024 } } as Session);
     expect(calls.at(-1)).toMatchObject({ chatType: 'image', imageParams: { modelId: 'other', width: 576, videoFrames: 81, steps: 28, cfgScale: 4 } });

@@ -802,6 +802,7 @@
   "clip": "clip",
   "Clipboard access failed. Use the keyboard shortcut or allow clipboard access.": "Falló el acceso al portapapeles. Usa el atajo de teclado o permite el acceso al portapapeles.",
   "Close": "Cerrar",
+  "Close internet notices": "Cerrar los avisos de internet",
   "Close (Esc)": "Cerrar (Esc)",
   "Close ({keys})": "Cerrar ({keys})",
   "Close account": "Cerrar cuenta",
@@ -1769,6 +1770,7 @@
   "Internet blocked: online tools are off, local tools still work": "Internet bloqueado: las herramientas en línea están desactivadas, las locales siguen funcionando",
   "Internet connectivity": "Conexión a internet",
   "Internet connectivity notices": "Avisos de conexión a internet",
+  "Internet notices closed.": "Avisos de internet cerrados.",
   "Interrupt and send now": "Interrumpir y enviar ahora",
   "interrupted": "interrumpida",
   "Invitations": "Invitaciones",
@@ -5302,5 +5304,11 @@
   "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
   "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
-  "Trying again…": "Reintentando…"
+  "Trying again…": "Reintentando…",
+  "An agent that talks, reads and uses tools": "Conversar con un agente que lee y usa herramientas",
+  "Make or edit a picture": "Crear o editar una imagen",
+  "A workspace for clips": "Espacio de trabajo para vídeos",
+  "Narrate, voice over, edit or convert audio": "Narrar, doblar, editar o convertir audio",
+  "Mode: {mode}": "Modo · {mode}",
+  "Mode": "Modo"
 }

@@ -140,7 +140,7 @@ import { EditModelOffer } from './agent-console/EditModelOffer.js';
 import { MAX_EDIT_PHOTOS, stageFirstPhoto, excessPhotos, editSize, photoFiles, photoSize, readPhoto } from './agent-console/photoEdit.js';
 import { ImageLiveTurn, localStageLabel } from './agent-console/ImageLiveTurn.js';
 import { PictureCanvas, Pictures, type PictureActions } from './agent-console/PictureResult.js';
-import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
+import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, canRepeatPicture, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
 import { ensureRecommendedOffload } from './agent-console/imageOffload.js';
 import type { StagePhotos } from './agent-console/ImageModeControls.js';
 import { durationText } from './engine/pictureModelText.js';
@@ -2286,8 +2286,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         window.nekko.engineStatus(),
         window.nekko.engineImageCompanions(params.modelId),
       ]);
-      if (again && (!own?.ready || (images.length && !own.capabilities?.some(c => c === 'edit' || c === 'video')))) {
-        useStore.getState().pushToast('error', 'Again needs the original model. Restore it in Model Server and try again.');
+      if (again && !(await canRepeatPicture(params.modelId, own, images.length > 0))) {
+        useStore.getState().pushToast('error', russian
+          ? 'Для повтора нужна исходная модель. Восстановите её на сервере моделей и повторите попытку.'
+          : 'Again needs the original model. Restore it in Model Server and try again.');
         return false;
       }
       let setup = own;
@@ -4874,7 +4876,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   <ActiveWatchChips sessionId={sessionId} />
                   {subagentChildren.map(child => <ActiveWatchChips key={child.id} sessionId={child.id} owner={child.title || "Sub-agent"} />)}
                 </div>
-                <ConnectivityNotices notices={mergeConnectivityNotices(session?.connectivityNotices, liveConnectivity)} trustChat={computer || syncedHome || importedFrom ? undefined : sessionId} />
+                <ConnectivityNotices sessionId={sessionId} remember={!!session && !session.incognito} notices={mergeConnectivityNotices(session?.connectivityNotices, liveConnectivity)} trustChat={computer || syncedHome || importedFrom ? undefined : sessionId} />
                 {remoteBlock && <div role="status" data-computer-block={syncedHome ? 'synced' : importedFrom ? 'imported' : ''} className="mx-auto mb-1 flex w-full max-w-3xl items-center gap-3 rounded-lg border px-3 py-1.5 text-xs text-ink-soft" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
                   <span className="min-w-0 flex-1">{remoteBlock}</span>
                   {(syncedHome || importedFrom) && <button type="button" data-continue-here disabled={continuing} className="shrink-0 font-medium text-accent hover:underline disabled:opacity-50"

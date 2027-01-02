@@ -42,6 +42,16 @@ export function switchedParams(params: ImageChatParams, own: ImageCompanionStatu
   return { ...params, modelId: to.model.id, steps: stepsFor(detail, to.status.defaults.steps), cfgScale: to.status.defaults.cfgScale };
 }
 
+/** A missing companion record can also mean a standalone checkpoint. Never switch models for Again. */
+export async function canRepeatPicture(
+  id: string, own: ImageCompanionStatus | null, withInput: boolean,
+  installed: () => Promise<LocalModel[]> = () => window.nekko.engineModels(),
+): Promise<boolean> {
+  if (withInput && !own?.capabilities?.some((c) => c === 'edit' || c === 'video')) return false;
+  if (own) return own.ready;
+  return (await installed()).some((m) => m.id === id && m.modality === 'image');
+}
+
 /** The picture models on this computer and what each can do. */
 export async function readPictureModels(): Promise<{ models: LocalModel[]; statuses: Record<string, ImageCompanionStatus | null> }> {
   const models = (await window.nekko.engineModels()).filter((m) => m.modality === 'image');
