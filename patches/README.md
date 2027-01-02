@@ -2,11 +2,11 @@
 
 Реестр для RX 580 2048SP 8 ГБ и Xeon E5-2696 v3. Номера в таблицах соответствуют именам файлов. Порядок применения задают файлы `series`. Для каждой группы есть отдельный `base-commit`.
 
-**Архивный выпуск [0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches)** включает 20 патчей llama.cpp. В серии 0.12.1039 тоже 20 патчей, включая новый №21. Удалён №16 из PR 36233, который менял высоту блока скалярного Flash Attention только при заданном `GGML_VK_FA_SCALAR_BR`. Штатный профиль его не задаёт. Номера остальных сохранены. Замеры в README относятся к выпущенным бинарникам.
+**Архивный выпуск [0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches)** включает 20 патчей llama.cpp. В серии 0.12.1040 тоже 20 патчей, включая новый №21. Удалён №16 из PR 36233, который менял высоту блока скалярного Flash Attention только при заданном `GGML_VK_FA_SCALAR_BR`. Штатный профиль его не задаёт. Номера остальных сохранены. Замеры в README относятся к выпущенным бинарникам.
 
 ## Приложение
 
-[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko aa65d9615](https://github.com/nekko-labs/nekko-agent/commit/aa65d961599fe0c958e1896050521b74b6c2ab4b), включая [FeraVolt №72](https://github.com/feravolt/nekko-agent/pull/72) на ревизии 5f038cdab. В готовом клоне изменения уже есть.
+[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko 607c7d506](https://github.com/nekko-labs/nekko-agent/commit/607c7d50633a26a435fdca3ac8dc009495c55cb8), включая [FeraVolt №73](https://github.com/feravolt/nekko-agent/pull/73) на ревизии 5e8847ab6. В готовом клоне изменения уже есть.
 
 | Файл | Назначение |
 |---|---|
@@ -15,7 +15,7 @@
 | 0003 | Рой, RSI, выбор модели, LAN, Kilo Free и управление рассуждением |
 | 0004 | Сборка, проверки, CI, документация и спецификации |
 
-## llama.cpp · [0ef1b2fa3](https://github.com/ggml-org/llama.cpp/commit/0ef1b2fa3ecc28d46507f290e1ebeef3b2c6360a)
+## llama.cpp · [bed7848a1](https://github.com/ggml-org/llama.cpp/commit/bed7848a129709574dc070e3f212f82bc256f45b)
 
 [Порядок применения](llama.cpp/series). Включение в сборку и выполнение на каждом запросе различаются. Выбор ядра зависит от типа матрицы, размера запроса и свободной VRAM. Профиль NeoHorse Precision использует Vulkan, DIO, Turbo4 K/V и Q8-проектор на CPU. MTP и Loop T2 выключены.
 
@@ -43,7 +43,7 @@
 
 [build-valight.ps1](../scripts/polaris/build-valight.ps1) применяет [gdn-precision.patch](../scripts/polaris/gdn-precision.patch) к копии внешнего шейдера и собирает 12 SPIR-V, включая распаковку и декодирование Turbo4. Это отдельный этап. Имя каталога `atomic` нужно для совместимости путей запуска llama.cpp. В сборке Polaris нет движка Atomic HIP.
 
-## stable-diffusion.cpp · [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9)
+## stable-diffusion.cpp · [cf692c31b](https://github.com/leejet/stable-diffusion.cpp/commit/cf692c31b0e1b3a4c2a537c61260ba2ed516c0b7)
 
 [9 патчей](stable-diffusion.cpp/series) применяются последовательно. Исправления зависят от предыдущих изменений серии.
 
@@ -58,19 +58,19 @@
 | 08 | Символические ссылки LoRA с целью внутри каталога моделей |
 | 09 | Нормализация многострочного текста для T5 с сохранением UTF-8 |
 
-Текущее дерево после шести патчей на 46b35a917 — `9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a`. Архивная серия из [FeraVolt №63](https://github.com/feravolt/nekko-agent/pull/63) даёт то же дерево Git `c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065`, что и 13 патчей выпуска 0.12.1034.
+Текущее дерево после шести патчей на cf692c31b — `17af63c4031e3ef651a1e2efb5544c3eb57e69ee`. Архивная серия из [FeraVolt №63](https://github.com/feravolt/nekko-agent/pull/63) даёт то же дерево Git `c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065`, что и 13 патчей выпуска 0.12.1034.
 
 Дополнительно применяются [server.patch](../scripts/polaris/server.patch) для сборки сервера MinGW, [diffusion-dio.patch](../scripts/polaris/diffusion-dio.patch) для прямого чтения и [ggml.patch](../scripts/polaris/ggml.patch) к подмодулю ggml для Wave64, очередей Vulkan и совместимости Windows.
 
 ## Речь и управление рабочим столом
 
-[TinyASR 1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) получает [четыре патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. Четвёртый повторно использует состояния декодера для одинакового текста внутри одного поиска TDT ([TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217), 496ad8110). [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
+[TinyASR 1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) получает [четыре патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. Четвёртый кеширует состояния префиксов TDT внутри одного высказывания ([FeraVolt №73](https://github.com/feravolt/nekko-agent/pull/73)). [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
 
-DeskDive 0.6.0-rc3 устанавливается отдельно как MCP по требованию. В серию патчей Неко не входит.
+DeskDive 0.6.0-rc4 устанавливается отдельно как MCP по требованию. В серию патчей Неко не входит.
 
 ## DeskDive
 
-[Границы снимка](../scripts/polaris/deskdive-roi.patch) — [DeskDive 472](https://github.com/lymvista/DeskDive/pull/472), 73dff80bf. Обрезает прямоугольник на границах экрана и сохраняет фактические координаты наблюдения. Устанавливается отдельно от приложения.
+В rc4 [DeskDive](https://github.com/lymvista/DeskDive/commit/4e6562a514427ae7e62c57aa947ab6e58b30a410) сам вычисляет пересечение области снимка с границами экрана. Отдельный патч больше не нужен.
 
 ## Браузер
 

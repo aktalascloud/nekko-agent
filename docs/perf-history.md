@@ -11,6 +11,20 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Windows Polaris 0.12.1040 · 2027-01-02
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan Wave64, NeoHorse Precision with DIO and Turbo4, 131072 positions allocated, 44/48 prefill matrices, Q8 projector on CPU. Prompt processing / generation in tokens per second. Same system, background compilation, 128 generated tokens. The 0.12.1039 reference included the chat suite between measurements. Fresh processes were used for the two 0.12.1040 configurations.
+
+| Build | 2048 prompt, two samples | 6144 prompt |
+| --- | --- | --- |
+| 0.12.1039 | 191.08 / 30.12 and 191.22 / 30.23 | 187.28 / 29.51 |
+| bed7848a1, shipped shader path | 191.17 / 30.16 and 191.49 / 30.21 | 187.44 / 29.51 |
+| bed7848a1, experimental packed GDN | 182.87 / 30.18 and 183.39 / 30.23 | 179.53 / 29.54 |
+
+The new server includes the upstream plain-text completion fast path. The small difference between releases is within normal run variation. Greedy results matched at both measured depths. Adapting [llama.cpp #36606](https://github.com/ggml-org/llama.cpp/pull/36606) to device 6fdf with clustered reductions, eight lanes per column and two scalar reductions slowed prefill. Its seeded short-answer score was still 31/39, but the answer hash changed from a4533c24 to 73c6fbb7. The trial was dropped. This session did not repeat the full-depth benchmark.
+
+GCC 16.2 w64devkit rejected LTO at compile time. C/C++ used O3, Haswell tuning, aligned functions, frame pointer omission and no semantic interposition. The Rust release profile uses fat LTO and one codegen unit. Individual effects of these flags, RGB packing, the speech cache and DeskDive were not timed separately.
+
 ### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
 
 Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 positions allocated with Turbo4, 44/48 prefill matrices, Q8 vision on CPU. Each pair is prefill/decode in tokens/s, 128 output tokens. The 0.12.1038 baseline used the installed launcher. The two 0.12.1039 builds differ by patch 21. Background CPU compilation overlapped the runs, including a slow first pass on the unpatched build. Do not infer a general speedup from the cold measurement.
@@ -4350,3 +4364,57 @@ A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six ste
 **CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 
 **Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
+
+<a id="muse-r19"></a>
+### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
+
+On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
+went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
+for F16. Eleven alternating trials of 25,000 calls per implementation,
+ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
+is replaced by an integer transpose before expansion. The output matched
+bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
+unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
+identified the bottleneck. This measures packing only. It does not measure
+text generation, INT4 projections or end-to-end image latency.
+
+A full CPU encode was also compared with only the AVX2 object changed
+(Haswell, eight threads, no cache). With the compiler stopped, the app icon
+went from 10.30 to 10.33 seconds and the setup background from 9.02 to
+9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
+during packaging failed the digest check. Four subsequent icon runs in
+ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
+under load). The initial mismatch was not reproduced. The panel benchmark
+does not establish a full encoder speedup.
+
+### 2027-01-02 · CPU image conversion · Windows x64 r19
+
+On the E5-1680 v3 during the Rust build, median conversion time over 11
+alternating runs with the packaged Python on synthetic strided float32
+outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
+5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
+832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
+no full-frame float temporary. Packed pixels matched NumPy byte for byte.
+These are host conversion times only, excluding inference and video encoding.
+
+### 2027-01-02 · TinyASR · English and Russian on Haswell
+
+The r19 recognizer caches the last 24 TDT states by exact token sequence
+within one utterance. It preserves timing and path scores separately.
+See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
+observation that durations can differ while the decoder prefix is the same.
+
+Seven alternating pairs per synthetic clip, matching Haswell release builds,
+default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
+before and after, during concurrent compilation on E5-1680 v3.
+
+| Samples | Language | Before | After |
+|---:|:---|---:|---:|
+| 118453 | RU | 422.720 | 382.017 |
+| 78861 | EN | 272.935 | 252.036 |
+| 46065 | RU | 167.123 | 140.959 |
+| 38146 | EN | 126.345 | 116.105 |
+
+All four transcripts matched on every run. A separate pass over 20 short
+synthetic clips yielded 19 matching nonempty transcripts and one empty result
+in both builds. This is a regression check, not a word error rate evaluation.

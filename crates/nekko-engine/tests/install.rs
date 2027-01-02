@@ -178,7 +178,16 @@ impl InstallIo for Script {
     fn run(&self, cmd: String, args: Vec<String>, _: u64) -> BoxFuture<Option<String>> {
         let mut all = vec![cmd.clone()];
         all.extend(args.iter().cloned());
-        self.runs.lock().unwrap().push(norm(&self.root, &json!(all)));
+        // Normalize only the random transaction name, including PowerShell's inline paths.
+        let mut run = norm(&self.root, &json!(all));
+        for arg in run.as_array_mut().unwrap() {
+            let text = arg.as_str().unwrap();
+            if let Some((_, tail)) = text.split_once("/.update-") {
+                let id = tail.split('/').next().unwrap();
+                *arg = json!(text.replace(&format!(".update-{id}"), "<transaction>"));
+            }
+        }
+        self.runs.lock().unwrap().push(run);
         let c = &self.case;
         let out = if cmd == "where" || cmd == "which" {
             c.get("onPath").and_then(|p| p.get(&args[0])).and_then(Value::as_str).map(|s| denorm(&self.root, s))

@@ -94,6 +94,10 @@ An engine is the program that runs a model. Until this, which engine ran a model
 - The engine list is decided by the daemon from the OS, the processor and the graphics cards' names as the GPU probe reports them. No engine is run to find out.
 - Third-party engines keep their own licenses: llama.cpp MIT, mlx-lm MIT, stable-diffusion.cpp MIT, oMLX Apache-2.0, Basalt MIT, squid5090 Apache-2.0, flyx Apache-2.0, Bloomery MIT. Each is added to the credits when Nekko first downloads or starts it.
 
+## Engine replacement (#6428)
+
+The installer unpacks the server and companion libraries in a separate folder and checks for the server before stopping the old one. Failed extraction reports tool exit details or a launch/timeout failure. If switching fails, the installer restores the previous folder or reports where to recover it. This does not guarantee recovery after a power loss.
+
 ## Acceptance
 
 - On an Apple Silicon Mac with MLX and llama.cpp installed: llama.cpp is in use and marked Fastest; MLX is marked Most stable and offers Use; Basalt says "NVIDIA RTX 50 series only" and squid5090 "NVIDIA RTX 5090 only", both without a button.
@@ -141,3 +145,7 @@ A local user can retain the NeoHorse chat ID and opt into the Precision companio
 The dense Turbo4 prompt path can expand four, two or one KV heads at a time with the same FP32 precision. Each head retains the full range of positions. If the scratch allocation will not fit, attention can read compressed K/V directly.
 
 Acceptance covers selection, opt-out, missing data, matching output tokens across head groups, the CPU projector, 131072 positions, direct reads and no MTP. The local checks cover one Windows machine. Neither a constant VRAM reserve nor a throughput floor at a full context is guaranteed. The hardware measurements and known regressions are in the [performance history](../../docs/perf-history.md).
+
+## Polaris for Windows x64
+
+When an update fails, keep the installed engine usable and show its status even in a new conversation. Keep the workspace folder prompt visible when present. Local NeoHorse and its LAN namesake still have distinct provider IDs. Switching the primary model must not edit the mixed LAN swarm. The desktop picker is checked with isolated catalogs. Network credentials, weights and GPU settings are never part of a release.

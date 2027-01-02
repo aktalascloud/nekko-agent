@@ -190,7 +190,7 @@ Verification: focused static-render tests and isolated real-renderer interaction
 
 ### The sample card looks like a real agent card (2026-11-27)
 
-The sample is laid out as an agent card in the panel is, not as a list of boxes: the status glyph, title and reply time on the first line; the model (with its provider's logo) and context fill on the second; the branch on the third; sub-agents and windows on the fourth, with the PR chip at the end of that line. Each detail keeps its real card's colour and sits in its own dotted box in its real position, so the box you click is the place on the card it changes. A hidden detail keeps its box in place as "+ label"; lines wrap when hidden labels are longer than the values they replace.
+The sample is laid out as an agent card in the panel is, not as a list of boxes: the status glyph and title on the first line; the model (with its provider's logo), context fill and reply time on the second `[2027-01-03: the time moved down so the title has its line to itself; the compact density, which folds the second line away, and a title-only card keep it beside the title]`; the branch on the third; sub-agents and windows on the fourth, with the PR chip at the end of that line. Each detail keeps its real card's colour and sits in its own dotted box in its real position, so the box you click is the place on the card it changes. A hidden detail keeps its box in place as "+ label"; lines wrap when hidden labels are longer than the values they replace.
 
 Verification: static-render test covers the card-order layout; hidden off-screen Electron captures (dark theme, all details on and three off) inspected on macOS. Implemented for desktop; native phone menus are unchanged.
 

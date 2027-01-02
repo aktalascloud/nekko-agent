@@ -12,10 +12,10 @@ import { latestReviewReply, useReplyNeedsReview } from '../replyReview.js';
 import { allPanes } from '../layout.js';
 import { useGitStatus } from '../useGitStatus.js';
 import {
-  ArchiveIcon, BranchIcon, ChatIcon, CheckIcon, CloseIcon, CodeIcon, CompactIcon, IncognitoIcon, PencilIcon, QuestionIcon, RobotIcon, RocketIcon, SleepIcon, TerminalIcon, TrashIcon,
+  BranchIcon, ChatIcon, CheckIcon, CloseIcon, CodeIcon, CompactIcon, DotsIcon, IncognitoIcon, QuestionIcon, RobotIcon, RocketIcon, SleepIcon, TerminalIcon,
   WarningIcon, WorktreeIcon,
 } from '../icons.js';
-import { ARCHIVE_ROW_ATTR, archiveWithExit } from '../archiveExit.js';
+import { tx } from '../texts.js';
 import { useCompactionStore } from '../compactionStatus.js';
 import { fillTone } from './contextTone.js';
 import { SessionPrChip, chatPrs } from './SessionPrChip.js';
@@ -215,7 +215,8 @@ function WorkspaceCardImpl({
   renaming = false,
   onOpen,
   onClose,
-  onRenameStart,
+  menuOpen = false,
+  onMenu,
   onRename,
 }: {
   /** The open workspace, or null for an active chat with no window open. */
@@ -261,8 +262,10 @@ function WorkspaceCardImpl({
   renaming?: boolean;
   onOpen: () => void;
   onClose: () => void | Promise<void>;
-  /** Turn the title into a text field (the pencil); absent, the card has no pencil. */
-  onRenameStart?: () => void;
+  /** This chat's menu is open, so its button stays on show. */
+  menuOpen?: boolean;
+  /** Open the chat's menu (the one a right-click opens) under the three-dot button, or close it. */
+  onMenu?: (button: HTMLElement) => void;
   /** The typed title, or null when the rename was cancelled. */
   onRename?: (title: string | null) => void;
 }) {
@@ -352,7 +355,6 @@ function WorkspaceCardImpl({
   // A title cut from the first message says so, and the hover shows the whole message.
   const cut = session ? cutTitle(title, session.firstUserText) : null;
   const isChat = !!session;
-  const draft = !!session && isDraftChat([session], session.id);
   // Claude Code picks the version from the plan: when its `system/init` reports
   // a specific id for the alias we sent ("claude-opus-4-7" against our "opus"),
   // the card says that so a plan chat reads "Opus 4.7" rather than generic "opus".
@@ -385,6 +387,10 @@ function WorkspaceCardImpl({
   const prLine: 'title' | 'model' | 'git' | 'spawn' = !showMetadata
     ? 'title'
     : spawnLine ? 'spawn' : showGit && git ? 'git' : modelLine ? 'model' : 'title';
+  // The last reply's time ends the card's second line, so the title has the row to itself. A card that is its
+  // title alone keeps the time there, unless a PR wants the room: that says more.
+  const timeLine: 'title' | 'model' | 'git' | 'spawn' = !showMetadata ? 'title'
+    : modelLine ? 'model' : showGit && git ? 'git' : spawnLine ? 'spawn' : 'title';
   // The chat's tags: up to three as quiet `#tag` text, the rest a "+N" that names
   // them on hover. They ride the branch line, at its right end opposite the
   // branch; a card with no branch line gives them a line of their own above its last line.
@@ -403,6 +409,15 @@ function WorkspaceCardImpl({
   const prChip = (line: typeof prLine) =>
     showPullRequests && prs.length > 0 && prLine === line ? <span className="ml-auto inline-flex shrink-0 pl-1 text-2xs leading-[15px]"><SessionPrChip prs={prs} /></span> : null;
 
+  const titlePr = showPullRequests && prLine === 'title' && prs.length > 0;
+  // A PR, or a terminal's, keeps the second line on show in the compact density (styles.css).
+  const modelPr = showPullRequests && prLine === 'model' && prs.length > 0;
+  const time = (className = '') => showUpdated && lastReply ? (
+    <time className={`shrink-0 pl-1 text-2xs tabular-nums text-ink-faint ${className}`} dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
+      {timeAgo(now - lastReply)}
+    </time>
+  ) : null;
+
   return (
     <div
       role="button"
@@ -417,6 +432,7 @@ function WorkspaceCardImpl({
       /* Selection persists; keyboard focus adds an outline. Status keeps its icon. */
       className={`agent-chip group relative w-full cursor-pointer rounded-xl px-3 py-1 text-left transition-colors duration-150 ${isChat ? 'agent-chip-chat' : isActive ? 'border border-accent/40 bg-accent-soft' : 'border border-line bg-surface hover:bg-surface-2'}`}
       data-agent-active={isActive || undefined}
+      data-menu-open={menuOpen || undefined}
       data-terminal-row={terminal?.id}
       title={cut?.full ?? title}
       data-zone-tint={zoneTint}
@@ -442,46 +458,40 @@ function WorkspaceCardImpl({
         {renaming && onRename
           ? <RenameField title={title} onDone={onRename} />
           : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
-            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
+            {russian && title === 'New chat' && session && isDraftChat([session], session.id) ? 'Новый чат' : cut?.shown ?? title}
           </span>}
-        {/* A title-only card has no room for both: its PR says more than the time. */}
-        {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (
-          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
-            {timeAgo(now - lastReply)}
-          </time>
-        )}
+        {timeLine === 'title' ? !titlePr && time() : timeLine === 'model' && !modelPr && time('agent-chip-time-compact')}
         {prChip('title')}
         <span className="agent-chip-actions shrink-0 items-center gap-2">
-        {isChat && onRenameStart && !renaming && (
+        {isChat ? onMenu && (
           <button
-            className="shrink-0 rounded-sm p-0.5 text-ink-faint hover:text-ink"
-            title="Rename this chat"
-            aria-label={`Rename ${title}`}
-            onClick={(e) => { e.stopPropagation(); onRenameStart(); }}
+            type="button"
+            className="flex shrink-0 items-center rounded-sm p-0.5 text-ink-faint hover:text-ink"
+            title={tx('More actions')}
+            aria-label={tx('More actions for {title}', { title })}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            data-agent-menu
+            // The open menu closes on any press outside it; this press closes it by itself, so it must not reopen.
+            onPointerDown={menuOpen ? (e) => e.stopPropagation() : undefined}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onMenu(e.currentTarget); }}
           >
-            <PencilIcon className="h-3 w-3" />
+            <DotsIcon className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          // A shell has nothing to keep and no menu, so it closes.
+          <button
+            type="button"
+            className="flex shrink-0 items-center rounded-sm p-0.5 text-ink-faint hover:text-ink"
+            title="Close this agent"
+            aria-label={`Close ${title}`}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); void onClose(); }}
+          >
+            <CloseIcon className="h-3 w-3" />
           </button>
         )}
-        {/* A chat card archives rather than closes: closing used to look like
-            deleting and then the chat was nowhere to be found. Archived chats
-            stay readable until explicitly deleted. A shell has nothing to keep, so it closes. */}
-        {/* A draft (nothing sent yet) has nothing to keep, so it deletes; the store's archive does the same. */}
-        <button
-          className="flex shrink-0 items-center rounded-sm p-0.5 text-ink-faint hover:text-ink"
-          title={draft ? 'Delete draft' : isChat ? 'Archive this chat (kept until you delete it)' : 'Close this agent'}
-          aria-label={draft ? `Delete ${title}` : isChat ? `Archive ${title}` : `Close ${title}`}
-          onClick={async (e) => {
-            e.stopPropagation();
-            if (!session) return void onClose();
-            await archiveWithExit(e.currentTarget.closest<HTMLElement>(`[${ARCHIVE_ROW_ATTR}]`), async () => {
-              await onClose();
-              // Archived, or deleted outright as a draft is.
-              return !useStore.getState().sessions.some((s) => s.id === session.id && !s.archivedAt);
-            });
-          }}
-        >
-          {draft ? <TrashIcon className="h-3 w-3" /> : isChat ? <ArchiveIcon className="h-3.5 w-3.5" /> : <CloseIcon className="h-3 w-3" />}
-        </button>
         </span>
       </div>
 
@@ -527,6 +537,7 @@ function WorkspaceCardImpl({
             {compactTokens(ctxUsed)}/{compactTokens(ctxWindow)}
           </Fact>
         )}
+        {timeLine === 'model' && time('ml-auto')}
         {prChip('model')}
       </div>}
 
@@ -554,6 +565,7 @@ function WorkspaceCardImpl({
             </Fact>
           ) : null}
           {tagsInline}
+          {timeLine === 'git' && time(tagsInline ? '' : 'ml-auto')}
           {prChip('git')}
         </div>
       )}
@@ -587,6 +599,7 @@ function WorkspaceCardImpl({
             </Fact>
           ))}
           {showWindows && windows > 1 && <span className="shrink-0">{windows} windows</span>}
+          {timeLine === 'spawn' && time('ml-auto')}
           {prChip('spawn')}
         </div>
       )}
@@ -647,7 +660,7 @@ type CardProps = React.ComponentProps<typeof WorkspaceCardImpl>;
  */
 export const WorkspaceCard = memo(WorkspaceCardImpl, (a: CardProps, b: CardProps) => {
   for (const key of Object.keys(b) as Array<keyof CardProps>) {
-    if (key === 'onOpen' || key === 'onClose' || key === 'onRenameStart' || key === 'onRename') continue;
+    if (key === 'onOpen' || key === 'onClose' || key === 'onMenu' || key === 'onRename') continue;
     if (a[key] !== b[key]) return false;
   }
   return Object.keys(a).length === Object.keys(b).length;

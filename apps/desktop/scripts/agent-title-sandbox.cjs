@@ -1,76 +1,79 @@
+// Agents panel rows: the title has its line to itself, and one three-dot button opens the row's menu.
+// NEKKO_FIXTURE=agent-title-fixture.tsx NEKKO_SANDBOX=agent-title-sandbox.cjs node apps/desktop/scripts/chat-search-integration.cjs
+// Add NEKKO_TEST_REVISION=<base> for the before captures.
 const { app, BrowserWindow, session } = require('electron');
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const assert = require('node:assert/strict');
 const out = process.env.NEKKO_INTEGRATION_OUT;
-app.setPath('userData', path.join(out, 'profile'));
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const report = { captures: [], metrics: [], errors: [] };
+const before = !!process.env.NEKKO_TEST_REVISION;
+const phase = before ? 'before' : 'after';
+app.setPath('userData', path.join(out, 'profile-' + phase));
+app.disableHardwareAcceleration();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const report = { phase, captures: [], checks: [], errors: [] };
+/** A value as source for the page's scripts, with what could end a script or a line escaped. */
+const literal = (value) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
 app.whenReady().then(async () => {
   session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(file:|data:|blob:)/.test(d.url) }));
   session.defaultSession.setPermissionRequestHandler((_w, _p, done) => done(false));
-  const win = new BrowserWindow({ width: 720, height: 430, show: false, focusable: false, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
-  win.on('focus', () => report.errors.push('Unexpected focus'));
-  const run = s => win.webContents.executeJavaScript(s);
-  const shot = async name => { const file = path.join(out, `${name}.png`); fs.writeFileSync(file, (await win.capturePage(undefined, { stayHidden: true })).toPNG()); report.captures.push(file); };
+  const win = new BrowserWindow({ width: 900, height: 560, useContentSize: true, show: false, focusable: false, skipTaskbar: true, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+  win.webContents.on('console-message', (e) => { if (e.level === 'error') report.errors.push(e.message.slice(0, 300)); });
+  const run = (s) => win.webContents.executeJavaScript(s, true);
+  const check = (name, ok) => report.checks.push({ name, ok: !!ok });
+  const shot = async (name, width = 620) => {
+    win.webContents.invalidate(); await sleep(250);
+    const file = path.join(out, `${phase}-${name}.png`);
+    fs.writeFileSync(file, (await win.capturePage({ x: 0, y: 0, width, height: 480 }, { stayHidden: true })).toPNG());
+    report.captures.push(file);
+  };
+  const row = "[data-agent-card='chat:d2'] .agent-chip";
+  const point = (sel) => run(`(() => { const r = [...document.querySelectorAll(${literal(sel)})].find((e) => e.getBoundingClientRect().height).getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
+  const move = (at) => win.webContents.sendInputEvent({ type: 'mouseMove', ...at });
+  const press = async (sel) => { const at = await point(sel); move(at); await sleep(60); for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, ...at, button: 'left', clickCount: 1 }); await sleep(260); };
+  const menuOpen = () => run("!!document.querySelector('.context-menu')");
   try {
     await win.loadFile(path.join(out, 'index.html'));
-    for (let i = 0; i < 80 && !await run("!!document.querySelector('.agent-chip')"); i++) await sleep(100);
+    for (let i = 0; i < 80 && !await run(`!!document.querySelector(${literal(row)})`); i++) await sleep(80);
+    await sleep(500);
     for (const theme of ['dark', 'light']) {
-    await run(`document.documentElement.dataset.theme = '${theme}'`);
-    for (const width of [720, 360]) {
-      win.setContentSize(width, 430);
-      win.webContents.sendInputEvent({ type: 'mouseMove', x: width - 1, y: 1 });
-      await sleep(300);
-      const metrics = await run(`Array.from(document.querySelectorAll('.agent-chip')).map(e => { const t=e.querySelector('time'), r=e.getBoundingClientRect(), b=t.getBoundingClientRect(); return { rightGap: r.right-b.right, titleWidth:e.querySelector('.truncate').getBoundingClientRect().width }; })`);
-      report.metrics.push({ theme, width, metrics });
-      if (process.env.NEKKO_ASSERT_FIXED) metrics.forEach(m => assert.ok(Math.abs(m.rightGap - 12) < 1, `timestamp gap ${m.rightGap}`));
-      await shot(`agents-${theme}-${width}`);
+      await run(`document.documentElement.dataset.theme = '${theme}'; document.documentElement.dataset.preset = '${theme === 'dark' ? 'x-plum-dark' : 'light-nekko'}'`);
+      move({ x: 880, y: 540 }); await sleep(200);
+      await shot(theme + '-rows');
+      move(await point(row)); await sleep(200);
+      await shot(theme + '-hover');
+      if (before) continue;
+      await press(row + ' [data-agent-menu]');
+      check(theme + ': the three dots open the menu', await menuOpen());
+      check(theme + ': under the button', await run("(() => { const b = document.querySelector('[data-agent-menu][aria-expanded=true]').getBoundingClientRect(), m = document.querySelector('.context-menu').getBoundingClientRect(); return m.top >= b.bottom && m.top - b.bottom < 8; })()"));
+      check(theme + ': Rename and Archive are in it', await run("['Rename', 'Archive', 'Delete permanently'].every((t) => [...document.querySelectorAll('.context-menu [role=menuitem]')].some((e) => e.textContent === t))"));
+      await shot(theme + '-menu');
+      await press(row + ' [data-agent-menu]');
+      check(theme + ': a second press closes it', !await menuOpen());
     }
+    if (!before) {
+      check('the time is on the second line', await run(`!!document.querySelector(${literal(row + ' .agent-chip-model time')})`));
+      await run(`document.querySelector(${literal(row + ' [data-agent-menu]')}).focus()`);
+      for (const type of ['keyDown', 'char', 'keyUp']) win.webContents.sendInputEvent({ type, keyCode: type === 'char' ? '\r' : 'Enter' });
+      await sleep(260);
+      check('Enter opens the menu, not the chat', await menuOpen() && !(await run('window.opened ?? 0')));
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); await sleep(200);
+      check('Escape gives the focus back to the button', await run("!document.querySelector('.context-menu') && document.activeElement.hasAttribute('data-agent-menu')"));
+      await press(row + ' [data-agent-menu]');
+      await run("[...document.querySelectorAll('.context-menu [role=menuitem]')].find((e) => e.textContent === 'Rename').click()"); await sleep(200);
+      check('Rename turns the title into a field that holds the focus', await run(`document.activeElement === document.querySelector(${literal(row + ' input')})`));
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); await sleep(150);
     }
-    await run("document.documentElement.dataset.theme = 'dark'");
-    const point = await run("(()=>{const r=document.querySelector('.agent-chip').getBoundingClientRect();return {x:r.x+10,y:r.y+10}})()");
-    const frames = [];
-    for (let i = 0; i < 24; i++) {
-      if (i === 6) win.webContents.sendInputEvent({ type: 'mouseMove', ...point });
-      if (i === 18) win.webContents.sendInputEvent({ type: 'mouseMove', x: 359, y: 1 });
-      frames.push((await win.capturePage(undefined, { stayHidden: true })).toPNG());
-      await sleep(80);
+    await run("document.activeElement?.blur(); document.documentElement.dataset.themeDensity = 'compact'"); move({ x: 880, y: 540 }); await sleep(400);
+    await shot('compact');
+    if (!before) {
+      check('compact keeps the time beside the title', await run(`document.querySelector(${literal(row + ' .agent-chip-time-compact')}).getBoundingClientRect().width > 0`));
+      check('compact rows stay inside the panel', await run(`(() => { const r = document.querySelector(${literal(row)}).getBoundingClientRect(), p = document.querySelector('[data-agent-panel]').getBoundingClientRect(); return r.right <= p.right; })()`));
     }
-    require('./evidence-gif.cjs')(path.join(out, 'hover-motion.gif'), frames);
-    win.webContents.sendInputEvent({ type: 'mouseMove', ...point }); await sleep(200);
-    await shot('agents-hover');
-    const buttons = await run("Array.from(document.querySelector('.agent-chip').querySelectorAll('button')).map(b=>({w:b.getBoundingClientRect().width, opacity:getComputedStyle(b).opacity}))");
-    assert.ok(buttons.every(b => b.w > 0 && b.opacity === '1'));
-    win.webContents.sendInputEvent({ type: 'mouseMove', x: 359, y: 1 });
-    await run("document.querySelector('.agent-chip').focus()"); await sleep(100);
-    if (process.env.NEKKO_ASSERT_FIXED) assert.equal(await run("getComputedStyle(document.querySelector('.agent-chip-actions')).display"), 'flex');
-    await run("document.querySelector('[title=\"Rename this chat\"]').click()"); await sleep(100);
-    assert.ok(await run("!!document.querySelector('.agent-chip input')"));
-    await win.webContents.debugger.attach('1.3');
-    await win.webContents.debugger.sendCommand('Input.insertText', { text: 'Renamed agent' });
-    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'RETURN' });
-    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'RETURN' }); await sleep(100);
-    assert.equal(await run('titleFixture.renamed'), 'Renamed agent');
-    assert.equal(await run('titleFixture.opened'), 0);
-    await run("document.querySelector('[aria-label=\"Complete Renamed agent\"]').click()"); await sleep(300);
-    assert.equal(await run('titleFixture.completed'), 1);
-    assert.equal(await run('titleFixture.opened'), 0);
-    if (process.env.NEKKO_ASSERT_FIXED) {
-      await win.webContents.debugger.sendCommand('Emulation.setTouchEmulationEnabled', { enabled: true });
-      await win.webContents.debugger.sendCommand('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
-      await run('document.activeElement.blur()');
-      assert.equal(await run("matchMedia('(pointer: coarse)').matches"), true);
-      assert.equal(await run("getComputedStyle(document.querySelector('.agent-chip-actions')).display"), 'flex');
-      await sleep(200);
-      assert.ok(await run("document.querySelector('.agent-chip-actions').getBoundingClientRect().width > 0"));
-      assert.equal(await run("getComputedStyle(document.querySelector('.agent-chip time')).display"), 'none');
-    }
-    win.webContents.debugger.detach();
     assert.equal(win.isVisible(), false);
-    report.interactions = 'hover controls, keyboard focus, rename and complete without opening chat' + (process.env.NEKKO_ASSERT_FIXED ? '; emulated touch controls' : '');
-  } catch (error) { report.errors.push(String(error.stack || error)); }
-  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
+  } catch (e) { report.errors.push(String(e.stack || e)); }
+  fs.writeFileSync(path.join(out, phase + '-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
-  win.destroy(); app.exit(report.errors.length ? 1 : 0);
+  app.exit(report.errors.length || report.checks.some((c) => !c.ok) ? 1 : 0);
 });

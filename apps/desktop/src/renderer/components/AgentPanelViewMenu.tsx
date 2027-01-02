@@ -281,11 +281,11 @@ export function AgentCardPreview({ view, onChange }: { view: AgentPanelView; onC
     <div className="agent-card-preview__line agent-card-preview__heading">
       <StatusIcon status="idle" />
       <span className="agent-card-preview__title">{tx('Polish the app layout')}</span>
-      {detail('showUpdated', <time className="tabular-nums">{sample('showUpdated')}</time>)}
     </div>
     <div className="agent-card-preview__line">
       {detail('showModel', <><ProviderMark kind="anthropic" inline /><span className="truncate">{sample('showModel')}</span></>, { tone: 'var(--accent-2)', grow: true })}
       {detail('showContext', <span className="tabular-nums">{sample('showContext')}</span>, { tone: fillTone(19) })}
+      {detail('showUpdated', <time className="tabular-nums">{sample('showUpdated')}</time>, { end: true })}
     </div>
     <div className="agent-card-preview__line">
       {detail('showGit', <><BranchIcon className="h-2.5 w-2.5 shrink-0" /><span className="truncate">{sample('showGit')}</span></>, { tone: 'var(--accent)', grow: true })}

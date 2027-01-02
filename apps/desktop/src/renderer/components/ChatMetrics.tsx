@@ -329,7 +329,7 @@ export function EffortSection(props: EffortProps) {
     : session && session.effort == null ? `${shown}. Following this computer’s effort setting.` : shown;
   return (
     <div className="grid min-h-(--q-row-dense) grid-cols-[auto_1fr] items-center gap-x-2 px-2" data-effort-section>
-      <span className="shrink-0 text-2xs font-semibold text-ink-faint">Effort</span>
+      <span className="shrink-0 text-2xs font-semibold text-ink-faint">{russian ? 'Рассуждения' : 'Effort'}</span>
       {options.length > 0 && (
         <span className="effort-track pointer-coarse:h-11" style={{ '--effort-c': color } as React.CSSProperties} data-effort-color={color}>
           <input
