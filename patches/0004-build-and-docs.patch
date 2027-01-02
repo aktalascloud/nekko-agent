@@ -192,10 +192,10 @@ index a1eb4d0aba16d77e4614af499a16e692ae9dc4f5..523e1341f66f4635737e5208e6a1cc85
      steps:
 diff --git a/.github/workflows/polaris-packages.yml b/.github/workflows/polaris-packages.yml
 new file mode 100644
-index 0000000000000000000000000000000000000000..6baf217816db519a04d7c3a1412a767dd0e32905
+index 0000000000000000000000000000000000000000..2cc687e570571da07a6607c697d71440cfcd0b94
 --- /dev/null
 +++ b/.github/workflows/polaris-packages.yml
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,79 @@
 +name: Polaris Windows components
 +on:
 +  workflow_dispatch:
@@ -239,11 +239,10 @@ index 0000000000000000000000000000000000000000..6baf217816db519a04d7c3a1412a767d
 +          $ErrorActionPreference = 'Stop'
 +          $PSNativeCommandUseErrorActionPreference = $true
 +          git -c core.autocrlf=false clone --filter=blob:none --no-checkout https://github.com/lymvista/DeskDive.git desk
-+          git -C desk -c core.autocrlf=false checkout --detach b47bf4f39
-+          git -C desk -c core.autocrlf=false apply --index "$PWD/scripts/polaris/deskdive-roi.patch"
++          git -C desk -c core.autocrlf=false checkout --detach 4e6562a514427ae7e62c57aa947ab6e58b30a410
 +          $tree = git -C desk write-tree
 +          Write-Host "DeskDive tree $tree"
-+          if ($tree -ne '207d6e94d071cc3797774739298f0998c7cf7497') { throw 'Unexpected DeskDive tree' }
++          if ($tree -ne '3b7779355a01724283ccb3d23eb1e60bc1dd7ae6') { throw 'Unexpected DeskDive tree' }
 +          Set-Location desk
 +          (Get-Content Cargo.toml) | Where-Object { $_ -notmatch 'trim-paths' } | Set-Content Cargo.toml
 +          $env:RUSTFLAGS = "-C target-cpu=haswell --remap-path-prefix=$PWD=build"
@@ -988,7 +987,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..7f0a79429aec67550341ff0bee4fee73
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa7974a637d9a 100644
+index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7bd4d06ce 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1010,14 +1009,28 @@ index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa797
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c71970361dfb7 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..f8f38e439d0c13fc85557e1f7792c9303bfea3bb 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,148 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,162 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
 +## January 2027 · Windows Polaris
++
++### Windows Polaris 0.12.1040 · 2027-01-02
++
++RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan Wave64, NeoHorse Precision with DIO and Turbo4, 131072 positions allocated, 44/48 prefill matrices, Q8 projector on CPU. Prompt processing / generation in tokens per second. Same system, background compilation, 128 generated tokens. The 0.12.1039 reference included the chat suite between measurements. Fresh processes were used for the two 0.12.1040 configurations.
++
++| Build | 2048 prompt, two samples | 6144 prompt |
++| --- | --- | --- |
++| 0.12.1039 | 191.08 / 30.12 and 191.22 / 30.23 | 187.28 / 29.51 |
++| bed7848a1, shipped shader path | 191.17 / 30.16 and 191.49 / 30.21 | 187.44 / 29.51 |
++| bed7848a1, experimental packed GDN | 182.87 / 30.18 and 183.39 / 30.23 | 179.53 / 29.54 |
++
++The new server includes the upstream plain-text completion fast path. The small difference between releases is within normal run variation. Greedy results matched at both measured depths. Adapting [llama.cpp #36606](https://github.com/ggml-org/llama.cpp/pull/36606) to device 6fdf with clustered reductions, eight lanes per column and two scalar reductions slowed prefill. Its seeded short-answer score was still 31/39, but the answer hash changed from a4533c24 to 73c6fbb7. The trial was dropped. This session did not repeat the full-depth benchmark.
++
++GCC 16.2 w64devkit rejected LTO at compile time. C/C++ used O3, Haswell tuning, aligned functions, frame pointer omission and no semantic interposition. The Rust release profile uses fat LTO and one codegen unit. Individual effects of these flags, RGB packing, the speech cache and DeskDive were not timed separately.
 +
 +### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
 +
@@ -1162,7 +1175,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +401,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +415,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1780,7 +1793,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +2049,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2063,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1906,7 +1919,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2870,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2884,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1926,7 +1939,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +4101,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +4115,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1936,7 +1949,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4315,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4329,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1975,6 +1988,60 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c7197
 +**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 +
 +**Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
++
++<a id="muse-r19"></a>
++### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
++
++On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
++went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
++for F16. Eleven alternating trials of 25,000 calls per implementation,
++ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
++is replaced by an integer transpose before expansion. The output matched
++bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
++unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
++identified the bottleneck. This measures packing only. It does not measure
++text generation, INT4 projections or end-to-end image latency.
++
++A full CPU encode was also compared with only the AVX2 object changed
++(Haswell, eight threads, no cache). With the compiler stopped, the app icon
++went from 10.30 to 10.33 seconds and the setup background from 9.02 to
++9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
++during packaging failed the digest check. Four subsequent icon runs in
++ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
++under load). The initial mismatch was not reproduced. The panel benchmark
++does not establish a full encoder speedup.
++
++### 2027-01-02 · CPU image conversion · Windows x64 r19
++
++On the E5-1680 v3 during the Rust build, median conversion time over 11
++alternating runs with the packaged Python on synthetic strided float32
++outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
++5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
++832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
++no full-frame float temporary. Packed pixels matched NumPy byte for byte.
++These are host conversion times only, excluding inference and video encoding.
++
++### 2027-01-02 · TinyASR · English and Russian on Haswell
++
++The r19 recognizer caches the last 24 TDT states by exact token sequence
++within one utterance. It preserves timing and path scores separately.
++See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
++observation that durations can differ while the decoder prefix is the same.
++
++Seven alternating pairs per synthetic clip, matching Haswell release builds,
++default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
++before and after, during concurrent compilation on E5-1680 v3.
++
++| Samples | Language | Before | After |
++|---:|:---|---:|---:|
++| 118453 | RU | 422.720 | 382.017 |
++| 78861 | EN | 272.935 | 252.036 |
++| 46065 | RU | 167.123 | 140.959 |
++| 38146 | EN | 126.345 | 116.105 |
++
++All four transcripts matched on every run. A separate pass over 20 short
++synthetic clips yielded 19 matching nonempty transcripts and one empty result
++in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/bench-frame-path.py b/scripts/bench-frame-path.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..c54b08903ba9658cddfb35992929755efbb87d5d
@@ -2201,7 +2268,7 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..73a9fe95bb602999ad984daf5203dab71bb67fba
+index 0000000000000000000000000000000000000000..70881918b39407dacb66019f70b23ed6e641e377
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
 @@ -0,0 +1,50 @@
@@ -2239,7 +2306,7 @@ index 0000000000000000000000000000000000000000..73a9fe95bb602999ad984daf5203dab7
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree', '--missing-ok'], cwd=repo, text=True).strip()
-+        if tree != '2bcd8494ee22ddc2f02566e7f34319eed7d8c6fa':
++        if tree != 'ea05a1872cafe511eb4bc98c9d1901316b784f43':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
@@ -2918,10 +2985,10 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62ffceb38e9
+index 0000000000000000000000000000000000000000..95ee26b6a0d4085a1f177bf3ca2525d458601ffc
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,246 @@
 +# Локальная сборка Polaris
 +
 +## Оптимизации для следующих сборок Windows x64
@@ -2932,11 +2999,15 @@ index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62f
 +- Rust — `--release --locked`, `-C target-cpu=haswell`, `opt-level=3`, `lto=fat`, `codegen-units=1`, `incremental=false`. Для nekkod сравните с контрольным профилем 0.12.1039 (ThinLTO, 4 блока генерации кода). DeskDive уже использует fat LTO.
 +- Сравните прогретые запуски, ответы, префилл и генерацию при одинаковом контексте, включая заполнение 128К. Проверяйте медиа и речь отдельно. Оставляйте самый быстрый стабильный вариант без снижения качества. Не применяйте глобальный fast-math без проверки численной точности. Запишите причины отклонений и замеры в docs/perf-history.md.
 +
++## 0.12.1040
++
++Nekko 607c7d506 и FeraVolt 5e8847ab6. Сборка nekkod, DeskDive и TinyASR для Haswell с opt-level=3, fat LTO и одним блоком генерации. Локальный GCC 16.2 w64devkit не поддерживает LTO. При сборке графического сервера добавьте DLL RGB8 из stage.ps1. Не используйте старый патч области снимка с DeskDive rc4.
++
 +## 0.12.1039
 +
 +Для хранения временных файлов и кешей на диске проекта выполните `& ./scripts/enter-build-workspace.ps1` в отдельном процессе PowerShell 7.4+ до запуска сборки. Каталог `.scratch/build` общий для рабочих деревьев.
 +
-+Сборка Windows на основе Nekko aa65d9615 и FeraVolt 5f038cdab. Для llama.cpp 0ef1b2fa3 примените все 20 патчей в порядке списка. №21 сохраняет четыре пути Wave64 из №20. Проверяйте результат через `python -B patches/export.py --check` с путями к трём деревьям. Для сравнения скорости на 2048 и 6144 токенах добавьте `--depth-check` к команде bench-neo.py. Полное заполнение 128K включается отдельно через `--full`.
++Сборка Windows на основе Nekko aa65d9615 и FeraVolt 5f038cdab. Для тогдашней версии llama.cpp примените все 20 патчей в порядке списка. №21 сохраняет четыре пути Wave64 из №20. Проверяйте результат через `python -B patches/export.py --check` с путями к трём деревьям. Для сравнения скорости на 2048 и 6144 токенах добавьте `--depth-check` к команде bench-neo.py. Полное заполнение 128K включается отдельно через `--full`.
 +
 +## 0.12.1038
 +
@@ -2950,19 +3021,19 @@ index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62f
 +
 +## 0.12.1036
 +
-+Слияние FeraVolt по №68 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
++Слияние FeraVolt по №68 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на 4e6562a51 (0.6.0-rc4). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
 +
 +## Исходники после 0.12.1034
 +
 +В [релизе 0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches) было 20 патчей llama.cpp. Из текущей серии исключён отладочный переключатель №16 для ручного задания высоты блока Flash Attention. Штатный запуск его не задавал. Для точного повторения старого релиза используйте его тег целиком. Для текущих исходников следуйте [реестру патчей](../../patches/README.md).
 +
-+FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d были адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 1aeee8386 собирается с четырьмя CPU-патчами, stable-diffusion.cpp 46b35a917 с 9 патчами и дополнительными правками сервера, DIO и ggml.
++FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d были адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 1aeee8386 собирается с четырьмя CPU-патчами, stable-diffusion.cpp cf692c31b с 9 патчами и дополнительными правками сервера, DIO и ggml.
 +
-+DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. В чистой копии с core.autocrlf=false примените `git apply --index <путь-к-репозиторию>/scripts/polaris/deskdive-roi.patch` из [PR 472](https://github.com/lymvista/DeskDive/pull/472). Контрольный git write-tree до правок Cargo.toml — `207d6e94d071cc3797774739298f0998c7cf7497`. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
++DeskDive 4e6562a51 (0.6.0-rc4) собирается отдельно от дистрибутива. Контрольный git write-tree до правок Cargo.toml — `3b7779355a01724283ccb3d23eb1e60bc1dd7ae6`. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 +
 +## Проверка NeoHorse при 128К
 +
-+Ветка Polaris использует [llama.cpp 0ef1b2fa3](https://github.com/ggml-org/llama.cpp/commit/0ef1b2fa3ecc28d46507f290e1ebeef3b2c6360a). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
++Ветка Polaris использует [llama.cpp bed7848a1](https://github.com/ggml-org/llama.cpp/commit/bed7848a129709574dc070e3f212f82bc256f45b). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
 +
 +Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
 +
@@ -3050,7 +3121,7 @@ index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62f
 +
 +### GDN и TurboQuant4
 +
-+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `0ef1b2fa3`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `bed7848a1`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 +
 +- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 +- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -3086,7 +3157,7 @@ index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62f
 +3. Подготовьте `vendor/stable-diffusion.cpp` из leejet/stable-diffusion.cpp по ревизии
 +   `patches/stable-diffusion.cpp/base-commit` с core.autocrlf=false. Примените патчи из
 +   `series` в заданном порядке через git am --keep-cr. Дерево должно иметь хеш
-+   `9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a`. Примените через git apply патч
++   `17af63c4031e3ef651a1e2efb5544c3eb57e69ee`. Примените через git apply патч
 +   `scripts/polaris/server.patch` к этому дереву для сборки HTTP-сервера MinGW. Скрипт diffusion.ps1 применит diffusion-dio.patch, для ручной сборки примените его отдельно. Включите сабмодуль ggml
 +   (`git submodule update --init --depth 1 ggml` в каталоге движка). В каталоге ggml
 +   выполните git apply с абсолютным путём к `scripts/polaris/ggml.patch`.
@@ -3097,24 +3168,24 @@ index 0000000000000000000000000000000000000000..b62573cdff36b4bd633280869b18e62f
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
 +   Этот каталог нужен для статической линковки ONNX Runtime.
-+5. Соберите 0ef1b2fa3 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++5. Соберите bed7848a1 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
 +   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
 +   Серия содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
 +   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
 +   Для w64devkit GCC 16.2, Vulkan SDK с glslc и SPIRV-Headers (укажите префикс установки через CMAKE_PREFIX_PATH) и Ninja из каталога исходников движка
 +
 +   ```powershell
-+   $flags = '-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
++   $flags = '-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto -fno-semantic-interposition -fomit-frame-pointer -falign-functions=32'
 +   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
 +     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
 +     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-+     -DLLAMA_BUILD_COMMIT=0ef1b2fa3-polaris `
++     -DLLAMA_BUILD_COMMIT=bed7848a1-polaris `
 +     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 20 патчей — `f8535313d20f52f7388f7b45067fb000f6ac7fe4`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 20 патчей — `c939fb3d792e36f6a04f65ea5ad6b14997e292bb`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -3417,7 +3488,7 @@ index 0000000000000000000000000000000000000000..12b2fa0e77bde0f4f061f03259610d1d
 +Copy-Item -LiteralPath "$ValightSource/LICENSE" -Destination "$Output/LICENSE.Valight"
 diff --git a/scripts/polaris/daemon.ps1 b/scripts/polaris/daemon.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea1e915c07
+index 0000000000000000000000000000000000000000..1a744d47fb90c3e8f6aee32014a589eee5a9166c
 --- /dev/null
 +++ b/scripts/polaris/daemon.ps1
 @@ -0,0 +1,34 @@
@@ -3445,8 +3516,8 @@ index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea
 +    $env:LIB="$CrtLib;$env:LIB"
 +}
 +$env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
-+$env:CARGO_PROFILE_RELEASE_LTO='thin'
-+$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='4'
++$env:CARGO_PROFILE_RELEASE_LTO='fat'
++$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1'
 +$env:CARGO_PROFILE_RELEASE_INCREMENTAL='false'
 +$env:CARGO_BUILD_JOBS='10'
 +$env:RUSTFLAGS='-C target-cpu=haswell'
@@ -3455,147 +3526,9 @@ index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea
 +$env:CMAKE_GENERATOR='Ninja'
 +New-Item -ItemType Directory -Force -Path target/release/build/examples,target/release/build/deps | Out-Null
 +cargo build --release --locked -p nekkod
-diff --git a/scripts/polaris/deskdive-roi.patch b/scripts/polaris/deskdive-roi.patch
-new file mode 100644
-index 0000000000000000000000000000000000000000..8af1164fc6d173110d6c123513bd0c69e44958c5
---- /dev/null
-+++ b/scripts/polaris/deskdive-roi.patch
-@@ -0,0 +1,132 @@
-+diff --git a/crates/deskdive-platform/src/vision.rs b/crates/deskdive-platform/src/vision.rs
-+index f11194d3..5e7e3660 100644
-+--- a/crates/deskdive-platform/src/vision.rs
-++++ b/crates/deskdive-platform/src/vision.rs
-+@@ -132,8 +132,17 @@ impl VisionPipeline {
-+             self.encode_cache.clear();
-+         }
-+ 
-++        let mut roi = req.roi;
-+         let encoded = if req.include_image {
-+-            match self.encode_observation_image(obs_id, frame, req.roi, req.max_size) {
-++            if let Some(asked) = roi {
-++                // The observation keeps the crop the image really shows: `view_normalized`
-++                // points are mapped through it.
-++                match clamp_roi(Some(asked), frame.width, frame.height) {
-++                    Ok(shown) => roi = Some(shown),
-++                    Err(reason) => return CaptureOutcome::Failed { reason },
-++                }
-++            }
-++            match self.encode_observation_image(obs_id, frame, roi, req.max_size) {
-+                 Ok(img) => Some(img),
-+                 Err(reason) => return CaptureOutcome::Failed { reason },
-+             }
-+@@ -146,7 +155,7 @@ impl VisionPipeline {
-+             surface_id: self.surface_id,
-+             acquired: frame.acquired,
-+             transform: frame.transform.clone(),
-+-            roi: req.roi,
-++            roi,
-+             base_observation_id,
-+             changed_tiles,
-+             dhash,
-+@@ -339,16 +348,19 @@ fn clamp_roi(roi: Option<PixelRect>, width: u32, height: u32) -> Result<PixelRec
-+             height,
-+         });
-+     };
-+-    let x0 = r.x.max(0) as u32;
-+-    let y0 = r.y.max(0) as u32;
-+-    if x0 >= width || y0 >= height || r.width == 0 || r.height == 0 {
-++    // Intersect with the frame: an edge outside it shrinks the crop and must not shift it.
-++    let x0 = i64::from(r.x).max(0);
-++    let y0 = i64::from(r.y).max(0);
-++    let x1 = (i64::from(r.x) + i64::from(r.width)).min(i64::from(width));
-++    let y1 = (i64::from(r.y) + i64::from(r.height)).min(i64::from(height));
-++    if x0 >= x1 || y0 >= y1 {
-+         return Err("roi lies outside frame bounds".to_string());
-+     }
-+     Ok(PixelRect {
-+         x: x0 as i32,
-+         y: y0 as i32,
-+-        width: r.width.min(width - x0),
-+-        height: r.height.min(height - y0),
-++        width: (x1 - x0) as u32,
-++        height: (y1 - y0) as u32,
-+     })
-+ }
-+ 
-+diff --git a/tests/blackbox/tests/platform_backends.rs b/tests/blackbox/tests/platform_backends.rs
-+index 25a94198..6e2c0d0d 100644
-+--- a/tests/blackbox/tests/platform_backends.rs
-++++ b/tests/blackbox/tests/platform_backends.rs
-+@@ -649,3 +649,70 @@ fn text_and_shifted_symbol_wire_parsing() {
-+     assert_eq!(chord.len(), 1);
-+     assert_eq!(chord[0].as_str(), Some("*"));
-+ }
-++
-++#[cfg(target_os = "linux")]
-++#[test]
-++fn x11_roi_crossing_the_screen_edge_is_clipped_not_shifted() {
-++    use common::{McpClient, mcp_result_json};
-++
-++    // Needs a real X11 server: CI provides one through `xvfb-run`.
-++    let Some(display) = std::env::var_os("DISPLAY") else {
-++        eprintln!("skipped: no DISPLAY");
-++        return;
-++    };
-++    let sb = TempSandbox::new("x11_roi_edge");
-++    let mut cmd = sb.command();
-++    cmd.env("DISPLAY", display)
-++        .arg("--session")
-++        .arg("x11")
-++        .arg("mcp");
-++    let mut client = McpClient::spawn(cmd);
-++    let _ = client.initialize();
-++
-++    let num = |v: &JsonVal, path: &[&str]| -> f64 {
-++        path.iter()
-++            .try_fold(v, |v, key| v.get(key))
-++            .and_then(JsonVal::as_f64)
-++            .unwrap_or_else(|| panic!("no {path:?} in {v:?}"))
-++    };
-++    let full = mcp_result_json(&client.call_tool("desktop_observe", "{}"));
-++    let (w, h) = (
-++        num(&full, &["bounds", "width"]),
-++        num(&full, &["bounds", "height"]),
-++    );
-++
-++    // (asked x, y), then the part of the 100x100 crop that is on the screen.
-++    for (x, y, shown) in [
-++        (-60.0, -70.0, (0.0, 0.0, 40.0, 30.0)),
-++        (w - 40.0, h - 30.0, (w - 40.0, h - 30.0, 40.0, 30.0)),
-++        (10.0, 20.0, (10.0, 20.0, 100.0, 100.0)),
-++    ] {
-++        let args = format!(r#"{{"roi":{{"x":{x},"y":{y},"width":100,"height":100}}}}"#);
-++        let crop = mcp_result_json(&client.call_tool("desktop_observe", &args));
-++        assert_eq!(
-++            (num(&crop, &["width"]), num(&crop, &["height"])),
-++            (shown.2, shown.3),
-++            "image size for {args}"
-++        );
-++        assert_eq!(
-++            (
-++                num(&crop, &["roi", "x"]),
-++                num(&crop, &["roi", "y"]),
-++                num(&crop, &["roi", "width"]),
-++                num(&crop, &["roi", "height"]),
-++            ),
-++            shown,
-++            "reported roi for {args}"
-++        );
-++    }
-++
-++    let outside = mcp_result_json(&client.call_tool(
-++        "desktop_observe",
-++        r#"{"roi":{"x":-200,"y":0,"width":100,"height":100}}"#,
-++    ));
-++    assert_eq!(
-++        outside.get("status").and_then(JsonVal::as_str),
-++        Some("capture_failed"),
-++        "{outside:?}"
-++    );
-++}
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..faad0cf9d2ae5e00e67a3654dc0403c9bd3903a9
+index 0000000000000000000000000000000000000000..19b087c221416b738665229964641f1a54a8d833
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -3607,7 +3540,7 @@ index 0000000000000000000000000000000000000000..faad0cf9d2ae5e00e67a3654dc0403c9
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', '0.12.1035', '0.12.1036', '0.12.1037', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', '0.12.1035', '0.12.1036', '0.12.1037', '0.12.1038', '0.12.1039', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
@@ -3744,7 +3677,7 @@ index 0000000000000000000000000000000000000000..c2b8b62f5b92c9753ac0b8bc36641787
 +                             if (!file) {
 diff --git a/scripts/polaris/diffusion.ps1 b/scripts/polaris/diffusion.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0055af300e0ba9740226c61a1f4dbef39930886
+index 0000000000000000000000000000000000000000..b09f265fdb6651ff55fa855fb895c150087b6920
 --- /dev/null
 +++ b/scripts/polaris/diffusion.ps1
 @@ -0,0 +1,15 @@
@@ -3759,7 +3692,7 @@ index 0000000000000000000000000000000000000000..b0055af300e0ba9740226c61a1f4dbef
 +    if ($LASTEXITCODE) {throw 'Direct I/O patch failed'}
 +}
 +$env:Path="$Tools/winlibs/mingw64/bin;$Vk/kcpp_src/bin;$env:Path"
-+$flags='-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto'
++$flags='-O3 -DNDEBUG -march=haswell -mtune=haswell -mstackrealign -fno-lto -fno-semantic-interposition -fomit-frame-pointer -falign-functions=32'
 +$opts=@('-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_C_FLAGS_RELEASE=$flags","-DCMAKE_CXX_FLAGS_RELEASE=$flags",'-DGGML_NATIVE=OFF','-DGGML_AVX2=ON','-DGGML_FMA=ON','-DGGML_F16C=ON','-DGGML_CCACHE=OFF',"-DVulkan_INCLUDE_DIR=$Vk/include/vulkan","-DVulkan_LIBRARY=$Vk/kcpp_src/lib/vulkan-1.lib","-DVulkan_GLSLC_EXECUTABLE=$Vk/kcpp_src/bin/glslc.exe","-DCMAKE_PREFIX_PATH=$Tools/spirv-headers-sdk")
 +cmake -S vendor/stable-diffusion.cpp -B .scratch/sd @opts -DSD_VULKAN=ON -DSD_OPENSSL=OFF -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_WEBM=OFF -DSD_WEBP=OFF -DBUILD_SHARED_LIBS=OFF
 +ninja -C .scratch/sd -j 6 sd-server sd-cli
@@ -4174,10 +4107,10 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..01a722abe93feda080bcb3fab231455871bb736d
+index 0000000000000000000000000000000000000000..cb716389658743c3b0f0ab7dae66895068b33e8d
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,51 @@
 +param([string]$Polaris='../Polaris-llama-atomic/runtime/bin',[switch]$Prepare)
 +$ErrorActionPreference='Stop'
 +$PSNativeCommandUseErrorActionPreference=$true
@@ -4208,8 +4141,10 @@ index 0000000000000000000000000000000000000000..01a722abe93feda080bcb3fab2314558
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    '0ef1b2fa3 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
-+    '46b35a9 Polaris Vulkan' | Set-Content "$sd/version.txt"
++    'bed7848a1 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
++    g++ -O3 -march=haswell -mtune=haswell -ffp-contract=off -shared -static-libgcc -static-libstdc++ apps/desktop/diffusion/rgb8.cpp -o "$sd/nekko-rgb8.dll"
++    if ($LASTEXITCODE) { throw 'RGB8 build failed' }
++    'cf692c3 Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
 +    $env:NEKKO_POLARIS_VERSION=(Get-Content VERSION.txt -Raw).Trim()
@@ -4823,7 +4758,7 @@ index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64
 +     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whats-new.json b/scripts/polaris/whats-new.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..064b204a468ed5779f696604252269688a7eec28
+index 0000000000000000000000000000000000000000..f1210907ad767b4b796312801b77e2debb270244
 --- /dev/null
 +++ b/scripts/polaris/whats-new.json
 @@ -0,0 +1,12 @@
@@ -4832,9 +4767,9 @@ index 0000000000000000000000000000000000000000..064b204a468ed5779f69660425226968
 +    "highlights": [
 +      {"title": "Model picker", "detail": "Jump between local and cloud models. Starred models stay at the top. NeoHorse LAN and the built-in engine remain separate."},
 +      {"title": "RSI", "detail": "The local journal promotes repeatable solutions after three successful checks in separate turns."},
-+      {"title": "NeoHorse Precision", "detail": "llama.cpp 0ef1b2fa3 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
++      {"title": "NeoHorse Precision", "detail": "llama.cpp bed7848a1 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
 +      {"title": "TinyASR + Tiny Vanya F1", "detail": "TinyASR reuses decoder states within a single utterance. Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
-+      {"title": "LAN + Kilo Free", "detail": "Choose NeoHorse LAN or Glimmer for chat or swarm roles. NeoHorse LAN runs two workers concurrently. Five Kilo Free models remain available."},
++      {"title": "LAN + Kilo Free", "detail": "Choose NeoHorse LAN or Glimmer for chat or swarm roles. One LAN roster runs both remote models and the local reviewer in parallel. Five Kilo Free models remain available."},
 +      {"title": "Studio", "detail": "Juggernaut MOSS Turbo v2 Q8_0 LSQ, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
 +    ]
 +  }
@@ -5090,10 +5025,10 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..0287edb04fd7e8d53bcd9c80a9ee1dc5
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a1201302d05
+index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369109d4f1f
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,65 @@
 +"""Stage both isolated gfx1031 runtimes and their redistribution notices."""
 +from pathlib import Path
 +import hashlib
@@ -5101,6 +5036,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +import zipfile
 +import shutil
 +import sys
++import subprocess
 +
 +root = Path(__file__).resolve().parents[1]
 +sd = root / "vendor/stable-diffusion.cpp"
@@ -5112,6 +5048,12 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +for name in ("sd-cli.exe", "sd-server.exe"):
 +    shutil.copy2(sd / "build-hip/bin" / name, output)
 +shutil.copy2(sd / "thirdparty/opus/COPYING", output / "LICENSE.opus")
++# Match the Haswell host baseline used by the rest of the Windows runtime.
++subprocess.run([str(rocm / "lib/llvm/bin/clang++.exe"), "-std=c++17", "-O3", "-march=haswell",
++                "-mtune=haswell", "-flto=thin", "-ffp-contract=off", "-fuse-ld=lld", "-shared",
++                str(root / "apps/desktop/diffusion/rgb8.cpp"), "-o", "nekko-rgb8.dll"],
++               cwd=root / ".scratch", check=True)
++shutil.copy2(root / ".scratch/nekko-rgb8.dll", output)
 +for helper in ("moss.py", "speech.py", "studio.py"):
 +    shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 +# Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
@@ -5151,7 +5093,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
++(output / "version.txt").write_text("46b35a917-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d2f2c32c155f7cabb7c14332ca2a40b5b029a2f5
@@ -5657,10 +5599,10 @@ index 0000000000000000000000000000000000000000..e8d0c5d853ee1a4fb427e1c6e2797ec4
 +    test(args.binary.resolve(strict=True), args.runs)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..278cfb834829238045603436b0d67fb59b847cb4
+index 0000000000000000000000000000000000000000..d3ade3f87932a61bedce771d3857975b0255c09e
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,155 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -5674,6 +5616,19 @@ index 0000000000000000000000000000000000000000..278cfb834829238045603436b0d67fb5
 +
 +
 +class MossTests(TestCase):
++    def test_native_frames_match_numpy(self):
++        if sys.platform == "win32":
++            self.assertIsNotNone(moss._rgb8)
++        rng = np.random.default_rng(0)
++        for w in (8, 63, 96, 368, 832):
++            data = rng.uniform(-1.2, 1.2, (3, 2, 17, w+7)).astype(np.float32)[:, 1, :, 1:w+1]
++            data[0, 0] = (np.arange(w) + .5) / 255
++            for video in (False, True):
++                for tensor in (data, data[:, :, ::-1], data.swapaxes(1, 2)):
++                    rgb = tensor.transpose(1, 2, 0)
++                    expected = moss.as_image((rgb+1)*127.5 if video else rgb*255)
++                    self.assertEqual(moss.frame_image(tensor, video).tobytes(), expected.tobytes())
++
 +    def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
 +        source = Image.new('RGB', (200, 200), 'red')
 +        generated = Image.new('RGB', source.size, 'blue')
@@ -7061,10 +7016,10 @@ index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c3
 +
 +Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f6944306895 100644
+index 3847683dab3641088f35ec3168555a5d7bbe4f5e..d5c3112d3077898847694cbc70cfc994c1f8fd80 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -196,3 +196,13 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -197,3 +197,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
@@ -7079,10 +7034,10 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2022bace7 100644
+index f5a24890b9fbea7c78a17e90da54d9765f750299..e5cd577fb6c3781f6be2dd7a86455a2f8aa74f04 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-@@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
+@@ -41,13 +41,21 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
  
  **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
  
@@ -7097,11 +7052,19 @@ index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2
  ## One list with details (#6382)
  
  **User intent:** See and change everything about a local model where it is picked: where its file is, its engine, draft, context, speed and memory, whether it is loaded, here or on another computer. Local models come first. Loading one must not make the person hunt for it in a long list.
+ 
+ Design: [model-picker-progressive-disclosure-design-v5.html](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/model-picker-progressive-disclosure-design-v5.html).
+ 
+-- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud are marked 💻 and ☁️ on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
++- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud use the theme-aware Gentleface server and cloud icons on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
+ - **Local and Cloud are set apart (#6415, 2027-01-02).** 40 of space and a tinted heading divide them: `--accent-2` for Local, Petrol for Cloud, always with its icon and word. Under the search, **Local** and **Cloud** jump to their part and the one in view is lit; a folded part opens first. If the list ends before the requested heading can reach the top, the requested part stays lit until you scroll back up. The row is there only when both kinds are, and while searching the same place holds the All, Local and Cloud filter.
+ - **Local and Cloud fold.** Pressing the heading folds that part, and the heading then says what is inside (models and how many are loaded, or the providers). It stays at the top while its part scrolls, so a long list folds from anywhere. Both start open; what is folded is kept on this device. A search looks in both.
+ - **Groups move** inside their own part. Drag a heading, or use its up and down arrows. The order is kept on this device. A group never moved takes its natural place.
 diff --git a/spec/models/engines.md b/spec/models/engines.md
-index d80e5818de41aee23c8df76b29aa1ecf10e42ff7..9a621c8faca119f1512513cae354688a572b131f 100644
+index 66212724f437be2579bf70b0effc9f60d1b2412d..70c6616385e383d70ccb7e162b486920c7098cbc 100644
 --- a/spec/models/engines.md
 +++ b/spec/models/engines.md
-@@ -127,3 +127,17 @@ An engine is the program that runs a model. Until this, which engine ran a model
+@@ -131,3 +131,21 @@ The installer unpacks the server and companion libraries in a separate folder an
  - An image or audio model, an external engine, or a check that could not run never blocks a model or starts an engine update.
  
  Design record: [decision 0146](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0146-engine-as-authority-probe-on-model-install.md).
@@ -7119,6 +7082,10 @@ index d80e5818de41aee23c8df76b29aa1ecf10e42ff7..9a621c8faca119f1512513cae354688a
 +The dense Turbo4 prompt path can expand four, two or one KV heads at a time with the same FP32 precision. Each head retains the full range of positions. If the scratch allocation will not fit, attention can read compressed K/V directly.
 +
 +Acceptance covers selection, opt-out, missing data, matching output tokens across head groups, the CPU projector, 131072 positions, direct reads and no MTP. The local checks cover one Windows machine. Neither a constant VRAM reserve nor a throughput floor at a full context is guaranteed. The hardware measurements and known regressions are in the [performance history](../../docs/perf-history.md).
++
++## Polaris for Windows x64
++
++When an update fails, keep the installed engine usable and show its status even in a new conversation. Keep the workspace folder prompt visible when present. Local NeoHorse and its LAN namesake still have distinct provider IDs. Switching the primary model must not edit the mixed LAN swarm. The desktop picker is checked with isolated catalogs. Network credentials, weights and GPU settings are never part of a release.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d8510e1d92c4 100644
 --- a/spec/models/models-providers.md

@@ -11,6 +11,20 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Windows Polaris 0.12.1040 · 2027-01-02
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan Wave64, NeoHorse Precision with DIO and Turbo4, 131072 positions allocated, 44/48 prefill matrices, Q8 projector on CPU. Prompt processing / generation in tokens per second. Same system, background compilation, 128 generated tokens. The 0.12.1039 reference included the chat suite between measurements. Fresh processes were used for the two 0.12.1040 configurations.
+
+| Build | 2048 prompt, two samples | 6144 prompt |
+| --- | --- | --- |
+| 0.12.1039 | 191.08 / 30.12 and 191.22 / 30.23 | 187.28 / 29.51 |
+| bed7848a1, shipped shader path | 191.17 / 30.16 and 191.49 / 30.21 | 187.44 / 29.51 |
+| bed7848a1, experimental packed GDN | 182.87 / 30.18 and 183.39 / 30.23 | 179.53 / 29.54 |
+
+The new server includes the upstream plain-text completion fast path. The small difference between releases is within normal run variation. Greedy results matched at both measured depths. Adapting [llama.cpp #36606](https://github.com/ggml-org/llama.cpp/pull/36606) to device 6fdf with clustered reductions, eight lanes per column and two scalar reductions slowed prefill. Its seeded short-answer score was still 31/39, but the answer hash changed from a4533c24 to 73c6fbb7. The trial was dropped. This session did not repeat the full-depth benchmark.
+
+GCC 16.2 w64devkit rejected LTO at compile time. C/C++ used O3, Haswell tuning, aligned functions, frame pointer omission and no semantic interposition. The Rust release profile uses fat LTO and one codegen unit. Individual effects of these flags, RGB packing, the speech cache and DeskDive were not timed separately.
+
 ### Dense KV and quantized matvec · 0.12.1039 (2027-01-02)
 
 Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 positions allocated with Turbo4, 44/48 prefill matrices, Q8 vision on CPU. Each pair is prefill/decode in tokens/s, 128 output tokens. The 0.12.1038 baseline used the installed launcher. The two 0.12.1039 builds differ by patch 21. Background CPU compilation overlapped the runs, including a slow first pass on the unpatched build. Do not infer a general speedup from the cold measurement.

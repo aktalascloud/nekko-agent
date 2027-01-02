@@ -145,3 +145,7 @@ A local user can retain the NeoHorse chat ID and opt into the Precision companio
 The dense Turbo4 prompt path can expand four, two or one KV heads at a time with the same FP32 precision. Each head retains the full range of positions. If the scratch allocation will not fit, attention can read compressed K/V directly.
 
 Acceptance covers selection, opt-out, missing data, matching output tokens across head groups, the CPU projector, 131072 positions, direct reads and no MTP. The local checks cover one Windows machine. Neither a constant VRAM reserve nor a throughput floor at a full context is guaranteed. The hardware measurements and known regressions are in the [performance history](../../docs/perf-history.md).
+
+## Polaris for Windows x64
+
+When an update fails, keep the installed engine usable and show its status even in a new conversation. Keep the workspace folder prompt visible when present. Local NeoHorse and its LAN namesake still have distinct provider IDs. Switching the primary model must not edit the mixed LAN swarm. The desktop picker is checked with isolated catalogs. Network credentials, weights and GPU settings are never part of a release.

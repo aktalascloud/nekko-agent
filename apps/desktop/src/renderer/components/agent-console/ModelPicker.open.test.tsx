@@ -8,6 +8,8 @@ vi.mock('../../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({ byTo
 vi.mock('../../accountEmails.js', async (orig) => ({ ...(await orig<typeof import('../../accountEmails.js')>()), useAccountEmails: () => ({}) }));
 
 it('requests each catalog once per opening, even when the response rerenders the picker', async () => {
+  // The picker uses animated SVG controls. jsdom has no SMIL clock.
+  Object.assign(SVGElement.prototype, { pauseAnimations() {}, unpauseAnimations() {}, getCurrentTime: () => 0, setCurrentTime() {} });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   const providers = [{ id: 'nekko-engine', kind: 'llamacpp' as const, label: 'Local', enabled: true, baseUrl: 'http://127.0.0.1:11500/v1' }];

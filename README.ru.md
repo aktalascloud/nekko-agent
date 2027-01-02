@@ -2,13 +2,13 @@
 
 [Русский](#ru) · [English](README.md#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
 
-**0.12.1039 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **185.90** · генерация / decode **29.93** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
+**0.12.1040 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **191.17** · генерация / decode **30.16** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
 
-**0.12.1039** · [FeraVolt #71](https://github.com/feravolt/nekko-agent/pull/71) · [Nekko #6426](https://github.com/nekko-labs/nekko-agent/pull/6426) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
+**0.12.1040** · [FeraVolt #73](https://github.com/feravolt/nekko-agent/pull/73) · [Nekko #6444](https://github.com/nekko-labs/nekko-agent/pull/6444) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
 
-В меню моделей появились переходы между локальными и облачными моделями. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
+В меню моделей обновлены выбор и подтверждение модели. При сбое обновления Nekko сохраняет установленный движок. Обработка RGB использует AVX2, а распознавание речи повторно использует состояния общих префиксов. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
 
-The model picker now has shortcuts to local and cloud providers, with starred models at the top. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
+The picker confirms model selection. A failed update preserves the installed engine. Media uses AVX2 RGB packing and TinyASR caches matching decoder prefixes within one utterance. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
 
 <a id="ru"></a>
 
@@ -20,7 +20,7 @@ The model picker now has shortcuts to local and cloud providers, with starred mo
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -32,11 +32,11 @@ The model picker now has shortcuts to local and cloud providers, with starred mo
 
 ### Состав Polaris
 
-[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 20 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** На RX 580 работает llama.cpp bed7848a1 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. В **Рой → LAN** можно параллельно подключить удалённую NeoHorse, Glimmer и модель на этом ПК. У каждого участника своя роль. Секреты и адрес вашей машины в комплект не входят.

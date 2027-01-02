@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 1fb9a159ce0225bb2c39ca78fc6f172c7f312bfd..a5049815b46dff6e5ab476195413935539a8bb2a 100644
+index 01b5fb6aef8d1b8312dee7c82b85e12648aa5f22..3998571d18ddfca356b3668b86c3727588db428c 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -19,7 +19,7 @@ index 1fb9a159ce0225bb2c39ca78fc6f172c7f312bfd..a5049815b46dff6e5ab4761954139355
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
 +| Tiny Vanya F1 Python frontend | Integration with an externally installed Python package. The F1 model and pronunciation dictionary are separate, user-provided assets subject to [Dialogs OpenRAIL](https://huggingface.co/region23/tiny-vanya/blob/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md). No voice files are bundled or downloaded by the app. | 0.4.14 | Apache-2.0 | vendor/model-licenses/tiny-vanya.txt | [region23](https://huggingface.co/region23/tiny-vanya) |
-+| DeskDive | [ROI clipping](https://github.com/lymvista/DeskDive/pull/472), separate on-demand MCP | b47bf4f39 | MIT | vendor/model-licenses/deskdive-MIT.txt | [DeskDive](https://github.com/lymvista/DeskDive) |
++| DeskDive | [ROI clipping](https://github.com/lymvista/DeskDive/pull/472), separate on-demand MCP | 4e6562a51 | MIT | vendor/model-licenses/deskdive-MIT.txt | [DeskDive](https://github.com/lymvista/DeskDive) |
 +| TinyASR | Windows voice and dictation, [filter bank and VAD adaptation](https://github.com/dkaraush/tinyasr/pull/123), [TDT state reuse](https://github.com/dkaraush/tinyasr/pull/217) | 1aeee83 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/1aeee83863b9fd795a8b994965d379735dfdab67) |
 +| TinyASR en-ru-uk and TinyLID | External speech and language models | 0b8ad96 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) |
 +| Silero VAD | External speech detector for TinyASR | 0b8ad96 | MIT | vendor/model-licenses/silero-vad-MIT.txt | [Silero Team](https://github.com/snakers4/silero-vad) |
@@ -155,7 +155,7 @@ index 0000000000000000000000000000000000000000..27458e94f58be6a5c0610b84b9d29fe5
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7a6e71007 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..cceb29de702f9e0590a69acc1b1151ac37adc829 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,110 @@
@@ -166,16 +166,16 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 +[Русский](#ru) · [English](#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
  
 -![Nekko Agent](docs/brand/nekko-banner-1280x640.png)
-+**0.12.1039 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **185.90** · генерация / decode **29.93** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
++**0.12.1040 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **191.17** · генерация / decode **30.16** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
  
 -Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
-+**0.12.1039** · [FeraVolt #71](https://github.com/feravolt/nekko-agent/pull/71) · [Nekko #6426](https://github.com/nekko-labs/nekko-agent/pull/6426) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
++**0.12.1040** · [FeraVolt #73](https://github.com/feravolt/nekko-agent/pull/73) · [Nekko #6444](https://github.com/nekko-labs/nekko-agent/pull/6444) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
  
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+В меню моделей появились переходы между локальными и облачными моделями. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
++В меню моделей обновлены выбор и подтверждение модели. При сбое обновления Nekko сохраняет установленный движок. Обработка RGB использует AVX2, а распознавание речи повторно использует состояния общих префиксов. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+The model picker now has shortcuts to local and cloud providers, with starred models at the top. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
++The picker confirms model selection. A failed update preserves the installed engine. Media uses AVX2 RGB packing and TinyASR caches matching decoder prefixes within one utterance. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +<a id="ru"></a>
@@ -201,7 +201,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 +### Быстрый старт
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
  
@@ -223,13 +223,13 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 -```bash
 -npx nekko-agent-local-web-ui
 -```
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 20 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
  
 -More in [Install from npm](https://nekkoagent.com/docs/npm).
 +**Изменения Polaris поверх FeraVolt**
  
 -## Run from source
-+- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** На RX 580 работает llama.cpp bed7848a1 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. В **Рой → LAN** можно параллельно подключить удалённую NeoHorse, Glimmer и модель на этом ПК. У каждого участника своя роль. Секреты и адрес вашей машины в комплект не входят.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 +### Polaris components
  
 -Or with Docker:
-+The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 4 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
++The [patch inventory](patches/README.md) covers 4 application diffs, 20 llama.cpp patches, 9 stable-diffusion.cpp patches, 4 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
  
 -```bash
 -docker compose up    # same, in a container
@@ -286,7 +286,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 +**Polaris changes and supported configurations**
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
-+- **Chat and vision.** Vulkan llama.cpp 0ef1b2fa3, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
++- **Chat and vision.** Vulkan llama.cpp bed7848a1, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 +- **LAN.** Use **NeoHorse LAN** (`local/NeoHorse_Precision`) or Glimmer (`glimmer-open-gsq`) as the main model or a swarm worker via a private OpenAI-compatible endpoint. The LAN swarm runs remote NeoHorse, Glimmer and the local model in parallel, one role per checked participant. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
@@ -333,7 +333,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..561273f4195b4b314e7b123dbe905a11a9f47c8b
+index 0000000000000000000000000000000000000000..798626aeec47f38d7e7c0ef01b61f08b2c5e4708
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,80 @@
@@ -341,13 +341,13 @@ index 0000000000000000000000000000000000000000..561273f4195b4b314e7b123dbe905a11
 +
 +[Русский](#ru) · [English](README.md#en) · [Патчи / Patches](patches/README.md) · [Замеры / Benchmarks](#bench) · [Windows x64](https://github.com/aktalascloud/nekko-agent/releases/latest) · [NeoHorse Precision + Q8](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF)
 +
-+**0.12.1039 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **185.90** · генерация / decode **29.93** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
++**0.12.1040 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **191.17** · генерация / decode **30.16** ток/с. Первый прогон / first run. [Все замеры / Results](docs/perf-history.md#january-2027--windows-polaris)
 +
-+**0.12.1039** · [FeraVolt #71](https://github.com/feravolt/nekko-agent/pull/71) · [Nekko #6426](https://github.com/nekko-labs/nekko-agent/pull/6426) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
++**0.12.1040** · [FeraVolt #73](https://github.com/feravolt/nekko-agent/pull/73) · [Nekko #6444](https://github.com/nekko-labs/nekko-agent/pull/6444) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
 +
-+В меню моделей появились переходы между локальными и облачными моделями. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
++В меню моделей обновлены выбор и подтверждение модели. При сбое обновления Nekko сохраняет установленный движок. Обработка RGB использует AVX2, а распознавание речи повторно использует состояния общих префиксов. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
 +
-+The model picker now has shortcuts to local and cloud providers, with starred models at the top. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
++The picker confirms model selection. A failed update preserves the installed engine. Media uses AVX2 RGB packing and TinyASR caches matching decoder prefixes within one utterance. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
 +
 +<a id="ru"></a>
 +
@@ -359,7 +359,7 @@ index 0000000000000000000000000000000000000000..561273f4195b4b314e7b123dbe905a11
 +
 +### Быстрый старт
 +
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/Nekko-Polaris-0.12.1040-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1040/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 +
@@ -371,11 +371,11 @@ index 0000000000000000000000000000000000000000..561273f4195b4b314e7b123dbe905a11
 +
 +### Состав Polaris
 +
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 20 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 +
 +**Изменения Polaris поверх FeraVolt**
 +
-+- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** На RX 580 работает llama.cpp bed7848a1 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. В **Рой → LAN** можно параллельно подключить удалённую NeoHorse, Glimmer и модель на этом ПК. У каждого участника своя роль. Секреты и адрес вашей машины в комплект не входят.
@@ -435,11 +435,11 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/VERSION.txt b/VERSION.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..0179647c31b1b096944f6eb1ae2d8824901e95f9
+index 0000000000000000000000000000000000000000..02fd951f54f16d2c355677c585deb6ef56182b0d
 --- /dev/null
 +++ b/VERSION.txt
 @@ -0,0 +1 @@
-+0.12.1039
++0.12.1040
 diff --git a/apps/cli/scripts/bundle-app.mjs b/apps/cli/scripts/bundle-app.mjs
 index 9a99266ebfba926537440fdde7bfb1ce9698a33a..f1493a609a0bdbbe5fde1b8564539307e6ae586c 100644
 --- a/apps/cli/scripts/bundle-app.mjs
@@ -1553,10 +1553,10 @@ index e3bb4bd5b83b3a10b1b8abaf4b53465c36afbafb..4077257b71928397934408d3cd838449
      Goto NekkoKeepData
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a3351935ceb32db9224fa742ee94650069a6b396
+index 0000000000000000000000000000000000000000..454f06027ab3101fd6b4fe6aff9cba746be36c45
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,389 @@
+@@ -0,0 +1,418 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -1699,6 +1699,35 @@ index 0000000000000000000000000000000000000000..a3351935ceb32db9224fa742ee946500
 +    return Image.fromarray(rgb.astype(np.uint8, order="C"))
 +
 +
++
++def _load_rgb8():
++    import ctypes
++    try:
++        fn = ctypes.CDLL(str(HERE / 'nekko-rgb8.dll')).pack_rgb8
++    except (OSError, AttributeError):
++        return None
++    fn.restype = None
++    fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *([ctypes.c_size_t] * 4), ctypes.c_int]
++    return fn
++
++
++_rgb8 = _load_rgb8()
++
++
++def frame_image(chw, video=False):
++    """Pack finite ClearReality, Gater or LightVAE outputs without changing rounding."""
++    c, h, w = chw.shape
++    plane, line, pixel = chw.strides
++    if (_rgb8 is not None and chw.dtype == np.float32 and c == 3 and w and h and
++            w % 8 == 0 and pixel == 4 and min(plane, line) > 0 and line >= w * 4 and
++            line % 4 == 0 and plane % 4 == 0):
++        packed = np.empty((h, w, 3), dtype=np.uint8)
++        _rgb8(chw.ctypes.data, packed.ctypes.data, w, h, line // 4, plane // 4, int(video))
++        return Image.fromarray(packed)
++    rgb = chw.transpose(1, 2, 0)
++    return as_image((rgb + 1) * 127.5 if video else rgb * 255)
++
++
 +def cached_network(path, stats):
 +    # Video jobs keep one set of sessions until the last frame.
 +    if '_models' not in stats:
@@ -1758,8 +1787,8 @@ index 0000000000000000000000000000000000000000..a3351935ceb32db9224fa742ee946500
 +            out = model(tile)[0]
 +            if out.shape != (1, 3, side * scale, (step_x + pad * 2) * scale):
 +                raise ValueError('Неверный размер фрагмента после обработки')
-+            rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
-+            dest.paste(as_image(rgb * 255), (x * scale, y * scale))
++            rgb = out[0, :, border:-border, border:-border]
++            dest.paste(frame_image(rgb), (x * scale, y * scale))
 +    return dest
 +
 +
@@ -2346,6 +2375,62 @@ index 0000000000000000000000000000000000000000..880fd24b57e3225e9969f74389eb3a4c
 +    except Exception:
 +        answer = {'error': 'Не удалось обработать ответ сервиса.'}
 +    print(json.dumps(answer, ensure_ascii=False))
+diff --git a/apps/desktop/diffusion/rgb8.cpp b/apps/desktop/diffusion/rgb8.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..afc13d2349bd5ec08dc5cba20206a0ac686f82c1
+--- /dev/null
++++ b/apps/desktop/diffusion/rgb8.cpp
+@@ -0,0 +1,50 @@
++// Convert finite planar RGB tensors to packed RGB8 without a full float copy.
++// Inputs may be channel slices of a larger frame or interleaved in time.
++#include <immintrin.h>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++
++namespace {
++inline void store4(uint8_t* out, __m128i bytes) {
++    _mm_storel_epi64(reinterpret_cast<__m128i*>(out), bytes);
++    const auto tail = _mm_extract_epi32(bytes, 2);
++    std::memcpy(out + 8, &tail, sizeof(tail));
++}
++template<bool Video>
++inline __m256i convert(const float* p) {
++    auto f = _mm256_loadu_ps(p);
++    if constexpr (Video) f = _mm256_add_ps(f, _mm256_set1_ps(1.f));
++    f = _mm256_mul_ps(f, _mm256_set1_ps(Video ? 127.5f : 255.f));
++    f = _mm256_min_ps(_mm256_max_ps(f, _mm256_setzero_ps()), _mm256_set1_ps(255.f));
++    return _mm256_cvttps_epi32(_mm256_round_ps(f, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC));
++}
++template<bool Video>
++void pack(const float* src, uint8_t* dst, size_t w, size_t h, size_t line, size_t plane) {
++    // Each shuffle lane interleaves four pixels, retaining just the low byte.
++    const auto rmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1,-1,-1));
++    const auto gmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        -1,0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1,-1));
++    const auto bmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        -1,-1,0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1));
++    for (size_t y = 0; y < h; ++y) {
++        for (size_t x = 0; x < w; x += 8) {
++            const float* p = src + y*line + x;
++            const auto r = _mm256_shuffle_epi8(convert<Video>(p), rmask);
++            const auto g = _mm256_shuffle_epi8(convert<Video>(p+plane), gmask);
++            const auto b = _mm256_shuffle_epi8(convert<Video>(p+2*plane), bmask);
++            const auto rgb = _mm256_or_si256(_mm256_or_si256(r,g),b);
++            auto* out = dst + 3*(y*w+x);
++            store4(out, _mm256_castsi256_si128(rgb));
++            store4(out+12, _mm256_extracti128_si256(rgb,1));
++        }
++    }
++}
++}
++extern "C" __declspec(dllexport) void pack_rgb8(const float* src, uint8_t* dst,
++        size_t width, size_t height, size_t line, size_t plane, int video) {
++    if (!width || (width % 8) || line < width) return;
++    if (video) pack<true>(src,dst,width,height,line,plane);
++    else pack<false>(src,dst,width,height,line,plane);
++}
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..2f654cde1deb9bafe33625403ad3e977ef078012
@@ -2414,7 +2499,7 @@ index 0000000000000000000000000000000000000000..2f654cde1deb9bafe33625403ad3e977
 +                    print(json.dumps(dict(error="Tiny Vanya F1")), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a89ee90055097d968c3d06fb168899de3296dad8
+index 0000000000000000000000000000000000000000..976e4c1cb144b3e7a19520cec200e8b63c832b1e
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
 @@ -0,0 +1,687 @@
@@ -2853,8 +2938,8 @@ index 0000000000000000000000000000000000000000..a89ee90055097d968c3d06fb168899de
 +            decoder = None
 +        if not np.isfinite(pixels).all():
 +            raise FloatingPointError('LightVAE')
-+        for rgb in pixels[0].transpose(1, 2, 3, 0):
-+            images.append(moss.as_image((rgb+1)*127.5))
++        for chw in pixels[0].swapaxes(0, 1):
++            images.append(moss.frame_image(chw, video=True))
 +    if len(images) != frames:
 +        raise RuntimeError('LightVAE вернул неполную последовательность.')
 +    return images, (state, images[-1], ceiling)
@@ -2909,8 +2994,8 @@ index 0000000000000000000000000000000000000000..a89ee90055097d968c3d06fb168899de
 +        for x in range(0, w, tw):
 +            tile = pixels[y:y+th+2*pad, x:x+tw+2*pad].astype(np.float32) / 255
 +            border = pad * scale
-+            out = network(tile)[0][0, :, border:-border, border:-border].transpose(1, 2, 0)
-+            dest.paste(moss.as_image(out * 255), (x * scale, y * scale))
++            out = network(tile)[0][0, :, border:-border, border:-border]
++            dest.paste(moss.frame_image(out), (x * scale, y * scale))
 +    return dest
 +
 +
@@ -3820,10 +3905,10 @@ index 773e4eb057fbbf40ed977f8767561d57d64fc69f..c84c1ceda2e8a8851e33ffb7770382ff
          const left = a.slice(1).split('.').map(Number);
          const right = b.slice(1).split('.').map(Number);
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
-index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874d0008630 100644
+index c073c5aaf12381f1e1f5231a6c3d19cdcd96ad3d..e614327e058d5f5fd7404c503bcedcf291e73e24 100644
 --- a/apps/desktop/src/main/engine-process.ts
 +++ b/apps/desktop/src/main/engine-process.ts
-@@ -201,7 +201,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
+@@ -208,7 +208,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
    mkdirSync(runtime, { recursive: true });
    const dispose = () => {
      try {
@@ -3839,7 +3924,7 @@ index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874
      } catch (err) {
        console.warn('engine: could not remove the Windows dev daemon copy:', err);
      }
-@@ -334,7 +341,7 @@ export class EngineProcess {
+@@ -341,7 +348,7 @@ export class EngineProcess {
      // process of the same user (`ps eww`), the agent's commands included.
      // Stdin then stays open; closing it is the shutdown signal.
      const child = spawn(runtime?.path ?? daemon, ['--config-stdin'], {
@@ -5514,10 +5599,10 @@ index 0000000000000000000000000000000000000000..b93735c301f9f93b7463eaf7b4f98fd6
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..f10c63fc816ed3402004e457f8bbf2f1bc49edb5
+index 0000000000000000000000000000000000000000..424ab25d3f92b2a4a6f3f0304ac2f2313da0b5b9
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,125 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot, type Root } from 'react-dom/client';
@@ -5542,6 +5627,10 @@ index 0000000000000000000000000000000000000000..f10c63fc816ed3402004e457f8bbf2f1
 +
 +let host: HTMLDivElement;
 +beforeEach(() => {
++  // jsdom has no SVG animation clock for the model source icons.
++  for (const method of ['pauseAnimations', 'unpauseAnimations', 'setCurrentTime']) {
++    (SVGElement.prototype as unknown as Record<string, unknown>)[method] ??= () => {};
++  }
 +  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
 +  host = document.createElement('div');
 +  document.body.append(host);
@@ -7561,6 +7650,24 @@ index 956101719b60365b1d9f5082d8829a22674a5506..19f80b45a3dc546a7a8b24201165aed5
          {num('Seed', params.seed, (seed) => ({ seed }), { min: -1, max: 2 ** 31 - 1, width: 'w-24' })}
        </div>
        <div className="stage-row">
+diff --git a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+index c8d7ef093057b284d703eb8b4852b622f2af26bb..8e633070f0257b77d590f76a82ee8220fe7b3c97 100644
+--- a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React, { useEffect, useState } from 'react';
+ import type { LoadParams, LocalModel, SplitPreset } from '@nekko-agent/shared';
+ import { engineDraftsByDefault, fusionStrength, type ModelInfo } from '@nekko-agent/shared';
+@@ -169,7 +170,7 @@ function Loaded({ model, library, state, progress, server, others, onLoad, onUnl
+     </div>}
+ 
+     <div className="pt-4">
+-      <p className="pb-1 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++      <p className="pb-1 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+       <dl>
+         {model.parameterSize && <Fact label={tx('Parameters')}>{model.parameterSize}</Fact>}
+         {model.maxContext && <Fact label={tx('Longest context')}>{formatTokens(model.maxContext)}</Fact>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..7452affc2649925419905501627dee5e89063f9b 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
@@ -7690,12 +7797,39 @@ index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..7452affc2649925419905501627dee5e
          <p className="text-2xs text-ink-faint">
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+index 80006eef2fbbd9b95c4343dda252ac7eb15683c4..1b4eea985a82333743d42fb049dfe4bf447a12c1 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React from 'react';
+ import { fusionStrength, getModelPrice, modelPricing, type ModelInfo, type ProviderConfig, type SubscriptionLimits } from '@nekko-agent/shared';
+ import { ChevronIcon, CloseIcon, StarIcon } from '../../icons.js';
+@@ -66,7 +67,7 @@ export function CloudModelPanel({ provider, model, use, blocked, planNote, effor
+     <div className="flex flex-wrap items-center gap-2">{use}</div>
+     {blocked && <p className="pt-2 text-xs text-danger-text" role="status">{blocked}</p>}
+     {effort && <div className="-mx-2 pt-3">{effort}</div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {model.contextLength ? <Fact label={tx('Context window')}>{tx('{tokens} tokens', { tokens: formatTokens(model.contextLength) })}</Fact> : null}
+       {planNote && <Fact label={tx('On your plan')}>{planNote}</Fact>}
+@@ -120,7 +121,7 @@ export function OtherLocalPanel({ model, use, state, progress, server, canLoad,
+         : tx('VRAM is the graphics card’s own memory, where a model runs fastest. RAM is the computer’s. A model can fit in one and crowd the other.')} />
+       <MemoryUse pools={server.pools} own={loaded && held ? { vram: held, ...(shared ? { ram: held } : {}) } : null} loaded />
+     </div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {(d?.parameterSize || d?.params || d?.parameter_size) && <Fact label={tx('Parameters')}>{d.parameterSize || d.params || d.parameter_size}</Fact>}
+       {(resident?.contextLength ?? model.config?.contextTokens) ? <Fact label={tx('Context')}>{formatTokens((resident?.contextLength ?? model.config!.contextTokens)!)}</Fact> : null}
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..859bbd5b629bb38d85cb26dc63de4f4b8c852a81
+index 0000000000000000000000000000000000000000..551dddc383f3594375d9d44164c46cb722153c3d
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,44 @@
 +// @vitest-environment jsdom
 +import React, { act, useState } from 'react';
 +import { createRoot } from 'react-dom/client';
@@ -7706,6 +7840,8 @@ index 0000000000000000000000000000000000000000..859bbd5b629bb38d85cb26dc63de4f4b
 +vi.mock('../../accountEmails.js', async (orig) => ({ ...(await orig<typeof import('../../accountEmails.js')>()), useAccountEmails: () => ({}) }));
 +
 +it('requests each catalog once per opening, even when the response rerenders the picker', async () => {
++  // The picker uses animated SVG controls. jsdom has no SMIL clock.
++  Object.assign(SVGElement.prototype, { pauseAnimations() {}, unpauseAnimations() {}, getCurrentTime: () => 0, setCurrentTime() {} });
 +  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 +  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 +  const providers = [{ id: 'nekko-engine', kind: 'llamacpp' as const, label: 'Local', enabled: true, baseUrl: 'http://127.0.0.1:11500/v1' }];
@@ -7770,7 +7906,7 @@ index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840f
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf659cf98a 100644
+index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..81cb1cfb3984cc1f16d5e4ab545b3979b1286332 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7782,7 +7918,30 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -140,8 +143,11 @@ export function ModelPicker({
+@@ -18,7 +21,7 @@ import { Group, QuietTabs } from '../primitives/Quiet.js';
+ import { Toggle } from '../primitives/index.js';
+ import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
+ import { LocalModelDetails } from './LocalModelDetails.js';
+-import { FusionIcon, GfStarIcon } from '../../gentleface-icons.js';
++import { FusionIcon, GfIcon, GfStarIcon } from '../../gentleface-icons.js';
+ import type { FusionCatalog } from './FusionColumn.js';
+ import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
+ import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
+@@ -41,9 +44,10 @@ const PICKED_MS = 380;
+ const AUTO_KEY = '__automatic__';
+ /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
+ const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
+-const PART_EMOJI: Record<PickerPart, string> = { local: '💻', cloud: '☁️' };
+-/** Where the models run, before the word that says it: decoration, so a screen reader skips it. */
+-const PartEmoji = ({ part }: { part: PickerPart }) => <span className="shrink-0 leading-none" aria-hidden="true" data-part-emoji>{PART_EMOJI[part]}</span>;
++const PartIcon = ({ part }: { part: PickerPart }) => (
++  <GfIcon name={part === 'local' ? 'server' : 'cloud'} className="h-3.5 w-3.5 shrink-0" />
++);
++
+ 
+ // The load controls and their planner come with the first local model looked at.
+ const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
+@@ -143,8 +147,11 @@ export function ModelPicker({
    // (OpenCode, Hermes, ...) are not models, so the picker never lists them; a chat already
    // running on one still names it in the chip. The exception is an app that is how a
    // subscription runs (Antigravity CLI for a Google AI plan), listed as Claude Code is.
@@ -7796,7 +7955,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
    const [menu, setMenu] = useState<{x: number; y: number; pid: string; mid: string} | null>(null);
    // Only what the picker shows: the whole settings object is replaced on every save.
    const localSettings = useStore(useShallow((s) => s.settings && { favoriteModels: s.settings.favoriteModels, defaultProviderId: s.settings.defaultProviderId, defaultModelId: s.settings.defaultModelId }));
-@@ -232,7 +238,10 @@ export function ModelPicker({
+@@ -237,7 +244,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7808,7 +7967,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
      };
      position();
      window.addEventListener('resize', position);
-@@ -242,7 +251,7 @@ export function ModelPicker({
+@@ -247,7 +257,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7817,7 +7976,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -263,19 +272,21 @@ export function ModelPicker({
+@@ -268,19 +278,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7843,7 +8002,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -436,7 +447,7 @@ export function ModelPicker({
+@@ -452,7 +464,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7852,8 +8011,8 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -475,7 +486,7 @@ export function ModelPicker({
-         data-row-key={rowKey}
+@@ -492,7 +504,7 @@ export function ModelPicker({
+         data-picked={picked === key || undefined}
          data-load-state={local ? state : undefined}
        >
 -        {local && !hasPane ? <LocalModelDetails model={m} name={label.name} onChanged={!readOnly && p.id === ENGINE_PROVIDER_ID && !p.computerId ? refreshEngine : undefined}>{option}</LocalModelDetails> : option}
@@ -7861,19 +8020,46 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..ff18ad38e04e892bf4136ab43c4fe0bf
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -528,8 +539,10 @@ export function ModelPicker({
+@@ -545,8 +557,11 @@ export function ModelPicker({
      if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
 -    // A downloaded model is one someone chose to have: none of them wait behind Show more.
 -    const { featured, more } = q || local ? { featured: matches, more: [] }
-+    // Keep Kilo's numbered ranking intact and show every installed model.
++    // Kilo is already ranked at build time. The generic shortlist promotes
++    // recent and recommended rows, splitting the numbered ranking in two.
 +    const { featured, more } = p.id === KILO
 +      ? { featured: rankedKilo(matches), more: [] }
 +      : q || local ? { featured: matches, more: [] }
        : curateProviderModels(matches, { keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
+@@ -680,7 +695,7 @@ export function ModelPicker({
+       <h3 className="sticky top-0 z-10 bg-surface pb-1">
+         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
+           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+-          <PartEmoji part={id} />
++          <PartIcon part={id} />
+           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
+           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
+         </button>
+@@ -872,14 +887,14 @@ export function ModelPicker({
+             ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
+           ] as const).map(([value, label, title]) => (
+             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
+-              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartEmoji part={value} />}{tx(label)}
++              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartIcon part={value} />}{tx(label)}
+             </button>
+           ))}
+         </div>}
+         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
+           {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
+             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
+-              <PartEmoji part={id} />{label}
++              <PartIcon part={id} />{label}
+             </button>
+           ))}
+         </nav>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
 index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a2946cfbb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
@@ -9871,7 +10057,7 @@ index 0000000000000000000000000000000000000000..ae078e0521bc72bb6eb356617b54f47b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4e2edc4ed 100644
+index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f73567867539c 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9904,7 +10090,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9913,7 +10099,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
    "Trying again…": "Neuer Versuch…",
@@ -9926,7 +10112,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b27d3c29d 100644
+index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f89526c13 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9959,7 +10145,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9968,7 +10154,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
    "Trying again…": "Reintentando…",
@@ -9981,7 +10167,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c591fee49 100644
+index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67d9354f38 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -10014,7 +10200,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -10023,7 +10209,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
    "Trying again…": "Nouvel essai…",
@@ -10036,7 +10222,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d87f41499 100644
+index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db18745a1a5 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -10069,7 +10255,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -10078,7 +10264,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
    "Trying again…": "再試行中…",
@@ -10091,7 +10277,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d6930339a3f1d5 100644
+index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc76516c8c 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -10124,7 +10310,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -10133,7 +10319,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
    "Trying again…": "Tentando de novo…",
@@ -10146,7 +10332,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d1692780108a29bb7 100644
+index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa19bbfc9c 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -10179,7 +10365,7 @@ index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d16927801
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -10188,7 +10374,7 @@ index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d16927801
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5277,5 +5295,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
    "Trying again…": "正在重试…",
@@ -10497,7 +10683,7 @@ index 71114c9c2a100b115996f145752badd1be62af19..1d7712c40b0cb590ae1579a10d363553
 +export const MID_PATH = 'M5.110 1.504h16.733v1.024h-16.733ZM5.110 2.488h15.749v1.024h-15.749ZM5.110 3.473h14.764v1.024h-14.764ZM4.125 4.457h15.749v1.024h-15.749ZM4.125 5.441h14.765v1.024h-14.765ZM3.141 6.425h6.890v1.024h-6.890ZM3.141 7.410h5.906v1.024h-5.906ZM3.141 8.394h14.765v1.024h-14.765ZM2.157 9.378h14.764v1.024h-14.764ZM2.157 10.363h12.796v1.024h-12.796ZM2.157 11.347h11.811v1.024h-11.811ZM8.063 12.331h4.921v1.024h-4.921ZM8.063 13.316h2.952v1.024h-2.952ZM7.078 14.300h2.953v1.024h-2.953ZM7.078 15.284h1.969v1.024h-1.969ZM6.094 16.269h0.984v1.024h-0.984ZM5.110 17.253h0.984v1.024h-0.984Z';
 +export const FINE_PATH = 'M5.934 1.238h16.175v0.545h-16.175ZM5.429 1.743h16.680v0.545h-16.680ZM5.429 2.249h16.174v0.545h-16.174ZM4.924 2.754h16.174v0.545h-16.174ZM4.924 3.260h15.668v0.545h-15.668ZM4.924 3.765h15.163v0.545h-15.163ZM4.418 4.271h15.669v0.545h-15.669ZM4.418 4.776h15.163v0.545h-15.163ZM4.418 5.281h14.658v0.545h-14.658ZM3.913 5.787h6.065v0.545h-6.065ZM3.913 6.292h6.065v0.545h-6.065ZM3.407 6.798h6.065v0.545h-6.065ZM3.407 7.303h6.065v0.545h-6.065ZM3.407 7.809h5.560v0.545h-5.560ZM2.902 8.314h15.163v0.545h-15.163ZM2.902 8.820h14.658v0.545h-14.658ZM2.396 9.325h14.658v0.545h-14.658ZM2.396 9.831h13.647v0.545h-13.647ZM2.396 10.336h13.142v0.545h-13.142ZM1.891 10.841h13.141v0.545h-13.141ZM1.891 11.347h12.130v0.545h-12.130ZM1.385 11.853h12.131v0.545h-12.131ZM8.462 12.358h4.548v0.545h-4.548ZM8.462 12.863h3.538v0.545h-3.538ZM7.956 13.369h3.538v0.545h-3.538ZM7.956 13.874h3.033v0.545h-3.033ZM7.451 14.380h3.032v0.545h-3.032ZM6.945 14.885h2.527v0.545h-2.527ZM6.945 15.391h2.022v0.545h-2.022ZM6.440 15.896h2.021v0.545h-2.021ZM6.440 16.402h1.010v0.545h-1.010ZM5.934 16.907h1.011v0.545h-1.011ZM5.429 17.413h1.010v0.545h-1.010Z';
 diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
-index 38b1b50c5165c94937eb18a1ca8bc9715d72aad4..05f27cf4e73a7fdae58f0922daccb663e43fd6c0 100644
+index 3bc345a92dd2435d57e2cae6e365f7ded68f56fa..1dd128622374d80d3d8a0f775852a834858385f4 100644
 --- a/apps/desktop/src/renderer/store.ts
 +++ b/apps/desktop/src/renderer/store.ts
 @@ -139,7 +139,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
@@ -11683,10 +11869,10 @@ index 8a69bdfa52c273a5e74819dfac6a0d7eb3812898..7da06cdfebff2548a536b57a40bad67a
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 7af9c2877d94de0e990af099efbf6429dc7e03b7..15d4f49136006ae3702c214d9ab716497b88525c 100644
+index 44d33c89dea7050f693bbdbf6e39b95bb28327f5..5ab9a2dc70769989d2ecf957200c98ea4638d02f 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -1124,7 +1124,7 @@ impl Cloud {
+@@ -1128,7 +1128,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
@@ -12152,7 +12338,7 @@ index 8ac0d664237e78461828df3bd0fee0486ab2bf99..79c00436b625667744337258f3361cba
                          if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
                              o.insert(k.into(), v.clone());
 diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
-index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21c33aaee7 100644
+index 3ed8eacb143c32cb272fa4311b6bd6505c71eb77..0fe4d5a8217f876363af987971d7f4da3801694c 100644
 --- a/crates/nekko-engine/src/install.rs
 +++ b/crates/nekko-engine/src/install.rs
 @@ -281,6 +281,10 @@ struct Asset {
@@ -12231,7 +12417,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -1039,6 +1079,9 @@ impl Installer {
+@@ -1057,6 +1097,9 @@ impl Installer {
  
      /// Remove a managed install; an external binary is never touched (`uninstall`).
      pub fn uninstall(&self) -> Value {
@@ -12241,7 +12427,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
          let Some(record) = self.read_record() else {
              return json!({ "ok": false, "message": "No managed engine is installed." });
          };
-@@ -1060,6 +1103,9 @@ impl Installer {
+@@ -1078,6 +1121,9 @@ impl Installer {
  
      /// The binary `detect` would use, found without the GPU probe (`installedBin`).
      pub async fn installed_bin(&self) -> Option<String> {
@@ -15212,7 +15398,7 @@ index 66006018b724830ad8719e5bf45c1a006ad1dea1..e5b07076db978640372bd0d685d71a86
      "generate_video"
     ]
 diff --git a/crates/nekkod/src/admission.rs b/crates/nekkod/src/admission.rs
-index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aaad1e5f62 100644
+index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..fef50f79f8319f60ff0a8aff9286d48f14229454 100644
 --- a/crates/nekkod/src/admission.rs
 +++ b/crates/nekkod/src/admission.rs
 @@ -281,6 +281,9 @@ pub(crate) fn host_provider_config(ctx: &Ctx, config: &Value) -> Value {
@@ -15225,7 +15411,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aa
      }
      Value::Object(out)
  }
-@@ -630,10 +633,12 @@ async fn admit(
+@@ -631,10 +634,12 @@ async fn admit(
          .get("disabledTools")
          .and_then(Value::as_array)
          .is_some_and(|d| d.iter().any(|t| t.as_str() == Some("decide")));
@@ -15239,7 +15425,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aa
      } else if nekko_js::truthy(settings.get("typesafeApiKey"))
          || std::env::var("TYPESAFE_API_KEY").is_ok_and(|k| !k.is_empty())
      {
-@@ -775,7 +780,12 @@ async fn admit(
+@@ -776,7 +781,12 @@ async fn admit(
      facts.insert("connectorSnippets".into(), connector_snippets);
      facts.insert("indexSnippets".into(), index_snippets);
      facts.insert("platform".into(), json!(platform()));
@@ -15253,7 +15439,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aa
      // Execution and reply stats must describe the same resolved choice.
      facts.insert("effort".into(), json!(effort_name(&stats_effort)));
      facts.insert("statsEffort".into(), json!(effort_name(&stats_effort)));
-@@ -785,6 +795,10 @@ async fn admit(
+@@ -786,6 +796,10 @@ async fn admit(
      {
          let model = ctx.library.find(model_id).await?.unwrap_or(Value::Null);
          thinking = effective_thinking(p, &model);
@@ -15264,7 +15450,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aa
      }
      facts.insert("thinking".into(), json!(thinking));
      // The loaded window, for the loop to keep a long run inside (nekko-loop fit.rs).
-@@ -842,6 +856,18 @@ async fn admit(
+@@ -843,6 +857,18 @@ async fn admit(
      if session.get("orchestrationMode").is_some() {
          spec_settings["orchestration"]["strategy"] = json!(orchestration);
      }
@@ -15641,10 +15827,10 @@ index 57541734d65a9247235f68552ff9b610d003f829..e421468a583fc6c4ff20061f5a12bcdd
      summary_value(&crate::small_services::app_info(&ctx.app.facts), &profile, &live, &gpu, &engine, uptime_ms())
  }
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index ac62ddf2061dc3680ff5341ebfb4654911a4363b..062de6eafe7f9a5f3448769ea8088bea3f9cbfdd 100644
+index 9529da6622d62b3c1fece72b20f4eb3209395b97..95f9791b3e0d67e7c154121d8788ff16045a2b20 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -102,11 +102,13 @@ mod model_feed;
+@@ -103,11 +103,13 @@ mod model_feed;
  mod model_server;
  mod model_setup;
  mod model_tunnel;
@@ -16920,10 +17106,10 @@ index 0000000000000000000000000000000000000000..e79182b5206261973bfd18a7804cbe5e
 +    join_pieces(&pieces)
 +}
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
-index 947672eae1f70e72a7b757221bf97f85be208c01..351df479a1d05ebbeddcadb50036ac30add73aad 100644
+index 4c6c083d5f50e5102ba5110cbcdf8e10f3dc1e5b..c2c38fdab3e97b38c57ffac0c3b60613ecc4aea0 100644
 --- a/crates/nekkod/src/workspace.rs
 +++ b/crates/nekkod/src/workspace.rs
-@@ -1214,6 +1214,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
+@@ -1298,6 +1298,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
      match channel {
          "skills:installed" => {
              skills::migrate_catalog_installs(dir)?;

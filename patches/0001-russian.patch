@@ -534,7 +534,7 @@ index 45334de5f6628056e21efe910409ce887fbd4dda..01fb2ca8ffdac1e1130bcdb4e1119824
    it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
      const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.tsx b/apps/desktop/src/renderer/components/ChatMetrics.tsx
-index e6db587f39ce2914e4b3321a86b699cd95de20ff..7c49f04e9ed820c54454730541957a860f23ca22 100644
+index e6db587f39ce2914e4b3321a86b699cd95de20ff..2745626a316c766c71a608898f1a53ba95d5ca5c 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.tsx
 @@ -1,4 +1,5 @@
@@ -609,6 +609,15 @@ index e6db587f39ce2914e4b3321a86b699cd95de20ff..7c49f04e9ed820c54454730541957a86
  }
  
  type EffortProps = {
+@@ -315,7 +329,7 @@ export function EffortSection(props: EffortProps) {
+     : session && session.effort == null ? `${shown}. Following this computer’s effort setting.` : shown;
+   return (
+     <div className="grid min-h-(--q-row-dense) grid-cols-[auto_1fr] items-center gap-x-2 px-2" data-effort-section>
+-      <span className="shrink-0 text-2xs font-semibold text-ink-faint">Effort</span>
++      <span className="shrink-0 text-2xs font-semibold text-ink-faint">{russian ? 'Рассуждения' : 'Effort'}</span>
+       {options.length > 0 && (
+         <span className="effort-track pointer-coarse:h-11" style={{ '--effort-c': color } as React.CSSProperties} data-effort-color={color}>
+           <input
 @@ -336,7 +350,7 @@ export function EffortSection(props: EffortProps) {
        <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
          <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>
@@ -717,7 +726,7 @@ index 4bf89c1ab6708cf2ef0c512c31b7c442e5f94103..5da9be22b176f054d8eeded56ccdda1e
      try { await saveSettings(languagePatch(code)); }
      finally { saving.current = false; }
 diff --git a/apps/desktop/src/renderer/components/WorkspaceCard.tsx b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
-index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6cb5782d12 100644
+index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..9eabb868be0cedea4e0a3ecd9b8084258c8f536c 100644
 --- a/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 +++ b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 @@ -1,3 +1,4 @@
@@ -725,6 +734,15 @@ index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6c
  import { terminalPresentation, terminalPrUrl } from './terminalActivity.js';
  import { ComputerChip, useComputerOf } from './ComputerChip.js';
  import { syncedComputer, syncedHomes } from '../syncedComputers.js';
+@@ -5,7 +6,7 @@ import React, { memo, useMemo, useRef, useState } from 'react';
+ import type { BlockedReason, SessionLane, SessionSummary, TerminalInfo, WorkspaceFolder } from '@nekko-agent/shared';
+ import { getSessionWorkspaceIds, guessContextWindow, isCodingRequest, reportedClaudeCodeContext, shortModelName } from '@nekko-agent/shared';
+ import { useCtxEstimates } from '../ctxEstimates.js';
+-import { useStore, type Workspace } from '../store.js';
++import { isDraftChat, useStore, type Workspace } from '../store.js';
+ import { useShown } from '../simpleMode.js';
+ import { latestReviewReply, useReplyNeedsReview } from '../replyReview.js';
+ import { allPanes } from '../layout.js';
 @@ -169,18 +170,20 @@ function compactTokens(n: number): string {
    return String(n);
  }
@@ -752,7 +770,7 @@ index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6c
  }
  
  function WorkspaceCardImpl({
-@@ -366,7 +369,7 @@ function WorkspaceCardImpl({
+@@ -368,7 +371,7 @@ function WorkspaceCardImpl({
          ? shortModelName(resolvedClaudeCodeModel)
          : session.modelId
            ? shortModelName(session.modelId, modelInfo?.name)
@@ -761,21 +779,25 @@ index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6c
      : terminal
        ? terminal.shell.split(/[\\/]/).pop() || terminal.shell
        : 'Shell';
-@@ -439,11 +442,11 @@ function WorkspaceCardImpl({
+@@ -410,7 +413,7 @@ function WorkspaceCardImpl({
+   // A PR, or a terminal's, keeps the second line on show in the compact density (styles.css).
+   const modelPr = showPullRequests && prLine === 'model' && prs.length > 0;
+   const time = (className = '') => showUpdated && lastReply ? (
+-    <time className={`shrink-0 pl-1 text-2xs tabular-nums text-ink-faint ${className}`} dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
++    <time className={`shrink-0 pl-1 text-2xs tabular-nums text-ink-faint ${className}`} dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
+       {timeAgo(now - lastReply)}
+     </time>
+   ) : null;
+@@ -455,7 +458,7 @@ function WorkspaceCardImpl({
          {renaming && onRename
            ? <RenameField title={title} onDone={onRename} />
            : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
 -            {cut?.shown ?? title}
-+            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
++            {russian && title === 'New chat' && session && isDraftChat([session], session.id) ? 'Новый чат' : cut?.shown ?? title}
            </span>}
-         {/* A title-only card has no room for both: its PR says more than the time. */}
-         {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (
--          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
-+          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
-             {timeAgo(now - lastReply)}
-           </time>
-         )}
-@@ -571,16 +574,16 @@ function WorkspaceCardImpl({
+         {timeLine === 'title' ? !titlePr && time() : timeLine === 'model' && !modelPr && time('agent-chip-time-compact')}
+         {prChip('title')}
+@@ -583,16 +586,16 @@ function WorkspaceCardImpl({
                onKeyDown={(e) => e.stopPropagation()}
              >
                <Fact tone="var(--accent-2)" icon={<RobotIcon className="h-2.5 w-2.5 shrink-0" />}>
@@ -992,11 +1014,13 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..589706d37e54125627349ecc74e9eec4b3acf920
+index 0000000000000000000000000000000000000000..fa57a8f0f48bd9c0e07a7c1d86ba4905b637c31d
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5305 @@
+@@ -0,0 +1,5307 @@
 +{
++  "More actions": "Другие действия",
++  "More actions for {title}": "Действия с чатом «{title}»",
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
 +  "Any other chat": "Любой другой чат",
