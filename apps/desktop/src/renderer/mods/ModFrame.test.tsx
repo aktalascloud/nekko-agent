@@ -90,8 +90,6 @@ function loadWith(props: { chatId?: string | null }) {
   const [msg, , ports] = post.mock.calls[0];
   return { frame, msg: msg as Record<string, unknown>, page: ports[0] as MessagePort };
 }
-/** Lets the bridge answer what the page asked. */
-const settle = () => new Promise((r) => setTimeout(r, 5));
 
 /** A new, empty host for the next frame, so each case starts with a fresh page. */
 function fresh() {
@@ -135,7 +133,7 @@ describe('ModFrame chat panels (#5069)', () => {
     page.postMessage({ id: 1, method: 'chatStore.get', params: { key: 'counter' } });
     page.postMessage({ id: 2, method: 'chatStore.keys' });
     page.postMessage({ id: 3, method: 'chatStore.get', params: { key: '../escape' } });
-    await settle();
+    await vi.waitFor(() => expect(replies).toHaveLength(3));
     expect(replies).toContainEqual({ id: 1, result: 3 });
     expect(replies).toContainEqual({ id: 2, result: ['counter'] });
     // A bad key names its code; the message stays the generic one.
@@ -162,7 +160,7 @@ describe('ModFrame chat panels (#5069)', () => {
     const replies: unknown[] = [];
     other.onmessage = (e: MessageEvent) => replies.push(e.data);
     other.postMessage({ id: 1, method: 'chatStore.get', params: { key: 'counter' } });
-    await settle();
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
     expect(replies).toEqual([{ id: 1, error: { code: 'unknown', message: 'chatStore.get is not available' } }]);
     expect(nekko.pluginChatGet).not.toHaveBeenCalled();
 
@@ -171,7 +169,7 @@ describe('ModFrame chat panels (#5069)', () => {
     const none: unknown[] = [];
     noChat.onmessage = (e: MessageEvent) => none.push(e.data);
     noChat.postMessage({ id: 2, method: 'chatStore.keys' });
-    await settle();
+    await vi.waitFor(() => expect(none).toHaveLength(1));
     expect(none).toEqual([{ id: 2, error: { code: 'failed', message: 'chatStore.keys failed' } }]);
     expect(nekko.pluginChatKeys).not.toHaveBeenCalled();
   });

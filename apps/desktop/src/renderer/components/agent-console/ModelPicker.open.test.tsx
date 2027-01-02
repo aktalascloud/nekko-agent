@@ -15,7 +15,7 @@ it('requests each catalog once per opening, even when the response rerenders the
   // Bound the failure case so a regression cannot hang the test runner.
   const listModels = vi.fn().mockResolvedValueOnce(models).mockResolvedValueOnce(models)
     .mockImplementation(() => new Promise(() => {}));
-  vi.stubGlobal('nekko', { listModels });
+  vi.stubGlobal('nekko', { listModels, engineStatus: async () => ({ running: false }) });
   function Chat() {
     const [open, setOpen] = useState(false);
     return <ModelPicker providers={providers} models={models} providerId={providers[0].id} modelId={models[0].id}
