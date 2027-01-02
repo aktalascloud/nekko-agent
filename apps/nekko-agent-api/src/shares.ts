@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { account, AccountConflict, retryAuthDeletions, userForIdentity } from "./account.js";
+import { planOf } from "./admins.js";
+import { accountFor, AccountConflict, retryAuthDeletions, userForIdentity } from "./account.js";
 import { accountAllowed, authenticate, authenticateToken, type Caller, issueToken, type Plan, SYNC_PLANS } from "./auth.js";
 import { type LifecycleSink, noLifecycleSink } from "./lifecycle-events.js";
 import { type DeleteAuthUser, InvalidSession, type SupabaseIdentity, type VerifyAccessToken } from "./supabase.js";
@@ -154,14 +155,12 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
   async function editor(req: FastifyRequest, reply: FastifyReply, share: ShareHead): Promise<{ ownerPlan: Plan } | null> {
     const token = req.headers[EDIT_HEADER];
     if (typeof token === "string" && EDIT_TOKEN.test(token) && share.edit_hash && share.access === "link" && !share.deleted_at && timingSafeEqual(sha256(token), Buffer.from(share.edit_hash))) {
-      const { rows } = await db.query<{ plan: Plan }>("select plan from users where id = $1", [share.user_id]);
-      return { ownerPlan: rows[0]?.plan ?? "free" };
+      return { ownerPlan: (await planOf(db, share.user_id, app.adminEmails)).plan };
     }
     const caller = await authenticate(db, req);
     if (caller?.userId === share.user_id) return { ownerPlan: caller.plan };
     if (caller && !share.deleted_at && await admitted(caller, share) === "editor") {
-      const { rows } = await db.query<{ plan: Plan }>("select plan from users where id = $1", [share.user_id]);
-      return { ownerPlan: rows[0]?.plan ?? "free" };
+      return { ownerPlan: (await planOf(db, share.user_id, app.adminEmails)).plan };
     }
     reply.code(caller ? 404 : 401).send({ error: caller ? "not-found" : "unauthenticated" });
     return null;
@@ -323,7 +322,8 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
     if (!r.user_id) return { email: r.email, name: r.name, guestId: r.guest_id, caller: null };
     // An account outside the operator's allow-list, or with an address nobody proved, is refused here as everywhere.
     if (!r.email_verified || !accountAllowed(app.accountGate, r.email)) return null;
-    return { email: r.email, name: r.name, guestId: null, caller: { userId: r.user_id, email: r.email, plan: r.plan!, tokenId: "", deviceId: null, purpose: null } };
+    // A visitor only reads, which no plan decides: the billed plan stands in for both.
+    return { email: r.email, name: r.name, guestId: null, caller: { userId: r.user_id, email: r.email, plan: r.plan!, billedPlan: r.plan!, admin: false, tokenId: "", deviceId: null, purpose: null } };
   }
   /** Who a visitor is on one share, or null when it doesn't admit them. An org file needs an account in the org. */
   async function admitVisitor(visitor: Visitor, share: ShareHead): Promise<{ id: string; label: string; owner: boolean } | null> {
@@ -364,7 +364,7 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
       const visitor = await visitorFor(auth);
       return visitor && admitVisitor(visitor, share);
     }
-    const caller = await authenticateToken(db, auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '', null, req.server.accountGate);
+    const caller = await authenticateToken(db, auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '', null, req.server.accountGate, req.server.adminEmails);
     if (!caller || !await admitted(caller, share)) return null;
     return accountReader(caller, share);
   }
@@ -373,8 +373,7 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
   async function liveOn(share: Pick<ShareRow, "user_id" | "deleted_at">): Promise<boolean> {
     const { features } = await featuresFor(db, f, share.user_id);
     if (share.deleted_at || !features["library-multiplayer"] || !features["library-cloud"]) return false;
-    const { rows } = await db.query<{ plan: Plan }>("select plan from users where id = $1", [share.user_id]);
-    return SYNC_PLANS.has(rows[0]?.plan);
+    return SYNC_PLANS.has((await planOf(db, share.user_id, app.adminEmails)).plan);
   }
 
   /** Who may be in a share's live room, and as what. A visitor token reads and never writes, as everywhere. */
@@ -389,7 +388,7 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
       const reader = await admitVisitor(visitor, share);
       return reader ? { role: "viewer", person: personMark(id, reader.id), name: reader.label, revision: share.revision } : "denied";
     }
-    const caller = await authenticateToken(db, authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "", null, app.accountGate);
+    const caller = await authenticateToken(db, authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "", null, app.accountGate, app.adminEmails);
     if (!caller) return "sign-in";
     const role = await admitted(caller, share);
     const reader = role && await accountReader(caller, share);
@@ -595,7 +594,7 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
         const user = await userForIdentity(db, identity);
         if (opts.hosted && share.access === "link" && b.consent === "guest-updates-v1") await saveProfile(identity, b);
         if (remember) return reply.code(201).send({ token: await rememberVisitor({ userId: user.id }) });
-        return reply.code(201).send({ token: await issueToken(db, user.id, clean(b.label) || null), account: account(user) });
+        return reply.code(201).send({ token: await issueToken(db, user.id, clean(b.label) || null), account: await accountFor(db, user, app.adminEmails) });
       } catch (e) {
         if (e instanceof AccountConflict) return reply.code(409).send({ error: "account-conflict", message: e.message });
         throw e;
@@ -633,7 +632,7 @@ export function registerShares(app: FastifyInstance, db: Db, f: Features, opts: 
       await db.query("insert into consent_history (user_id, kind, value, policy_version) values ($1, 'terms', true, $2)", [user.id, terms]);
       if (user.isNew) void (invites.lifecycleSink ?? noLifecycleSink)({ kind: "account_created", userId: user.id, email: user.email, key: user.id });
       if (remember) return reply.code(201).send({ token: await rememberVisitor({ userId: user.id }) });
-      return reply.code(201).send({ token: await issueToken(db, user.id, clean(b.label) || null), account: account(user) });
+      return reply.code(201).send({ token: await issueToken(db, user.id, clean(b.label) || null), account: await accountFor(db, user, app.adminEmails) });
     } catch (e) {
       if (e instanceof AccountConflict) return reply.code(409).send({ error: "account-conflict", message: e.message });
       throw e;

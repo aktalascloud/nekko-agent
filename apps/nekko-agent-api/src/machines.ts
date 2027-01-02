@@ -1,5 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { accountPlan, PLAN_COLUMNS, type PlanRow } from "./admins.js";
 import { authenticate, type Caller, type Plan } from "./auth.js";
 import { clientIp } from "./client-ip.js";
 import type { Db } from "./db.js";
@@ -165,7 +166,7 @@ async function sawStopped(db: Db, machineId: string, live: LiveState): Promise<v
  * running machine's time, and stop the machines of accounts that have used
  * their month's hours. Returns how many it stopped for hours.
  */
-export async function sweepMachineHours(db: Db, driver: MachineDriver): Promise<number> {
+export async function sweepMachineHours(db: Db, driver: MachineDriver, admins?: ReadonlySet<string>): Promise<number> {
   const { rows: running } = await db.query<{ id: string; provider_ref: string | null }>("select id, provider_ref from cloud_machines where started_at is not null and deleted_at is null");
   for (const m of running) {
     // A failed look counts it as still running, as before; the next sweep looks again.
@@ -173,14 +174,14 @@ export async function sweepMachineHours(db: Db, driver: MachineDriver): Promise<
     if (live && live.state !== "running") await sawStopped(db, m.id, live);
     else await accrue(db, m.id, true);
   }
-  const { rows: over } = await db.query<{ id: string; provider_ref: string | null }>(
-    `select c.id, c.provider_ref from cloud_machines c
+  const { rows: started } = await db.query<PlanRow & { id: string; provider_ref: string | null; seconds: string }>(
+    `select c.id, c.provider_ref, coalesce(mu.seconds, 0) as seconds, ${PLAN_COLUMNS} from cloud_machines c
      join users u on u.id = c.user_id
+     left join staff_members sm on sm.user_id = u.id
      left join machine_usage mu on mu.user_id = c.user_id and mu.period = ${MONTH}
-     where c.started_at is not null and c.deleted_at is null
-       and coalesce(mu.seconds, 0) >= (case u.plan when 'team' then $1::bigint when 'pro' then $2::bigint else 0 end)`,
-    [MACHINE_HOURS.team * 3600, MACHINE_HOURS.pro * 3600],
+     where c.started_at is not null and c.deleted_at is null`,
   );
+  const over = started.filter((m) => Number(m.seconds) >= MACHINE_HOURS[accountPlan(m, admins).plan] * 3600);
   for (const m of over) {
     if (m.provider_ref) await driver.stop(m.provider_ref).catch(() => {});
     await accrue(db, m.id, false);
@@ -200,13 +201,20 @@ async function retire(db: Db, machineId: string): Promise<void> {
  * would not destroy is kept and tried again on the next sweep, so no disk is
  * left behind unbilled. Returns how many it deleted.
  */
-export async function deleteUnusedMachines(db: Db, driver: MachineDriver): Promise<number> {
-  const { rows } = await db.query<{ id: string; provider_ref: string | null }>(
-    `select id, provider_ref from cloud_machines
-     where deleted_at is null and started_at is null
-       and coalesce(last_used_at, created_at) < now() - make_interval(days => $1)`,
+export async function deleteUnusedMachines(db: Db, driver: MachineDriver, admins?: ReadonlySet<string>): Promise<number> {
+  const { rows: unused } = await db.query<PlanRow & { id: string; provider_ref: string | null; switched_lately: boolean }>(
+    `select c.id, c.provider_ref, ${PLAN_COLUMNS},
+            coalesce(sm.preview_plan_at >= now() - make_interval(days => $1), false) as switched_lately
+       from cloud_machines c join users u on u.id = c.user_id left join staff_members sm on sm.user_id = u.id
+      where c.deleted_at is null and c.started_at is null
+        and coalesce(c.last_used_at, c.created_at) < now() - make_interval(days => $1)`,
     [UNUSED_DAYS],
   );
+  // An admin trying Free can't start a machine, so it isn't unused by choice: kept then, and for UNUSED_DAYS after a switch.
+  const rows = unused.filter((m) => {
+    const { admin, plan } = accountPlan(m, admins);
+    return !(admin && (plan === "free" || m.switched_lately));
+  });
   let deleted = 0;
   for (const m of rows) {
     if (m.provider_ref) {

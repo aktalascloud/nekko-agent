@@ -1,12 +1,12 @@
 ---
 title: Admin accounts and the plan switch
 area: platform
-status: planned
+status: in-progress
 ---
 
 # Admin accounts and the plan switch
 
-Status: [planned 2027-01-02; nothing here is built]. Related: [plans and billing](plans-and-billing.md), [team dashboard](team-dashboard.md), [organizations](organizations.md), [Relay](nekko-cloud-relay.md).
+Status: [steps 1 and 2 of the [order of work](#order-of-work) implemented 2027-01-02, not yet deployed; the rest is planned]. Related: [plans and billing](plans-and-billing.md), [team dashboard](team-dashboard.md), [organizations](organizations.md), [Relay](nekko-cloud-relay.md).
 
 ## Intent
 
@@ -48,23 +48,21 @@ A migration sets `role = 'admin'` for the four accounts that exist with a proven
 - `admin` is never a value of `plan`. Installed apps only know `free`, `pro` and `team`.
 - Stripe events keep writing `users.plan` and never touch the chosen plan.
 - Losing any of the three admin conditions returns the account to its billed plan on the next request.
-- The choice does not expire.
+- The choice does not expire. Taking the admin role away clears it, so a later promotion starts at Pro.
 
 The API keeps sending the effective plan in `account.plan`, and `canSync` follows it, so existing apps need no change to read it. Admins also get `account.admin: { chosenPlan }`; other accounts do not get the field.
 
-One function computes the effective plan. Places that read `users.plan` directly for a gate must use it: `authenticate`, `/v1/auth/me`, the share owner lookups and live editing (`shares.ts`), and the machine hours sweep (`machines.ts`). Billing and referrals keep reading the billed plan.
+One function computes the effective plan. Places that read `users.plan` directly for a gate must use it: `authenticate`, `/v1/auth/me`, the share owner lookups and live editing (`shares.ts`), and the machine hours sweep (`machines.ts`). Billing writes only the billed plan. The billing page's `plan` is the effective one, so it agrees with the rest of the app. On Free an admin sees the trial or Upgrade a customer sees; pressing it says admins are not charged.
 
 ## The team bypass goes away
 
-Today a staff account passes some plan checks on any plan, so an admin on Free would still have those features. Remove the bypass from:
+A staff account passes some plan checks on any plan. For an admin that bypass is off (steps 2 and 4): the plan they chose decides, so Free is Free. Staff who are not admins keep it until step 3 removes it from:
 
 - `apps/nekko-agent-api/src/relay.ts` (`allowed`)
 - `crates/nekko-cloud/src/relay_channel.rs` (`relay_included`)
-- `apps/desktop/src/renderer/fleet.ts` (`fleetGate`)
-- `apps/desktop/src/renderer/components/RemoteAccess.tsx`
-- `apps/desktop/src/renderer/components/cloud/PlanPicture.tsx`
+- `packages/shared/src/cloud.ts` (`hasPaidPlan`, which the desktop's Fleet, Remote access and plan page use)
 
-`staff` still decides who sees unreleased features. The switches for those features show only on the `team` plan today (`AccountPage.tsx`); they must show for staff instead, or an admin on Free or Pro could not reach them.
+`staff` still decides who sees unreleased features. The switches for those features show for staff on any plan, so an admin can reach them on Free or Pro too.
 
 An installed desktop app keeps its bypass until it updates, so Free is only faithful on an updated app.
 
@@ -103,7 +101,7 @@ Not decided; it blocks step 3 only. Today a downgrade takes effect within a tick
 
 Either way customers and admins get the same behaviour, and the service does not revoke tickets: an old or modified app can use one until it runs out.
 
-**Machines are not deleted while an admin previews Free.** A stopped machine is normally deleted after 7 unused days, and an admin testing Free should not lose one. This exception is for admins only.
+**Machines are not deleted while an admin previews Free.** A stopped machine is normally deleted after 7 unused days, and an admin testing Free should not lose one. The same holds for 7 days after any switch, so the machine is still there on the way back to Pro. This exception is for admins only.
 
 ### Other devices
 

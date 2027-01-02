@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { accountPlan, PLAN_COLUMNS, type PlanRow } from "./admins.js";
 import type { Db } from "./db.js";
 
 export type Plan = "free" | "pro" | "team";
@@ -7,7 +8,11 @@ export type Plan = "free" | "pro" | "team";
 export interface Caller {
   userId: string;
   email: string;
+  /** What gates and quotas use. An admin's is the plan they chose (admins.ts). */
   plan: Plan;
+  /** What billing says: the same as `plan` for everyone but an admin. */
+  billedPlan: Plan;
+  admin: boolean;
   tokenId: string;
   /** The sync device this token belongs to, once it has registered one. */
   deviceId: string | null;
@@ -97,17 +102,17 @@ export async function issueToken(db: Db, userId: string, label: string | null = 
 export async function authenticate(db: Db, req: FastifyRequest, purpose: string | null | "*" = null): Promise<Caller | null> {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  return authenticateToken(db, token, purpose, req.server.accountGate);
+  return authenticateToken(db, token, purpose, req.server.accountGate, req.server.adminEmails);
 }
 
 /** `authenticate` for a token that did not come in a header (the bridge socket's first frame). */
-export async function authenticateToken(db: Db, token: string, purpose: string | null | "*", accountGate: AccountGate | undefined): Promise<Caller | null> {
+export async function authenticateToken(db: Db, token: string, purpose: string | null | "*", accountGate: AccountGate | undefined, admins: ReadonlySet<string> | undefined): Promise<Caller | null> {
   if (!TOKEN.test(token)) return null;
   const digest = hash(token);
-  const { rows } = await db.query<{ id: string; user_id: string; plan: Plan; device_id: string | null; purpose: string | null; email: string; email_verified: boolean; stale: boolean }>(
-    `select t.id, t.user_id, u.plan, t.device_id, t.purpose, u.email, u.email_verified,
+  const { rows } = await db.query<PlanRow & { id: string; user_id: string; device_id: string | null; purpose: string | null; stale: boolean }>(
+    `select t.id, t.user_id, t.device_id, t.purpose, ${PLAN_COLUMNS},
             (t.last_used_at is null or t.last_used_at < date_trunc('hour', now())) as stale
-       from api_tokens t join users u on u.id = t.user_id
+       from api_tokens t join users u on u.id = t.user_id left join staff_members sm on sm.user_id = u.id
       where t.token_hash = $1 and t.revoked_at is null
         and ($2::text = '*' or t.purpose is not distinct from $2::text)
         and (t.expires_at is null or t.expires_at > now())`,
@@ -125,7 +130,7 @@ export async function authenticateToken(db: Db, token: string, purpose: string |
       [row.id],
     );
   }
-  return { userId: row.user_id, email: row.email, plan: row.plan, tokenId: row.id, deviceId: row.device_id, purpose: row.purpose };
+  return { userId: row.user_id, email: row.email, ...accountPlan(row, admins), tokenId: row.id, deviceId: row.device_id, purpose: row.purpose };
 }
 
 /**
