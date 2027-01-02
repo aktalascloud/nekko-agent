@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { accountPlan, PLAN_COLUMNS, type PlanRow } from "./admins.js";
+import { accountPlan, lockPlanSwitch, PLAN_COLUMNS, type PlanRow } from "./admins.js";
 import { authenticate, type Caller, type Plan } from "./auth.js";
 import { clientIp } from "./client-ip.js";
 import type { Db } from "./db.js";
@@ -202,30 +202,38 @@ async function retire(db: Db, machineId: string): Promise<void> {
  * left behind unbilled. Returns how many it deleted.
  */
 export async function deleteUnusedMachines(db: Db, driver: MachineDriver, admins?: ReadonlySet<string>): Promise<number> {
-  const { rows: unused } = await db.query<PlanRow & { id: string; provider_ref: string | null; switched_lately: boolean }>(
-    `select c.id, c.provider_ref, ${PLAN_COLUMNS},
-            coalesce(sm.preview_plan_at >= now() - make_interval(days => $1), false) as switched_lately
-       from cloud_machines c join users u on u.id = c.user_id left join staff_members sm on sm.user_id = u.id
-      where c.deleted_at is null and c.started_at is null
-        and coalesce(c.last_used_at, c.created_at) < now() - make_interval(days => $1)`,
-    [UNUSED_DAYS],
+  const unused = `c.deleted_at is null and c.started_at is null
+        and coalesce(c.last_used_at, c.created_at) < now() - make_interval(days => $1)`;
+  const { rows: candidates } = await db.query<{ id: string; user_id: string }>(
+    `select c.id, c.user_id from cloud_machines c where ${unused}`, [UNUSED_DAYS],
   );
-  // An admin trying Free can't start a machine, so it isn't unused by choice: kept then, and for UNUSED_DAYS after a switch.
-  const rows = unused.filter((m) => {
-    const { admin, plan } = accountPlan(m, admins);
-    return !(admin && (plan === "free" || m.switched_lately));
-  });
   let deleted = 0;
-  for (const m of rows) {
-    if (m.provider_ref) {
-      try {
-        await driver.destroy(m.provider_ref);
-      } catch {
-        continue;
+  for (const { id, user_id } of candidates) {
+    const retired = await db.transaction(async (tx) => {
+      // Read fresh protection after taking the switch's lock, and keep it through host destruction and retirement.
+      await lockPlanSwitch(tx, user_id);
+      const { rows: [m] } = await tx.query<PlanRow & { provider_ref: string | null; switched_lately: boolean }>(
+        `select c.provider_ref, ${PLAN_COLUMNS},
+                coalesce(sm.preview_plan_at >= now() - make_interval(days => $1), false) as switched_lately
+           from cloud_machines c join users u on u.id = c.user_id left join staff_members sm on sm.user_id = u.id
+          where c.id = $2 and ${unused}`,
+        [UNUSED_DAYS, id],
+      );
+      if (!m) return false;
+      // An admin trying Free can't start a machine: keep it then and for UNUSED_DAYS after a switch.
+      const { admin, plan } = accountPlan(m, admins);
+      if (admin && (plan === "free" || m.switched_lately)) return false;
+      if (m.provider_ref) {
+        try {
+          await driver.destroy(m.provider_ref);
+        } catch {
+          return false;
+        }
       }
-    }
-    await retire(db, m.id);
-    deleted++;
+      await retire(tx, id);
+      return true;
+    });
+    if (retired) deleted++;
   }
   return deleted;
 }
