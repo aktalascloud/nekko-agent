@@ -11334,17 +11334,19 @@ index 00ee81b7bdf2a8dbb40f9085887fd8cafb5d2de5..49ae1e331c1bd76fc92cebb609051e85
          // DirectML runs neither memory patterns nor parallel execution.
          #[cfg(windows)]
 diff --git a/crates/nekko-engine/src/acquire.rs b/crates/nekko-engine/src/acquire.rs
-index 708e5a0b910ed38c4cf8b2004e2f5a59a9868b7f..dfb260e0fb1b7aaa6d39f5a7dc79b37ae7357790 100644
+index 708e5a0b910ed38c4cf8b2004e2f5a59a9868b7f..177e9f7ed5dc5b01f2e4ae16919a9808966c81fb 100644
 --- a/crates/nekko-engine/src/acquire.rs
 +++ b/crates/nekko-engine/src/acquire.rs
-@@ -434,6 +434,24 @@ fn present(p: &str) -> bool {
+@@ -434,6 +434,26 @@ fn present(p: &str) -> bool {
  
  /// What a model's set has on disk (`imageCompanionStatus`), or `null`.
  pub fn image_companion_status(model: &Value, dir: &str, beside: &Map<String, Value>, has_token: bool) -> Value {
 +    if let Some(defaults) = crate::launch::juggernaut_files(model) {
 +        let mut files = Vec::with_capacity(defaults.len());
 +        for (role, default) in defaults {
-+            let chosen = model["preset"]["diffusion"][role].as_str().filter(|v| !v.is_empty())
++            let chosen = model["preset"]["diffusion"][role]
++                .as_str()
++                .filter(|v| !v.is_empty())
 +                .or_else(|| beside.get(role).and_then(Value::as_str));
 +            let path = chosen.map(std::path::Path::new).unwrap_or(&default);
 +            let mut file = json!({"role": role, "name": path.file_name().unwrap_or_default().to_string_lossy()});
@@ -11708,20 +11710,22 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..d3be4af1130bb83aace6eb3508147a51
      body.insert("output_format".into(), json!("png"));
      Ok(nekko_js::stringify(&Value::Object(body)))
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
-index 41e8433b6fdb88de2505be07dda438431768d47e..4923b7ad660aca10947418b659a2260a094429fd 100644
+index 41e8433b6fdb88de2505be07dda438431768d47e..49ce2923476f2e7827895f5c3a4984e8ea84305e 100644
 --- a/crates/nekko-engine/src/library.rs
 +++ b/crates/nekko-engine/src/library.rs
-@@ -58,6 +58,9 @@ pub fn model_modality(
+@@ -58,6 +58,11 @@ pub fn model_modality(
      readable: Option<&Value>,
  ) -> &'static str {
      let arch = architecture.unwrap_or("");
-+    if test(regex!(r"^moss[-_]?image"), arch) || test(regex!(r"^(moss[-_]image|juggernaut[-_]moss[-_]turbo)"), name.unwrap_or("")) {
++    if test(regex!(r"^moss[-_]?image"), arch)
++        || test(regex!(r"^(moss[-_]image|juggernaut[-_]moss[-_]turbo)"), name.unwrap_or(""))
++    {
 +        return "image";
 +    }
      let unreadable = readable == Some(&Value::Bool(false));
      if !arch.is_empty() {
          if test(
-@@ -720,6 +723,25 @@ fn describe_with(
+@@ -720,6 +725,25 @@ fn describe_with(
      if let Some(meta) = meta {
          put_header_checks(&mut m, meta);
      }

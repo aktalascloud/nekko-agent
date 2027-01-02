@@ -2987,7 +2987,7 @@ index b1a44e08729908342140839f584c18248be68c4b..1003fbcc546deba615a7af15763068f6
      fn routed_claude_cache_directive_is_gated_and_preserves_context() {
          let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71ef960c23 100644
+index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..58eac103b6a42564d51a10216e9203aae8c94578 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
 @@ -11,6 +11,7 @@
@@ -3013,7 +3013,7 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
          return Err("Choose an image chat before generating an image.".into());
      }
      // `assertHostExecution(sessionId, 'Image generation')`.
-@@ -35,12 +36,30 @@ fn validate_image_chat(session: &Value) -> Result<(), String> {
+@@ -35,12 +36,34 @@ fn validate_image_chat(session: &Value) -> Result<(), String> {
  }
  
  fn admit(session: &mut Value, opts: &Value) -> Result<Option<v::ImageStart>, String> {
@@ -3037,15 +3037,19 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
 +    {
 +        for (key, value) in saved {
 +            match value {
-+                Some(v) => { s.insert(key.into(), v); }
-+                None => { s.shift_remove(key); }
++                Some(v) => {
++                    s.insert(key.into(), v);
++                }
++                None => {
++                    s.shift_remove(key);
++                }
 +            }
 +        }
 +    }
      if let Some(id) = receipt {
          session["clientMessageIds"] =
              nekko_store::client_ids::remember_client_message_ids(session.get("clientMessageIds"), &[id.to_owned()]);
-@@ -145,10 +164,42 @@ impl ImageTurns {
+@@ -145,10 +168,42 @@ impl ImageTurns {
          let Some(session) = session else {
              return Err("That chat no longer exists.".into());
          };
@@ -3091,7 +3095,7 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
              return Err("Choose an installed local image-generation model.".into());
          }
          // Another window may have switched Incognito during model lookup.
-@@ -156,7 +207,17 @@ impl ImageTurns {
+@@ -156,7 +211,17 @@ impl ImageTurns {
          let (mut session, started) =
              tokio::task::spawn_blocking(move || admit_saved(&st, &id, &request)).await.map_err(|e| e.to_string())??;
          let incognito = js::truthy(session.get("incognito"));
@@ -3110,7 +3114,7 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
          // What the reply says it was made at: an edit's own size, else the chat's.
          let mut params = opts.get("params").cloned().unwrap_or(json!({}));
          for k in ["width", "height"] {
-@@ -166,11 +227,16 @@ impl ImageTurns {
+@@ -166,11 +231,16 @@ impl ImageTurns {
          }
          // A video model makes a clip at its own size (the chat's shape at about 832x480).
          let model_id = started.request.get("modelId").map(nekko_js::display).unwrap_or_default();
@@ -3129,7 +3133,7 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
              let message = CANNOT_EDIT;
              if let Some(Value::Array(list)) = session.get_mut("messages") {
                  list.push(v::image_failure(false, message, nekko_js::now_ms()));
-@@ -198,25 +264,91 @@ impl ImageTurns {
+@@ -198,25 +268,91 @@ impl ImageTurns {
          let label =
              |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
          say(
@@ -3225,7 +3229,7 @@ index 4ebd88695e7c61c6baa8ae0875f1e2ee00fa6961..3e26b5e00fe7aa60223c4eee626cda71
                  if video {
                      reply["generated"]["video"]["requested"] = json!({
                          "width": started.request["width"], "height": started.request["height"]
-@@ -311,3 +443,20 @@ fn incognito_photo_retry_reads_held_receipt_without_persisting_it() {
+@@ -311,3 +447,20 @@ fn incognito_photo_retry_reads_held_receipt_without_persisting_it() {
      assert!(admit_saved(&after, "s_img", &opts).unwrap().1.is_none());
      assert_eq!(after.get("s_img").unwrap()["messages"].as_array().unwrap().len(), 1);
  }
