@@ -5302,5 +5302,11 @@
   "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
   "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
-  "Trying again…": "Reintentando…"
+  "Trying again…": "Reintentando…",
+  "An agent that talks, reads and uses tools": "Conversar con un agente que lee y usa herramientas",
+  "Make or edit a picture": "Crear o editar una imagen",
+  "A workspace for clips": "Espacio de trabajo para vídeos",
+  "Narrate, voice over, edit or convert audio": "Narrar, doblar, editar o convertir audio",
+  "Mode: {mode}": "Modo · {mode}",
+  "Mode": "Modo"
 }

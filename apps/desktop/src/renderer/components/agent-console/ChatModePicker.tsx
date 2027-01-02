@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { defaultStartPatch, type ChatType, type Session } from '@nekko-agent/shared';
+import { msg, tx, useTexts } from '../../texts.js';
 import { useStore } from '../../store.js';
 import { ChatIcon, PhotoIcon, VideoIcon, WaveformIcon } from '../../icons.js';
 import { CONFIGURATIONS_MIN_WINDOW_HEIGHT, panelModeOf } from './ConfigurationsPanel.js';
@@ -19,10 +20,10 @@ export interface ChatModeOption {
 }
 
 export const CHAT_MODES: readonly ChatModeOption[] = [
-  { type: 'multimodal', label: 'Chat', detail: 'An agent that talks, reads and uses tools', Icon: ChatIcon },
-  { type: 'image', label: 'Photo', detail: 'Make or edit a picture', Icon: PhotoIcon },
-  { type: 'video', label: 'Video', detail: 'A workspace for clips', Icon: VideoIcon },
-  { type: 'voice', label: 'Voice', detail: 'Narrate, voice over, edit or convert audio', Icon: WaveformIcon },
+  { type: 'multimodal', label: msg('Chat'), detail: msg('An agent that talks, reads and uses tools'), Icon: ChatIcon },
+  { type: 'image', label: msg('Photo'), detail: msg('Make or edit a picture'), Icon: PhotoIcon },
+  { type: 'video', label: msg('Video'), detail: msg('A workspace for clips'), Icon: VideoIcon },
+  { type: 'voice', label: msg('Voice'), detail: msg('Narrate, voice over, edit or convert audio'), Icon: WaveformIcon },
 ];
 
 /** The modes this person can pick: Voice waits behind Settings > Developer > Experimental. */
@@ -51,7 +52,8 @@ export function choosePanelMode(sessionId: string, type: ChatType, session?: Ses
       const { models, statuses } = await readPictureModels();
       const stills = models.filter(({ id }) => {
         const can = statuses[id]?.capabilities;
-        return can && (!can.includes('video') || can.includes('create') || can.includes('edit'));
+        // An image model without a companion entry can still create pictures.
+        return !can?.includes('video') || can.includes('create') || can.includes('edit');
       });
       const choice = stills.find(m => m.id === params?.modelId) ?? stills.find(m => statuses[m.id]?.ready) ?? stills[0];
       const configurationsOpen = !choice || window.innerHeight >= CONFIGURATIONS_MIN_WINDOW_HEIGHT;
@@ -82,6 +84,7 @@ export function choosePanelMode(sessionId: string, type: ChatType, session?: Ses
  * technology: arrows move, Enter picks, Escape or leaving closes.
  */
 export function ChatModePicker({ session, onChange, disabled }: { session: Session; onChange: (s: Session) => void; disabled?: boolean }) {
+  useTexts();
   const voice = useStore((s) => !!s.settings?.experimental?.voice);
   const pushToast = useStore((s) => s.pushToast);
   const current = chatModeOf(session);
@@ -123,20 +126,20 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
 
   if (!open) {
     return (
-      <button ref={chip} type="button" className="ctl-menu lifted-chip" aria-haspopup="menu" aria-expanded={false} aria-label={`Mode: ${current.label}`} title={`Mode: ${current.label}`}
+      <button ref={chip} type="button" className="ctl-menu lifted-chip" aria-haspopup="menu" aria-expanded={false} aria-label={tx('Mode: {mode}', { mode: tx(current.label) })} title={tx('Mode: {mode}', { mode: tx(current.label) })}
         disabled={disabled} data-chat-mode-trigger={current.type} onClick={() => setOpen(true)}>
-        <current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{current.label}</span><span className="ctl-caret shrink-0">▾</span>
+        <current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{tx(current.label)}</span><span className="ctl-caret shrink-0">▾</span>
       </button>
     );
   }
   return (
-    <div ref={menu} role="menu" aria-label="Mode" aria-orientation="horizontal" className="mode-switch shrink-0" data-chat-mode-switch onKeyDown={onKeyDown}
+    <div ref={menu} role="menu" aria-label={tx('Mode')} aria-orientation="horizontal" className="mode-switch shrink-0" data-chat-mode-switch onKeyDown={onKeyDown}
       onBlur={(e) => { if (!picked && !e.currentTarget.contains(e.relatedTarget)) close(false); }}>
       <span className="mode-switch-pill" aria-hidden="true" style={{ width: `${100 / modes.length}%`, transform: `translateX(${modes.findIndex((m) => m.type === shown) * 100}%)` }} />
       {modes.map((m) => (
-        <button key={m.type} type="button" role="menuitemradio" aria-checked={m.type === shown} aria-label={m.label} title={m.detail} tabIndex={m.type === shown ? 0 : -1}
+        <button key={m.type} type="button" role="menuitemradio" aria-checked={m.type === shown} aria-label={tx(m.label)} title={tx(m.detail)} tabIndex={m.type === shown ? 0 : -1}
           className="mode-switch-option" data-chat-mode-option={m.type} onClick={() => choose(m.type)}>
-          <m.Icon className="h-3.5 w-3.5 shrink-0" /><span>{m.label}</span>
+          <m.Icon className="h-3.5 w-3.5 shrink-0" /><span>{tx(m.label)}</span>
         </button>
       ))}
     </div>

@@ -5302,5 +5302,11 @@
   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
   "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
-  "Trying again…": "再試行中…"
+  "Trying again…": "再試行中…",
+  "An agent that talks, reads and uses tools": "会話や読み取り、ツール操作ができるエージェント",
+  "Make or edit a picture": "画像を作成・編集する",
+  "A workspace for clips": "動画の作業スペース",
+  "Narrate, voice over, edit or convert audio": "読み上げ、吹き替え、音声の編集や変換",
+  "Mode: {mode}": "モード · {mode}",
+  "Mode": "モード"
 }
