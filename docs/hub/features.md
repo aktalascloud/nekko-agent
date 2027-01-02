@@ -2,7 +2,7 @@
 
 Nekko Agent is an open-source, local-first AI agent and model server for coding and everyday work. Use local models, supported online providers or both to work with files, run tools and automate tasks. You choose the model, project folders and permission policy. The desktop app supports Windows, Apple-silicon macOS and Linux; a self-hosted web interface and CLI use the same engine.
 
-On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or choose it under **Swarm** to delegate roles while keeping the current primary model. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
+On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or open **Swarm → LAN** to select remote NeoHorse (analyst), Glimmer (executor) and the local model (reviewer). Checked participants run in parallel. The primary model stays selected. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
 
 This is a capability guide, not a promise that every provider, platform or installer has identical support. The linked guides describe setup and limits. **Source features can arrive before an installer:** durable file-review originals and batch replacements are new source capabilities in [the recovery change](https://github.com/nekko-labs/nekko-agent/pull/2193); check its merge status and your release before relying on them.
 

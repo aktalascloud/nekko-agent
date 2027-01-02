@@ -827,14 +827,21 @@ index 0000000000000000000000000000000000000000..f75cf1d6fc67dbdb27c430f8d99a070c
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8077b8d446e137c6ee907b7f0dc34155b07c3d97
+index 0000000000000000000000000000000000000000..dac65c53559199963b4b93dd1e157d4ec2d0e0cc
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,134 @@
 +import type { PeerBridge, PeerJob } from './bridge.js';
 +import { localModelName, assignedRoles } from './dispatch.js';
 +import { kiloAgents, workerRoles, LAN_ROLES } from './kilo.js';
 +import { cloudRules, localAdvice, relevantNotes, type Note } from './rsi.js';
++
++// Role ids stay stable when a provider is disabled or a participant is unchecked.
++export const lanTeam = [
++  {provider: 'neo-lan', name: 'NeoHorse · удалённая'},
++  {provider: 'lan', name: 'Glimmer'},
++  {provider: 'local', name: 'На этом ПК'},
++] as const;
 +
 +export type Worker = {
 +  role: number;
@@ -862,16 +869,16 @@ index 0000000000000000000000000000000000000000..8077b8d446e137c6ee907b7f0dc34155
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
 +  notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
 +  recalled?: Note[],
-+  options?: { auto: boolean; lan?: boolean; lanProviderId?: 'lan' | 'neo-lan'; localModel?: string; onRoute: (automatic: boolean) => void },
++  options?: { auto: boolean; lan?: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 +) {
 +  const lan = !cloud && options?.lan;
 +  const label = (role: number) => roles[role] + ' · ' + (cloud ? kiloAgents[role].name :
-+    lan ? (options?.lanProviderId === 'neo-lan' ? 'NeoHorse LAN' : 'LAN') : localModelName(options?.localModel ?? '') ?? 'На ПК');
++    lan ? lanTeam[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК');
 +  const limit = cloud ? kiloAgents.length : lan ? LAN_ROLES : workerRoles.length;
 +  selected = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < limit);
 +  let assigned = selected;
 +  let reserves: number[] = [];
-+  if (options?.auto && selected.length > 1) {
++  if (!lan && options?.auto && selected.length > 1) {
 +    signal.throwIfAborted();
 +    const id = crypto.randomUUID();
 +    const stop = () => bridge.cancel(id);
@@ -907,10 +914,12 @@ index 0000000000000000000000000000000000000000..8077b8d446e137c6ee907b7f0dc34155
 +  publish();
 +  async function run(worker: Worker) {
 +    if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
++    const target = lan ? lanTeam[worker.role].provider : undefined;
++    const network = target && target !== 'local';
 +    const job: PeerJob = {
-+      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : lan ? 'lan' : 'local',
-+      ...(lan && options?.lanProviderId ? {lanProviderId: options.lanProviderId} : {}),
-+      ...(!cloud && !lan && options?.localModel ? {localModel: options.localModel} : {}),
++      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : network ? 'lan' : 'local',
++      ...(network ? {lanProviderId: target} : {}),
++      ...(!cloud && !network && options?.localModel ? {localModel: options.localModel} : {}),
 +      input, rules,
 +    };
 +    const cancel = () => bridge.cancel(job.id);
@@ -949,13 +958,8 @@ index 0000000000000000000000000000000000000000..8077b8d446e137c6ee907b7f0dc34155
 +      await run(worker);
 +    }
 +  }
-+  if (cloud) await Promise.all(workers.map(fill));
-+  else if (lan && options?.lanProviderId === 'neo-lan') {
-+    for (let i = 0; i < workers.length; i += 2) {
-+      signal.throwIfAborted();
-+      await Promise.all(workers.slice(i, i + 2).map(fill));
-+    }
-+  } else for (const worker of workers) await fill(worker);
++  if (cloud || lan) await Promise.all(workers.map(fill));
++  else for (const worker of workers) await fill(worker);
 +  signal.throwIfAborted();
 +  const answers = workers.filter(w => w.status === 'done').map(w => ({role:workerRoles[w.role].role, answer:w.answer.slice(0,2600)}));
 +  if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');
@@ -1561,10 +1565,10 @@ index fe6181e6d1c575ca69fd042b09457a66e70bc3f6..a531925ecb9fbd5b1213eb8008b60c9e
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.test.tsx b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ed527ee1cf67de48733ffeabb037f3e84f204e4
+index 0000000000000000000000000000000000000000..2c6c48e99ebeb963284f2403ae295fdee978c239
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,167 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot } from 'react-dom/client';
@@ -1577,7 +1581,7 @@ index 0000000000000000000000000000000000000000..4ed527ee1cf67de48733ffeabb037f3e
 +
 +vi.mock('../store.js', () => ({useStore: Object.assign((selector: (state: unknown) => unknown) => selector({
 +  settings: {privacyMode:'off'},
-+  providers: [{id:'lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.2:8000/v1'}],
++  providers: [{id:'neo-lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.3:8000/v1'}, {id:'lan', enabled:true, kind:'openai-compat', baseUrl:'http://10.0.0.2:8000/v1'}],
 +}), {getState: () => ({settings:{privacyMode:'off'}})})}));
 +
 +it('reopens a profile, recalls a saved preference without swarm, and keeps it out of private chats and Kilo', async () => {
@@ -1657,7 +1661,9 @@ index 0000000000000000000000000000000000000000..4ed527ee1cf67de48733ffeabb037f3e
 +    expect(panel().textContent).not.toContain(kiloAgents[0].name);
 +    expect(container.textContent).toContain('авто');
 +    await click('[data-swarm-mode=lan]');
-+    expect(panel().textContent).toContain('LAN получит вопрос');
++    expect(panel().querySelector('[data-swarm-mode=neo-lan]')).toBeNull();
++    for (const name of ['NeoHorse · удалённая','Glimmer','На этом ПК']) expect(panel().textContent).toContain(name);
++    expect(panel().textContent).not.toContain('Автовыбор');
 +    expect(panel().querySelectorAll('[role="group"] input[type="checkbox"]')).toHaveLength(3);
 +    await click('[data-swarm-mode=cloud]');
 +    for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
@@ -1732,10 +1738,10 @@ index 0000000000000000000000000000000000000000..4ed527ee1cf67de48733ffeabb037f3e
 +});
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4c6cd30aa
+index 0000000000000000000000000000000000000000..23d9a8f4b7932719ad6ddf44e9f6f86e97a90008
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
-@@ -0,0 +1,295 @@
+@@ -0,0 +1,296 @@
 +import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 +import { createPortal } from 'react-dom';
 +import type { Session } from '@nekko-agent/shared';
@@ -1743,7 +1749,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +import { localModelName } from '../../atomic/dispatch.js';
 +import { KILO, kiloAgents, LAN_ROLES } from '../../atomic/kilo.js';
 +import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes } from '../../atomic/rsi.js';
-+import { roles, swarm, type Worker } from '../../atomic/swarm.js';
++import { lanTeam, roles, swarm, type Worker } from '../../atomic/swarm.js';
 +import { pickerPlacement } from './agent-console/pickerPlacement.js';
 +import { composerMenuAnchor } from './composerMenu.js';
 +import { enabled, memoryKey, readNotes, readTurns, write } from './RsiMemory.js';
@@ -1762,10 +1768,9 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  const [profile, setProfile] = useState('');
 +  const [open, setOpen] = useState(false);
 +  const [choices, setChoices] = useState<Record<string,number[]>>({});
-+  const [mode, setMode] = useState<'off'|'local'|'lan'|'neo-lan'|'cloud'>('off');
-+  const roster = mode === 'cloud' ? kiloAgents : roles.slice(0, mode === 'lan' || mode === NEO_LAN ? LAN_ROLES : roles.length)
++  const [mode, setMode] = useState<'off'|'local'|'lan'|'cloud'>('off');
++  const roster = mode === 'cloud' ? kiloAgents : roles.slice(0, mode === 'lan' ? LAN_ROLES : roles.length)
 +    .map(name => ({id:name, name, score:null, hle:null}));
-+  const selected = choices[mode] ?? roster.map((_, i) => i);
 +  const setSelected = (rows: number[]) => setChoices(prev => ({...prev, [mode]:rows}));
 +  const [automatic, setAutomatic] = useState(true);
 +  const [routed, setRouted] = useState<boolean | null>(null);
@@ -1791,6 +1796,8 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  const allowLan = hasLan && !chat?.offline && !chat?.cloudOnly;
 +  const hasNeo = useStore(s => !!lanProvider(s.providers, NEO_LAN));
 +  const allowNeo = hasNeo && !chat?.offline && !chat?.cloudOnly;
++  const enabledRole = (i: number) => mode !== 'lan' || (lanTeam[i].provider === NEO_LAN ? allowNeo : lanTeam[i].provider === LAN ? allowLan : true);
++  const selected = (choices[mode] ?? roster.map((_, i) => i)).filter(enabledRole);
 +  const lanMain = providerId === LAN || providerId === NEO_LAN;
 +  const allowed = (pid: string, mid?: string | null) => pid === NEO_LAN ? allowNeo && mid === NEO_LAN_MODEL : allowLan && mid === LAN_MODEL;
 +  const available = (!lanMain || allowed(providerId!, modelId)) && bridge && !remote && chat && chat.id === sessionId && safe(chat);
@@ -1808,7 +1815,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  function cancel() { active.current?.abort(); }
 +  useEffect(() => {
 +    const generation = ++epoch.current;
-+    setOpen(false); setMode('off'); setRouted(null); setAutomatic(true); setWorkers([]); setMessage(''); setBusy(false); setProfile('');
++    setOpen(false); setMode('off'); setChoices({}); setRouted(null); setAutomatic(true); setWorkers([]); setMessage(''); setBusy(false); setProfile('');
 +    if (available) void window.nekko.profilesList().then(s => {
 +      if (generation === epoch.current) setProfile(s.activeProfileId || 'default');
 +    }).catch(() => {});
@@ -1892,7 +1899,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +    let candidates: {role:string; answer:string}[] = [];
 +    if (mode !== 'off' && !selected.length) throw new Error('Выберите хотя бы одного участника Роя.');
 +    if (mode !== 'off') {
-+      if ((mode === NEO_LAN && !allowNeo) || (mode === 'lan' && !allowLan) || (mode === 'cloud' && chat.offline) || (mode === 'local' && chat.cloudOnly)) throw new Error('Проверьте режим сети чата.');
++      if ((mode === 'lan' && !allowLan && !allowNeo) || (mode === 'cloud' && chat.offline) || (mode === 'local' && chat.cloudOnly)) throw new Error('Проверьте режим сети чата.');
 +      if (!local && !networkMain && mode === 'local') throw new Error('Локальный Рой доступен с локальной основной моделью.');
 +      const controller = new AbortController();
 +      active.current = controller;
@@ -1901,7 +1908,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +        setWorkers([]);
 +        setRouted(null);
 +        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, usable, {
-+          lan: mode === 'lan' || mode === NEO_LAN, lanProviderId: mode === NEO_LAN ? NEO_LAN : undefined, auto: automatic && !chat.cloudOnly, localModel: local ? brain.modelId : undefined, onRoute: setRouted,
++          lan: mode === 'lan', auto: automatic && !chat.cloudOnly, localModel: local ? brain.modelId : undefined, onRoute: setRouted,
 +        });
 +      } finally {
 +        active.current = null;
@@ -1953,12 +1960,11 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  }
 +
 +  const localName = localModelName(modelId ?? '');
-+  const auto = automatic && !chat?.cloudOnly && selected.length > 1;
++  const auto = mode !== 'lan' && automatic && !chat?.cloudOnly && selected.length > 1;
 +  const modes = [
 +    ['off', 'Выкл.'],
 +    ...(!chat?.cloudOnly ? [['local', 'На ПК']] : []),
-+    ...(allowNeo ? [[NEO_LAN, 'NeoHorse LAN']] : []),
-+    ...(allowLan ? [['lan', 'LAN']] : []),
++    ...(allowLan || allowNeo ? [['lan', 'LAN']] : []),
 +    ...(!chat?.offline ? [['cloud', 'Kilo']] : []),
 +  ];
 +  const cloud = mode === 'cloud';
@@ -1968,7 +1974,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  const control = available && <div ref={menu} className="relative flex shrink-0 items-center" data-atomic-controls>
 +    <button type="button" className="ctl-menu lifted-chip inline-flex items-center gap-1.5 whitespace-nowrap"
 +      aria-expanded={open} data-active={activeMode || open || undefined}
-+      title={busy ? 'Рой работает · ' + progress : activeMode ? (cloud ? 'Рой Kilo' : mode === NEO_LAN ? 'Рой NeoHorse LAN' : mode === 'lan' ? 'Рой LAN' : 'Локальный рой') : 'Подключить помощников'}
++      title={busy ? 'Рой работает · ' + progress : activeMode ? (cloud ? 'Рой Kilo' : mode === 'lan' ? 'Рой LAN' : 'Локальный рой') : 'Подключить помощников'}
 +      onClick={() => setOpen(!open)}>
 +      <GfIcon name="bots" className="size-4"/><span>Рой</span>
 +      {activeMode && <span className="text-xs text-accent">{busy ? progress : auto ? 'авто' : selected.length}</span>}
@@ -1986,11 +1992,10 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +      {!activeMode ? <p className="mt-2 text-xs text-ink-soft">Отвечает основная модель. Включите рой, чтобы сравнить несколько решений.</p> : <>
 +        <p className="mt-2 text-xs leading-snug text-ink-soft">{cloud
 +          ? 'Kilo получит вопрос и общие правила. Данные могут использоваться для обучения.'
-+          : mode === NEO_LAN ? 'NeoHorse LAN получит вопрос и выполнит до двух ролей одновременно. Память роя останется на этом ПК.'
-+          : mode === 'lan' ? 'LAN получит вопрос и выполнит выбранные роли по очереди. Память роя останется на этом ПК.'
++          : mode === 'lan' ? 'Выбранные модели ответят параллельно. Память роя останется на этом ПК.'
 +          : lanMain ? 'Модель на этом ПК выполнит роли по очереди. Ответы получит основная модель LAN.'
 +          : localName ? localName + ' выполняет роли по очереди.' : 'Выберите модель на этом ПК.'}</p>
-+        {!chat.cloudOnly && <label className="mt-2 flex cursor-pointer items-center gap-2 py-1 text-xs"
++        {mode !== 'lan' && !chat.cloudOnly && <label className="mt-2 flex cursor-pointer items-center gap-2 py-1 text-xs"
 +          title="Если Laya недоступна, ответят все выбранные участники.">
 +          <input type="checkbox" className="shrink-0 accent-accent" checked={automatic} disabled={busy || selected.length < 2}
 +            onChange={e => setAutomatic(e.target.checked)} />
@@ -2001,6 +2006,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +        </label>}
 +        <div role="group" aria-label={cloud ? 'Модели' : 'Роли'} className="mt-1">
 +          {roster.map((a,i) => {
++            if (!enabledRole(i)) return null;
 +            const checked = selected.includes(i);
 +            const metric = a.score != null ? 'AA ' + a.score.toFixed(1).replace('.', ',')
 +              : a.hle != null ? 'HLE ' + (a.hle * 100).toFixed(1).replace('.', ',') + '%' : '';
@@ -2009,7 +2015,8 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +              <input className="shrink-0 accent-accent" type="checkbox" checked={checked}
 +                disabled={busy || (selected.length === 1 && checked)}
 +                onChange={e => setSelected(e.target.checked ? [...selected,i].sort((a,b) => a-b) : selected.filter(n => n !== i))}/>
-+              <span className="min-w-0 break-words leading-snug">{cloud ? a.name.replace(/^№\d+ /, '') : roles[i]}</span>
++              <span className="min-w-0 break-words leading-snug">{cloud ? a.name.replace(/^№\d+ /, '') : mode === 'lan' ? (lanTeam[i].provider === 'local' && providerId === 'nekko-engine' && modelId === NEO_LAN_MODEL ? 'NeoHorse · на ПК' : lanTeam[i].name) : roles[i]}</span>
++              {mode === 'lan' && <span className="ml-auto shrink-0 text-ink-soft">{roles[i]}</span>}
 +              {cloud && <span className="ml-auto shrink-0 text-ink-soft tabular-nums">{metric}</span>}
 +            </label>;
 +          })}

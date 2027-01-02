@@ -452,7 +452,7 @@ index df5524265f7ff88ea14972074b4b431d248f0586..ea1470860ab9d58a6444eb177f589dd1
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a1e5cadc9
+index 0000000000000000000000000000000000000000..c49f6c506b92de4e9aa9041dde0cb665f14cc485
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,104 @@
@@ -466,7 +466,7 @@ index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a
 +
 +## LAN
 +
-+**NeoHorse LAN** подключается отдельно. Задайте провайдера OpenAI-compatible с идентификатором `neo-lan`, адрес API частной сети IPv4 с окончанием `/v1` и его собственный ключ. В каталоге сервера должна быть `local/NeoHorse_Precision`. Выберите её в группе **NeoHorse LAN** для основного чата или нажмите **Рой → NeoHorse LAN** для консультации. Можно оставить локальную модель основной. Три роли выполняются по две одновременно, третья стартует после первой пары. Глубина рассуждений основной модели передаётся ролям только при совпадении провайдера и модели. Инструменты рою не передаются.
++**NeoHorse LAN** подключается отдельно. Задайте провайдера OpenAI-compatible с идентификатором `neo-lan`, адрес API частной сети IPv4 с окончанием `/v1` и его собственный ключ. В каталоге сервера должна быть `local/NeoHorse_Precision`. Выберите её в группе **NeoHorse LAN** для основного чата или нажмите **Рой → LAN** для консультации. Удалённая NeoHorse анализирует, Glimmer выполняет задачу, локальная модель проверяет результат независимо. Отмеченные участники получают вопрос одновременно. Если один недоступен, рой использует успешные ответы остальных. Основная модель не меняется. Глубина рассуждений основной модели передаётся ролям только при совпадении провайдера и модели. Инструменты рою не передаются.
 +
 +Основной чат передаёт серверу контекст чата. Работники роя получают вопрос и инструкцию роли без местного журнала. При сбое помощников автоматической отправки другому провайдеру нет. Используйте доверенную сеть или HTTPS, поскольку HTTP передаёт текст и ключ открыто.
 +
@@ -475,7 +475,7 @@ index 0000000000000000000000000000000000000000..3e157f5b127837d14901ad067231b67a
 +Для подключения второго ПК нужен включённый провайдер OpenAI-compatible с идентификатором `lan`, ключом и адресом API в частной сети IPv4 с окончанием `/v1`. Сервер должен отдавать `glimmer-open-gsq` в списке моделей. При HTTP ключ и текст передаются без шифрования. Используйте доверенную сеть.
 +
 +- Для обычного чата выберите **LAN → glimmer-open-gsq**. На второй ПК уходит контекст чата.
-+- Для консультаций оставьте основной моделью NeoHorse или Kilo. В меню **Рой → LAN** отметьте роли. Второй ПК получит только текущий вопрос и инструкции роли. При выборе Kilo ответы помощников войдут в запрос к Kilo.
++- Для консультаций оставьте основной моделью NeoHorse или Kilo. В меню **Рой → LAN** отметьте модели. Каждый удалённый участник получит только текущий вопрос и инструкции роли. При выборе Kilo ответы помощников войдут в запрос к Kilo.
 +- Когда основная модель находится в LAN, можно выбрать **Рой → На ПК**. Ответы локальных помощников получит LAN. В автономном и приватном режимах сетевые помощники недоступны.
 +
 +Для этой модели чат и помощники используют [настройки Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF#best-practices) `temperature=1.0`, `top_p=0.95`, `top_k=64`. В меню модели выберите глубину рассуждений для чата — `low`, `medium`, `high` или `xhigh` (по умолчанию). Если LAN ведёт рой, её помощники используют этот же уровень. При другой основной модели помощники LAN используют `xhigh`. Уровень задаёт режим рассуждения, точное число токенов выбирает модель.
@@ -962,14 +962,14 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..de9e5b9d29a1a0cdb0e52f85b4b5106e51deaf85 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..7f0a79429aec67550341ff0bee4fee73243bd7dc 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -2,6 +2,8 @@
  
  Nekko Agent is an open-source, local-first AI agent and model server for coding and everyday work. Use local models, supported online providers or both to work with files, run tools and automate tasks. You choose the model, project folders and permission policy. The desktop app supports Windows, Apple-silicon macOS and Linux; a self-hosted web interface and CLI use the same engine.
  
-+On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or choose it under **Swarm** to delegate roles while keeping the current primary model. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
++On Windows Polaris, choose **NeoHorse LAN** in the model picker to run the chat on another computer, or open **Swarm → LAN** to select remote NeoHorse (analyst), Glimmer (executor) and the local model (reviewer). Checked participants run in parallel. The primary model stays selected. The server receives the main chat context or, for workers, the question and role instructions. See [LAN setup](../aio-gpt.md#lan).
 +
  This is a capability guide, not a promise that every provider, platform or installer has identical support. The linked guides describe setup and limits. **Source features can arrive before an installer:** durable file-review originals and batch replacements are new source capabilities in [the recovery change](https://github.com/nekko-labs/nekko-agent/pull/2193); check its merge status and your release before relying on them.
  
@@ -6418,7 +6418,7 @@ index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95
 +    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f13b2839c20d887c91fdf8da0d2b313743af85e8
+index 0000000000000000000000000000000000000000..70a28423e25503528a4e54fd8f4ea222a27f1b59
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,124 @@
@@ -6445,7 +6445,7 @@ index 0000000000000000000000000000000000000000..f13b2839c20d887c91fdf8da0d2b3137
 +
 +## NeoHorse LAN on Windows Polaris
 +
-+Select `neo-lan` and `local/NeoHorse_Precision` independently of the built-in provider with the same model id. A chat may use this computer as lead or consult it from a different lead. The lead receives normal chat context. Swarm requests carry the question and role instructions only. Limit dispatch to three roles in batches of two. Inherit reasoning only from a matching lead. For swarm jobs reject offline, cloud-only, missing credentials, unknown routes and non-private endpoints without falling back to Glimmer. The user supplies the endpoint and key in their own profile. HTTP is plaintext.
++Select `neo-lan` and `local/NeoHorse_Precision` independently of the built-in provider with the same model id. A chat may use this computer as lead or consult it from a different lead. The lead receives normal chat context. Swarm requests carry the question and role instructions only. Use one LAN tab. Dispatch the checked participants concurrently, one job each. Map analyst to remote NeoHorse, executor to Glimmer and reviewer to the local model. Hide disabled providers without reassigning their roles. Keep successful results when a peer fails. No automatic router in this mode. The separate local-only mode remains available. Inherit reasoning only from a matching lead. For swarm jobs reject offline, cloud-only, missing credentials, unknown routes and non-private endpoints without falling back to Glimmer. The user supplies the endpoint and key in their own profile. HTTP is plaintext.
 +
 +Implemented and checked with an isolated desktop profile and two simultaneous LAN replies. Provider selection, duplicate ids and privacy boundaries have automated coverage. Sustained concurrency depends on server slots.
 +

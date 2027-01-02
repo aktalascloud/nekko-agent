@@ -155,7 +155,7 @@ index 0000000000000000000000000000000000000000..27458e94f58be6a5c0610b84b9d29fe5
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..e3fdbbdacfc5162c1e0847cc1b52a145b67ba832 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..d57351c725449d9779c43a3feb4c1ba7a6e71007 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,110 @@
@@ -232,7 +232,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..e3fdbbdacfc5162c1e0847cc1b52a145
 +- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
-+- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. NeoHorse LAN выполняет до трёх ролей, по две одновременно. Одноимённая модель на этом ПК выбирается отдельно. Секреты и адрес вашей машины в комплект не входят.
++- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. В **Рой → LAN** можно параллельно подключить удалённую NeoHorse, Glimmer и модель на этом ПК. У каждого участника своя роль. Секреты и адрес вашей машины в комплект не входят.
 +- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. Juggernaut MOSS Turbo v2 Q8_0 LSQ и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
@@ -289,7 +289,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..e3fdbbdacfc5162c1e0847cc1b52a145
 +- **Chat and vision.** Vulkan llama.cpp 0ef1b2fa3, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
-+- **LAN.** Use **NeoHorse LAN** (`local/NeoHorse_Precision`) or Glimmer (`glimmer-open-gsq`) as the main model or a swarm worker via a private OpenAI-compatible endpoint. NeoHorse LAN runs up to three roles, two at a time. A matching local model stays separate. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
++- **LAN.** Use **NeoHorse LAN** (`local/NeoHorse_Precision`) or Glimmer (`glimmer-open-gsq`) as the main model or a swarm worker via a private OpenAI-compatible endpoint. The LAN swarm runs remote NeoHorse, Glimmer and the local model in parallel, one role per checked participant. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
 +- **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. Juggernaut MOSS Turbo v2 Q8_0 LSQ, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
 +- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Tiny Vanya F1 reads replies with adjustable speed, pitch and intonation. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 +- **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
@@ -333,7 +333,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..e3fdbbdacfc5162c1e0847cc1b52a145
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5bbe281e8d206161e71c8b7f984bc69a202f31b0
+index 0000000000000000000000000000000000000000..561273f4195b4b314e7b123dbe905a11a9f47c8b
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,80 @@
@@ -378,7 +378,7 @@ index 0000000000000000000000000000000000000000..5bbe281e8d206161e71c8b7f984bc69a
 +- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
-+- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. NeoHorse LAN выполняет до трёх ролей, по две одновременно. Одноимённая модель на этом ПК выбирается отдельно. Секреты и адрес вашей машины в комплект не входят.
++- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. В **Рой → LAN** можно параллельно подключить удалённую NeoHorse, Glimmer и модель на этом ПК. У каждого участника своя роль. Секреты и адрес вашей машины в комплект не входят.
 +- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. Juggernaut MOSS Turbo v2 Q8_0 LSQ и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
@@ -4154,10 +4154,10 @@ index 8396365be5fa78696aeb61e7e696fa499ca43ec4..384cfbad8e000ff87c101f1bb106b199
      const requester = `renderer ${event.sender.id} (${event.sender.getURL()})`;
 diff --git a/apps/desktop/src/main/lan.test.ts b/apps/desktop/src/main/lan.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe5810b86356f5c9c5583482474aa8f52bbb9a1e
+index 0000000000000000000000000000000000000000..d803ad9c23e62292889f76066e8cae7d15fbf62b
 --- /dev/null
 +++ b/apps/desktop/src/main/lan.test.ts
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,124 @@
 +import { expect, it, vi } from 'vitest';
 +import type { EngineProcess } from './engine-process.js';
 +import { consult } from './atomicPeers.js';
@@ -4180,9 +4180,9 @@ index 0000000000000000000000000000000000000000..fe5810b86356f5c9c5583482474aa8f5
 +  try {
 +    const notes = [{kind:'preference' as const,key:'test',text:'private'}];
 +    const rows = await swarm({run:(job, delta) => consult(service(),job,signal,delta),cancel:vi.fn()},
-+      's',false,[0,2],'test',notes,signal,vi.fn(),notes,{auto:false, lan:true,onRoute:vi.fn()});
-+    expect(rows.map(row => row.answer)).toEqual(['42','42']);
-+    expect(fetcher).toHaveBeenCalledTimes(2);
++      's',false,[1],'test',notes,signal,vi.fn(),notes,{auto:false, lan:true,onRoute:vi.fn()});
++    expect(rows.map(row => row.answer)).toEqual(['42']);
++    expect(fetcher).toHaveBeenCalledTimes(1);
 +    for (const [url, opts] of fetcher.mock.calls) {
 +      expect(url).toBe(provider.baseUrl + '/chat/completions');
 +      expect(opts?.redirect).toBe('error');
@@ -4226,7 +4226,7 @@ index 0000000000000000000000000000000000000000..fe5810b86356f5c9c5583482474aa8f5
 +const neo = {...provider, id:'neo-lan', baseUrl:'http://192.168.0.5:9001/v1/'};
 +const lead = {providerId:neo.id, modelId:'local/NeoHorse_Precision', effort:'medium'};
 +const job = {id:'a',sessionId:'s',kind:'lan' as const,role:0,input:'test',lanProviderId:'neo-lan' as const};
-+it('routes three roles to NeoHorse LAN with two concurrent streams and no personal context', async () => {
++it('runs one role per LAN participant in parallel and keeps the two NeoHorse routes separate', async () => {
 +  let active = 0, peak = 0;
 +  const fetcher = vi.spyOn(globalThis,'fetch').mockImplementation(async () => {
 +    peak = Math.max(peak, ++active);
@@ -4235,17 +4235,43 @@ index 0000000000000000000000000000000000000000..fe5810b86356f5c9c5583482474aa8f5
 +    return new Response('data: {"choices":[{"delta":{"content":"42"}}]}\n\ndata: [DONE]\n');
 +  });
 +  try {
-+    const rows = await swarm({run:(j,delta) => consult(service(lead,neo),j,signal,delta),cancel:vi.fn()},
-+      's',false,[0,1,2],'test',[],signal,vi.fn(),[],{auto:false,lan:true,lanProviderId:'neo-lan',onRoute:vi.fn()});
++    const rows = await swarm({run:async (j,delta) => {
++      if (j.kind === 'local') {
++        expect(j.role).toBe(2);
++        expect(j.lanProviderId).toBeUndefined();
++        expect(j.localModel).toBe(lead.modelId);
++        return 'local';
++      }
++      return consult(service(lead,j.lanProviderId === 'neo-lan' ? neo : provider),j,signal,delta);
++    },cancel:vi.fn()},
++      's',false,[0,1,2,1,3],'test',[],signal,vi.fn(),[],{auto:true,lan:true,localModel:lead.modelId,onRoute:vi.fn()});
 +    expect(peak).toBe(2);
-+    expect(rows.map(row => row.answer)).toEqual(['42','42','42']);
++    expect(rows.map(row => row.answer)).toEqual(['42','42','local']);
++    expect(fetcher.mock.calls.map(([url]) => url).sort()).toEqual([provider.baseUrl,neo.baseUrl.replace(/\/$/,'')].map(base => base + '/chat/completions').sort());
 +    for (const [url, opts] of fetcher.mock.calls) {
++      if (url === provider.baseUrl + '/chat/completions') {
++        expect(JSON.parse(String(opts?.body)).model).toBe('glimmer-open-gsq');
++        continue;
++      }
 +      expect(url).toBe('http://192.168.0.5:9001/v1/chat/completions');
 +      expect(opts?.body).not.toContain('personal');
 +      expect(JSON.parse(String(opts?.body))).toMatchObject({model:lead.modelId,temperature:0.7,thinking_budget_tokens:1024});
 +    }
 +  } finally { fetcher.mockRestore(); }
 +});
++it('keeps the local reviewer when remote NeoHorse fails and Glimmer is unchecked', async () => {
++  const run = vi.fn(async (peer: import('../atomic/bridge.js').PeerJob) => {
++    if (peer.kind === 'lan') throw new Error('HTTP 503');
++    return 'local';
++  });
++  const replies = await swarm({run,cancel:vi.fn()}, 's', false, [0,2], 'test', [], signal, vi.fn(), [],
++    {auto:true,lan:true,onRoute:vi.fn()});
++  expect(run.mock.calls.map(([peer]) => [peer.role,peer.kind,peer.lanProviderId])).toEqual([
++    [0,'lan','neo-lan'],[2,'local',undefined],
++  ]);
++  expect(replies.map(row => row.answer)).toEqual(['local']);
++});
++
 +it('rejects missing, invalid, disabled and offline NeoHorse LAN without falling through to Glimmer', async () => {
 +  const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected network'));
 +  try {
