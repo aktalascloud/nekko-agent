@@ -1,3 +1,4 @@
+import { russian } from '../../russian.js';
 import React from 'react';
 import { fusionStrength, getModelPrice, modelPricing, type ModelInfo, type ProviderConfig, type SubscriptionLimits } from '@nekko-agent/shared';
 import { ChevronIcon, CloseIcon, StarIcon } from '../../icons.js';
@@ -66,7 +67,7 @@ export function CloudModelPanel({ provider, model, use, blocked, planNote, effor
     <div className="flex flex-wrap items-center gap-2">{use}</div>
     {blocked && <p className="pt-2 text-xs text-danger-text" role="status">{blocked}</p>}
     {effort && <div className="-mx-2 pt-3">{effort}</div>}
-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
+    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
     <dl>
       {model.contextLength ? <Fact label={tx('Context window')}>{tx('{tokens} tokens', { tokens: formatTokens(model.contextLength) })}</Fact> : null}
       {planNote && <Fact label={tx('On your plan')}>{planNote}</Fact>}
@@ -120,7 +121,7 @@ export function OtherLocalPanel({ model, use, state, progress, server, canLoad, 
         : tx('VRAM is the graphics card’s own memory, where a model runs fastest. RAM is the computer’s. A model can fit in one and crowd the other.')} />
       <MemoryUse pools={server.pools} own={loaded && held ? { vram: held, ...(shared ? { ram: held } : {}) } : null} loaded />
     </div>}
-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
+    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
     <dl>
       {(d?.parameterSize || d?.params || d?.parameter_size) && <Fact label={tx('Parameters')}>{d.parameterSize || d.params || d.parameter_size}</Fact>}
       {(resident?.contextLength ?? model.config?.contextTokens) ? <Fact label={tx('Context')}>{formatTokens((resident?.contextLength ?? model.config!.contextTokens)!)}</Fact> : null}

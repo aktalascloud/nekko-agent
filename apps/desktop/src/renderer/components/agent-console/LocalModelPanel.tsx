@@ -1,3 +1,4 @@
+import { russian } from '../../russian.js';
 import React, { useEffect, useState } from 'react';
 import type { LoadParams, LocalModel, SplitPreset } from '@nekko-agent/shared';
 import { engineDraftsByDefault, fusionStrength, type ModelInfo } from '@nekko-agent/shared';
@@ -169,7 +170,7 @@ function Loaded({ model, library, state, progress, server, others, onLoad, onUnl
     </div>}
 
     <div className="pt-4">
-      <p className="pb-1 text-xs font-semibold text-ink-soft">{tx('About')}</p>
+      <p className="pb-1 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
       <dl>
         {model.parameterSize && <Fact label={tx('Parameters')}>{model.parameterSize}</Fact>}
         {model.maxContext && <Fact label={tx('Longest context')}>{formatTokens(model.maxContext)}</Fact>}
