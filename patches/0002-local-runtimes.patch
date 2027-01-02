@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..33a66a88848a6204954f73fd75bad440705d6326 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7b46c66f7 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -129,7 +129,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..33a66a88848a6204954f73fd75bad440
 +**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
++**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
  
 -### Install from npm
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -142,7 +142,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..33a66a88848a6204954f73fd75bad440
 -nekko-agent status
 -```
 +1. Download **NekkoAgent-Setup** from [Releases](https://github.com/feravolt/nekko-agent/releases/latest) and verify its [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). The unsigned installer includes Atomic Engine and stable-diffusion.cpp.
-+2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. Some conversions have source links and checksums only.
++2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. The downloader verifies SHA-256 and keeps existing files. The Wan LoRA needs a Civitai sign-in.
 +3. Restart the app. A new profile prefers Muse R3 when present. Choose a different chat model under **Settings → General → New chats** or in the composer. Updates keep your selection.
 +4. Under **General → Media and voice**, set one mode for all eight tasks. **Local** is the default. **Auto** tries the PC first and sends the request online after a failure. **Online** goes directly to the selected public service. Cancellation never requests a fallback.
  
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..33a66a88848a6204954f73fd75bad440
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d1978ab522e0e8c0f1cc62872e62b1a77c97ff33
+index 0000000000000000000000000000000000000000..e4718e5a18243efbca7831c4105d3d01e2f8f6e6
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -305,14 +305,14 @@ index 0000000000000000000000000000000000000000..d1978ab522e0e8c0f1cc62872e62b1a7
 +
 +**Готовая сборка** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 по умолчанию, Atomic r18, SD r18, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [27 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше.
++**Исходники** · [27 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
 +## Первый запуск
 +
 +1. Скачайте **NekkoAgent-Setup** из [последнего релиза](https://github.com/feravolt/nekko-agent/releases/latest) и сверьте [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). Установщик без цифровой подписи. Оба движка уже внутри.
-+2. Откройте мастер настройки или [список моделей](docs/aio-gpt.md) и поместите нужные веса в `C:\AI\MODELS`. Для чата с изображениями начните с Muse R3 и проектора INT4. Модели, LoRA и FFmpeg устанавливаются отдельно. Для части сборок доступны только исходные файлы и контрольные суммы.
++2. Откройте мастер настройки или [список моделей](docs/aio-gpt.md) и поместите нужные веса в `C:\AI\MODELS`. Для чата с изображениями начните с Muse R3 и проектора INT4. Модели, LoRA и FFmpeg устанавливаются отдельно. Загрузчик сверяет SHA-256 и сохраняет уже загруженные файлы. Для LoRA к Wan нужен вход в Civitai.
 +3. Перезапустите приложение. Новый профиль выберет Muse R3, если она установлена. Сменить модель можно прямо в чате или в разделе **Настройки → Основные → Новые чаты**. При обновлении выбор сохранится.
 +4. В разделе **Основные → Медиа и голос** задайте единый режим для восьми задач. По умолчанию выбран **Только на ПК**. В режиме **Авто** после ошибки запрос уходит в выбранный онлайн-сервис. **Только онлайн** сразу обращается к нему. При отмене задачи повторной отправки нет.
 +

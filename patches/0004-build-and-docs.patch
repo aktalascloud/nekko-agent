@@ -633,10 +633,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ae2cf8e39747cceac3103999aee240315de5c794
+index 0000000000000000000000000000000000000000..d60a66e0e217b84b1ca60ad2b449761b1ff5e692
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,311 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -887,6 +887,10 @@ index 0000000000000000000000000000000000000000..ae2cf8e39747cceac3103999aee24031
 +Если при проверке Kilo один участник достиг суточного лимита, скрипт сначала ищет доступную бесплатную замену с оценкой AA. Если ответили только четыре модели, пятую можно сохранить из прошлого списка при подтверждённом суточном лимите и наличии модели в текущем каталоге. Остальные ошибки не дают такого исключения.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В этой сборке использован Rust 1.101.0. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
++
++Чтобы временные файлы и кэши сборки оставались на диске проекта, выполните в основном клоне `git config --local nekko.buildInRepo true`. Команда действует и для его дополнительных рабочих копий. Сборка использует `.scratch/build` основного клона для временных файлов и кэшей Cargo, npm, pip, Electron и Hugging Face. Сначала проверяется явно заданный `-Tools`, затем `NEKKO_BUILD_TOOLS`. Если оба не заданы, сборка ищет инструменты в `.scratch/vision-kit`. Создавайте рабочие копии внутри `.worktrees`, чтобы исходники и результаты компиляции тоже оставались на этом диске.
++
++Для отдельного теста откройте PowerShell в репозитории и запустите `./scripts/enter-build-workspace.ps1`. Переменные действуют только до закрытия этого процесса и наследуются его дочерними процессами. Профиль Неко, каталог моделей, токены и системные настройки не переносятся. Вернуть обычные пути для новых сборок можно командой `git config --local --unset nekko.buildInRepo`. Для воспроизведения старого тега, где этого скрипта ещё нет, запустите его из основной рабочей копии перед переходом к тегу.
 +
 +Укажите номер новой сборки в `$Version`. Чтобы воспроизвести опубликованный выпуск, откройте его тег в отдельной чистой рабочей копии, задайте номер без `v` и добавьте `-Pinned` к первой команде.
 +
@@ -1900,10 +1904,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..6ea08b042b78c330f7382fb30ec9f7c59e008ee9
+index 0000000000000000000000000000000000000000..c8afb876bc2cf4496846a296d9821cb72a0338fe
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,207 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -1914,6 +1918,10 @@ index 0000000000000000000000000000000000000000..6ea08b042b78c330f7382fb30ec9f7c5
 +$ErrorActionPreference='Stop'
 +$PSNativeCommandUseErrorActionPreference=$true
 +Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..'))
++if ((git config --local --type=bool --default=false --get nekko.buildInRepo) -eq 'true') {
++    & "$PSScriptRoot/enter-build-workspace.ps1"
++    if (!$Tools) { $Tools = $env:NEKKO_BUILD_TOOLS }
++}
 +if (!$IsWindows -or !$Tools) { throw 'Specify -Tools for the Windows x64 toolchain' }
 +$kit=(Resolve-Path -LiteralPath $Tools).Path
 +New-Item .scratch -ItemType Directory -Force | Out-Null
@@ -2724,6 +2732,43 @@ index 0000000000000000000000000000000000000000..8266b43375d23a38ce15fe14e05eb7b1
 +
 +if __name__ == '__main__':
 +    raise SystemExit(main())
+diff --git a/scripts/enter-build-workspace.ps1 b/scripts/enter-build-workspace.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1f6619e33f89b3456eaee07b2c77145be2a975a
+--- /dev/null
++++ b/scripts/enter-build-workspace.ps1
+@@ -0,0 +1,31 @@
++#Requires -Version 7.4
++# Use the primary checkout for caches, even when building in a linked worktree.
++# Run in a dedicated PowerShell process. No persistent user or machine variables.
++& {
++    $ErrorActionPreference = 'Stop'
++    $common = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir
++    if ($LASTEXITCODE -ne 0 -or !$common) { throw 'Cannot locate the primary checkout' }
++    $root = Split-Path -Parent $common
++    $build = Join-Path $root '.scratch/build'
++    $paths = @{
++        TEMP = 'tmp'
++        TMP = 'tmp'
++        TMPDIR = 'tmp'
++        CARGO_HOME = 'cache/cargo'
++        npm_config_cache = 'cache/npm'
++        PIP_CACHE_DIR = 'cache/pip'
++        ELECTRON_CACHE = 'cache/electron'
++        ELECTRON_BUILDER_CACHE = 'cache/electron-builder'
++        HF_HUB_CACHE = 'cache/huggingface/hub'
++        HF_XET_CACHE = 'cache/huggingface/xet'
++        HF_ASSETS_CACHE = 'cache/huggingface/assets'
++    }
++    foreach ($entry in $paths.GetEnumerator()) {
++        $dir = [IO.Directory]::CreateDirectory((Join-Path $build $entry.Value))
++        [Environment]::SetEnvironmentVariable($entry.Key, $dir.FullName, 'Process')
++    }
++    $kit = Join-Path $root '.scratch/vision-kit'
++    if (!$env:NEKKO_BUILD_TOOLS -and (Test-Path -LiteralPath $kit -PathType Container)) {
++        $env:NEKKO_BUILD_TOOLS = $kit
++    }
++}
 diff --git a/scripts/install-tiny-vanya.py b/scripts/install-tiny-vanya.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..0912380f9cb9d731a74d64e5e80a71e442ad3764
