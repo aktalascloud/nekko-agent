@@ -2577,6 +2577,7 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "tokio",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

@@ -210,6 +210,10 @@ def tile_shape(size, scale):
     pad = 64 if scale == 1 else 32
     def work(core, border):
         return math.ceil(w / core) * math.ceil(h / core) * (core + 2 * border) ** 2
+    # Six fixed tiles for the native 2:3 Juggernaut frame. Keep the original
+    # context around ClearReality and a larger overlap for Gater's receptive field.
+    if min(size) >= 576 and w % 576 == h % 576 == 0:
+        return 576, pad
     # Six tiles cover 736 × 1104 exactly. A wider Gater margin reduces edge differences.
     if min(size) >= 368 and work(368, pad) < work(192, 32):
         return 368, pad

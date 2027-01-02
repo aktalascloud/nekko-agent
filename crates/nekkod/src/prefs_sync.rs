@@ -435,6 +435,7 @@ mod tests {
     /// A new setting is the profile's (add it to `SETTINGS`) unless there is a reason in `STAYS`.
     #[test]
     fn every_setting_says_whether_it_syncs() {
+        // A Windows checkout ends its lines in CRLF, which hid where the interface ends.
         let source = include_str!("../../../packages/shared/src/settings.ts").replace("\r\n", "\n");
         let body = source.split("export interface AppSettings {").nth(1).unwrap().split("\n}\n").next().unwrap();
         let keys = body.lines().filter_map(|l| {

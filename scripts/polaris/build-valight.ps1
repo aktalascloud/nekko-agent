@@ -5,7 +5,7 @@ param(
 )
 # Rebuild the single-card kernels used by the local NeoHorse profile.
 $ErrorActionPreference = 'Stop'
-$ref = '4e7027c6e132bff56366bfb69823459eac976bf9'
+$ref = 'd4f7306e68b9bc7212b456f063717a69aea7dfc2'
 if ((git -C $ValightSource rev-parse HEAD) -ne $ref) {throw "Expected Rosetta-Valight $ref"}
 $null = New-Item -Path $Output -ItemType Directory -Force
 function Build-PolarisShader([string]$source,[string]$name,[string[]]$flags) {

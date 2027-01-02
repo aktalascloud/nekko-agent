@@ -13,12 +13,12 @@ if (Get-Process NekkoAgent -ErrorAction SilentlyContinue | Where-Object Path -eq
 }
 if ($PSScriptRoot -ne $dest) {
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
-    foreach ($name in 'runtime','Start-Polaris.cmd','LICENSE','README.md','docs','scripts','VERSION.txt') {
+    foreach ($name in 'runtime','Start-Polaris.cmd','LICENSE','README.md','README.ru.md','docs','scripts','VERSION.txt') {
         $source = Join-Path $PSScriptRoot $name
         if (Test-Path $source) {
             if ($name -eq 'docs' -or $name -eq 'scripts') {
                 New-Item -ItemType Directory -Path "$dest\$name" -Force | Out-Null
-                $files = if ($name -eq 'docs') { 'aio-gpt.md','aio-gpt.sha256' } else { 'check-aio.py','install-tinyasr.py' }
+                $files = if ($name -eq 'docs') { 'aio-gpt.md','aio-gpt.sha256' } else { 'check-aio.py','install-tinyasr.py','install-tiny-vanya.py' }
                 foreach ($file in $files) { Copy-Item -LiteralPath "$source\$file" -Destination "$dest\$name" -Force }
             } else {
                 Copy-Item -LiteralPath $source -Destination $dest -Recurse -Force

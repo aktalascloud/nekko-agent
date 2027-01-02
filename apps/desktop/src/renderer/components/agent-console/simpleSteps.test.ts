@@ -14,8 +14,7 @@ beforeEach(() => { mode.thinking = false; mode.folded = false; });
 describe('Simple activity disclosure', () => {
   it('uses the purpose summary and caret instead of a generic step count', () => {
     const html = render([thought, tool]);
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('▸');
+    expect(html).toContain('▾');
     expect(html).toContain('Read guidance');
     expect(html).not.toContain('Show steps');
     expect(html).not.toContain('Took 1 step');

@@ -24,7 +24,7 @@
 //! - `plugins:catalogImage(id, path)` → `{ mime, dataUrl }`: one of the
 //!   plugin's listed pictures (its `preview` or one of its `screenshots`),
 //!   fetched at the pinned commit, checked against the release's size and
-//!   SHA-256 and kept in `plugins/catalog-images/`. Any other path is refused.
+//!   SHA-256 and kept in `plugins/catalog-images/`, like a plugin's other files until it is installed. Any other path is refused.
 //! - `plugins:catalogInstall(id, approve?)` → like `plugins:install`, from the
 //!   catalog, with the same approval rules. A first install is counted, in the
 //!   background, only while Help improve Nekko Agent is on: the plugin's id and
@@ -37,7 +37,8 @@
 //!   connectors, everything it adds.
 
 use crate::routes::Ctx;
-use nekko_plugins::catalog::{self, Catalog, CatalogEntry, OFFICIAL_FOLDER, RAW_BASE};
+use futures_util::{StreamExt, TryStreamExt, stream};
+use nekko_plugins::catalog::{self, Catalog, CatalogEntry, OFFICIAL_FOLDER, RAW_BASE, Release, ReleaseFile};
 use nekko_plugins::kill_list::MAX_KILL_LIST_BYTES;
 use nekko_plugins::{Package, Store};
 use serde_json::{Value, json};
@@ -58,8 +59,28 @@ pub const CHANNELS: &[&str] = &[
 const REFRESH: Duration = Duration::from_secs(6 * 60 * 60);
 /// How soon a failed safety list fetch is tried again.
 const RETRY: Duration = Duration::from_secs(15 * 60);
-/// One request's limit.
-const TIMEOUT: Duration = Duration::from_secs(30);
+/// One request's limit, all of it. A connection that hangs is given up long before, by [`Patience`].
+const TIMEOUT: Duration = Duration::from_secs(120);
+/// How many of a plugin's files are downloaded at the same time.
+const FILES_AT_ONCE: usize = 4;
+
+/// How long a download waits on a connection that hangs, and the pauses before it is tried again.
+struct Patience {
+    connect: Duration,
+    /// No bytes for this long.
+    stall: Duration,
+    pauses: &'static [Duration],
+}
+const PATIENCE: Patience = Patience {
+    connect: Duration::from_secs(5),
+    stall: Duration::from_secs(10),
+    pauses: &[Duration::from_millis(500), Duration::from_secs(2)],
+};
+
+/// What a download that kept failing says. The desktop shows these two in the person's language
+/// (`downloadProblem` in PluginsBrowse.tsx): change both together.
+const OFFLINE: &str = "Couldn't reach GitHub. Check your internet connection and try again.";
+const GITHUB_DOWN: &str = "GitHub isn't answering right now. Try again in a few minutes.";
 const CACHE_FILE: &str = "catalog-cache.json";
 const COMMUNITY_CACHE_FILE: &str = "community-cache.json";
 
@@ -114,34 +135,64 @@ fn data_dir(ctx: &Ctx) -> PathBuf {
     ctx.profiles.active_stores().1.scope.dir().to_path_buf()
 }
 
-fn client(timeout: Duration) -> Result<reqwest::Client, String> {
+fn client(timeout: Duration, patience: &Patience) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(timeout)
+        .connect_timeout(patience.connect)
+        .read_timeout(patience.stall)
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())
 }
 
-/// A GET with a size limit. Redirects are not followed: the files live where the catalog says.
-async fn fetch(url: &str, max: usize) -> Result<Vec<u8>, String> {
-    fetch_within(url, max, TIMEOUT).await
+/// Why a download failed: `Passing` may work on another try, `Final` won't.
+enum Failure {
+    Passing(&'static str),
+    Final(String),
 }
 
-async fn fetch_within(url: &str, max: usize, timeout: Duration) -> Result<Vec<u8>, String> {
-    let mut res = nekko_net::send(CONNECTION, client(timeout)?.get(url))
-        .await
-        .map_err(|e| if e.is_blocked() { e.to_string() } else { format!("{url} could not be reached: {e}") })?;
-    if !res.status().is_success() {
-        return Err(format!("{url} answered {}", res.status()));
+/// A GET with a size limit, tried again when the connection or GitHub fails for a moment.
+/// Redirects are not followed: the files live where the catalog says.
+async fn fetch(url: &str, max: usize) -> Result<Vec<u8>, String> {
+    fetch_patiently(url, max, &PATIENCE).await
+}
+
+async fn fetch_patiently(url: &str, max: usize, patience: &Patience) -> Result<Vec<u8>, String> {
+    let mut pauses = patience.pauses.iter();
+    loop {
+        // Each try opens a new connection: the old one may be the one that hangs.
+        match fetch_once(url, max, TIMEOUT, patience).await {
+            Ok(bytes) => return Ok(bytes),
+            Err(Failure::Final(e)) => return Err(e),
+            Err(Failure::Passing(e)) => match pauses.next() {
+                Some(pause) => tokio::time::sleep(*pause).await,
+                None => return Err(e.into()),
+            },
+        }
     }
+}
+
+async fn fetch_once(url: &str, max: usize, timeout: Duration, patience: &Patience) -> Result<Vec<u8>, Failure> {
+    let request = client(timeout, patience).map_err(Failure::Final)?.get(url);
+    let mut res = nekko_net::send(CONNECTION, request)
+        .await
+        .map_err(|e| if e.is_blocked() { Failure::Final(e.to_string()) } else { Failure::Passing(OFFLINE) })?;
+    let status = res.status();
+    if status.is_server_error() || matches!(status.as_u16(), 408 | 429) {
+        return Err(Failure::Passing(GITHUB_DOWN));
+    }
+    if !status.is_success() {
+        return Err(Failure::Final(format!("{url} answered {status}")));
+    }
+    let too_large = || Failure::Final(format!("{url} is larger than expected"));
     if res.content_length().is_some_and(|n| n as usize > max) {
-        return Err(format!("{url} is larger than expected"));
+        return Err(too_large());
     }
     let mut out = Vec::new();
-    while let Some(chunk) = res.chunk().await.map_err(|e| format!("{url} could not be read: {e}"))? {
+    while let Some(chunk) = res.chunk().await.map_err(|_| Failure::Passing(OFFLINE))? {
         out.extend_from_slice(&chunk);
         if out.len() > max {
-            return Err(format!("{url} is larger than expected"));
+            return Err(too_large());
         }
     }
     Ok(out)
@@ -153,7 +204,7 @@ type Counts = BTreeMap<String, u64>;
 /// The counts Nekko Cloud keeps. `None` when it can't be asked: the page does without them.
 async fn fetch_counts() -> Option<Counts> {
     let url = format!("{}/v1/plugins/counts", conf().counts.as_ref()?.trim_end_matches('/'));
-    serde_json::from_slice(&fetch_within(&url, MAX_COUNTS_BYTES, COUNTS_TIMEOUT).await.ok()?).ok()
+    serde_json::from_slice(&fetch_once(&url, MAX_COUNTS_BYTES, COUNTS_TIMEOUT, &PATIENCE).await.ok()?).ok()
 }
 
 /// Counts one install, in the background: it never slows or fails the install. Sent only while the person helps
@@ -165,7 +216,7 @@ fn count_install(plugin: &str) {
     tokio::spawn(async move {
         for wait in [Duration::ZERO, Duration::from_secs(60)] {
             tokio::time::sleep(wait).await;
-            let Ok(client) = client(TIMEOUT) else { return };
+            let Ok(client) = client(TIMEOUT, &PATIENCE) else { return };
             match nekko_net::send(CONNECTION, client.post(&url).json(&body)).await {
                 Ok(res) if !res.status().is_server_error() => return,
                 Err(e) if e.is_blocked() => return,
@@ -301,11 +352,9 @@ async fn fetch_release(dir: &Path, id: &str) -> Result<(Package, Value), String>
     if let Some(b) = Store::new(dir).blocked(id) {
         return Err(format!("{id} is on Nekko's plugin safety list: {}", b.reason));
     }
-    let mut files = BTreeMap::new();
-    for f in &release.files {
-        let url = catalog::file_url_at(&conf().raw, entry, release, &f.path);
-        files.insert(f.path.clone(), fetch(&url, f.size as usize).await?);
-    }
+    let reads: Vec<_> = release.files.iter().map(|f| release_file(dir, entry, release, f)).collect();
+    let bytes: Vec<Vec<u8>> = stream::iter(reads).buffered(FILES_AT_ONCE).try_collect().await?;
+    let files: BTreeMap<String, Vec<u8>> = release.files.iter().map(|f| f.path.clone()).zip(bytes).collect();
     let pkg = catalog::verify_release(entry, release, files, official, &[]).map_err(|e| e.join("\n"))?;
     let mut about = json!({ "version": release.version, "commit": release.commit });
     if !official {
@@ -314,34 +363,58 @@ async fn fetch_release(dir: &Path, id: &str) -> Result<(Package, Value), String>
     Ok((pkg, about))
 }
 
-/// One listed picture of `id` as a data URL: from the kept copy when its bytes are still the listed ones,
-/// else fetched at the pinned commit and checked.
+/// Where a downloaded file is kept. The name is the listed digest (64 hex digits from the catalog reader), so it
+/// can't leave the folder.
+fn kept_file(dir: &Path, file: &ReleaseFile) -> PathBuf {
+    plugins_dir(dir).join("catalog-images").join(&file.sha256)
+}
+
+/// One file of a release: the kept copy when its bytes are still the listed ones, else fetched at the pinned commit
+/// and checked. Opening a plugin's page, inspecting it and installing it read the same files, and an install that
+/// failed half way goes on from the files it has.
+async fn release_file(
+    dir: &Path,
+    entry: &CatalogEntry,
+    release: &Release,
+    file: &ReleaseFile,
+) -> Result<Vec<u8>, String> {
+    use sha2::{Digest, Sha256};
+    let listed = |b: &[u8]| {
+        b.len() as u64 == file.size
+            && Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect::<String>() == file.sha256
+    };
+    let kept = kept_file(dir, file);
+    if let Some(b) = std::fs::read(&kept).ok().filter(|b| listed(b)) {
+        return Ok(b);
+    }
+    let bytes = fetch(&catalog::file_url_at(&conf().raw, entry, release, &file.path), file.size as usize).await?;
+    if !listed(&bytes) {
+        return Err(format!("{} is not the file the catalog lists", file.path));
+    }
+    if let Some(folder) = kept.parent() {
+        let _ = std::fs::create_dir_all(folder);
+        let _ = std::fs::write(&kept, &bytes);
+    }
+    Ok(bytes)
+}
+
+/// Once installed, a plugin has its own copy: only its pictures stay kept, for the page.
+async fn drop_kept_files(dir: &Path, id: &str) {
+    let Ok((entry, _)) = find(dir, id).await else { return };
+    let Some(release) = entry.release_for(&conf().app_version) else { return };
+    for f in release.files.iter().filter(|f| entry.image(&f.path).is_none()) {
+        let _ = std::fs::remove_file(kept_file(dir, f));
+    }
+}
+
+/// One listed picture of `id` as a data URL.
 async fn catalog_image(dir: &Path, id: &str, path: &str) -> Result<Value, String> {
     use base64::Engine as _;
-    use sha2::{Digest, Sha256};
     let (entry, _) = find(dir, id).await?;
     let entry = &entry;
     let file = entry.image(path).ok_or_else(|| format!("{path} is not a picture {id} lists"))?;
     let mime = catalog::image_mime(path).ok_or("not a png, jpeg or webp")?;
-    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
-    // The file name is the listed digest (64 hex digits from the catalog reader), so it can't leave the folder.
-    let kept = plugins_dir(dir).join("catalog-images").join(&file.sha256);
-    let bytes = match std::fs::read(&kept) {
-        Ok(b) if hex(&Sha256::digest(&b)) == file.sha256 => b,
-        _ => {
-            let release = &entry.releases[0];
-            let url = catalog::file_url_at(&conf().raw, entry, release, path);
-            let b = fetch(&url, file.size as usize).await?;
-            if b.len() as u64 != file.size || hex(&Sha256::digest(&b)) != file.sha256 {
-                return Err(format!("{path} is not the file the catalog lists"));
-            }
-            if let Some(folder) = kept.parent() {
-                let _ = std::fs::create_dir_all(folder);
-                let _ = std::fs::write(&kept, &b);
-            }
-            b
-        }
-    };
+    let bytes = release_file(dir, entry, &entry.releases[0], file).await?;
     let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
     Ok(json!({ "mime": mime, "dataUrl": format!("data:{mime};base64,{data}") }))
 }
@@ -376,7 +449,11 @@ pub async fn route(ctx: &Ctx, channel: &str, args: &[Value]) -> Result<Value, St
             let id = id(args)?;
             let approve = args.get(1).and_then(Value::as_str).map(str::to_string);
             let (pkg, release) = fetch_release(&dir, &id).await?;
-            let mut out = blocking(dir, move |store| to_value(store.install(&pkg, approve.as_deref())?)).await?;
+            let mut out =
+                blocking(dir.clone(), move |store| to_value(store.install(&pkg, approve.as_deref())?)).await?;
+            if out["status"] != "needsApproval" {
+                drop_kept_files(&dir, &id).await;
+            }
             if let Some(i) = out.get_mut("inspection") {
                 i["release"] = release;
             }
@@ -455,4 +532,67 @@ pub fn start(ctx: Ctx) {
             tokio::time::sleep(wait).await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    const QUICK: Patience = Patience {
+        connect: Duration::from_millis(500),
+        stall: Duration::from_millis(150),
+        pauses: &[Duration::from_millis(5), Duration::from_millis(5)],
+    };
+
+    /// Answers the connections in turn with `answers`, the last one from then on. An empty answer hangs.
+    async fn server(answers: &'static [&'static str]) -> (String, Arc<AtomicUsize>) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://127.0.0.1:{}/f", l.local_addr().unwrap().port());
+        let seen = Arc::new(AtomicUsize::new(0));
+        let count = seen.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut socket, _) = l.accept().await.unwrap();
+                let answer = answers[count.fetch_add(1, Ordering::SeqCst).min(answers.len() - 1)];
+                tokio::spawn(async move {
+                    let _ = socket.read(&mut [0u8; 2048]).await;
+                    let _ = socket.write_all(answer.as_bytes()).await;
+                    if answer.is_empty() || answer.contains("Length: 9") {
+                        tokio::time::sleep(Duration::from_secs(5)).await;
+                    }
+                });
+            }
+        });
+        (url, seen)
+    }
+
+    const OK: &str = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi";
+    const HALF: &str = "HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nhi";
+    const BUSY: &str = "HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    const GONE: &str = "HTTP/1.1 404 Gone\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
+    #[tokio::test]
+    async fn a_download_that_hangs_or_fails_for_a_moment_is_tried_again() {
+        for first in [&["", OK], &[HALF, OK], &[BUSY, OK]] {
+            let (url, seen) = server(first).await;
+            assert_eq!(fetch_patiently(&url, 10, &QUICK).await.unwrap(), b"hi");
+            assert_eq!(seen.load(Ordering::SeqCst), 2);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_download_that_keeps_failing_says_why_in_plain_words() {
+        for (answers, says, tries) in [(&[""], OFFLINE, 3), (&[BUSY], GITHUB_DOWN, 3)] {
+            let (url, seen) = server(answers).await;
+            assert_eq!(fetch_patiently(&url, 10, &QUICK).await.unwrap_err(), says);
+            assert_eq!(seen.load(Ordering::SeqCst), tries);
+        }
+        // A file that isn't there won't be there a second later.
+        let (url, seen) = server(&[GONE]).await;
+        assert!(fetch_patiently(&url, 10, &QUICK).await.unwrap_err().contains("404"));
+        assert_eq!(seen.load(Ordering::SeqCst), 1);
+    }
 }

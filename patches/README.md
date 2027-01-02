@@ -6,7 +6,7 @@
 
 ## Приложение
 
-[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko c1867f23a](https://github.com/nekko-labs/nekko-agent/commit/c1867f23a79249183eece12941f8eb779703db9f), включая [FeraVolt №62](https://github.com/feravolt/nekko-agent/pull/62). В готовом клоне изменения уже есть.
+[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko b7b632b43](https://github.com/nekko-labs/nekko-agent/commit/b7b632b43f22eeda407c22f5839cda3fa9e795d2), включая [FeraVolt №69](https://github.com/feravolt/nekko-agent/pull/69) на ревизии 85f9354af. В готовом клоне изменения уже есть.
 
 | Файл | Назначение |
 |---|---|
@@ -15,7 +15,7 @@
 | 0003 | Рой, RSI, выбор модели, LAN, Kilo Free и управление рассуждением |
 | 0004 | Сборка, проверки, CI, документация и спецификации |
 
-## llama.cpp · [1642219b9](https://github.com/ggml-org/llama.cpp/commit/1642219b9d39a152f273ed18627efc509affa075)
+## llama.cpp · [236835ddb](https://github.com/ggml-org/llama.cpp/commit/236835ddbce2ee3daa0f5c48729d91ab38f44777)
 
 [Порядок применения](llama.cpp/series). Включение в сборку и выполнение на каждом запросе различаются. Выбор ядра зависит от типа матрицы, размера запроса и свободной VRAM. Профиль NeoHorse Precision использует Vulkan, DIO, Turbo4 K/V и Q8-проектор на CPU. MTP и Loop T2 выключены.
 
@@ -42,7 +42,7 @@
 
 [build-valight.ps1](../scripts/polaris/build-valight.ps1) применяет [gdn-precision.patch](../scripts/polaris/gdn-precision.patch) к копии внешнего шейдера и собирает 12 SPIR-V, включая распаковку и декодирование Turbo4. Это отдельный этап. Имя каталога `atomic` нужно для совместимости путей запуска llama.cpp. В сборке Polaris нет движка Atomic HIP.
 
-## stable-diffusion.cpp · [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a)
+## stable-diffusion.cpp · [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9)
 
 [9 патчей](stable-diffusion.cpp/series) применяются последовательно. Исправления зависят от предыдущих изменений серии.
 
@@ -63,7 +63,7 @@
 
 ## Речь и управление рабочим столом
 
-[TinyASR 82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) получает [четыре патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. Четвёртый повторно использует состояния декодера для одинакового текста внутри одного поиска TDT ([TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217), 496ad8110). [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
+[TinyASR 1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) получает [четыре патча](tinyasr/series). Первый переиспользует фильтры Mel и буферы VAD. Второй позволяет повторно использовать оценки Silero при обработке готовой записи. Третий параллельно вычисляет признаки VAD на CPU. Четвёртый повторно использует состояния декодера для одинакового текста внутри одного поиска TDT ([TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217), 496ad8110). [Сборщик](../scripts/build-tinyasr.py) добавляет локальный CLI. Tiny Vanya F1 озвучивает ответы на CPU. Whisper остаётся отдельной утилитой.
 
 DeskDive 0.6.0-rc3 устанавливается отдельно как MCP по требованию. В серию патчей Неко не входит.
 

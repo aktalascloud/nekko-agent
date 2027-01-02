@@ -72,6 +72,16 @@ describe('voices', () => {
 });
 
 describe('toTranscriptRows', () => {
+  it('keeps an attachment-only reply but drops an empty reply', () => {
+    const prompt = msg('u', 'user', 'Send the notes.');
+    const reply = msg('a', 'assistant', '', { attachments: [{ name: 'notes.txt', text: 'Notes' }] });
+    const empty = msg('empty', 'assistant', '');
+    expect(rows([prompt, reply, empty])).toMatchObject([
+      { kind: 'msg', message: prompt },
+      { kind: 'msg', message: reply },
+    ]);
+  });
+
   it('lays a turn out as message, steps, answer', () => {
     const r = rows([
       msg('u', 'user', 'fix it'),
@@ -326,6 +336,11 @@ describe('estimateRowHeight', () => {
     const [long] = rows([msg('b', 'assistant', 'word '.repeat(400))]);
     expect(estimateRowHeight(long, 600)).toBeGreaterThan(estimateRowHeight(short, 600));
     expect(estimateRowHeight(long, 400)).toBeGreaterThan(estimateRowHeight(long, 900));
+  });
+  it('counts a line per working step, unless the chat folds them', () => {
+    const run = (n: number) => ({ key: 'a', kind: 'activity' as const, items: Array.from({ length: n }, () => ({ kind: 'note' as const, text: 'x' })) });
+    expect(estimateRowHeight(run(10), 600)).toBeGreaterThan(estimateRowHeight(run(2), 600));
+    expect(estimateRowHeight(run(10), 600, true)).toBe(estimateRowHeight(run(2), 600, true));
   });
 });
 

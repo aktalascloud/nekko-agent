@@ -12,13 +12,27 @@ import { summarizeSession } from '@nekko-agent/shared';
 import { runningSessionIds } from '../apps/desktop/src/renderer/liveRuns';
 import '../apps/desktop/src/renderer/styles.css';
 
-// Catalog pictures for a theme plugin: the real Agents page with the plugin's theme applied the way
+// Catalog pictures for a theme or panel plugin: the real Agents page with the plugin's theme applied the way
 // the app applies it (plugins:contributions -> setPluginThemePresets -> "From plugins"). No engine:
-// the bridge calls below answer as nekkod would. `?theme=<theme id>` picks the theme.
-const themeId = new URLSearchParams(location.search).get('theme') ?? manifest.contributes.themes[0].id;
+// the bridge calls below answer as nekkod would. `?theme=<theme id>` picks the theme. A plugin with
+// panels and no themes is drawn in Nekko's own look, `dark` or `light`, with its panel under the chat.
+const themeId = new URLSearchParams(location.search).get('theme') ?? 'dark';
+const themes: any[] = manifest.contributes.themes ?? [];
+const panels: any[] = manifest.contributes.panels ?? [];
 const from = { plugin: manifest.id, name: manifest.name, version: manifest.version, level: 'style', verified: true };
-const items = manifest.contributes.themes.map((t: any) => ({ kind: 'theme', id: `${manifest.id}:${t.id}`, part: t.id, detail: t, from }));
-const mode = manifest.contributes.themes.find((t: any) => t.id === themeId).mode;
+const items = themes.map((t: any) => ({ kind: 'theme', id: `${manifest.id}:${t.id}`, part: t.id, detail: t, from }));
+const mode = themes.find((t: any) => t.id === themeId)?.mode ?? themeId;
+const surfaces = panels.map((p: any) => ({ kind: 'panel', id: `${manifest.id}:${p.id}`, label: p.label, slots: p.slots, entry: p.entry, platforms: ['desktop'], from: { ...from, level: 'mod' } }));
+// What a plugin keeps for the chat in the picture, by plugin id, as its own panel stores it.
+const chatData: Record<string, Record<string, unknown>> = {
+  'nekko.notes': { 'notes-1': [
+    { id: 'n1', title: 'Cap the wait at 30 seconds', body: 'Agreed with the sync team.' },
+    { id: 'n2', title: 'Ask Sam about the 502 errors on Monday', body: '' },
+    { id: 'n3', title: 'Next: the same backoff for uploads', body: '' },
+    { id: 'n4', title: 'Release note: retries are gentler now', body: '' },
+  ] },
+};
+const kept = chatData[manifest.id] ?? {};
 
 const provider = { id: 'anthropic', kind: 'anthropic', enabled: true, label: 'Anthropic', baseUrl: '', apiKey: 'sk-ant-evidence' };
 const models = [{ id: 'claude-sonnet-4-5', providerId: 'anthropic', name: 'Claude Sonnet', contextWindow: 128000, effort: { levels: [{ effort: 'low' }, { effort: 'medium' }, { effort: 'high' }], default: 'medium' } }];
@@ -50,7 +64,7 @@ const records = [
   mk('c', 'Summarise last week\'s changes', 'What changed in the engine last week?', 'Three areas: plugins, the memory recall and the release scripts.'),
   mk('d', 'Rename the settings module', 'Rename settings to preferences.', 'Done: 14 files changed, tests pass.'),
 ];
-const settings: any = { providers: [provider], workspaceFolders: [], workspaces: [], mascotEnabled: false, theme: mode, themePreset: `${manifest.id}:${themeId}`, experimental: {}, agent: {}, ui: {}, commandWall: { ...DEFAULT_WALL_STATE, root: { id: 'pane_1', kind: 'chat', refId: 'main' }, zones: true, activeZone: 'pane_1', layout: { ...DEFAULT_WALL_STATE.layout, mode: 'grid' }, autoAdd: false, watermark: Date.now(), dock: { ...DEFAULT_WALL_STATE.dock, show: true, simpleShow: true }, agentPanel: { show: false, orientation: 'vertical' } } };
+const settings: any = { providers: [provider], workspaceFolders: [], workspaces: [], mascotEnabled: false, theme: mode, ...(themes.length ? { themePreset: `${manifest.id}:${themeId}` } : {}), experimental: {}, agent: {}, ui: {}, commandWall: { ...DEFAULT_WALL_STATE, root: { id: 'pane_1', kind: 'chat', refId: 'main' }, zones: true, activeZone: 'pane_1', layout: { ...DEFAULT_WALL_STATE.layout, mode: 'grid' }, autoAdd: false, watermark: Date.now(), dock: { ...DEFAULT_WALL_STATE.dock, show: true, simpleShow: true }, agentPanel: { show: false, orientation: 'vertical' } } };
 const listeners = new Set<any>();
 // Seven days of plausible use, ending today (UTC, as the Budget and Utilization monitors count).
 const daily = () => [...Array(8)].map((_, i) => {
@@ -62,8 +76,10 @@ const bridge: any = {
   getSettings: async () => useStore.getState().settings,
   listProviders: async () => [provider],
   pluginContributions: async () => ({ items, problems: [], safeMode: false }),
-  pluginSurfaces: async () => ({ items: [], slots: [], problems: [], safeMode: false }),
-  listPlugins: async () => [],
+  pluginSurfaces: async () => ({ items: surfaces, slots: [], problems: [], safeMode: false }),
+  listPlugins: async () => (surfaces.length ? [{ id: manifest.id, enabled: true, permissions: [], contentHash: 'shot' }] : []),
+  pluginChatKeys: async () => ({ ok: true, value: Object.keys(kept) }),
+  pluginChatGet: async (_plugin: string, _chat: string, key: string) => ({ ok: true, value: kept[key] ?? null }),
   getLimits: async () => ({ planType: 'pro', creditsState: 'disabled', windows: [
     { id: 'session', label: 'Session (5h)', scope: 'session', usedPercent: 34, resetAt: Date.now() + 2.6 * 3600_000, status: 'allowed' },
     { id: 'weekly', label: 'Weekly', scope: 'weekly', usedPercent: 21, resetAt: Date.now() + 4.2 * 86400_000, status: 'allowed' }] }),
@@ -88,4 +104,5 @@ localStorage.clear();
 useStore.setState({ view: 'command', providers: [provider], providersLoaded: true, models, activeProviderId: 'anthropic', sessions: records.map(summarizeSession), terminals: [], workspaces: [], activeSessionId: 'main', activeWorkspaceId: null, settings, settingsLoaded: true, onboardingOpen: false, pluginSurfaces: [], activeSkillsBySession: {}, prsBySession: {}, installedSkillDefs: [], contextPanelOpen: false, pushToast: () => '' } as any);
 records.forEach(putCachedSession);
 void useStore.getState().loadPluginThemes();
+void useStore.getState().loadPluginSurfaces();
 createRoot(document.getElementById('root')!).render(<UpdateProvider><App /></UpdateProvider>);

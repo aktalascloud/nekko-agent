@@ -578,7 +578,9 @@ fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEf
         && config["kind"] == "llamacpp"
         && base.starts_with("http://127.0.0.1:")
         && nekko_engine::launch::is_neohorse(model_id);
-    let profile = if neo {
+    let network_neo =
+        config["id"] == "neo-lan" && config["kind"] == "openai-compat" && model_id == "local/NeoHorse_Precision";
+    let profile = if neo || network_neo {
         json!({"levels":[
             {"effort":"off","description":"Без отдельного рассуждения"},
             {"effort":"low","description":"До 256 токенов рассуждения"},

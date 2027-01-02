@@ -2,12 +2,13 @@ import { russian } from '../russian.js';
 
 const guide = 'https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md';
 const sections = [
-  ['MiniCPM5', 'minicpm5'],
-  ['E5 · Laya', 'e5--laya'],
-  ['MOSS · LoRA · MODNet', 'moss'],
-  ['Wan 2.2', 'wan-22'],
-  ['ACE-Step', 'ace-step'],
-  ['Tiny Vanya · TinyASR · SA3', 'tiny-vanya--tinyasr--sa3'],
+  ['E5 · Laya', 'agents'],
+  ['Juggernaut Turbo V2', 'photo'],
+  ['GPEN · GaterV3 · ClearReality', 'restore'],
+  ['Wan 2.2 · RIFE', 'video'],
+  ['Stable Audio 3', 'sfx'],
+  ['ACE-Step 1.5 Turbo', 'music'],
+  ['Tiny Vanya · TinyASR', 'voice'],
 ];
 
 function ModelLink({ title, url = guide }: { title: string; url?: string }) {

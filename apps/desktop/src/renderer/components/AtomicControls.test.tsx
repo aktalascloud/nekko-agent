@@ -49,7 +49,7 @@ it('keeps the slower local catalog alive when a cloud default answers first', as
   await act(async () => render());
   await act(async () => release([muse]));
   expect(listModels).toHaveBeenCalledTimes(2);
-  const row=host.querySelector<HTMLElement>('[data-model-column="local"] [data-model-name]');
+  const row=host.querySelector<HTMLElement>('[data-provider-group="provider:nekko-engine"] [data-model-name]');
   expect(row?.textContent).toContain('Muse Glimmer');
   await act(async () => row!.click());
   expect(pick).toHaveBeenCalled();
@@ -59,16 +59,21 @@ it('lists LAN beside NeoHorse and selects its real provider and model as primary
   const local = {id:'nekko-engine',label:'Local',enabled:true,kind:'llamacpp',baseUrl:'http://127.0.0.1:11500/v1'} as ProviderConfig;
   const lan = {id:'lan',label:'LAN',enabled:true,kind:'openai-compat',baseUrl:'http://10.0.0.2:8000/v1'} as ProviderConfig;
   const neo = {id:'local/NeoHorse_Precision',providerId:local.id,name:'NeoHorse Precision'};
+  const remote = {...lan, id:'neo-lan', label:'NeoHorse LAN', baseUrl:'http://10.0.0.3:8000/v1'};
   const glimmer = {id:'glimmer-open-gsq',providerId:lan.id,name:'glimmer-open-gsq'};
   const pick = vi.fn();
-  vi.stubGlobal('nekko',{listModels:async (id:string) => id === local.id ? [neo] : [glimmer]});
-  await act(async () => root.render(<ModelPicker expanded open providers={[local,lan]} providerId={local.id}
+  vi.stubGlobal('nekko',{listModels:async (id:string) => id === local.id ? [neo] : id === remote.id ? [{...neo,providerId:remote.id,name:'Remote Precision'}] : [glimmer]});
+  await act(async () => root.render(<ModelPicker expanded open providers={[local,lan,remote]} providerId={local.id}
     models={[neo]} modelId={neo.id} onModel={pick} onProvider={vi.fn()} onOpenChange={vi.fn()}/>));
-  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-column="local"] [data-model-name]'));
+  const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-model-part="local"] [data-model-name]'));
   const row = rows.find(el => el.textContent?.includes(glimmer.id));
   expect(row).toBeDefined();
   await act(async () => row!.click());
   expect(pick).toHaveBeenCalledWith(lan.id, glimmer.id);
+  const other = rows.find(el => el.textContent?.includes('Remote Precision'));
+  expect(other).toBeDefined();
+  await act(async () => other!.click());
+  expect(pick).toHaveBeenLastCalledWith(remote.id, neo.id);
 });
 
 it('uses Atomic groups, discards a stale generic split and actually reloads with the selected KV', async () => {

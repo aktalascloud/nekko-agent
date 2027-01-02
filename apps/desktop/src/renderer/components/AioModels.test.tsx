@@ -13,7 +13,8 @@ it('opens the same public catalogue from setup and model settings', () => {
     [...renderToStaticMarkup(<AioModels categories={categories} />).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   expect(links(false)).toEqual([root]);
   expect(links(true)).toEqual([
-    root, 'https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF',
-    ...['minicpm5', 'e5--laya', 'moss', 'wan-22', 'ace-step', 'tiny-vanya--tinyasr--sa3'].map(s => root + '#' + s),
+    root,
+    'https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF',
+    ...['#agents', '#photo', '#restore', '#video', '#sfx', '#music', '#voice'].map(s => root + s),
   ]);
 });

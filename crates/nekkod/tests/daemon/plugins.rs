@@ -765,11 +765,28 @@ async fn a_plugin_installs_from_nekkos_catalog_and_the_safety_list_stops_it() {
     let (code, inspection) = post(d.port, "plugins:catalogInspect", json!(["nekko.calm"]), Some(TOKEN)).await;
     assert_eq!(code, 200, "{inspection}");
     assert_eq!(inspection["release"]["commit"], "c".repeat(40));
+    // What the inspection downloaded is what installs: nothing is asked of GitHub again.
+    let kept = |root: &std::path::Path| {
+        let mut found = Vec::new();
+        let mut folders = vec![root.to_path_buf()];
+        while let Some(f) = folders.pop() {
+            for e in std::fs::read_dir(f).into_iter().flatten().flatten() {
+                if e.path().is_dir() {
+                    folders.push(e.path());
+                } else if e.path().parent().is_some_and(|p| p.ends_with("catalog-images")) {
+                    found.push(e.path());
+                }
+            }
+        }
+        found.len()
+    };
+    assert_eq!(kept(&root), 2, "the manifest and the picture");
     let (_, out) = post(d.port, "plugins:catalogInstall", json!(["nekko.calm"]), Some(TOKEN)).await;
     assert_eq!(out["status"], "needsApproval", "nothing installs unseen");
     let (_, out) =
         post(d.port, "plugins:catalogInstall", json!(["nekko.calm", inspection["fingerprint"]]), Some(TOKEN)).await;
     assert_eq!(out["status"], "installed", "{out}");
+    assert_eq!(kept(&root), 1, "installed, only the picture stays kept");
     let (_, out) = post(d.port, "plugins:catalog", json!([]), Some(TOKEN)).await;
     assert_eq!(out["catalog"]["plugins"][0]["installed"], "1.0.0");
     let (_, contributions) = post(d.port, "plugins:contributions", json!([]), Some(TOKEN)).await;

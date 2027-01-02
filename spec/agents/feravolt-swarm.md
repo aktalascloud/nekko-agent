@@ -19,6 +19,12 @@ Automated checks cover journal logic. Long-term use across real user sessions is
 
 List the configured LAN provider under Local alongside the built-in engine. Selecting its model passes both provider and model IDs. Keep network restrictions intact. Allow three LAN roles, five ranked Kilo participants and seven on-device roles, with independent selections. The built-in NeoHorse profiles advertise off by default and low, medium, high and xhigh reasoning budgets of 256, 1024, 4096 and 8192 tokens. Apply the budget to the local model only. No change to LAN sampling or personal memory isolation.
 
+## NeoHorse LAN on Windows Polaris
+
+Select `neo-lan` and `local/NeoHorse_Precision` independently of the built-in provider with the same model id. A chat may use this computer as lead or consult it from a different lead. The lead receives normal chat context. Swarm requests carry the question and role instructions only. Limit dispatch to three roles in batches of two. Inherit reasoning only from a matching lead. For swarm jobs reject offline, cloud-only, missing credentials, unknown routes and non-private endpoints without falling back to Glimmer. The user supplies the endpoint and key in their own profile. HTTP is plaintext.
+
+Implemented and checked with an isolated desktop profile and two simultaneous LAN replies. Provider selection, duplicate ids and privacy boundaries have automated coverage. Sustained concurrency depends on server slots.
+
 ## LAN on Windows
 
 An enabled OpenAI-compatible provider with id `lan` and a private IPv4 API endpoint ending in `/v1` offers `glimmer-open-gsq` as a main model and independently as a swarm worker for the built-in engine or Kilo. The daemon accepts suggestions for the exact LAN provider, model and private endpoint, so LAN can also lead a swarm. Keep local notes out of the LAN lead’s worker inputs. Both paths request temperature 1, top_p 0.95, top_k 64 and default to xhigh reasoning. The Glimmer picker offers low, medium, high and xhigh. Send the selected reasoning_effort on the next turn, including after changing back to low. LAN workers follow the Glimmer lead’s level and otherwise use xhigh. Keep unsupported settings out of requests. The server controls actual reasoning length. Never select LAN automatically.

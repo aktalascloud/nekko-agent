@@ -28,8 +28,8 @@ if($Prepare){
     Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
     if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
     Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-    '1642219b9 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
-    '400a530 Polaris Vulkan' | Set-Content "$sd/version.txt"
+    '236835ddb Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
+    '46b35a9 Polaris Vulkan' | Set-Content "$sd/version.txt"
     (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
     node scripts/polaris/desktop.cjs
     $env:NEKKO_POLARIS_VERSION=(Get-Content VERSION.txt -Raw).Trim()

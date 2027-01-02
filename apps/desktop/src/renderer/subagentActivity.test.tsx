@@ -164,7 +164,7 @@ it('bounds safe plain-text summaries and long prompt/result collapsed markup', (
   const tool = renderToStaticMarkup(<ToolCard call={call} />);
   expect(tool).toContain('aria-expanded="false"');
   expect(tool).not.toContain('PRIVATE PROMPT');
-  const memory = new Map<string, unknown>([['row:group-open', true], ['row:step-1-open', true]]);
+  const memory = new Map<string, unknown>([['activity-disclosure:spawn', true], ['row:group-open-step-1-open', true]]);
   const expanded = renderToStaticMarkup(<RowMemoryContext.Provider value={memory}><RowKeyContext.Provider value="row"><ActivityGroup items={[{ kind: 'tool', call, result }]} streaming /></RowKeyContext.Provider></RowMemoryContext.Provider>);
   expect(expanded).toContain('PRIVATE PROMPT');
   expect(expanded).toContain('PRIVATE RESULT');

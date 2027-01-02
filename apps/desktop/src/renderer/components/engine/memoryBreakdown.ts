@@ -1,5 +1,5 @@
 import type { GpuStats, LoadParams, PlacementPlan, SystemStats } from '@nekko-agent/shared';
-import { engineKvDefault } from '@nekko-agent/shared';
+import { engineKvDefault, modelGpu } from '@nekko-agent/shared';
 import { formatTokens } from '../runtimes/verdict.js';
 import { PRECISIONS, contextPerSession, runOnOf, sessionsOf } from './loadSettings.js';
 import { tx } from '../../texts.js';
@@ -185,7 +185,8 @@ export function livePools(input: {
   /** Overload protection's floor, or null when it is off. */
   reserveBytes: number | null;
 }): LivePool[] {
-  const { gpu, system, models, loading, reserveBytes } = input;
+  const { system, models, loading, reserveBytes } = input;
+  const gpu = modelGpu(input.gpu);
   const g = gpu && gpu.totalMB > 0 ? gpu : null;
   const hasGpu = g !== null;
   const unified = input.unified || !!gpu?.unified;

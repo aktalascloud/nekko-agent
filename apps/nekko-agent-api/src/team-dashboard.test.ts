@@ -5,10 +5,13 @@
  * No real push notifications are sent; push dispatch is replaced by a spy.
  */
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ADMIN_EMAILS } from "./admins.js";
 import type { Db } from "./db.js";
-import { migrate } from "./migrate.js";
+import { migrate, MIGRATIONS_DIR } from "./migrate.js";
 import { buildServer } from "./server.js";
 import { pgliteDb } from "./test-db.js";
 
@@ -28,7 +31,8 @@ function server(opts: Parameters<typeof buildServer>[0] = { db, allowedOrigins: 
 
 /** Creates a user, inserts them into staff_members, and returns a bearer token. */
 async function staffUser(role: "staff" | "admin" = "staff"): Promise<{ token: string; userId: string; email: string }> {
-  const email = `staff-${Math.random().toString(36).slice(2)}@nekkolabs.com`;
+  // An admin has to be on the fixed list; any other staff account is not.
+  const email = role === "admin" ? ADMIN_EMAILS[0] : `staff-${Math.random().toString(36).slice(2)}@nekkolabs.com`;
   const { rows } = await db.query<{ id: string }>(
     "insert into users (email, email_verified) values ($1, true) returning id",
     [email],
@@ -672,6 +676,95 @@ describe("staff members", () => {
     });
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toBe("cannot-demote-self");
+  });
+
+  const members = (app: ReturnType<typeof server>, token: string) => app.inject({ method: "GET", url: "/v1/staff/members", headers: auth(token) });
+  const change = (app: ReturnType<typeof server>, token: string, id: string, role: string) =>
+    app.inject({ method: "PATCH", url: `/v1/staff/members/${id}`, headers: auth(token), payload: { role } });
+  const add = (app: ReturnType<typeof server>, token: string, payload: Record<string, unknown>) =>
+    app.inject({ method: "POST", url: "/v1/staff/members", headers: auth(token), payload });
+
+  it("an admin needs the list, a proven email and the role, all three", async () => {
+    const app = server();
+    const { token, userId, email } = await staffUser("admin");
+    expect((await members(app, token)).statusCode).toBe(200);
+
+    await db.query("update staff_members set role = 'staff' where user_id = $1", [userId]);
+    expect((await members(app, token)).statusCode, "role missing").toBe(403);
+    await db.query("update staff_members set role = 'admin' where user_id = $1", [userId]);
+
+    await db.query("update users set email = 'someone@nekkolabs.com' where id = $1", [userId]);
+    expect((await members(app, token)).statusCode, "not on the list").toBe(403);
+    await db.query("update users set email = $2 where id = $1", [userId, email.toUpperCase()]);
+    expect((await members(app, token)).statusCode, "case does not matter").toBe(200);
+
+    await db.query("update users set email_verified = false where id = $1", [userId]);
+    expect((await members(app, token)).statusCode, "email not proven").toBe(404);
+  });
+
+  it("refuses to promote someone outside the list, and audits a change", async () => {
+    const app = server();
+    const { token } = await staffUser("admin");
+    const other = await staffUser("staff");
+    const refused = await change(app, token, other.userId, "admin");
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toBe("not-on-admin-list");
+
+    await db.query("update users set email = $2 where id = $1", [other.userId, ADMIN_EMAILS[1]]);
+    expect((await change(app, token, other.userId, "admin")).json()).toEqual({ id: other.userId, role: "admin" });
+    const { rows } = await db.query("select target_id, detail from staff_audit_log where action = 'change_role'");
+    expect(rows).toEqual([{ target_id: other.userId, detail: { from: "staff", to: "admin" } }]);
+  });
+
+  it("adds a member who has signed in, once, and only a listed email as admin", async () => {
+    const app = server();
+    const { token } = await staffUser("admin");
+    const person = await regularUser();
+    expect((await add(app, token, { email: person.email, role: "admin" })).json().error).toBe("not-on-admin-list");
+    expect((await add(app, token, { email: ADMIN_EMAILS[1], role: "admin" })).json().error).toBe("no-verified-account");
+    expect((await add(app, token, { email: person.email })).statusCode).toBe(400);
+    expect((await add(app, token, { role: "staff" })).statusCode).toBe(400);
+
+    const added = await add(app, token, { email: person.email.toUpperCase(), role: "staff" });
+    expect(added.statusCode).toBe(201);
+    expect(added.json()).toEqual({ id: person.userId, role: "staff" });
+    expect((await add(app, token, { email: person.email, role: "staff" })).json().error).toBe("already-member");
+    expect((await db.query("select 1 from staff_audit_log where action = 'add_member'")).rows).toHaveLength(1);
+  });
+
+  it("does not report an added member whose transaction fails to commit", async () => {
+    const { token } = await staffUser("admin");
+    const person = await regularUser();
+    const failing: Db = { ...db, transaction: (fn) => db.transaction(async (tx) => { await fn(tx); throw new Error("commit failed"); }) };
+    const app = server({ db: failing, allowedOrigins: [] });
+    expect((await add(app, token, { email: person.email, role: "staff" })).statusCode).toBe(500);
+    expect((await db.query("select 1 from staff_members where user_id = $1", [person.userId])).rows).toHaveLength(0);
+  });
+
+  it("says who can be made an admin", async () => {
+    const app = server();
+    const { token, email } = await staffUser("admin");
+    const other = await staffUser();
+    const list = (await members(app, token)).json().members as { email: string; can_be_admin: boolean }[];
+    expect(Object.fromEntries(list.map((m) => [m.email, m.can_be_admin]))).toEqual({ [email]: true, [other.email]: false });
+  });
+
+  it("only an admin adds members", async () => {
+    const app = server();
+    const person = await regularUser();
+    expect((await add(app, person.token, { email: person.email, role: "staff" })).statusCode).toBe(404);
+    expect((await add(app, (await staffUser()).token, { email: person.email, role: "staff" })).statusCode).toBe(403);
+  });
+
+  it("the migration gives the role to listed accounts with a proven email only", async () => {
+    await db.query(`insert into users (email, email_verified) values
+      ('Philip@nekkolabs.com', true), ('davide@nekkolabs.com', true), ('matt@nekkolabs.com', false), ('other@nekkolabs.com', true)`);
+    await db.query("insert into staff_members (user_id, role) select id, 'staff' from users where email = 'davide@nekkolabs.com'");
+    const sql = await readFile(join(MIGRATIONS_DIR, "0048_admin_role.sql"), "utf8");
+    for (const email of ADMIN_EMAILS) expect(sql).toContain(`'${email}'`);
+    await db.query(sql);
+    const { rows } = await db.query("select lower(u.email) as email, sm.role from staff_members sm join users u on u.id = sm.user_id order by 1");
+    expect(rows).toEqual([{ email: "davide@nekkolabs.com", role: "admin" }, { email: "philip@nekkolabs.com", role: "admin" }]);
   });
 });
 
