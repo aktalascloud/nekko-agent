@@ -793,6 +793,24 @@ impl SettingsStore {
                 settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
             }
         }
+        // MOSS can be installed separately, after the first run and without a local chat model.
+        let images = root.join("images");
+        let jug = "moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ";
+        let legacy = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
+        let has_jug = images.join("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf").is_file();
+        let has_old = images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file();
+        if has_jug && !has_old && settings.get("agentPictureModel").and_then(Value::as_str) == Some(legacy) {
+            settings.insert("agentPictureModel".into(), json!(jug));
+        }
+        if (has_jug || has_old) && settings.get("polarisMossV2") != Some(&Value::Bool(true))
+            && let Some(engine) = settings.entry("engine").or_insert(json!({})).as_object_mut()
+            && let Some(rows) = engine.entry("modelFolders").or_insert(json!([])).as_array_mut()
+        {
+            if !rows.iter().any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)) {
+                rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
+            }
+            settings.insert("polarisMossV2".into(), json!(true));
+        }
         if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
             return settings;
         }
@@ -837,14 +855,7 @@ impl SettingsStore {
                         }
                         rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
                     }
-                    let images = root.join("images");
-                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
-                        && !rows.iter().any(|r| {
-                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
-                        })
-                    {
-                        rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
-                    }
+
                 }
             }
             if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {

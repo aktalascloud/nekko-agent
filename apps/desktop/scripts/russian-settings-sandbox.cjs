@@ -46,7 +46,7 @@ app.whenReady().then(async () => {
         } }),
         voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
         voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
-        listExternalSkills: async () => [], engineModels: async () => [{id:muse}, {id:'moss/MOSS-Qizhen-V4'}],
+        listExternalSkills: async () => [], engineModels: async () => [{id:muse}, {id:'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'}],
         updateSettings: async patch => ({ ...f.store.getState().settings, ...patch }),
       });
       let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };

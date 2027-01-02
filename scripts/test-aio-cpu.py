@@ -27,7 +27,7 @@ def media_turns(api, photos, output):
     ]:
         action = 'combine' if name == 'background' else name
         video = action == 'animate'
-        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
                       cfgScale=1, steps=4 if video else 8, seed=281238)
         if action == 'generate':
@@ -124,7 +124,7 @@ def exercise(exe, profile, mode, photos=None, output=None):
         else:
             assert selected.startswith("local/MiniCPM5-"), selected
             assert not any("neohorse" in name.lower() for name in ids)
-        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        assert selected in ids and any(name == 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ' for name in ids), ids
         while elapsed() < 45000:
             status = api('decide:status')
             if status.get('loaded') and status.get('embeddings') and api('engine:running'):

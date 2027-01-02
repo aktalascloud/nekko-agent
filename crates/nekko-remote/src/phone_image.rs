@@ -65,7 +65,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
     // Only the local desktop accepts the MOSS switches. Signed phone messages
     // keep the original parameter allowlist, integer CFG and size constraints.
     let moss = !integer_cfg
-        && value["modelId"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"));
+        && value["modelId"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ") || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"));
     let grid = if moss { 16.0 } else { p["sizeMultiple"].as_f64().unwrap_or(0.0) };
     for key in o.keys() {
         if moss && matches!(key.as_str(), "enable_hr" | "upscale4x") && value[key].is_boolean() {
@@ -131,7 +131,7 @@ fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
             && matches!(value[key].as_str(), Some("generate" | "enhance" | "edit" | "combine"))
             && value["params"]["modelId"]
                 .as_str()
-                .is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))
+                .is_some_and(|s| s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ") || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))
         {
             continue;
         }

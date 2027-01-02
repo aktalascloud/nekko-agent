@@ -283,7 +283,10 @@ fn native(body: &Value) -> Value {
 
 #[test]
 fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
-    let req = json!({"modelId": launch::MOSS_QIZHEN, "prompt": "mountains", "seed": 42});
+    assert!(launch::is_moss_profile(launch::MOSS_QIZHEN));
+    assert!(launch::is_moss_profile(launch::MOSS_JUGGERNAUT));
+    assert!(!launch::is_moss_profile("moss/other"));
+    let req = json!({"modelId": launch::MOSS_JUGGERNAUT, "prompt": "mountains", "seed": 42});
     let b: Value = serde_json::from_str(&launch::image_generation_body(&req).unwrap()).unwrap();
     assert_eq!(b["size"], "560x832");
     let args = native(&b);
