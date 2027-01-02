@@ -1,20 +1,20 @@
 # Локальная сборка Polaris
 
-## 0.12.1035
+## 0.12.1036
 
-Слияние FeraVolt по №65 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
+Слияние FeraVolt по №68 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
 
 ## Исходники после 0.12.1034
 
 В [релизе 0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches) было 20 патчей llama.cpp. Из текущей серии исключён отладочный переключатель №16 для ручного задания высоты блока Flash Attention. Штатный запуск его не задавал. Для точного повторения старого релиза используйте его тег целиком. Для текущих исходников следуйте [реестру патчей](../../patches/README.md).
 
-FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
+FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d были адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с четырьмя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
 
-DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
+DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. В чистой копии с core.autocrlf=false примените `git apply --index <путь-к-репозиторию>/scripts/polaris/deskdive-roi.patch` из [PR 472](https://github.com/lymvista/DeskDive/pull/472). Контрольный git write-tree до правок Cargo.toml — `207d6e94d071cc3797774739298f0998c7cf7497`. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 
 ## Проверка NeoHorse при 128К
 
-Ветка Polaris использует [llama.cpp 7f5d6806d](https://github.com/ggml-org/llama.cpp/commit/7f5d6806daf908a21f9ce87afc5ef23eb6e5086e). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
+Ветка Polaris использует [llama.cpp 1642219b9](https://github.com/ggml-org/llama.cpp/commit/1642219b9d39a152f273ed18627efc509affa075). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
 
 Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
 
@@ -102,7 +102,7 @@ git -C .scratch/valight-src checkout --detach 4e7027c6e132bff56366bfb69823459eac
 
 ### GDN и TurboQuant4
 
-Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `7f5d6806d`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `1642219b9`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 
 - При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 - Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -149,7 +149,7 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
    к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
    Этот каталог нужен для статической линковки ONNX Runtime.
-5. Соберите 7f5d6806d из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
+5. Соберите 1642219b9 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
    Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
    Серия содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
    для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -160,13 +160,13 @@ Rust 1.96.0 MSVC, библиотеки MSVC 14.44, Windows SDK, CMake, Ninja, Mi
    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
      "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
      -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-     -DLLAMA_BUILD_COMMIT=7f5d6806d-polaris `
+     -DLLAMA_BUILD_COMMIT=1642219b9-polaris `
      -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
      -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
    ninja -C build -j 8 llama-server
    ```
 
-   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `409460cbb8110d6eaad603517132e10e6ea7ddaf`.
+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `7c8309f5ab222935d0413d17c25f43a6833d99df`.
 
    Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
    Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),

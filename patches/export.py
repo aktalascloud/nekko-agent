@@ -71,7 +71,7 @@ directory = PATCHES / "llama.cpp"
 ordered = ordered_patches(directory)
 if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     replay(llama, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="409460cbb8110d6eaad603517132e10e6ea7ddaf")
+           expected_tree="7c8309f5ab222935d0413d17c25f43a6833d99df")
     print("llama.cpp Polaris replay OK")
 else:
     print("llama.cpp skipped (set NEKKO_LLAMA_SOURCE)")
@@ -89,7 +89,7 @@ directory = PATCHES / "tinyasr"
 ordered = ordered_patches(directory)
 if (tiny / ".git").exists() or os.environ.get("NEKKO_TINYASR_SOURCE"):
     replay(tiny, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="47e90e7e518f6c09e64a1d4a39dcaeb40bfa4b41")
+           expected_tree="e18133eeefb2bbde2baff233aa84c015cb5cd236")
     print("TinyASR replay OK")
 else:
     print("TinyASR skipped (set NEKKO_TINYASR_SOURCE)")

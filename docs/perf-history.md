@@ -11,6 +11,28 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Polaris · 0.12.1036 (2027-01-02)
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, one 131072 slot, CPU Q8 projector, Turbo4, unchanged NeoHorse Precision. A Vulkan device query returned subgroup min/max 64/64, shared memory 32768 bytes, shaderFloat16 false and shaderInt8 true. The packed FP16 change in [llama.cpp 36461](https://github.com/ggml-org/llama.cpp/pull/36461) and the Wave32 FP16 tile path in [stable-diffusion.cpp 2799](https://github.com/leejet/stable-diffusion.cpp/pull/2799) cannot be used as written.
+
+Paired release controls on this machine, prefill / decode tokens per second. 2048 prompt tokens + 128 generated, uncached, seed 42, greedy, EOS ignored. Installation packaging and CPU build checks overlapped these short runs. No full-window claim.
+
+0.12.1035 gave 185.28 / 29.97 and 185.74 / 30.15. 0.12.1036 gave 185.41 / 30.15 and 185.63 / 30.23. All four output hashes were identical. The measured change is small relative to the run-to-run variation.
+
+The following trials used rebuilt llama.cpp 1642219b9, the same 19 patches and 12 Valight SPIR-V modules. Each row records the last 2048 + 128 sample. The Q6 row trials used two samples without chat, the others used `--chat` with a 512-token Russian story. Some builds ran concurrently, so sub-percent differences do not justify a new default.
+
+| Trial | Prefill | Decode | Story tok/s | Calibration |
+| --- | ---: | ---: | ---: | ---: |
+| 44 projections, CPU sampling | 185.69 | 29.92 | 30.07 | 11/12 |
+| Backend sampling | 185.01 | 29.67 | 30.00 | 11/12 |
+| Q6 rows 8 | 185.72 | 30.06 | — | — |
+| Q6 rows 2 | 185.68 | 30.04 | — | — |
+| 48 projections | 184.51 | 30.06 | 30.13 | 9/12 |
+
+Retain 44 projections and four Q6 rows. 48 changed the seeded short answers and story. The selected profile matched the 0.12.1035 answer digest and scored 20/27 plus three correct table lookups. Prefix reuse processed 2 instead of 2050 tokens in 113.06 vs 11075.98 ms with the same answer.
+
+[TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217) caches up to 32 TDT decoder states within a search. Paired CPU medians for identical 16 kHz PCM produced by F1, eight alternating RU/EN prompts, one warmup and three timed passes per prompt, alternating engine order. 112.31 → 105.75 ms under heavy compilation and 87.65 → 82.15 ms during lighter compilation. All eight transcripts matched between builds. Seven conveyed the intended words. Automatic language detection heard “Snow is white” as Russian on both. Explicit English passed the separate round trip.
+
 ### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
 
 RX 580 2048SP 8 GB Vulkan, E5-2696 v3 AVX2, DIO, 131072 capacity, Turbo4 K/V, CPU Q8 projector. Each pair below is prefill / decode tok/s. No fresh full-window run. Same Precision file, greedy 2048 + 128 with fixed seed. The initial 0.12.1034 control gave 183.18 / 29.70 and 184.03 / 29.54. Rebuilding 7f5d6806d without the disabled tuning override produced 184.84 / 29.82 after the chat check. Repeated controls:
@@ -2000,6 +2022,70 @@ Conditions: RTX 5090 32 GB, Ryzen 9 9950X3D, Windows 11 26300, driver 621.40; ll
 Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode 203.4 against 217.6 and Qwen 111.9 against 113.5; `-ub 2048 -b 2048` alone over plain llama-server, pp 3,399 to 3,813 (Qwen) and 20,078 to 24,100 (Gemma); MTP alone over plain, Qwen decode 72.7 to 117.9. Fixed-prompt decode with speculation is noisy (Gemma's old argv measured 602 ± 571) and is left out. Also seen: moving from the b11149 engine this machine had installed to b12658 took plain Gemma prompt processing from 14,040 to 20,078 tok/s, Ollama's level, which accounts for most of Ollama's lead on Gemma in the head-to-head (#3772).
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
+
+<a id="muse-r17"></a>
+## Windows · Muse R3 on RX 6700 XT (2027-01-02)
+
+Area: Atomic 3742a223c with the Windows patch series, HIP gfx1031, Xeon E5-1680 v3, 64 GiB DDR4-2400, Radeon RX 6700 XT 12 GB. One 131072-token slot, Q8_0 global and sliding KV, R3 IQ2_S with Q6_K output projections, INT4 projector on CPU. No draft model. Temperature 1, top-k 64, top-p 0.95, seed 42. [Reproduction](../scripts/muse/README.md#r17). CPU compilation overlapped some runs. No locked clocks or forced file-cache flush.
+
+**What changed.** Patch 0013 offsets shared-memory planes in the 128-token HIP projection tile. The subset is IQ2_S, IQ3_S and Q6_K on gfx1031. The arithmetic, reductions, weights, context, vision setup and sampling parameters stay the same. The launcher also prefers the Windows file cache for R3 when available physical RAM covers twice the file size. Explicit read modes win.
+
+| Application benchmark | Before 0013 | With 0013 |
+|---|---:|---:|
+| 2048 uncached tokens, three passes, ms | 5436.2 / 5444.0 / 5446.6 | 5214.7 / 5219.6 / 5223.3 |
+| Three short Russian streams, 192 token intervals, tokens/s | 34.5386513142401 | 34.3442491520808 |
+
+Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
+
+**Repeat after compilation.** The same profile, with no compiler running, gave the following results. The three 2048-token inputs each reused zero tokens. With GPU inference the output token digests matched on all three short replies in this repeat. The R3 arithmetic suite returned the expected integer on 24/24 questions.
+
+| Worker | Prefill times, ms | Pooled short decode, tokens/s |
+|---|---|---:|
+| Baseline, GPU | 5452.2 / 5455.5 / 5458.3 | 34.5311 |
+| Baseline, one CPU FFN group per layer | 16370.1 / 16374.5 / 16317.1 | 14.5898 |
+| Patch 0013, GPU | 5212.7 / 5216.7 / 5221.5 | 34.6026 |
+
+The hybrid run reduced reported device bytes from 10729443084 to 10686928652 and the sliding ring from 4096 to 2560. It moved work to a slower memory path. The repeat bandwidth test measured 13.380 GB/s to the GPU, 14.277 GB/s back and 332.181 GB/s for device reads plus writes. AVX2 sequential reads at 1 / 4 / 6 / 8 / 16 threads reached 18.678 / 57.167 / 63.480 / 62.754 / 56.764 GB/s. Keeping FFN on GPU avoids the observed penalty.
+
+**Desktop under VRAM pressure.** The installed launcher selected a 256-token block when at least 1024 MiB was already in use. A separate matched profile at that size gave 5755.7 / 5761.8 / 5766.5 ms before and 5534.3 / 5538.3 / 5541.3 ms after. Short decode measured 34.4162 and 34.4158 tokens/s. Two of three reply digests matched. This mode retains Q8_0 and reduces the sliding history ring to 2304 cells.
+
+**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
+
+**Full context.** The same 6931-order fixture used one initial fill of 130880 tokens per worker and six follow-ups at the same length. Each reply contains 191 measured token intervals. Input processing fell from 489457.2 to 474761.7 ms (267.398 to 275.675 tokens/s). Pooled decode moved from 30.5687 to 30.4944 tokens/s, with per-reply minima of 30.5155 and 30.4204. These differences do not support a decode speedup. Both workers found 5 of 7 amounts. Both missed order 3133 twice, with the patched worker selecting 3333 both times. Exact row copies went from 15/16 to 16/16. Removing 55 rows restored the correct amount on both. This small sample cannot demonstrate equivalent model quality.
+
+**Editing an existing prompt on a busy desktop.** Patch 0014 extends the single-slot R3 history ring from 2304 to 3584 cells for 256-token blocks. The local attention window stays at 2048. Reported device use rose from 10638174988 to 10665331468 bytes. Both runs used the same 6931-order input, seven long responses and sixteen row-copy requests. The last request removed 55 orders from the end of the list.
+
+| 256-token profile | Before 0014 | With 0014 |
+|---|---:|---:|
+| Initial 130880 tokens, ms | 514902.4 | 515224.4 |
+| Seven full-context streams, tokens/s | 30.5188 | 30.5372 |
+| Correct amounts | 5/7 | 5/7 |
+| Exact row copies at temperature 0 / 1 | 8/8 and 8/8 | 8/8 and 7/8 |
+| Reused tokens in the edited 129817-token input | 0 | 129777 |
+| Edited input, ms | 508874.8 | 396.7 |
+| First visible text after edit, s | 511.06 | 2.29 |
+| Answer after edit, expected 429303 | 456703 | 429303 |
+
+The saved time is specific to a shared prefix that now fits the rewind margin. It does not carry over to unrelated inputs, earlier edits or longer generations. All eight greedy copy token digests matched. The sampled copy for 3313 changed from 453963 to 456429, which is wrong. These results cannot establish quality parity. With 512-token blocks the same final worker kept the 4096-cell ring. Its short profile measured 5228.6 / 5232.8 / 5234.6 ms and 34.6210 tokens/s, with all three response digests matching the pre-0014 repeat.
+
+**Installed r17 verification.** The installed Windows worker (SHA-256 `3ed7cab08efa521fc6bdcda4ecd146cb5895d8b1ba40bb7f166bfd282a48c631`) repeated the 512-token test after patch 0014. The first 130880 tokens took 474746.0 ms. Seven full replies yielded 30.6932 tokens/s pooled and a minimum of 30.6833. It found 5/7 amounts and copied 16/16 exact rows. The edited prompt reused 129777 of 129817 tokens and took 395.0 ms. These runs used low reasoning effort and include reasoning tokens. They do not establish a general decode improvement or identical quality. On normal app startup this desktop selected the 256-token profile described above.
+
+**Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
+
+| Format, K × N | Original, ms | Selected, ms |
+|---|---:|---:|
+| IQ2_S 6656 × 19968 | 7.0479 / 7.0506 | 6.8276 / 6.8305 |
+| IQ3_S 19968 × 6656 | 6.2486 / 6.2538 | 5.7430 / 5.7497 |
+| Q6_K 4096 × 6656 | 1.4567 / 1.4519 | 1.4130 / 1.4098 |
+| IQ3_S 6656 × 4096 | 1.3216 / 1.3144 | 1.2174 / 1.2141 |
+
+**Other paths.** On the original worker, 256 / 512 / 768 / 1024-token chunks gave 5769.2 / 5450.1 / 5437.2 / 5387.9 ms median on the same 2048-token input using mmap. The 1024-token choice needed 10844280588 device bytes and a 3072-cell sliding ring. Retaining 512 keeps the 4096-cell history ring at 10729443084 bytes. The larger ring tolerates longer edits before losing prefix reuse. The ZE suffix experiment accepted zero speculative tokens over three 128-step streams. It was left disabled.
+
+The launcher's auto mode chose unbuffered reads. One direct read stalled at 141.717 s. Other direct starts took 21.638, 22.021 and 20.560 s. Mapped starts across the chunk sweep took 25.650, 27.181, 11.393 and 11.585 s. These are worker startup times before READY. The OS page cache, SSD state, compilation and prior launches differed. Neither loading method consistently won on a cold start.
+
+**Bandwidth.** A separate 512 MiB buffer test used one warm-up and the median of seven synchronous copies. HIP host to device measured 13.384 GB/s, device to host 14.256 GB/s, device copy counting reads and writes 326.207 GB/s. AVX2 sequential reads using 1 / 4 / 6 / 8 / 16 threads measured 17.627 / 54.718 / 53.931 / 55.601 / 55.887 GB/s during a CPU build. Copy throughput is not a model benchmark.
+
+Atomic's operator profiler on a short input reported 4435.8 MB for FFN gate/up and 2963.4 MB for FFN down per step. Together these used 20.685 of 33.655 ms of accounted GPU time. Profiling disables some graph and paired paths. All five weight categories total about 10.39 GB per single-token step. At 61 tokens/s that suggests about 634 GB/s of logical weight traffic alone. The [RX 6700 XT reference specification](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) lists up to 384 GB/s. This simple estimate ignores cache hits and additional KV traffic. Doubling decode at the same precision would require substantial cross-token reuse or another way to reduce traffic. The tests did not demonstrate that.
 
 ## Windows · Voice and CPU helpers (2027-01-02)
 

@@ -2,8 +2,8 @@
   "0.12": {
     "highlights": [
       {"title": "RSI", "detail": "The local journal promotes repeatable solutions after three successful checks in separate turns."},
-      {"title": "NeoHorse Precision", "detail": "llama.cpp 7f5d6806d for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
-      {"title": "TinyASR + Tiny Vanya F1", "detail": "Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
+      {"title": "NeoHorse Precision", "detail": "llama.cpp 1642219b9 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
+      {"title": "TinyASR + Tiny Vanya F1", "detail": "TinyASR reuses decoder states within a single utterance. Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
       {"title": "LAN + Kilo Free", "detail": "Choose a second computer for chat or swarm roles, or one of five free Kilo models."},
       {"title": "Studio", "detail": "MOSS, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
     ]

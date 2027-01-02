@@ -1,12 +1,11 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..d357a87eaa1aaaaab1bccc4df605b6b7c942aeae 100644
+index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..ea6bab7ee56843004f392d42e578b294b09acb91 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -10,6 +10,12 @@ Thank you to everyone who built and maintains these.
+@@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
  
  | Name | Used for | Version | License | License file | Source |
  | --- | --- | --- | --- | --- | --- |
-+| Tiny Vanya F1 | Windows local speech, optional separate install | 0.4.14 | Apache-2.0 code, Dialogs OpenRAIL weights and stress dictionary | LICENSE, NOTICE, LICENSE-Dialogs-OpenRAIL.md in the downloaded pack | [region23](https://huggingface.co/region23/tiny-vanya/tree/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20) |
 +| Opus | Built-in WebM audio support in stable-diffusion.cpp | 22244de | BSD-3-Clause | vendor/model-licenses/opus-COPYING.txt | [Xiph.Org](https://github.com/xiph/opus/tree/22244de5a79bd1d6d623c32e72bf1954b56235be) |
 +| Ponytail | Russian adaptation of the coding skill for local agents | 356918e | MIT | skills/ponytail/LICENSE | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/356918eba965ee1eac64bd3a7f0dd02108350de5) |
 +| MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
@@ -15,12 +14,13 @@ index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..d357a87eaa1aaaaab1bccc4df605b6b7
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,13 +82,23 @@ Thank you to everyone who built and maintains these.
+@@ -76,13 +81,24 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
-+| Tiny Vanya Python frontend | Integration with an externally installed Python package. The F1 model and pronunciation dictionary are separate, user-provided assets subject to [Dialogs OpenRAIL](https://huggingface.co/region23/tiny-vanya/blob/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md). No voice files are bundled or downloaded by the app. | 0.4.14 | Apache-2.0 | vendor/model-licenses/tiny-vanya.txt | [region23](https://huggingface.co/region23/tiny-vanya) |
-+| TinyASR | Windows voice and dictation, [filter bank and VAD adaptation](https://github.com/dkaraush/tinyasr/pull/123) | c2e03f2 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/82df8aaa266baacd80f54f80459028dd24e55b31) |
++| Tiny Vanya F1 Python frontend | Integration with an externally installed Python package. The F1 model and pronunciation dictionary are separate, user-provided assets subject to [Dialogs OpenRAIL](https://huggingface.co/region23/tiny-vanya/blob/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md). No voice files are bundled or downloaded by the app. | 0.4.14 | Apache-2.0 | vendor/model-licenses/tiny-vanya.txt | [region23](https://huggingface.co/region23/tiny-vanya) |
++| DeskDive | [ROI clipping](https://github.com/lymvista/DeskDive/pull/472), separate on-demand MCP | b47bf4f39 | MIT | vendor/model-licenses/deskdive-MIT.txt | [DeskDive](https://github.com/lymvista/DeskDive) |
++| TinyASR | Windows voice and dictation, [filter bank and VAD adaptation](https://github.com/dkaraush/tinyasr/pull/123), [TDT state reuse](https://github.com/dkaraush/tinyasr/pull/217) | 82df8aa | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/82df8aaa266baacd80f54f80459028dd24e55b31) |
 +| TinyASR en-ru-uk and TinyLID | External speech and language models | 0b8ad96 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) |
 +| Silero VAD | External speech detector for TinyASR | 0b8ad96 | MIT | vendor/model-licenses/silero-vad-MIT.txt | [Silero Team](https://github.com/snakers4/silero-vad) |
 +| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
@@ -146,7 +146,7 @@ index 0000000000000000000000000000000000000000..a8a458b9a561e5b5fdabf8903d8420e6
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f1eb33cbb 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5e3cc41e5 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,102 @@
@@ -172,7 +172,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +### Быстрый старт
  
 -## Highlights
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
  
@@ -197,7 +197,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +### Состав Polaris
  
 -### Install from npm
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 3 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
  
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
 +**Изменения Polaris поверх FeraVolt**
@@ -206,7 +206,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 -npm install --global nekko-agent
 -nekko-agent status
 -```
-+- **Текст и зрение.** На RX 580 работает llama.cpp 7f5d6806d с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** На RX 580 работает llama.cpp 1642219b9 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
@@ -249,7 +249,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +### Polaris components
  
 -### Build and launch
-+The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 3 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
++The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cpp patches, 9 stable-diffusion.cpp patches, 4 TinyASR patches and 4 build-time changes for Valight, the image server and ggml. Release 0.12.1034 split the same image engine changes into 13 patches and included a disabled Flash Attention tuning override. The `atomic` directory hosts the llama.cpp launcher. DeskDive is a separate on-demand MCP server.
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -260,7 +260,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +**Polaris changes and supported configurations**
  
 -Or run the Local Web UI at `http://localhost:1440`:
-+- **Chat and vision.** Vulkan llama.cpp 7f5d6806d, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
++- **Chat and vision.** Vulkan llama.cpp 1642219b9, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 +- **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
@@ -288,12 +288,12 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 -## License
 +| Модель / Model | Условие / Workload | Результат / Result |
 +| --- | --- | ---: |
-+| NeoHorse Precision · 0.12.1035 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 184.84 prefill / 29.82 decode tok/s |
++| NeoHorse Precision · 0.12.1036 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 185.69 prefill / 29.92 decode tok/s |
 +| NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 +| MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 +| E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
 +| Laya multilingual FP16 | English account intent, 5 warm calls, CPU, median | 60.08 ms |
-+| TinyASR | 8 RU/EN commands, CPU, median | 69.6 ms · 8/8 |
++| TinyASR | 8 RU/EN clips, CPU median, 3 timed passes during compilation | 87.65 → 82.15 ms · 8/8 unchanged, 7/8 correct |
 +| Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 +| Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
 +| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
@@ -302,10 +302,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
  
 -MIT (c) [Nekko Labs](https://nekkolabs.com). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
-+На 0.12.1035 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 103,26 мс против 11 041,13 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
++На 0.12.1036 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 113,06 мс против 11 075,98 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
  
 -The MIT license covers the code, not our names and marks. Nekko Agent, Nekko Labs, the cat logo, the app icon and Nekko the mascot are trademarks of Nekko Labs: you may use them to write about Nekko Agent (logos in the [brand and press kit](https://nekkoagent.com/docs/brand)), and a fork you share needs its own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
-+On 0.12.1035 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 103.26 ms vs 11041.13 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
++On 0.12.1036 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 113.06 ms vs 11075.98 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
 +
 +‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 +
@@ -316,7 +316,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..c716ff7b1545a3c5f711ecaa3fa9513f
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5ae0b4c48c32c5b61e0e096acbf5979f777e9f43
+index 0000000000000000000000000000000000000000..70dab139458ee539ec6ebba43f89cb4ab4f59ace
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,72 @@
@@ -334,7 +334,7 @@ index 0000000000000000000000000000000000000000..5ae0b4c48c32c5b61e0e096acbf5979f
 +
 +### Быстрый старт
 +
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/Nekko-Polaris-0.12.1035-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 +
@@ -346,11 +346,11 @@ index 0000000000000000000000000000000000000000..5ae0b4c48c32c5b61e0e096acbf5979f
 +
 +### Состав Polaris
 +
-+[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 3 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
++[Реестр патчей](patches/README.md) перечисляет назначение каждого изменения. В текущей ветке 4 сводных патча приложения, 19 для llama.cpp, 9 для stable-diffusion.cpp и 4 для TinyASR. Ещё 4 правки применяются при сборке Valight, графического сервера и ggml. В релизе 0.12.1034 те же изменения графического движка были разбиты на 13 патчей. Также был дополнительный переключатель Flash Attention, выключенный по умолчанию. Папка `atomic` сохранена для запуска llama.cpp. DeskDive подключается отдельно как MCP по требованию.
 +
 +**Изменения Polaris поверх FeraVolt**
 +
-+- **Текст и зрение.** На RX 580 работает llama.cpp 7f5d6806d с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
++- **Текст и зрение.** На RX 580 работает llama.cpp 1642219b9 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
@@ -368,12 +368,12 @@ index 0000000000000000000000000000000000000000..5ae0b4c48c32c5b61e0e096acbf5979f
 +
 +| Модель / Model | Условие / Workload | Результат / Result |
 +| --- | --- | ---: |
-+| NeoHorse Precision · 0.12.1035 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 184.84 prefill / 29.82 decode tok/s |
++| NeoHorse Precision · 0.12.1036 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 185.69 prefill / 29.92 decode tok/s |
 +| NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 +| MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 +| E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
 +| Laya multilingual FP16 | English account intent, 5 warm calls, CPU, median | 60.08 ms |
-+| TinyASR | 8 RU/EN commands, CPU, median | 69.6 ms · 8/8 |
++| TinyASR | 8 RU/EN clips, CPU median, 3 timed passes during compilation | 87.65 → 82.15 ms · 8/8 unchanged, 7/8 correct |
 +| Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 +| Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
 +| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
@@ -381,9 +381,9 @@ index 0000000000000000000000000000000000000000..5ae0b4c48c32c5b61e0e096acbf5979f
 +| ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 +
-+На 0.12.1035 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 103,26 мс против 11 041,13 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
++На 0.12.1036 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 113,06 мс против 11 075,98 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
 +
-+On 0.12.1035 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 103.26 ms vs 11041.13 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
++On 0.12.1036 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 113.06 ms vs 11075.98 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
 +
 +‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 +
@@ -410,11 +410,11 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/VERSION.txt b/VERSION.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..956758bc8526dcf4cf9d95d54b72429a3fcbb885
+index 0000000000000000000000000000000000000000..a31ed319d25f7384f95803fe8f676f31c0f0b7a2
 --- /dev/null
 +++ b/VERSION.txt
 @@ -0,0 +1 @@
-+0.12.1035
++0.12.1036
 diff --git a/apps/cli/scripts/bundle-app.mjs b/apps/cli/scripts/bundle-app.mjs
 index 9a99266ebfba926537440fdde7bfb1ce9698a33a..f1493a609a0bdbbe5fde1b8564539307e6ae586c 100644
 --- a/apps/cli/scripts/bundle-app.mjs
@@ -5357,6 +5357,31 @@ index d197dbcf835c29b329e3835b9aaa0d48462ba505..e72e23e0e5700f2b68b85d3fc24ed562
            </button>
          );
        })}
+diff --git a/apps/desktop/src/renderer/components/AioModels.test.tsx b/apps/desktop/src/renderer/components/AioModels.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..0bad7fbb721de7bade2e649be4875610640d017a
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/AioModels.test.tsx
+@@ -0,0 +1,19 @@
++import React from 'react';
++import { renderToStaticMarkup } from 'react-dom/server';
++import { expect, it, vi } from 'vitest';
++
++vi.hoisted(() => {
++  Object.assign(globalThis, { window: { nekkoChrome: { systemLanguages: ['ru-RU'] } }, localStorage: { getItem: () => null } });
++});
++import { AioModels } from './AioModels.js';
++
++it('opens the same public catalogue from setup and model settings', () => {
++  const root = 'https://github.com/aktalascloud/nekko-agent/blob/main/docs/aio-gpt.md';
++  const links = (categories: boolean) =>
++    [...renderToStaticMarkup(<AioModels categories={categories} />).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
++  expect(links(false)).toEqual([root]);
++  expect(links(true)).toEqual([
++    root, 'https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF',
++    ...['minicpm5', 'e5--laya', 'moss', 'wan-22', 'ace-step', 'tiny-vanya--tinyasr--sa3'].map(s => root + '#' + s),
++  ]);
++});
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
 index 0000000000000000000000000000000000000000..b5e27d5c687709779ad8abf92af04f3a0ce4e700
@@ -8331,6 +8356,23 @@ index 0000000000000000000000000000000000000000..5969f3ea2b2dd7ada8818a40acbf388f
 +  [data-single-bar] [data-atomic-models] > :has(> [data-model-trigger]) { min-width: 48px; }
 +  [data-single-bar] [data-composer-mode-row] .context-bar { padding-inline: 4px; }
 +}
+diff --git a/apps/desktop/src/renderer/components/cloud/RecoveryKeyPage.tsx b/apps/desktop/src/renderer/components/cloud/RecoveryKeyPage.tsx
+index 3b20c354725ae2b88e42540e03643c9349127401..82b08e98c6b049465f3a4f1c3c0ab6720709ced4 100644
+--- a/apps/desktop/src/renderer/components/cloud/RecoveryKeyPage.tsx
++++ b/apps/desktop/src/renderer/components/cloud/RecoveryKeyPage.tsx
+@@ -18,9 +18,9 @@ const KeyArt = ({ eyes }: { eyes: CatEyes }) => (
+ function KitPicture({ printed }: { printed: number }) {
+   return (
+     <svg key={printed} className="kit-sheet" data-printed={printed > 0 || undefined} width="62" height="80" viewBox="0 0 62 80" aria-hidden="true">
+-      <rect width="62" height="80" rx="5" fill="#fdfbf6" /><path d="M8 10H34" stroke="#2b1230" strokeWidth="3" /><path d="M8 17H46M8 21H40" stroke="#b9afb7" strokeWidth="1.6" />
+-      <path d="M8 29H54V41H8Z" fill="none" stroke="#6b2f62" /><path d="M11 33H51M11 37H45" stroke="#6b2f62" strokeWidth="1.6" strokeDasharray="5 2" />
+-      <path d="M8 48h7v7H8zM20 48h7v7h-7zM8 60h7v7H8zM18 58h3v3h-3zM23 63h4v4h-4z" fill="#2b1230" /><path d="M33 50H54M33 55H50M33 60H54M33 65H46" stroke="#b9afb7" strokeWidth="1.6" />
++      <rect width="62" height="80" rx="5" fill="var(--ink)" /><path d="M8 10H34" stroke="var(--surface-2)" strokeWidth="3" /><path d="M8 17H46M8 21H40" stroke="var(--ink-faint)" strokeWidth="1.6" />
++      <path d="M8 29H54V41H8Z" fill="none" stroke="var(--surface-2)" /><path d="M11 33H51M11 37H45" stroke="var(--surface-2)" strokeWidth="1.6" strokeDasharray="5 2" />
++      <path d="M8 48h7v7H8zM20 48h7v7h-7zM8 60h7v7H8zM18 58h3v3h-3zM23 63h4v4h-4z" fill="var(--surface-2)" /><path d="M33 50H54M33 55H50M33 60H54M33 65H46" stroke="var(--ink-faint)" strokeWidth="1.6" />
+     </svg>
+   );
+ }
 diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
 index ef6267a7a92f9e37b211172f3630c0bc93b3207f..f1b72341a196002e472971066273ed9565c58368 100644
 --- a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
@@ -9513,7 +9555,7 @@ index 0000000000000000000000000000000000000000..ae078e0521bc72bb6eb356617b54f47b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 01af99ee89c15fdbc63ad61f8481504680a40c49..b8dacf2459f4d7b0bc7193c58611730b83f3ff4b 100644
+index e6a6177ade9bc0715e9343d7b373c0445114c528..86ad90f5d3ac90da307bd51c8177889b7fc055b2 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9556,7 +9598,7 @@ index 01af99ee89c15fdbc63ad61f8481504680a40c49..b8dacf2459f4d7b0bc7193c58611730b
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 20d6d5a0e703f25ef6fa2ad01b7d51905a276340..40187e9de6ac4979a659300fdb222aa600d12828 100644
+index 4d82ebab391b124094406a7ea50ba29223bccfb6..7d5a9825712894e4775c5ae19bf4c817fe47987e 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9599,7 +9641,7 @@ index 20d6d5a0e703f25ef6fa2ad01b7d51905a276340..40187e9de6ac4979a659300fdb222aa6
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 557750ac4c69164ad45b86cd89668a1bd5eb444b..8335e7c94ed530d4515e08396a6c572e32a2b619 100644
+index a906e093cd785f6ff826e348ed30ce72d322cc00..a5aa824b63c9239706527fd4f9433219b3d8a712 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9642,7 +9684,7 @@ index 557750ac4c69164ad45b86cd89668a1bd5eb444b..8335e7c94ed530d4515e08396a6c572e
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index efcc9148ee9932ee8bc8115070b44ee3eb8ac331..e941e9fb952fdf20dd48a4b788f7305253121d0f 100644
+index d0088f7bd3affcb1ba800be932da967e6ba88af4..7286467c719c41dc24f3398d667b93cc33ade044 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9685,7 +9727,7 @@ index efcc9148ee9932ee8bc8115070b44ee3eb8ac331..e941e9fb952fdf20dd48a4b788f73052
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index da0e164d042554c515e6c5fa9c6b0a8b6a287d13..0eea1e936816a4128d9733564ed82740bb1000b7 100644
+index 7da85cf083ab0c126a18ac29a2b1345b4e32b7c0..ccdd366542d35df2cf04d715c5405dfa668d7e3e 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9728,7 +9770,7 @@ index da0e164d042554c515e6c5fa9c6b0a8b6a287d13..0eea1e936816a4128d9733564ed82740
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index f32c16169a559c2f179d679a5dbbda40cd7856ad..bf90bc24bb1732e0eacb40fb254921aaa69abf9b 100644
+index 797353fe8a5eadb058bebbb006e5e8504c771a0c..d97100302e4e562f43d8ef2235b23ad9cdb805a3 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -15765,6 +15807,33 @@ index 0000000000000000000000000000000000000000..6687a423dde6b7aff1b748c07f5ee93f
 +MIT License
 +
 +Copyright (c) 2026 Niko1221 and the Strata contributors
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/vendor/model-licenses/deskdive-MIT.txt b/vendor/model-licenses/deskdive-MIT.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..57f79bff8c9334ade5547c28836f5aef8c564e13
+--- /dev/null
++++ b/vendor/model-licenses/deskdive-MIT.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 DeskDive contributors
 +
 +Permission is hereby granted, free of charge, to any person obtaining a copy
 +of this software and associated documentation files (the "Software"), to deal
