@@ -305,7 +305,8 @@ fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
     assert_eq!(args["clip_skip"], -1);
     assert_eq!(args["cache_mode"], "cache-dit");
     assert_eq!(args["cache_option"], "threshold=0.08,warmup=4,Fn=16,Bn=2");
-    let plain = body(json!({"modelId": launch::MOSS_JUGGERNAUT, "width":736, "height":1104, "enable_hr":false})).unwrap();
+    let plain =
+        body(json!({"modelId": launch::MOSS_JUGGERNAUT, "width":736, "height":1104, "enable_hr":false})).unwrap();
     assert_eq!(plain["size"], "736x1104");
     assert_eq!(native(&plain)["hires"]["enabled"], false);
     assert!(body(json!({"width":736, "height":1104})).is_err());

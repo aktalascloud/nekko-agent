@@ -206,13 +206,13 @@ impl OpenAiCompatProvider {
             && self.config.kind == ProviderKind::OpenaiCompat
             && req.model == "local/NeoHorse_Precision")
             || (self.config.id == "nekko-engine"
-            && self.config.kind == ProviderKind::Llamacpp
-            && self.base().starts_with("http://127.0.0.1:")
-            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| {
-                let stem = id.trim_end_matches(".gguf");
-                stem.eq_ignore_ascii_case("NeoHorse_Precision")
-                    || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
-            }))
+                && self.config.kind == ProviderKind::Llamacpp
+                && self.base().starts_with("http://127.0.0.1:")
+                && req.model.rsplit(['/', '\\']).next().is_some_and(|id| {
+                    let stem = id.trim_end_matches(".gguf");
+                    stem.eq_ignore_ascii_case("NeoHorse_Precision")
+                        || stem.eq_ignore_ascii_case("NeoHorse_1-9B-GSQ-RCO-IQ4_XS")
+                }))
         {
             let budget = match openai_effort(req) {
                 Some("low") => 256,
