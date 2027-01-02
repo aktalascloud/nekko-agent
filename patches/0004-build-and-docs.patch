@@ -1003,7 +1003,7 @@ index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa797
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..757014bf81d3ca44e3ac1b0f069c43a61d3f5764 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..e3e5adb9318bcd764ba934093497f4329094d532 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1630,7 +1630,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..757014bf81d3ca44e3ac1b0f069c43a6
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,51 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,61 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1682,9 +1682,19 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..757014bf81d3ca44e3ac1b0f069c43a6
 +unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
 +identified the bottleneck. This measures packing only. It does not measure
 +text generation, INT4 projections or end-to-end image latency.
++
++### 2027-01-02 · CPU image conversion · Windows x64 r19
++
++On the E5-1680 v3 during the Rust build, median conversion time over 11
++alternating runs with the packaged Python on synthetic strided float32
++outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
++5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
++832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
++no full-frame float temporary. Packed pixels matched NumPy byte for byte.
++These are host conversion times only, excluding inference and video encoding.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..63685d7842bc709a6881b83ac29e70032d62ab12
+index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4caf90af374
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1743,7 +1753,7 @@ index 0000000000000000000000000000000000000000..63685d7842bc709a6881b83ac29e7003
 +                    with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
 +                        shutil.copyfileobj(stream, dest)
 +        helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
-+            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
++            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py", "rgb8.cpp")
 +        ] + ["scripts/build-media.py"]
 +        for helper in helpers:
 +            dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")
@@ -6317,10 +6327,10 @@ index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470
 +(dest / "version.txt").write_text("3742a223c-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7aeab918e11b0f33ad12a7618c987c3252d4dfbe
+index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369109d4f1f
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,65 @@
 +"""Stage both isolated gfx1031 runtimes and their redistribution notices."""
 +from pathlib import Path
 +import hashlib
@@ -6328,6 +6338,7 @@ index 0000000000000000000000000000000000000000..7aeab918e11b0f33ad12a7618c987c32
 +import zipfile
 +import shutil
 +import sys
++import subprocess
 +
 +root = Path(__file__).resolve().parents[1]
 +sd = root / "vendor/stable-diffusion.cpp"
@@ -6339,6 +6350,12 @@ index 0000000000000000000000000000000000000000..7aeab918e11b0f33ad12a7618c987c32
 +for name in ("sd-cli.exe", "sd-server.exe"):
 +    shutil.copy2(sd / "build-hip/bin" / name, output)
 +shutil.copy2(sd / "thirdparty/opus/COPYING", output / "LICENSE.opus")
++# Match the Haswell host baseline used by the rest of the Windows runtime.
++subprocess.run([str(rocm / "lib/llvm/bin/clang++.exe"), "-std=c++17", "-O3", "-march=haswell",
++                "-mtune=haswell", "-flto=thin", "-ffp-contract=off", "-fuse-ld=lld", "-shared",
++                str(root / "apps/desktop/diffusion/rgb8.cpp"), "-o", "nekko-rgb8.dll"],
++               cwd=root / ".scratch", check=True)
++shutil.copy2(root / ".scratch/nekko-rgb8.dll", output)
 +for helper in ("moss.py", "speech.py", "studio.py"):
 +    shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 +# Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
@@ -7070,10 +7087,10 @@ index 0000000000000000000000000000000000000000..147f55a82b21a231dec63eb1055a938f
 +    test(args.binary.resolve(strict=True), args.runs)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2212cb915e8d372bfefeaf371d56a8d3f31c3240
+index 0000000000000000000000000000000000000000..15ed1125afe79893d245195231285b2b163b61b4
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,155 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -7087,6 +7104,19 @@ index 0000000000000000000000000000000000000000..2212cb915e8d372bfefeaf371d56a8d3
 +
 +
 +class MossTests(TestCase):
++    def test_native_frames_match_numpy(self):
++        if sys.platform == "win32":
++            self.assertIsNotNone(moss._rgb8)
++        rng = np.random.default_rng(0)
++        for w in (8, 63, 96, 368, 832):
++            data = rng.uniform(-1.2, 1.2, (3, 2, 17, w+7)).astype(np.float32)[:, 1, :, 1:w+1]
++            data[0, 0] = (np.arange(w) + .5) / 255
++            for video in (False, True):
++                for tensor in (data, data[:, :, ::-1], data.swapaxes(1, 2)):
++                    rgb = tensor.transpose(1, 2, 0)
++                    expected = moss.as_image((rgb+1)*127.5 if video else rgb*255)
++                    self.assertEqual(moss.frame_image(tensor, video).tobytes(), expected.tobytes())
++
 +    def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
 +        source = Image.new('RGB', (200, 200), 'red')
 +        generated = Image.new('RGB', source.size, 'blue')
