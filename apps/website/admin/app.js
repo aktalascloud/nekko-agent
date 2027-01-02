@@ -112,7 +112,7 @@ async function loadStaffProfile(account, overview) {
   try {
     const members = await api('/v1/staff/members?limit=1');
     // Find self
-    const self = members.rows?.find(m => m.email === account.email);
+    const self = members.members?.find(m => m.email === account.email);
     if (self) role = self.role;
   } catch {
     // Ignore - non-critical
@@ -1737,7 +1737,7 @@ async function renderStaff(section) {
 
 function renderStaffTable(container, data, reload) {
   container.replaceChildren();
-  if (!data.rows?.length) {
+  if (!data.members?.length) {
     el('div', 'No staff members found.', container).className = 'empty-state';
     return;
   }
@@ -1748,14 +1748,18 @@ function renderStaffTable(container, data, reload) {
   for (const h of ['Email', 'Role', 'Added', 'Actions']) el('th', h, hr);
   const tbody = table.createTBody();
 
-  for (const member of data.rows) {
+  for (const member of data.members) {
     const tr = tbody.insertRow();
     tr.insertCell().textContent = member.email;
     const roleTd = tr.insertCell();
     roleTd.append(badge(member.role, member.role));
     tr.insertCell().textContent = formatDate(member.created_at);
     const actTd = tr.insertCell();
-    if (member.email !== staffAccount.email) {
+    if (member.email === staffAccount.email) {
+      actTd.textContent = '(you)';
+      actTd.style.color = 'var(--ink-faint)';
+    } else if (member.role === 'admin' || member.can_be_admin) {
+      // The service refuses anyone else as an admin, so nothing is offered for them.
       const toggleBtn = el('button',
         member.role === 'admin' ? 'Demote to staff' : 'Promote to admin',
         actTd);
@@ -1772,9 +1776,6 @@ function renderStaffTable(container, data, reload) {
           toggleBtn.disabled = false;
         }
       };
-    } else {
-      actTd.textContent = '(you)';
-      actTd.style.color = 'var(--ink-faint)';
     }
   }
 

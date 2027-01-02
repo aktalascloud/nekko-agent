@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 afterEach(() => db.close());
 
-const server = (mailer: Mailer | undefined = capture) => buildServer({ db, allowedOrigins: [], mailer, publicUrl: PUBLIC });
+const server = (mailer: Mailer | undefined = capture) => buildServer({ db, allowedOrigins: [], mailer, publicUrl: PUBLIC, teamDashboard: { adminEmails: ["admin@nekkolabs.com"] } });
 const tick = (mailer: Mailer = capture) => processNewsletterBatch(db, mailer, PUBLIC, "Nekko Labs LLC");
 
 async function account(email: string, admin = false): Promise<{ headers: Record<string, string>; userId: string }> {

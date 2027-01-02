@@ -10,7 +10,7 @@ import { LayoutGallery } from './LayoutGallery.js';
 import { languagePatch } from '../i18n.js';
 import { saveSettings } from '../settingsIndex.js';
 import { resolveThemeAppearance, themePalettePatch } from '../themeMode.js';
-import { catalogNews, CATEGORY, newer, PluginsBrowse, Tile } from './PluginsBrowse.js';
+import { catalogNews, CATEGORY, downloadProblem, newer, PluginsBrowse, Tile } from './PluginsBrowse.js';
 import { PluginPage } from './PluginPage.js';
 import { SettingsSection } from './SettingsSection.js';
 import { useStore } from '../store.js';
@@ -43,7 +43,7 @@ type Source = { pkg: PluginPackageRef } | { catalog: string } | { git: { url: st
 type Sheet =
   | { kind: 'consent'; source: Source; inspection: PluginInspection }
   | { kind: 'git'; error?: string }
-  | { kind: 'failed'; reasons: string[] }
+  | { kind: 'failed'; reasons: string[]; retry?: () => void }
   | { kind: 'remove'; plugin: InstalledPlugin };
 
 /** Puts on a theme the plugin just brought: the one for the mode in use, else its first. False when it brings none. */
@@ -151,7 +151,7 @@ export function PluginsSettings({ section = 'all', actions }: { section?: 'all' 
       toast('success', spoken ? tx('Installed {name}. Nekko is in {language} now.', { name: p.name, language: spoken }) : out.status === 'updated' ? tx('Updated {name} to {version}.', { name: p.name, version: p.version }) : out.status === 'unchanged' ? tx('{name} {version} is already installed.', { name: p.name, version: p.version }) : themed ? tx('Installed {name} and switched to its theme.', { name: p.name }) : tx('Installed {name}.', { name: p.name }));
       await load();
     } catch (e) {
-      setSheet({ kind: 'failed', reasons: errorText(e).split('\n') });
+      setSheet({ kind: 'failed', reasons: errorText(e).split('\n'), retry: () => void install(source, approve) });
     } finally { setBusy(false); }
   };
 
@@ -174,7 +174,7 @@ export function PluginsSettings({ section = 'all', actions }: { section?: 'all' 
       const quiet = !c.community && inspection.manifest.level === 'style' && inspection.connectors.length === 0 && inspection.consent.asks.length === 0 && inspection.consent.runs.length === 0 && !inspection.consent.prompts?.length && !inspection.imported;
       if (inspection.needsApproval && !quiet) setSheet({ kind: 'consent', source: { catalog: c.id }, inspection });
       else await install({ catalog: c.id }, quiet ? inspection.fingerprint : undefined);
-    } catch (e) { setSheet({ kind: 'failed', reasons: errorText(e).split('\n') }); } finally { setBusy(false); }
+    } catch (e) { setSheet({ kind: 'failed', reasons: errorText(e).split('\n'), retry: () => void addFromCatalog(c) }); } finally { setBusy(false); }
   };
 
   const addClaude = async (c: ClaudeCodePlugin) => {
@@ -271,7 +271,7 @@ export function PluginsSettings({ section = 'all', actions }: { section?: 'all' 
           />)}
       {sheet?.kind === 'consent' && <ConsentSheet inspection={sheet.inspection} busy={busy} onCancel={() => setSheet(null)} onInstall={() => void install(sheet.source, sheet.inspection.fingerprint)} />}
       {sheet?.kind === 'git' && <GitSheet busy={busy} error={sheet.error} onCancel={() => setSheet(null)} onContinue={(url, ref) => void addGit(url, ref)} />}
-      {sheet?.kind === 'failed' && <FailedSheet reasons={sheet.reasons} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'failed' && <FailedSheet reasons={sheet.reasons} retry={sheet.retry} busy={busy} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'remove' && <RemoveSheet plugin={sheet.plugin} busy={busy} onCancel={() => setSheet(null)} onRemove={() => void remove(sheet.plugin)} />}
     </section>
     {everything && plugins?.filter((p) => p.enabled && canRunTools(p)).map((p) => <PluginToolFolders key={p.id} plugin={p} />)}
@@ -392,7 +392,23 @@ export function ConsentSheet({ inspection, busy, onCancel, onInstall }: { inspec
   );
 }
 
-function FailedSheet({ reasons, onClose }: { reasons: string[]; onClose: () => void }) {
+/** Why a plugin can't be installed. A download that failed isn't the plugin's fault: it offers another try. */
+export function FailedSheet({ reasons, retry, busy, onClose }: { reasons: string[]; retry?: () => void; busy: boolean; onClose: () => void }) {
+  const download = downloadProblem(reasons[0] ?? '');
+  if (download) {
+    return (
+      <Modal title={tx("The plugin couldn't be downloaded")} labelledBy="plugin-failed-title" onClose={onClose} zIndex={100} overlayClassName="p-4" className="w-full max-w-[480px] rounded-2xl bg-surface p-5 shadow-(--shadow-float)">
+        <div data-plugin-failed="download">
+          <h2 id="plugin-failed-title" className="text-base font-semibold">{tx("The plugin couldn't be downloaded")}</h2>
+          <p className="mt-3 text-sm">{download}</p>
+          <div className="mt-(--q-group) flex justify-end gap-2">
+            <button type="button" className="btn" onClick={onClose}>{tx('Cancel')}</button>
+            {retry && <button type="button" autoFocus className="btn btn-primary" disabled={busy} onClick={retry} data-plugin-retry>{busy ? tx('Trying again…') : tx('Try again')}</button>}
+          </div>
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal title={tx("This plugin can't be installed")} labelledBy="plugin-failed-title" onClose={onClose} zIndex={100} overlayClassName="p-4" className="w-full max-w-[480px] rounded-2xl bg-surface p-5 shadow-(--shadow-float)">
       <div data-plugin-failed>

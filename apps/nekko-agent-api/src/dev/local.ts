@@ -34,12 +34,12 @@ const plan = process.env.DEV_PLAN ?? "pro";
 if (!["free", "pro", "team"].includes(plan)) throw new Error("DEV_PLAN must be free, pro or team");
 await db.query(`alter table users alter column plan set default '${plan}'`);
 
-// Team dashboard admins (newsletters): nothing adds the first one, so seed them here. Sign in with the same address.
-const admins = parseList(process.env.NEKKO_ADMIN_EMAILS);
+// Team dashboard admins, for this local server only (the real service has a fixed list, admins.ts). Sign in with the same address.
+const admins = parseList(process.env.DEV_ADMIN_EMAILS);
 for (const email of admins) {
   await db.query(
     `with u as (insert into users (email, email_verified) values ($1, true) on conflict (lower(email)) do update set email_verified = true returning id)
-     insert into staff_members (user_id, role) select id, 'admin' from u on conflict (user_id) do nothing`,
+     insert into staff_members (user_id, role) select id, 'admin' from u on conflict (user_id) do update set role = 'admin'`,
     [email],
   );
 }
@@ -68,8 +68,7 @@ const app = buildServer({
   mailer,
   publicUrl: base,
   lifecycleSink: createLifecycleSink(db, mailer),
-  // Who may send newsletters from the team dashboard.
-  teamDashboard: { adminEmails: admins },
+  teamDashboard: { adminEmails: admins.length ? admins : undefined },
   logger: false,
   hypergateBridge: { host: new URL(base).host, baseUrl: base, oauthSecret: "dev" },
   // The console below runs its own scripts and styles.

@@ -5298,5 +5298,9 @@
   "Opens pages in a separate, hidden browser, and can click and type there.": "Öffnet Seiten in einem eigenen, verborgenen Browser und kann dort klicken und tippen.",
   "Takes a picture of one app window.": "Macht ein Bild von einem App-Fenster.",
   "Lists the models it can hand work to. It starts nothing.": "Listet die Modelle auf, denen er Arbeit geben kann. Es startet nichts.",
-  "Gives part of the work to a second agent and waits for its answer.": "Gibt einen Teil der Arbeit an einen zweiten Agenten und wartet auf dessen Antwort."
+  "Gives part of the work to a second agent and waits for its answer.": "Gibt einen Teil der Arbeit an einen zweiten Agenten und wartet auf dessen Antwort.",
+  "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+  "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
+  "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
+  "Trying again…": "Neuer Versuch…"
 }
