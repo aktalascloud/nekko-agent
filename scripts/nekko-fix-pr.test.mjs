@@ -143,10 +143,10 @@ test('cleaning up a worktree unlinks a linked node_modules and keeps what it poi
 });
 
 test('a chat records what it took, and leaves out tokens an older CLI undercounts', (t) => {
-  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 0, outputTokens: 7, calls: 3 };
+  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7, calls: 3 };
   const spent = spentOf({ durationMs: 61_400, usage, toolCalls: [{}, {}] }, { provider: 'p', model: 'm' });
-  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, outputTokens: 7 });
-  assert.equal(spentText(spent), '61 s, 100 tokens in (95% cached), 7 out');
+  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 });
+  assert.equal(spentText(spent), '61 s, 125 tokens in (76% cached), 7 out');
   const old = spentOf({ durationMs: 1000, usage: { inputTokens: 5, outputTokens: 7 } });
   assert.equal('inputTokens' in old, false);
   assert.equal(spentText(old), '1 s');
@@ -157,5 +157,7 @@ test('a chat records what it took, and leaves out tokens an older CLI undercount
   const file = path.join(dir, 'state', 'usage.jsonl');
   recordSpent({ pr: 7, ...spent }, file);
   recordSpent({ pr: 8 }, file);
-  assert.deepEqual(fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pr), [7, 8]);
+  const entries = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(entries.map((entry) => entry.pr), [7, 8]);
+  assert.equal(entries[0].cacheWriteTokens, 25);
 });
