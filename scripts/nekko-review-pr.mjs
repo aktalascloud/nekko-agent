@@ -21,6 +21,7 @@
  *   node scripts/nekko-review-pr.mjs --only fixes       # one half
  *   node scripts/nekko-review-pr.mjs --start     # start both halves in the background, and say how the last ones went
  *   PR=123 node scripts/nekko-review-pr.mjs --dry-run   # review one PR and print it; publish nothing
+ *   node scripts/nekko-review-pr.mjs --usage     # what the reviews and fixes on this computer took
  *
  * Env: GH_TOKEN, NEKKO_REVIEW_PROVIDER and NEKKO_REVIEW_MODEL (default
  * NEKKO_FIX_PROVIDER / NEKKO_FIX_MODEL), NEKKO_REVIEW_TIMEOUT (seconds, 1200),
@@ -32,7 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { COMMON_DIR, NEEDS_HUMAN, REPO, ROOT, closeWorktree, comments, fixHandedOff, gh, git, openWorktree, publish, repair, runChat } from './nekko-fix-pr.mjs';
+import { COMMON_DIR, NEEDS_HUMAN, REPO, ROOT, closeWorktree, comments, fixHandedOff, gh, git, openWorktree, publish, recordSpent, repair, runChat, spentText } from './nekko-fix-pr.mjs';
 import { LAST_FOLLOW_UP, MAX_FINDINGS, botReviews, reviewBody, verdictOf } from './nekko-review-publish.mjs';
 
 /** Rounds of review fixes on one PR before a person has to look. */
@@ -194,7 +195,7 @@ export function startDetached(script, args = []) {
   return Number(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true }));
 }
 
-const FIELDS = 'number,title,body,state,mergedAt,baseRefName,isDraft,isCrossRepository,headRefName,headRefOid,labels';
+const FIELDS = 'number,title,body,additions,deletions,state,mergedAt,baseRefName,isDraft,isCrossRepository,headRefName,headRefOid,labels';
 
 function pullRequests() {
   if (env.PR) return [JSON.parse(gh(['pr', 'view', env.PR, '--json', FIELDS]))];
@@ -219,6 +220,7 @@ const reviewsOf = (pr) => botReviews(JSON.parse(gh(['api', '--paginate', '--slur
 async function review(pr, { base, patch }, { dryRun }) {
   const dir = openWorktree(`nekko-review-${pr.number}`, pr.headRefOid);
   let result;
+  let spent;
   try {
     const prompt = reviewPrompt({ number: pr.number, title: pr.title, body: pr.body, base, head: pr.headRefOid });
     const options = {
@@ -228,13 +230,20 @@ async function review(pr, { base, patch }, { dryRun }) {
     };
     const chat = await runChat(dir, prompt, options);
     if (!chat.ok) return log(`#${pr.number}: not reviewed: ${chat.why}.`);
+    spent = chat.spent;
     result = parseReview(chat.text);
+    const found = (s) => result?.findings.filter((f) => f.severity === s).length;
+    recordSpent({
+      pr: pr.number, head: pr.headRefOid, what: 'review', lines: pr.additions + pr.deletions,
+      ...(dryRun ? { dryRun } : {}), ...(result ? { blocking: found('blocking'), minor: found('minor') } : { unreadable: true }), ...spent,
+    });
     if (!result) return log(`#${pr.number}: not reviewed: the reply held no review.`);
   } finally {
     closeWorktree(dir);
   }
   const count = (s) => result.findings.filter((f) => f.severity === s).length;
-  const verdict = `${count('blocking')} blocking, ${count('minor')} smaller`;
+  const took = spentText(spent);
+  const verdict = `${count('blocking')} blocking, ${count('minor')} smaller${took ? ` (${took})` : ''}`;
   if (dryRun) return log(`#${pr.number}: [dry-run] ${verdict}\n\n${reviewBody({ head: pr.headRefOid, patch, ...result, merged: pr.state === 'MERGED' })}\n`);
   if (verdictOf(result.findings) === 'fail') {
     fs.writeFileSync(findingsFile(pr), JSON.stringify({ tries: 0, findings: result.findings.filter((f) => f.severity === 'blocking') }));
@@ -327,6 +336,32 @@ function start() {
   }
 }
 
+/** What the recorded chats add up to, one line per kind of work and model. Pure. */
+export function usageSummary(entries) {
+  const groups = new Map();
+  for (const e of entries) {
+    const key = `${e.what}, ${e.model}`;
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  const middle = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : undefined);
+  return [...groups].map(([key, es]) => {
+    const counted = es.filter((e) => e.calls);
+    const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
+    const typical = spentText({
+      seconds: mid('seconds'), calls: mid('calls', counted),
+      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
+      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
+    });
+    return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
+  });
+}
+
+function printUsage() {
+  const file = path.join(STATE, 'usage.jsonl');
+  const entries = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+  console.log(usageSummary(entries).join('\n') || 'Nothing recorded yet.');
+}
+
 async function runHalf(options) {
   if (!lock()) return console.log(`The ${half} pass is still running.`);
   const began = new Date();
@@ -343,9 +378,10 @@ async function runHalf(options) {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { start: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, only: { type: 'string' } } });
+  const { values } = parseArgs({ options: { start: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, usage: { type: 'boolean' }, only: { type: 'string' } } });
   if (values.only !== undefined && !Object.hasOwn(HALVES, values.only)) throw new Error(`--only takes ${Object.keys(HALVES).join(' or ')}`);
   fs.mkdirSync(STATE, { recursive: true });
+  if (values.usage) return printUsage();
   if (values.start) return start();
   setInterval(touchLock, 60_000).unref();
   for (half of values.only ? [values.only] : Object.keys(HALVES)) await runHalf({ dryRun: values['dry-run'] });

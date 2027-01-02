@@ -1,0 +1,50 @@
+diff --git a/src/model.rs b/src/model.rs
+index a30c019..747aab1 100644
+--- a/src/model.rs
++++ b/src/model.rs
+@@ -2503,6 +2503,11 @@ impl Model {
+         }
+         let mut lt: Vec<f32> = Vec::new();
+         let mut ld: Vec<f32> = Vec::new();
++        // Duration alternatives can reach the same token prefix on later frames.
++        // Keep this cache inside one utterance. Scores, alignment and bias stay per path.
++        let mut recent: std::collections::VecDeque<(Vec<u32>, Decoding)> =
++            std::collections::VecDeque::with_capacity(24);
++        let mut misses = Vec::with_capacity(beam);
+         let mut pend: Vec<u32> = Vec::with_capacity(beam);
+         let mut top: Vec<(f32, usize)> = Vec::with_capacity(beam + 1);
+         let mut cand: Vec<(f32, usize, usize)> = Vec::with_capacity(beam + 1);
+@@ -2526,9 +2531,30 @@ impl Model {
+                 cur.truncate(keep);
+                 {  // decoder step for the survivors only, as one batch
+                     pend.clear();
+-                    pend.extend(cur.iter().filter(|h| h.pending).map(|h| h.toks.last().unwrap().id));
+-                    let mut decs: Vec<&mut Decoding> = cur.iter_mut().filter(|h| h.pending).map(|h| { h.pending = false; &mut h.dec }).collect();
+-                    self.advance_batch(&mut decs, &pend, &mut ihc);
++                    misses.clear();
++                    for (idx, h) in cur.iter_mut().enumerate().filter(|(_, h)| h.pending) {
++                        h.pending = false;
++                        if let Some((_, dec)) = recent.iter().rev().find(|(tokens, _)| {
++                            tokens.len() == h.toks.len() && tokens.iter().copied().eq(h.toks.iter().map(|t| t.id))
++                        }) {
++                            h.dec.clone_from(dec);
++                        } else {
++                            misses.push(idx);
++                            pend.push(h.toks.last().unwrap().id);
++                        }
++                    }
++                    if !misses.is_empty() {
++                        let mut decs = cur.iter_mut().enumerate()
++                            .filter(|(i, _)| misses.contains(i)).map(|(_, h)| &mut h.dec).collect::<Vec<_>>();
++                        self.advance_batch(&mut decs, &pend, &mut ihc);
++                        for &idx in &misses {
++                            let h = &cur[idx];
++                            if recent.len() == 24 {
++                                recent.pop_front();
++                            }
++                            recent.push_back((h.toks.iter().map(|t| t.id).collect(), h.dec.clone()));
++                        }
++                    }
+                 }
+                 let mut stay: Vec<Hyp> = Vec::new(); // zero-duration tokens: same frame, next round
+                 let nh = cur.len();

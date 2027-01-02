@@ -2093,6 +2093,8 @@
   "Minutes without keyboard, mouse or touch input, with no chat of yours replying, before you count as away.": "キーボード、マウス、タッチの操作がなく、返信中のチャットもない状態が何分続いたら離席とみなすかです。",
   "Mixed types": "複数の種類",
   "MLX models live on the GPU; a Mac shares one memory pool between it and the CPU.": "MLX モデルは GPU 上で動きます。Mac では GPU と CPU が 1 つのメモリを共有します。",
+  "More actions": "その他の操作",
+  "More actions for {title}": "{title}のその他の操作",
   "Model": "モデル",
   "Model and effort": "モデルと推論の強さ",
   "Model and tokens on window cards": "ウィンドウのカードのモデルとトークン",

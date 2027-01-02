@@ -603,6 +603,18 @@ html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .bann
   color: var(--ink);
   box-shadow: var(--shadow-float), 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
 }
+/* A model was clicked: its row's wash and check come in, then the picker fades (ModelPicker, PICKED_MS).
+   Only the fade out is animated on the popover, so nothing here can leave it blank in an unfocused window. */
+[data-picked] { position: relative; isolation: isolate; }
+[data-picked]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--accent) 20%, transparent); transform-origin: left; animation: picked-wash var(--dur-med) var(--ease-out); }
+/* One wash across the whole row, not the option's own hover and selected fills on top of it. */
+[data-picked] .quiet-row, [data-picked] .quiet-row:hover { background: transparent !important; }
+[data-picked] [data-picked-check] { animation: picked-check var(--dur-med) var(--ease-out); }
+[data-picker-leaving] { opacity: 0; transition: opacity 0.14s var(--ease-out) 0.24s; }
+@keyframes picked-wash { from { opacity: 0; transform: scaleX(0.96); } }
+@keyframes picked-check { from { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { [data-picked]::before, [data-picked] [data-picked-check] { animation-name: picked-fade; } }
+@keyframes picked-fade { from { opacity: 0; } }
 @utility quiet-rule {
   height: 1px;
   border: 0;
@@ -4769,11 +4781,11 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
 /* Hidden row actions must not reserve title space beyond the timestamp.
    Focus reveals them before keyboard navigation enters the row's buttons. */
 .agent-chip-actions { display: none; }
-.agent-chip:is(:hover, :focus-within) .agent-chip-actions { display: flex; }
-.agent-chip:is(:hover, :focus-within) .agent-chip-heading > time { display: none; }
+.agent-chip:is(:hover, :focus-within, [data-menu-open]) .agent-chip-actions { display: flex; }
+/* Compact folds the second line away, and the time with it: the title row carries the time until you point at it. */
+.agent-chip-time-compact { display: none; }
 @media (hover: none), (pointer: coarse) {
   .agent-chip-actions { display: flex; }
-  .agent-chip-heading > time { display: none; }
 }
 
 /* Hover can cross many rows during a fling. No shadow or colour animation per row. */
@@ -4795,6 +4807,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
 :root[data-theme-density='compact'] .agent-chip { padding-block: 3px; border-radius: var(--radius-md); }
 :root[data-theme-density='compact'] .agent-panel-group .space-y-1 > * { margin-block: 0; }
 @media (hover: hover) {
+  :root[data-theme-density='compact'] .agent-chip:not(:hover, :focus-visible) .agent-chip-time-compact { display: inline; }
   :root[data-theme-density='compact'] .agent-chip-model:not(:has([data-session-pr-chip], [data-terminal-pr])) { height: 0; margin-top: 0; opacity: 0; }
   :root[data-theme-density='compact'] .agent-chip:is(:hover, :focus-visible) .agent-chip-model:not(:has([data-session-pr-chip], [data-terminal-pr])) {
     position: absolute; z-index: 5; top: calc(100% - 2px); left: 24px; max-width: calc(100% - 32px); height: auto; padding: 4px 10px; opacity: 1; pointer-events: none;
@@ -4802,8 +4815,9 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
     transition: opacity var(--dur-fast) var(--ease-out) 450ms;
   }
 }
-/* The last chat's line floats past its group, whose wrapper clips for folding: leave it room. */
-:root[data-theme-density='compact'] [data-agent-panel] .collapse-wrap:not(.collapsed) > div { overflow: clip; overflow-clip-margin: 32px; }
+/* The last chat's line floats past its group, whose wrapper clips for folding: leave it room.
+   Clipped rather than hidden, it needs its own minimum, or a long title widens the whole list. */
+:root[data-theme-density='compact'] [data-agent-panel] .collapse-wrap:not(.collapsed) > div { min-width: 0; overflow: clip; overflow-clip-margin: 32px; }
 .agent-panel-list { position: relative; isolation: isolate; }
 .agent-selection-wash {
   position: absolute; z-index: -1; pointer-events: none; transform-origin: top left;

@@ -168,8 +168,12 @@ test('model picker', async ({ scenario, shot }) => {
     expect((await calls('model:unload'))[0]).toEqual(['model:unload', 'studio', 'nekko-engine', 'qwen3.6-35b-a3b']);
   });
 
-  await test.step('picking keeps the picker open and shows what the chat is on', async () => {
-    await page.locator('[data-row-key="list|openai::gpt-5.5"] [role="option"]').click();
+  await test.step('picking confirms the row, closes, and opens again on the new model', async () => {
+    const picked = page.locator('[data-row-key="list|openai::gpt-5.5"]');
+    await picked.locator('[role="option"]').click();
+    await expect(page.locator('[data-model-picker]')).toHaveCount(0);
+    await page.locator('[data-model-trigger]').click();
+    await expect(picked.locator('[role="option"]')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => (window as any).integration.chosen())).toEqual(['openai', 'gpt-5.5', false]);
     await expect(pane).toHaveAttribute('data-model-pane', 'GPT-5.5');
     await expect(pane.locator('[data-pane-in-use]')).toBeVisible();

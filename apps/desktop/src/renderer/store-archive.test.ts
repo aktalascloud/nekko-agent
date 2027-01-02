@@ -272,7 +272,8 @@ describe('archiving a draft chat', () => {
     await useStore.getState().archiveChat(draft.id);
     expect(confirmation).not.toHaveBeenCalled();
     expect(window.nekko.setSessionOptions).not.toHaveBeenCalled();
-    expect(window.nekko.deleteSession).toHaveBeenCalledWith(draft.id);
+    expect(window.nekko.deleteSession).toHaveBeenCalledExactlyOnceWith(draft.id, { onlyIfNoComposerDraft: true });
+    expect(window.nekko.abortChat).not.toHaveBeenCalled();
     expect(useStore.getState().workspaces).toEqual([]);
     expect(useStore.getState().sessions).toEqual([]);
   });
@@ -285,6 +286,37 @@ describe('archiving a draft chat', () => {
     expect(window.nekko.deleteSession).not.toHaveBeenCalled();
     expect(useStore.getState().workspaces).toHaveLength(1);
     expect(drafts.map[draft.id]?.text).toBe('half a prompt');
+  });
+
+  it.each([false, true])('asks before deleting a host-only draft (confirmed: %s)', async (confirmed) => {
+    const remove = vi.mocked(window.nekko.deleteSession);
+    remove.mockRejectedValueOnce(new Error('composer-draft-present: The chat has an unsent composer draft.'));
+    confirmation.mockResolvedValue(confirmed);
+
+    await useStore.getState().archiveChat(draft.id);
+
+    expect(remove).toHaveBeenNthCalledWith(1, draft.id, { onlyIfNoComposerDraft: true });
+    expect(confirmation).toHaveBeenCalledOnce();
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(confirmation.mock.invocationCallOrder[0]);
+    expect(remove).toHaveBeenCalledTimes(confirmed ? 2 : 1);
+    if (confirmed) {
+      expect(remove).toHaveBeenNthCalledWith(2, draft.id);
+      expect(confirmation.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[1]);
+    } else {
+      expect(window.nekko.abortChat).not.toHaveBeenCalled();
+    }
+    expect(useStore.getState().workspaces).toHaveLength(confirmed ? 0 : 1);
+    expect(useStore.getState().sessions).toHaveLength(confirmed ? 0 : 1);
+  });
+
+  it('keeps the chat if the guarded delete fails for another reason', async () => {
+    const remove = vi.mocked(window.nekko.deleteSession);
+    remove.mockRejectedValueOnce(new Error('disk error'));
+    await useStore.getState().archiveChat(draft.id);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(draft.id, { onlyIfNoComposerDraft: true });
+    expect(confirmation).not.toHaveBeenCalled();
+    expect(useStore.getState().sessions).toHaveLength(1);
+    expect(useStore.getState().toasts.at(-1)).toMatchObject({ kind: 'error' });
   });
 
   it('clears the parked composer text once the chat is deleted', async () => {

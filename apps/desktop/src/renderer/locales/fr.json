@@ -2093,6 +2093,8 @@
   "Minutes without keyboard, mouse or touch input, with no chat of yours replying, before you count as away.": "Minutes sans clavier, souris ni toucher, et sans conversation en train de répondre, avant de vous considérer comme absent.",
   "Mixed types": "Types mixtes",
   "MLX models live on the GPU; a Mac shares one memory pool between it and the CPU.": "Les modèles MLX résident sur le GPU ; un Mac partage une seule réserve de mémoire entre lui et le CPU.",
+  "More actions": "Plus d’actions",
+  "More actions for {title}": "Plus d’actions pour {title}",
   "Model": "Modèle",
   "Model and effort": "Modèle et effort",
   "Model and tokens on window cards": "Modèle et tokens sur les cartes des fenêtres",

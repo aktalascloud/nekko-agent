@@ -4350,3 +4350,57 @@ A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six ste
 **CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 
 **Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
+
+<a id="muse-r19"></a>
+### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
+
+On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
+went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
+for F16. Eleven alternating trials of 25,000 calls per implementation,
+ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
+is replaced by an integer transpose before expansion. The output matched
+bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
+unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
+identified the bottleneck. This measures packing only. It does not measure
+text generation, INT4 projections or end-to-end image latency.
+
+A full CPU encode was also compared with only the AVX2 object changed
+(Haswell, eight threads, no cache). With the compiler stopped, the app icon
+went from 10.30 to 10.33 seconds and the setup background from 9.02 to
+9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
+during packaging failed the digest check. Four subsequent icon runs in
+ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
+under load). The initial mismatch was not reproduced. The panel benchmark
+does not establish a full encoder speedup.
+
+### 2027-01-02 · CPU image conversion · Windows x64 r19
+
+On the E5-1680 v3 during the Rust build, median conversion time over 11
+alternating runs with the packaged Python on synthetic strided float32
+outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
+5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
+832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
+no full-frame float temporary. Packed pixels matched NumPy byte for byte.
+These are host conversion times only, excluding inference and video encoding.
+
+### 2027-01-02 · TinyASR · English and Russian on Haswell
+
+The r19 recognizer caches the last 24 TDT states by exact token sequence
+within one utterance. It preserves timing and path scores separately.
+See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
+observation that durations can differ while the decoder prefix is the same.
+
+Seven alternating pairs per synthetic clip, matching Haswell release builds,
+default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
+before and after, during concurrent compilation on E5-1680 v3.
+
+| Samples | Language | Before | After |
+|---:|:---|---:|---:|
+| 118453 | RU | 422.720 | 382.017 |
+| 78861 | EN | 272.935 | 252.036 |
+| 46065 | RU | 167.123 | 140.959 |
+| 38146 | EN | 126.345 | 116.105 |
+
+All four transcripts matched on every run. A separate pass over 20 short
+synthetic clips yielded 19 matching nonempty transcripts and one empty result
+in both builds. This is a regression check, not a word error rate evaluation.

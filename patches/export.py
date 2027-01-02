@@ -71,7 +71,7 @@ directory = PATCHES / "llama.cpp"
 ordered = ordered_patches(directory)
 if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     replay(llama, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="f8535313d20f52f7388f7b45067fb000f6ac7fe4")
+           expected_tree="c939fb3d792e36f6a04f65ea5ad6b14997e292bb")
     print("llama.cpp Polaris replay OK")
 else:
     print("llama.cpp skipped (set NEKKO_LLAMA_SOURCE)")
@@ -80,7 +80,7 @@ diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
 emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
 if (sd / ".git").exists() or os.environ.get("NEKKO_SD_SOURCE"):
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion,
-           expected_tree="9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a")
+           expected_tree="17af63c4031e3ef651a1e2efb5544c3eb57e69ee")
     print("stable-diffusion.cpp replay OK")
 else:
     print("stable-diffusion.cpp skipped (set NEKKO_SD_SOURCE)")
@@ -89,7 +89,7 @@ directory = PATCHES / "tinyasr"
 ordered = ordered_patches(directory)
 if (tiny / ".git").exists() or os.environ.get("NEKKO_TINYASR_SOURCE"):
     replay(tiny, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="2bcd8494ee22ddc2f02566e7f34319eed7d8c6fa")
+           expected_tree="ea05a1872cafe511eb4bc98c9d1901316b784f43")
     print("TinyASR replay OK")
 else:
     print("TinyASR skipped (set NEKKO_TINYASR_SOURCE)")

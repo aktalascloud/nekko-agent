@@ -94,6 +94,10 @@ An engine is the program that runs a model. Until this, which engine ran a model
 - The engine list is decided by the daemon from the OS, the processor and the graphics cards' names as the GPU probe reports them. No engine is run to find out.
 - Third-party engines keep their own licenses: llama.cpp MIT, mlx-lm MIT, stable-diffusion.cpp MIT, oMLX Apache-2.0, Basalt MIT, squid5090 Apache-2.0, flyx Apache-2.0, Bloomery MIT. Each is added to the credits when Nekko first downloads or starts it.
 
+## Engine replacement (#6428)
+
+The installer unpacks the server and companion libraries in a separate folder and checks for the server before stopping the old one. Failed extraction reports tool exit details or a launch/timeout failure. If switching fails, the installer restores the previous folder or reports where to recover it. This does not guarantee recovery after a power loss.
+
 ## Acceptance
 
 - On an Apple Silicon Mac with MLX and llama.cpp installed: llama.cpp is in use and marked Fastest; MLX is marked Most stable and offers Use; Basalt says "NVIDIA RTX 50 series only" and squid5090 "NVIDIA RTX 5090 only", both without a button.
