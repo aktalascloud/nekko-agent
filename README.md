@@ -11,9 +11,11 @@ Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
 
 </div>
 
-**[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving. Some custom media exports require manual setup.
+**[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving.
 
-The [download guide](docs/aio-gpt.md) covers 47 files. The downloader can fetch 46, including third-party sources. Sign in to Civitai for the [Wan LoRA](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md). Optional [speech packs](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) are separate.
+The [downloader](docs/aio-gpt.md) gets 41 files from this collection and [five from their authors](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/EXTERNAL.md). The 47th file, the [Wan LoRA](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md), requires signing in to Civitai. Another [20 files for transcription and voice conversion](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/audio/voice-packs/weights.json) are optional.
+
+[Face restoration](https://huggingface.co/FeraVolt/Nekko-AIO-Models#restore) · [Upscaling](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/upscalers) · [Speech and effects](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio) · [Music](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/music) · [Video](https://huggingface.co/FeraVolt/Nekko-AIO-Models#video)
 
 FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
 

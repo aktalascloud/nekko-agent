@@ -82,10 +82,10 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d66071122a26 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..33a66a88848a6204954f73fd75bad440705d6326 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,91 +1,129 @@
+@@ -1,91 +1,131 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -106,10 +106,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
 +</div>
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
-+**[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving. Some custom media exports require manual setup.
++**[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving.
  
 -## Highlights
-+The [download guide](docs/aio-gpt.md) covers 47 files. The downloader can fetch 46, including third-party sources. Sign in to Civitai for the [Wan LoRA](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md). Optional [speech packs](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) are separate.
++The [downloader](docs/aio-gpt.md) gets 41 files from this collection and [five from their authors](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/EXTERNAL.md). The 47th file, the [Wan LoRA](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md), requires signing in to Civitai. Another [20 files for transcription and voice conversion](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/audio/voice-packs/weights.json) are optional.
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -120,44 +120,47 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
 -- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
++[Face restoration](https://huggingface.co/FeraVolt/Nekko-AIO-Models#restore) · [Upscaling](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/upscalers) · [Speech and effects](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio) · [Music](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/music) · [Video](https://huggingface.co/FeraVolt/Nekko-AIO-Models#video)
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
++FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
  
 -## Install
-+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
++**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
++**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
  
 -### Install from npm
-+## First run
++**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
  
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
-+1. Download **NekkoAgent-Setup** from [Releases](https://github.com/feravolt/nekko-agent/releases/latest) and verify its [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). The unsigned installer includes Atomic Engine and stable-diffusion.cpp.
-+2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. Some conversions have source links and checksums only.
-+3. Restart the app. A new profile prefers Muse R3 when present. Choose a different chat model under **Settings → General → New chats** or in the composer. Updates keep your selection.
-+4. Under **General → Media and voice**, set one mode for all eight tasks. **Local** is the default. **Auto** tries the PC first and sends the request online after a failure. **Online** goes directly to the selected public service. Cancellation never requests a fallback.
++## First run
  
 -```bash
 -npm install --global nekko-agent
 -nekko-agent status
 -```
-+For private work, select a local chat model, keep the swarm local, turn off sync and use local media. External providers may receive instructions, conversation history, attachments or audio and may keep or train on submitted data. Free access, queues, quotas and supported tasks can change. [Services and limits](docs/feravolt.md#медиа-и-голос).
++1. Download **NekkoAgent-Setup** from [Releases](https://github.com/feravolt/nekko-agent/releases/latest) and verify its [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). The unsigned installer includes Atomic Engine and stable-diffusion.cpp.
++2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. Some conversions have source links and checksums only.
++3. Restart the app. A new profile prefers Muse R3 when present. Choose a different chat model under **Settings → General → New chats** or in the composer. Updates keep your selection.
++4. Under **General → Media and voice**, set one mode for all eight tasks. **Local** is the default. **Auto** tries the PC first and sends the request online after a failure. **Online** goes directly to the selected public service. Cancellation never requests a fallback.
  
 -For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
-+## Beyond upstream Nekko
++For private work, select a local chat model, keep the swarm local, turn off sync and use local media. External providers may receive instructions, conversation history, attachments or audio and may keep or train on submitted data. Free access, queues, quotas and supported tasks can change. [Services and limits](docs/feravolt.md#медиа-и-голос).
  
 -```bash
 -npx nekko-agent-local-web-ui
 -```
-+[Nekko Agent](https://github.com/nekko-labs/nekko-agent) provides the chat, workspace tools, approvals, skills, MCP and local server. The Windows fork adds the following.
++## Beyond upstream Nekko
  
 -More in [Install from npm](https://nekkoagent.com/docs/npm).
-+### Agent, swarm and memory
++[Nekko Agent](https://github.com/nekko-labs/nekko-agent) provides the chat, workspace tools, approvals, skills, MCP and local server. The Windows fork adds the following.
  
 -## Run from source
++### Agent, swarm and memory
+ 
+-### Prerequisites
 +| Feature | What you can do |
 +|---|---|
 +| Desktop | Start in Russian with Nord, switch to English, use one compact toolbar for attachments, access, mode, swarm, model, context and voice. Notifications follow your theme. Completed plans collapse. |
@@ -169,11 +172,11 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
 +| RSI | Retrieve notes with E5 on CPU or keyword search. Inspect compact recall, save and update markers in the chat. Manage notes under Memory. Cloud peers receive only preset general rules from RSI. The chat request itself goes to the provider. |
 +| Decisions | Run bilingual Laya on CPU for routing, the `decide` tool and `/v1/decisions`. Approval decisions stay with you. |
  
--### Prerequisites
-+### Media in the conversation
- 
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
++### Media in the conversation
+ 
+-Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
 +| Feature | Local workflow |
 +|---|---|
 +| Prompts | Attach references or continue from the last result. [Media skills](skills) refine descriptions of scenes, motion and audio. Requests and outputs stay in the conversation. |
@@ -186,22 +189,19 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
 +| Library | View, save, hide or restore images from regular local chats. Move disk files to the Windows Recycle Bin separately. Private and remote chats stay out of the gallery. |
 +| Free alternatives | Switch providers for speech, audio, photos, edits, enhancement and video. [Alternatives outside ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, edits, background replacement and camera moves. |
  
--Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
-+### Engines and access
- 
 -```bash
 -node --version       # 22.12.0 or newer
 -npm --version
 -rustc --version
 -cargo --version
 -```
++### Engines and access
+ 
+-### Build and launch
 +- **Atomic Engine** runs the [Muse R3 calibration](scripts/muse/README.md) with 128K context, Q8_0 KV, CPU vision, AVX2 and tuned RDNA2 kernels. Choose Auto, GPU or hybrid placement and optional global Q4_0. TurboQuant 4, HybridSpec and MTP are engine features for compatible Qwen4 configurations. Muse runs without speculative decoding.
 +- **Media runtime** includes [SD patches](patches/README.md) for MOSS caching, large images, multilingual prompts, AVX2 INT8/W4, filtered resizing and temporal VAE tiles. Heavy GPU tasks take turns and release memory. CPU helpers and speech workers support preload.
 +- **Access** includes an optional startup password, API keys scoped to individual local models and optional Tailscale installation via WinGet for phone access. The password protects app entry. Disk encryption is separate.
 +- **Build and updates** use Haswell, O3, Rust full LTO, C/C++ ThinLTO and HIP/ROCm gfx1031. Both engines follow this fork. Each release includes source archives, binaries and checksums. The upstream tag is followed by `-feravolt.N`. Install over a legacy unsuffixed build once to move channels. [Build instructions](docs/feravolt.md#сборка-и-проверка) · [Verify weights](scripts/check-aio.py).
- 
--### Build and launch
-+## From a photo to a film
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -209,28 +209,30 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+Synthetic examples. For a direct composite, ask “Keep the person from the first photo and use the second as the background.”
++## From a photo to a film
  
 -Or run the Local Web UI at `http://localhost:1440`:
-+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-+|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
++Synthetic examples. For a direct composite, ask “Keep the person from the first photo and use the second as the background.”
  
 -```bash
 -npm run build:nekkod # build the engine on a fresh checkout
 -npm run web
 -```
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26) · [Background example](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png)
++| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
++|:--:|:--:|:--:|:--:|
++| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
 -Or with Docker:
-+## Measurements
++[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26) · [Background example](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png)
  
 -```bash
 -docker compose up    # same, in a container
 -```
-+These [measurements](docs/perf-history.md#muse-r17) span several builds and calibration profiles on a Xeon E5-1680 v3 and RX 6700 XT 12 GB. Muse throughput includes reasoning. Verify amounts and IDs against the original file, as long-context retrieval can select the wrong row. Wan timing includes encoding, decoding and interpolation.
++## Measurements
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++These [measurements](docs/perf-history.md#muse-r17) span several builds and calibration profiles on a Xeon E5-1680 v3 and RX 6700 XT 12 GB. Muse throughput includes reasoning. Verify amounts and IDs against the original file, as long-context retrieval can select the wrong row. Wan timing includes encoding, decoding and interpolation.
++
 +| Model or pipeline | Workload | Result |
 +|---|---|---:|
 +| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r17) | Atomic r17, 130,880 input tokens, seven replies | **30.54 tokens/s** at 256 tokens per block, **30.69** at 512. Correct amounts 5/7 on both. Exact copies 15/16 and 16/16 |
@@ -276,10 +278,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2ea86ae64ea4d73f83b219f88028d660
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..038edb1c4317561377dc08e378246f636ad8ab02
+index 0000000000000000000000000000000000000000..d1978ab522e0e8c0f1cc62872e62b1a77c97ff33
 --- /dev/null
 +++ b/README.ru.md
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,132 @@
 +<div align="center">
 +
 +<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
@@ -293,9 +295,11 @@ index 0000000000000000000000000000000000000000..038edb1c4317561377dc08e378246f63
 +
 +</div>
 +
-+**[Модели на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Скачайте только то, что нужно для чата, зрения, памяти, речи или медиа. В папке исходников запустите `py -3.13 -B scripts/download-aio.py --list`. Для загрузки замените `--list` названиями групп, например `chat vision agents`. Перед сохранением проверяется SHA-256. Часть медиамоделей нужно установить вручную.
++**[Модели на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Скачайте только то, что нужно для чата, зрения, памяти, речи или медиа. В папке исходников запустите `py -3.13 -B scripts/download-aio.py --list`. Для загрузки замените `--list` названиями групп, например `chat vision agents`. Перед сохранением проверяется SHA-256.
 +
-+[Загрузчик](docs/aio-gpt.md) получает 46 из 47 файлов, в том числе с сайтов авторов. Для [LoRA к Wan](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md) войдите в Civitai. [Дополнительные речевые модели](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) доступны отдельно.
++[Загрузчик](docs/aio-gpt.md) получает 41 файл из общего каталога и [ещё пять у авторов](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/EXTERNAL.md). Для 47-го файла, [LoRA к Wan](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md), нужен вход в Civitai. Отдельно доступны [20 файлов для расшифровки и изменения голоса](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/audio/voice-packs/weights.json).
++
++[Фото и лица](https://huggingface.co/FeraVolt/Nekko-AIO-Models#restore) · [Увеличение](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/upscalers) · [Речь и эффекты](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio) · [Музыка](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/music) · [Видео](https://huggingface.co/FeraVolt/Nekko-AIO-Models#video)
 +
 +FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 +
