@@ -4307,7 +4307,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         setSession(s);
       }).catch((e: Error) => useStore.getState().pushToast('error', e.message));
     },
-    onAgain: (v) => { if (v.missingSource) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
+    onAgain: (v) => { if (v.missingSource || v.meta?.moss?.enhanced) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
     onSave: (v) => { void saveImageItem({ src: v.src }); },
   };
   const pictureActions = useMemo<PictureActions | null>(() => imageMode ? {
