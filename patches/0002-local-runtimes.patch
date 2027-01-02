@@ -5020,10 +5020,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 4379d128e0139f822ecc7cec7bac4708781129f3..b85f400f4e9dc853e26a879e58440cfa8653041c 100644
+index a7082f6a11e9bd7f43b0a4ce9e977513fea9526f..45809d63f255428752fddef56cd1120314425238 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -385,7 +385,6 @@
+@@ -386,7 +386,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -5031,7 +5031,7 @@ index 4379d128e0139f822ecc7cec7bac4708781129f3..b85f400f4e9dc853e26a879e58440cfa
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -395,7 +394,6 @@
+@@ -396,7 +395,6 @@
    "Switch profile",
    "Sync",
    "Tag name",
@@ -5039,7 +5039,7 @@ index 4379d128e0139f822ecc7cec7bac4708781129f3..b85f400f4e9dc853e26a879e58440cfa
    "Telegram bot token",
    "Test card",
    "Text size",
-@@ -418,7 +416,6 @@
+@@ -419,7 +417,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -5047,7 +5047,7 @@ index 4379d128e0139f822ecc7cec7bac4708781129f3..b85f400f4e9dc853e26a879e58440cfa
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -730,5 +727,7 @@
+@@ -731,5 +728,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -7404,19 +7404,19 @@ index adcde0bd7653ec939123e32e01ef993f7d20d9c2..aa3724af20b29acdd8f08c1f87394148
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655954c252e 100644
+index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932c2402674 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
 +import { KILO, rankedKilo } from '../../../atomic/kilo.js';
 +import { engineText } from '../../russian.js';
  import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
- import { createPortal } from 'react-dom';
+ import { createPortal, flushSync } from 'react-dom';
 +import { composerMenuAnchor } from '../composerMenu.js';
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -228,7 +231,10 @@ export function ModelPicker({
+@@ -231,7 +234,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7428,7 +7428,7 @@ index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655
      };
      position();
      window.addEventListener('resize', position);
-@@ -238,7 +244,7 @@ export function ModelPicker({
+@@ -241,7 +247,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7437,7 +7437,7 @@ index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -259,19 +265,21 @@ export function ModelPicker({
+@@ -262,19 +268,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7463,7 +7463,7 @@ index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -437,7 +445,7 @@ export function ModelPicker({
+@@ -440,7 +448,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7472,7 +7472,7 @@ index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -476,7 +484,7 @@ export function ModelPicker({
+@@ -479,7 +487,7 @@ export function ModelPicker({
          data-row-key={rowKey}
          data-load-state={local ? state : undefined}
        >
@@ -7481,7 +7481,7 @@ index c31bba83f64a1cbbd9a2b03dea0c5d84bfabe605..c5765f8ebf7832802b80dc933f22d655
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -530,8 +538,11 @@ export function ModelPicker({
+@@ -533,8 +541,11 @@ export function ModelPicker({
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
      for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
@@ -7516,6 +7516,20 @@ index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a
          const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
          if (next) onReady(next);
        } catch (e) {
+diff --git a/apps/desktop/src/renderer/components/agent-console/PictureResult.tsx b/apps/desktop/src/renderer/components/agent-console/PictureResult.tsx
+index ab3e4277aed4775e18272906ea55b72a8a96821c..5168c59a6a9ec8c0c6a7127b4d6d89dbdc3991c4 100644
+--- a/apps/desktop/src/renderer/components/agent-console/PictureResult.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/PictureResult.tsx
+@@ -28,7 +28,8 @@ export function PictureActionRow({ version, actions, comparing, onCompare }: { v
+       {!clip && version.firstSource && <button type="button" className="picture-act" aria-pressed={comparing} onClick={() => onCompare(!comparing)} title="Drag across the picture to see what changed">Compare</button>}
+       {!clip && <button type="button" className="picture-act" disabled={actions.busy} onClick={(e) => actions.onEdit(version, pictureOf(e))} data-edit-image title="Put this picture on the stage, then say what to change">Edit</button>}
+       {!clip && <button type="button" className="picture-act" disabled={actions.busy} onClick={(e) => actions.onAnimate(version, pictureOf(e))} title="Make a clip that starts from this picture">Animate</button>}
+-      <button type="button" className="picture-act" disabled={actions.busy || version.missingSource} onClick={() => actions.onAgain(version)} title={version.missingSource ? 'Again needs all source photos on this computer.' : 'The same words and settings, another try'}>Again</button>
++      {/* Restoration has no seed to vary. Replaying its prompt would redraw the source. */}
++      {!version.meta?.moss?.enhanced && <button type="button" className="picture-act" disabled={actions.busy || version.missingSource} onClick={() => actions.onAgain(version)} title={version.missingSource ? 'Again needs all source photos on this computer.' : 'The same words and settings, another try'}>Again</button>}
+       <button type="button" className="picture-act" onClick={() => actions.onSave(version)}>Save</button>
+     </div>
+   );
 diff --git a/apps/desktop/src/renderer/components/agent-console/TurnActivityStatus.tsx b/apps/desktop/src/renderer/components/agent-console/TurnActivityStatus.tsx
 index c9413a621d0143d08f39867e66453c9310f58a21..5bb79872f79ca297ab17beb4459abe440aca92b0 100644
 --- a/apps/desktop/src/renderer/components/agent-console/TurnActivityStatus.tsx
@@ -7996,6 +8010,28 @@ index 0000000000000000000000000000000000000000..bd7062f262ead8c26df6a8d62555887b
 +  if (defaults) Object.assign(next, { steps: defaults.steps, cfgScale: defaults.cfgScale });
 +  return next;
 +}
+diff --git a/apps/desktop/src/renderer/components/agent-console/photoEditing.test.tsx b/apps/desktop/src/renderer/components/agent-console/photoEditing.test.tsx
+index ce2f141d34ead298920cbdd9c04bd4dfe490af8a..84690eb2586398fbe4a523b0f7301163e17ea655 100644
+--- a/apps/desktop/src/renderer/components/agent-console/photoEditing.test.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/photoEditing.test.tsx
+@@ -114,6 +114,17 @@ describe('Edit on a generated picture', () => {
+     expect(html).not.toContain('>Compare<');
+     expect(inPhotoChat(generated, ['data:image/png;base64,BBBB'])).toContain('>Compare<');
+   });
++  it('offers another seed only for generation, never for an enhanced attachment or previous photo', () => {
++    const moss = { enhanced: true, selected: 1, accepted: 1, upscale4x: true };
++    const restored = { ...generated, generated: { ...generated.generated, moss } };
++    expect(inPhotoChat(restored)).not.toContain('>Again<');
++    const withSource = inPhotoChat(restored, ['data:image/png;base64,BBBB']);
++    expect(withSource).not.toContain('>Again<');
++    expect(withSource).toContain('>Edit<');
++    expect(withSource).toContain('>Save<');
++    const normal = { ...generated, generated: { ...generated.generated, moss: { ...moss, enhanced: false } } };
++    expect(inPhotoChat(normal)).toContain('>Again<');
++  });
+   it('shows none without the handler, or on a photo the user sent', () => {
+     expect(renderToStaticMarkup(<MessageBubble message={generated} chronological />)).not.toContain('data-edit-image');
+     const sent = { id: 'u', role: 'user' as const, content: 'make it orange', createdAt: 1, images: ['data:image/png;base64,AAAA'] };
 diff --git a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts b/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
 index 44083ab7662b5796072491b5960222fd9cce6cb6..9a10955b61b8e9378b0868d54ef19589425c27b4 100644
 --- a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
@@ -9406,7 +9442,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index e2ddd335697878f5ea98dcd81e887c701c113de0..feae0f779e1b3b956fdd16db3100c0110eb26545 100644
+index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93f6dbc63e 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9448,21 +9484,20 @@ index e2ddd335697878f5ea98dcd81e887c701c113de0..feae0f779e1b3b956fdd16db3100c011
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
--  "Trying again…": "Neuer Versuch…"
-+  "Trying again…": "Neuer Versuch…",
+   "Trying again…": "Neuer Versuch…",
 +  "An agent that talks, reads and uses tools": "Mit einem Agenten sprechen, der liest und Werkzeuge nutzt",
 +  "Make or edit a picture": "Ein Bild erstellen oder bearbeiten",
 +  "A workspace for clips": "Arbeitsbereich für Videos",
 +  "Narrate, voice over, edit or convert audio": "Vorlesen, vertonen, Audio bearbeiten oder umwandeln",
 +  "Mode: {mode}": "Modus · {mode}",
-+  "Mode": "Modus"
++  "Mode": "Modus",
+   "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 0ef446de85ac86c991761a419bb9f0dfbe1bdfda..73a7c1cae9f919a0ae379d7f8bbd4853ba75ae4d 100644
+index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468f1764b7f 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9504,21 +9539,20 @@ index 0ef446de85ac86c991761a419bb9f0dfbe1bdfda..73a7c1cae9f919a0ae379d7f8bbd4853
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
--  "Trying again…": "Reintentando…"
-+  "Trying again…": "Reintentando…",
+   "Trying again…": "Reintentando…",
 +  "An agent that talks, reads and uses tools": "Conversar con un agente que lee y usa herramientas",
 +  "Make or edit a picture": "Crear o editar una imagen",
 +  "A workspace for clips": "Espacio de trabajo para vídeos",
 +  "Narrate, voice over, edit or convert audio": "Narrar, doblar, editar o convertir audio",
 +  "Mode: {mode}": "Modo · {mode}",
-+  "Mode": "Modo"
++  "Mode": "Modo",
+   "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index fcbee132580781bc0d077b0631ec4747d228f52a..af716de8507cde6a010750301d192b99b2a5d23e 100644
+index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d55273a436c5a 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9560,21 +9594,20 @@ index fcbee132580781bc0d077b0631ec4747d228f52a..af716de8507cde6a010750301d192b99
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez.",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
--  "Trying again…": "Nouvel essai…"
-+  "Trying again…": "Nouvel essai…",
+   "Trying again…": "Nouvel essai…",
 +  "An agent that talks, reads and uses tools": "Discuter, lire et utiliser des outils avec un agent",
 +  "Make or edit a picture": "Créer ou modifier une image",
 +  "A workspace for clips": "Espace de travail vidéo",
 +  "Narrate, voice over, edit or convert audio": "Lire un texte, doubler, modifier ou convertir du son",
 +  "Mode: {mode}": "Mode · {mode}",
-+  "Mode": "Mode"
++  "Mode": "Mode",
+   "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 0472cdf33f19ac2779739d34d5e6947155954e53..2a0fc4667c79ca39b7acf21b17e952b57e9fcd13 100644
+index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba107152108 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9616,21 +9649,20 @@ index 0472cdf33f19ac2779739d34d5e6947155954e53..2a0fc4667c79ca39b7acf21b17e952b5
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
--  "Trying again…": "再試行中…"
-+  "Trying again…": "再試行中…",
+   "Trying again…": "再試行中…",
 +  "An agent that talks, reads and uses tools": "会話や読み取り、ツール操作ができるエージェント",
 +  "Make or edit a picture": "画像を作成・編集する",
 +  "A workspace for clips": "動画の作業スペース",
 +  "Narrate, voice over, edit or convert audio": "読み上げ、吹き替え、音声の編集や変換",
 +  "Mode: {mode}": "モード · {mode}",
-+  "Mode": "モード"
++  "Mode": "モード",
+   "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 0903395de5b68657139b593b26d739aca88f0600..9a68dfc542211074d307b7b37f578403b5be2770 100644
+index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26ccf43efb3 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9672,21 +9704,20 @@ index 0903395de5b68657139b593b26d739aca88f0600..9a68dfc542211074d307b7b37f578403
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "Não foi possível acessar o GitHub. Verifique sua conexão com a internet e tente de novo.",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
--  "Trying again…": "Tentando de novo…"
-+  "Trying again…": "Tentando de novo…",
+   "Trying again…": "Tentando de novo…",
 +  "An agent that talks, reads and uses tools": "Conversar com um agente que lê e usa ferramentas",
 +  "Make or edit a picture": "Criar ou editar uma imagem",
 +  "A workspace for clips": "Espaço para vídeos",
 +  "Narrate, voice over, edit or convert audio": "Narrar, dublar, editar ou converter áudio",
 +  "Mode: {mode}": "Modo · {mode}",
-+  "Mode": "Modo"
++  "Mode": "Modo",
+   "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index baa34c77d6ac6baeb9c2a31100934649f888748c..c19244825b01f81d0704de2506b84e20b5e4e2ce 100644
+index 0bed8dd042199a081cfb80d05955fce4f46f9c8c..eb96531ef964a9c4543457d0fa8d57e2d6af4227 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9728,18 +9759,17 @@ index baa34c77d6ac6baeb9c2a31100934649f888748c..c19244825b01f81d0704de2506b84e20
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5276,5 +5294,11 @@
-   "Couldn't reach GitHub. Check your internet connection and try again.": "无法连接到 GitHub。请检查你的网络连接，然后重试。",
+@@ -5277,5 +5295,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
--  "Trying again…": "正在重试…"
-+  "Trying again…": "正在重试…",
+   "Trying again…": "正在重试…",
 +  "An agent that talks, reads and uses tools": "与能阅读和使用工具的智能体对话",
 +  "Make or edit a picture": "创建或编辑图片",
 +  "A workspace for clips": "视频工作区",
 +  "Narrate, voice over, edit or convert audio": "朗读、配音、编辑或转换音频",
 +  "Mode: {mode}": "模式 · {mode}",
-+  "Mode": "模式"
++  "Mode": "模式",
+   "Jump to": "跳转到"
  }
 diff --git a/apps/desktop/src/renderer/mediaRoutes.test.ts b/apps/desktop/src/renderer/mediaRoutes.test.ts
 new file mode 100644

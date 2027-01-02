@@ -633,7 +633,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7d143a8d21087c57819b81aa762a10fb1a07e38a
+index 0000000000000000000000000000000000000000..7b910093ded85d1008bec62e934864a8f633e408
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,307 @@
@@ -864,7 +864,7 @@ index 0000000000000000000000000000000000000000..7d143a8d21087c57819b81aa762a10fb
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `d37a50335`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `d70998db6`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -958,7 +958,7 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..76df274c4c174c99e2ddd858335d643d168b9ab5 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287ca7e3bf44 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,14 @@ This is a capability guide, not a promise that every provider, platform or insta
@@ -971,13 +971,13 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..76df274c4c174c99e2ddd858335d643d
 +
 +The Windows fork offers a [Juggernaut Turbo V2 preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-juggernaut-turbo-v2). Open **Photo** to use the installed model. Its default frame is 1152 × 1728 at six steps. Face restoration and GaterV3 run once. ClearReality 4× can be switched off. **Again** reuses the original generation size and enlargement setting with a fresh seed.
 +
-+In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local Juggernaut reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Muse **What is in the last photo?** to inspect a recent Juggernaut result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Muse with cloud participants and sync disabled to keep the rest of the conversation on this computer.
++In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local Juggernaut reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. Restored photos offer **Edit** and **Save**. **Again** is for generated results with a new seed. These direct requests run locally. Ask Muse **What is in the last photo?** to inspect a recent Juggernaut result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Muse with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
  On iPhone and Android, open **Configurations** in an existing Voice, Photo or Video chat and choose **Save as configuration** to reuse that setup. In the saved list, tap a name to apply it, star it to start new chats of that mode with it, or delete it from the list. For a narration part or voice-over line, **Read again** can keep the original speed or use one of five speeds from 0.8x to 1.25x. Earlier takes are kept.
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 6d82dc6a3a7c13ef9d6c5dc45f2ae20120626e2c..c4c136e61aeb08d5cf9dfb520dedfe2b514802c0 100644
+index 8192e3b3ce8b864a07136cf9c203387fc61b71b8..624113d6c2576a1f1168e258f0996727f080ae93 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -8764,7 +8764,7 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index e56d8329675c1c406e64a6e327b125c0ec52f599..4d251ec6b2e842edb11bc33fb3c6edb1977bb3a1 100644
+index 923eed00b3eeea36c8aaef256939c82d44ecd79f..be8e190fafb2bdff6a9968f038be929ed479d0c1 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 @@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
@@ -8795,7 +8795,7 @@ index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d851
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..76afc6470ce0e249bce2f7d38b27828d13ea7e6d 100644
+index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..40823af392cb97469ee23b111cdfd2c41fe7b33f 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,20 @@ area: models
@@ -8810,7 +8810,7 @@ index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..76afc6470ce0e249bce2f7d38b27828d
 +
 +The Windows fork exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. For local edits, accept an optional bounded rectangle from Muse and feather the redrawn area into the original. Keep only unambiguous anchor faces with a matching pose and a verified composite. For multiple references, send the first frame to MOSS as well as the scene description from Muse Vision. Report that approximation in chat. For an explicit portrait and second-image background, skip sampling, use the MODNet alpha matte and fail clearly when no portrait can be separated. No model downloads at inference time. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
 +
-+Windows fork, implemented. Prefer Juggernaut MOSS Turbo V2 Q8_0 LSQ in new Photo chats. Honor another installed selection. Use a native 1152 × 1728 frame, six Euler ancestral steps, simple schedule, shift 5 and CFG 1. No automatic portrait adapters or second diffusion pass. Validate the tokenizer, text encoder and VAE before marking the model ready. Save ClearReality 4× separately from the diffusion settings. Again uses the stored enlargement flag to recover the native dimensions from the output and repeats the same finish once. Inline media leaves the text model and chat type intact, including across receipt retries. Do not upload local images in offline or private mode. End-to-end checks apply only to the installed Windows model set.
++Windows fork, implemented. Prefer Juggernaut MOSS Turbo V2 Q8_0 LSQ in new Photo chats. Honor another installed selection. Use a native 1152 × 1728 frame, six Euler ancestral steps, simple schedule, shift 5 and CFG 1. No automatic portrait adapters or second diffusion pass. Validate the tokenizer, text encoder and VAE before marking the model ready. Save ClearReality 4× separately from the diffusion settings. Again uses the stored enlargement flag to recover the native dimensions from the output and repeats the same finish once. Hide Again on enhancement-only results to prevent sending a restoration request through diffusion. Inline media leaves the text model and chat type intact, including across receipt retries. Do not upload local images in offline or private mode. End-to-end checks apply only to the installed Windows model set.
 +
 +The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
 +

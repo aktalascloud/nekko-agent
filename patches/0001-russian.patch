@@ -990,10 +990,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0b1d8e0605610921cc13c1782ca1e30e14b103b
+index 0000000000000000000000000000000000000000..2281d836d9ab4c4a3d4fc0da8ae922c4daccf2a3
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5304 @@
+@@ -0,0 +1,5305 @@
 +{
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
@@ -6296,7 +6296,8 @@ index 0000000000000000000000000000000000000000..f0b1d8e0605610921cc13c1782ca1e30
 +  "Mode: {mode}": "Режим · {mode}",
 +  "Mode": "Режим",
 +  "Close internet notices": "Закрыть уведомления о подключении",
-+  "Internet notices closed.": "Уведомления о подключении закрыты."
++  "Internet notices closed.": "Уведомления о подключении закрыты.",
++  "Jump to": "Перейти к"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f45ffd5f4 100644
