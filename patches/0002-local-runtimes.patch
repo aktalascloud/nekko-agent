@@ -5423,10 +5423,10 @@ index 0000000000000000000000000000000000000000..b5e27d5c687709779ad8abf92af04f3a
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..51032995cd0a9413598350e1f157a4ffe20a0ead
+index 0000000000000000000000000000000000000000..d0d04f3ec3b54956893b199425b3f7953bcc0685
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,116 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot, type Root } from 'react-dom/client';
@@ -5444,6 +5444,11 @@ index 0000000000000000000000000000000000000000..51032995cd0a9413598350e1f157a4ff
 +vi.mock('../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({byToken:{}, answered:new Set()}) }));
 +vi.mock('../accountEmails.js',async orig => ({...await orig<object>(), useAccountEmails: () => ({byToken:{}})}));
 +let root: Root;
++(SVGElement.prototype as unknown as Record<string, unknown>).pauseAnimations ??= () => {};
++(SVGElement.prototype as unknown as Record<string, unknown>).unpauseAnimations ??= () => {};
++(SVGElement.prototype as unknown as Record<string, unknown>).getCurrentTime ??= () => 0;
++(SVGElement.prototype as unknown as Record<string, unknown>).setCurrentTime ??= () => {};
++
 +let host: HTMLDivElement;
 +beforeEach(() => {
 +  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);

@@ -15,6 +15,11 @@ vi.mock('../store.js', () => {
 vi.mock('../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({byToken:{}, answered:new Set()}) }));
 vi.mock('../accountEmails.js',async orig => ({...await orig<object>(), useAccountEmails: () => ({byToken:{}})}));
 let root: Root;
+(SVGElement.prototype as unknown as Record<string, unknown>).pauseAnimations ??= () => {};
+(SVGElement.prototype as unknown as Record<string, unknown>).unpauseAnimations ??= () => {};
+(SVGElement.prototype as unknown as Record<string, unknown>).getCurrentTime ??= () => 0;
+(SVGElement.prototype as unknown as Record<string, unknown>).setCurrentTime ??= () => {};
+
 let host: HTMLDivElement;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
