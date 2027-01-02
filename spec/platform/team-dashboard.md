@@ -33,9 +33,8 @@ sign-in (Supabase proves it; `users.email_verified = true`). This is the existin
 `isStaff()` check from `src/features.ts`.
 
 **Admin** (`admin` role): a subset of staff. Admins may send newsletters, change global
-notification defaults, and manage staff member roles. The first admin is set by the
-database; all others are promoted by an existing admin via `PATCH /v1/staff/members/:id`.
-Philip's account is seeded as admin.
+notification defaults, and manage staff member roles. An admin's email must also be on
+the list fixed in the service's code; see [admin accounts](admin-plan-switch.md#who-is-an-admin).
 
 One staff role at launch is intentional. The team is small and the distinction of
 admin-only actions (newsletter sends, global defaults) is enough for now. Per-section
