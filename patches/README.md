@@ -6,7 +6,7 @@
 
 ## Приложение
 
-[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko aa65d9615](https://github.com/nekko-labs/nekko-agent/commit/aa65d961599fe0c958e1896050521b74b6c2ab4b), включая [FeraVolt №71](https://github.com/feravolt/nekko-agent/pull/71) на ревизии 2b9ac4fe3. В готовом клоне изменения уже есть.
+[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko aa65d9615](https://github.com/nekko-labs/nekko-agent/commit/aa65d961599fe0c958e1896050521b74b6c2ab4b), включая [FeraVolt №72](https://github.com/feravolt/nekko-agent/pull/72) на ревизии 5f038cdab. В готовом клоне изменения уже есть.
 
 | Файл | Назначение |
 |---|---|
