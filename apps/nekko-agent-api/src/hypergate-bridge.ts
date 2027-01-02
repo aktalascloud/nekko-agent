@@ -189,7 +189,7 @@ export async function registerHypergateBridge(app: FastifyInstance, db: Db, feat
             f = JSON.parse(data.toString());
           } catch { /* not JSON: refused below */ }
           if (f?.t !== "auth" || typeof f.token !== "string") return socket.close(4401, "auth required");
-          const caller = await authenticateToken(db, f.token, "hypergate-bridge", req.server.accountGate);
+          const caller = await authenticateToken(db, f.token, "hypergate-bridge", req.server.accountGate, req.server.adminEmails);
           if (!caller) return socket.close(4401, "unauthorized");
           if (!(await hypergateAllowed(db, features, caller.userId))) return socket.close(4403, "coming-soon");
           // The Mac hung up while it was checked.

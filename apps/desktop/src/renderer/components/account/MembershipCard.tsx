@@ -1,7 +1,7 @@
-import { mascotHead } from '../../personal.js';
 import React from 'react';
-import type { CloudStatus } from '@nekko-agent/shared';
+import type { CloudStatus, Profile } from '@nekko-agent/shared';
 import { tx, useTexts } from '../../texts.js';
+import { ProfileMark } from '../profiles/ProfileMark.js';
 import { howLong } from './cloudGlance.js';
 import type { FleetGlance } from './fleetGlance.js';
 import './account.css';
@@ -53,15 +53,12 @@ export function membership(f: MembershipFacts): { kind: 'free' | 'pro' | 'team';
 }
 
 /** The top of Settings > Account: your plan as something to have, not a row to read (#5765). */
-export function MembershipCard({ action, ...facts }: MembershipFacts & { action: React.ReactNode }) {
+export function MembershipCard({ action, profile, onPicture, ...facts }: MembershipFacts & { action: React.ReactNode; profile: Profile; onPicture: () => void }) {
   useTexts();
   const m = membership(facts);
   return (
     <section className="member-card" data-plan={m.kind} aria-label={tx('Your membership')} data-testid="membership-card">
-      <svg className="member-cat" viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
-        <path d={mascotHead} />
-        <path className="member-cat-face" d="M11 15H13V18H11Z M20 15H22V18H20Z M15 20H17V21H15Z" />
-      </svg>
+      <button type="button" className="member-picture" aria-label={tx('Change your picture')} title={tx('Change your picture')} onClick={onPicture}><ProfileMark profile={profile} size={104} title="" /></button>
       <div className="member-plan" data-testid="account-plan">{m.plan}</div>
       <h3 className="member-name" dir="auto">{m.name}</h3>
       <div className="member-line">{m.line}</div>

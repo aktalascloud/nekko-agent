@@ -1,30 +1,12 @@
-.customize-experience { display: flex; flex-direction: column; width: min(960px, calc(100vw - 24px)); height: min(850px, calc(100dvh - 24px)); overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 24px; }
-.customize-tabs { display: flex; gap: 8px; padding: 20px 24px; }
-.customize-tabs button { border-radius: 999px; padding: 10px 18px; color: var(--ink-soft); }
-.customize-tabs button[aria-selected=true] { background: var(--surface-2); color: var(--ink); }
-.customize-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.customize-panel { flex: 1; min-height: 0; overflow: auto; }
-.customize-content { padding: 10px 28px 28px; }
-
-/* Experience: one column of sections, apart by space alone. */
-.customize-page { display: flex; flex-direction: column; gap: var(--q-section); container: customize / inline-size; }
-.customize-page > section > h3 { font-size: 16px; font-weight: 600; }
-.customize-page > section > p { margin-top: var(--q-tight); color: var(--ink-faint); font-size: 12px; }
+/* Tone and Working steps in Settings > Look and layout. */
 .customize-check { width: 14px; height: 14px; flex: none; opacity: 0; transition: opacity var(--dur-med) var(--ease-out); }
 [aria-checked='true'] > * > .customize-check { opacity: 1; }
 .customize-ask { align-self: flex-end; max-width: 85%; padding: 6px 12px; border-radius: 16px; background: var(--accent-soft); }
 .customize-link { color: var(--ink-soft); transition: color var(--dur-fast) var(--ease-out); }
-.customize-page [role='radio']:focus-visible, .steps-choice:focus-visible, .customize-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tone-choice:focus-visible, .steps-choice:focus-visible, .customize-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* The heading shares its row with the picker's light and dark switch. */
-.customize-theme { display: grid; }
-.customize-theme > * { grid-area: 1 / 1; min-width: 0; }
-.customize-theme > h3 { align-self: start; line-height: 36px; }
-.customize-theme .theme-picker-heading { justify-content: flex-end; }
-.customize-theme .theme-mode-toggle { z-index: 1; }
-.customize-theme .theme-swatch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
-.customize-theme .theme-custom-colors { width: 100%; }
-
+/* The sample replies stack under five drawings; three to a row when narrow. */
+.tone-choices { container: customize / inline-size; }
 .tone-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .tone-choice { padding: 8px 4px; border-radius: 12px; font-size: 14px; font-weight: 500; text-align: center; color: var(--ink-soft); transition: color var(--dur-med) var(--ease-out); }
 .tone-choice[aria-checked='true'] { color: var(--accent); }
@@ -85,4 +67,3 @@
   .tone-replies > p { transform: none; }
   .steps-fold, .steps-step, .steps-chevron { transition: none; }
 }
-@media (max-width: 500px) { .customize-tabs { padding: 16px; gap: 2px; } .customize-tabs button { padding: 10px 12px; } .customize-content { padding: 8px 20px 20px; } }

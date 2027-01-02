@@ -157,10 +157,11 @@ export function AccountPage({ settings, update, active, goTo }: {
       <SettingsHub name={tx('Account')} unavailable={signedIn ? undefined : pretend ? PRETEND_UNAVAILABLE : SIGNED_IN_PAGES}>
       <SettingsHubHome className="account-home">
       <MembershipCard status={status} name={name} memberSince={profile?.createdAt} trialEndsAt={realBilling?.status === 'trialing' ? realBilling.trialEndsAt : null}
-        fleet={fleet} firstChatAt={firstChatAt} chats={mine.length}
+        fleet={fleet} firstChatAt={firstChatAt} chats={mine.length} profile={activeProfile(settings)} onPicture={() => goToSettingsPanel('profile')}
         action={signedIn
           ? <button type="button" className="btn" onClick={editName}>{tx('Edit')}</button>
           : <button type="button" className="btn btn-primary" onClick={() => startSignIn(!hasBeenWelcomed())} data-testid="account-sign-in">{pendingCode ? tx('Enter your sign-in code') : tx('Sign up or sign in')}</button>} />
+      <YourCat settings={settings} />
       <div className="account-tiles">
         <Tile id="cloud" title={tx('Sync')} line={sync.text} attention={sync.tone === 'attention'}>
           {(devices.length ? devices : [{ id: 'this', label: null }]).slice(0, 3).map((d) => <DeviceArt key={d.id} label={d.label} width={56} off={resting} />)}
@@ -173,7 +174,6 @@ export function AccountPage({ settings, update, active, goTo }: {
       {/* Someone with nothing set up sees what Sync is for before they go looking. */}
       {status && !signedIn && <CloudInvite kind="sync" {...invite} />}
       <ErrorBoundary label={msg('Milestones')}><Milestones cloud={status} active={active} /></ErrorBoundary>
-      <YourCat settings={settings} />
       <h3 className="settings-more">{tx('More')}</h3>
       </SettingsHubHome>
 

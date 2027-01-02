@@ -2,11 +2,11 @@
 
 Реестр для RX 580 2048SP 8 ГБ и Xeon E5-2696 v3. Номера в таблицах соответствуют именам файлов. Порядок применения задают файлы `series`. Для каждой группы есть отдельный `base-commit`.
 
-**Установленный выпуск [0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches)** включает 20 патчей llama.cpp. В текущей ветке осталось 19. Удалён №16 из PR 36233, который менял высоту блока скалярного Flash Attention только при заданном `GGML_VK_FA_SCALAR_BR`. Штатный профиль его не задаёт. Номера остальных сохранены. Замеры в README относятся к выпущенным бинарникам.
+**Архивный выпуск [0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches)** включает 20 патчей llama.cpp. В серии 0.12.1039 тоже 20 патчей, включая новый №21. Удалён №16 из PR 36233, который менял высоту блока скалярного Flash Attention только при заданном `GGML_VK_FA_SCALAR_BR`. Штатный профиль его не задаёт. Номера остальных сохранены. Замеры в README относятся к выпущенным бинарникам.
 
 ## Приложение
 
-[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko b7b632b43](https://github.com/nekko-labs/nekko-agent/commit/b7b632b43f22eeda407c22f5839cda3fa9e795d2), включая [FeraVolt №69](https://github.com/feravolt/nekko-agent/pull/69) на ревизии 85f9354af. В готовом клоне изменения уже есть.
+[Четыре сводных патча](series) восстанавливают изменения поверх [Nekko aa65d9615](https://github.com/nekko-labs/nekko-agent/commit/aa65d961599fe0c958e1896050521b74b6c2ab4b), включая [FeraVolt №72](https://github.com/feravolt/nekko-agent/pull/72) на ревизии 5f038cdab. В готовом клоне изменения уже есть.
 
 | Файл | Назначение |
 |---|---|
@@ -15,7 +15,7 @@
 | 0003 | Рой, RSI, выбор модели, LAN, Kilo Free и управление рассуждением |
 | 0004 | Сборка, проверки, CI, документация и спецификации |
 
-## llama.cpp · [236835ddb](https://github.com/ggml-org/llama.cpp/commit/236835ddbce2ee3daa0f5c48729d91ab38f44777)
+## llama.cpp · [0ef1b2fa3](https://github.com/ggml-org/llama.cpp/commit/0ef1b2fa3ecc28d46507f290e1ebeef3b2c6360a)
 
 [Порядок применения](llama.cpp/series). Включение в сборку и выполнение на каждом запросе различаются. Выбор ядра зависит от типа матрицы, размера запроса и свободной VRAM. Профиль NeoHorse Precision использует Vulkan, DIO, Turbo4 K/V и Q8-проектор на CPU. MTP и Loop T2 выключены.
 
@@ -39,6 +39,7 @@
 | 18 | Повторное использование событий Vulkan, [PR 36318](https://github.com/ggml-org/llama.cpp/pull/36318) |
 | 19 | Корректная запись строк TurboQuant в KV-кеш |
 | 20 | Wave64 для генерации IQ3_S, IQ3_XXS, IQ4_XS и Q6_K с обработкой неполных строк |
+| 21 | [№36588](https://github.com/ggml-org/llama.cpp/pull/36588) обходит цикл для одного блока столбцов в девяти шейдерах. Четыре специализированных пути Wave64 из №20 сохранены. [№36602](https://github.com/ggml-org/llama.cpp/pull/36602) исключает лишнюю проверку в плотном KV, сохраняя проверки границ и разреженной маски. |
 
 [build-valight.ps1](../scripts/polaris/build-valight.ps1) применяет [gdn-precision.patch](../scripts/polaris/gdn-precision.patch) к копии внешнего шейдера и собирает 12 SPIR-V, включая распаковку и декодирование Turbo4. Это отдельный этап. Имя каталога `atomic` нужно для совместимости путей запуска llama.cpp. В сборке Polaris нет движка Atomic HIP.
 
@@ -57,7 +58,7 @@
 | 08 | Символические ссылки LoRA с целью внутри каталога моделей |
 | 09 | Нормализация многострочного текста для T5 с сохранением UTF-8 |
 
-Серия из [FeraVolt №63](https://github.com/feravolt/nekko-agent/pull/63) даёт то же дерево Git `c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065`, что и 13 патчей выпуска 0.12.1034.
+Текущее дерево после шести патчей на 46b35a917 — `9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a`. Архивная серия из [FeraVolt №63](https://github.com/feravolt/nekko-agent/pull/63) даёт то же дерево Git `c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065`, что и 13 патчей выпуска 0.12.1034.
 
 Дополнительно применяются [server.patch](../scripts/polaris/server.patch) для сборки сервера MinGW, [diffusion-dio.patch](../scripts/polaris/diffusion-dio.patch) для прямого чтения и [ggml.patch](../scripts/polaris/ggml.patch) к подмодулю ggml для Wave64, очередей Vulkan и совместимости Windows.
 

@@ -232,8 +232,6 @@ export interface TeamDashboardOptions {
   mailer?: Mailer;
   publicUrl?: string;
   screenshotSigningKey?: string;
-  /** Who may be an admin; ADMIN_EMAILS (admins.ts) unless a test or the local dev server passes its own. */
-  adminEmails?: readonly string[];
   vapid?: VapidConfig;
   /** Postal address line to include in newsletter footers (required by law). */
   postalAddress?: string;
@@ -246,7 +244,7 @@ export interface TeamDashboardOptions {
 export function registerTeamDashboard(app: FastifyInstance, db: Db, opts: TeamDashboardOptions = {}): void {
   const publicUrl = (opts.publicUrl ?? "https://nekko-agent-api.fly.dev").replace(/\/$/, "");
   const postalAddress = opts.postalAddress ?? COMPANY_ADDRESS;
-  const admins = adminEmailSet(opts.adminEmails);
+  const admins = app.adminEmails ?? adminEmailSet();
 
   // All routes in this module return no-store and require authentication.
   app.addHook("onRequest", async (_req, reply) => {
@@ -1595,7 +1593,7 @@ ${msgBody.split("\n").map((l) => `<p>${escape(l)}</p>`).join("\n")}
       if (!before.length) return reply.code(404).send({ error: "not-found" });
       if (role === "admin" && !admins.has(before[0].email)) return reply.code(409).send({ error: "not-on-admin-list" });
       const { rows } = await tx.query<{ id: string; role: string }>(
-        "update staff_members set role = $1, updated_at = now() where user_id = $2 returning user_id as id, role",
+        "update staff_members set role = $1, updated_at = now(), preview_plan = case when $1 = 'admin' then preview_plan end where user_id = $2 returning user_id as id, role",
         [role, id],
       );
       await auditRole(tx, caller.userId, "change_role", id, { from: before[0].role, to: role });

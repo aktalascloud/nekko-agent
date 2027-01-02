@@ -9,7 +9,6 @@ import { activeProfile, chatsOfProfile, profileStatusLine, profilesOf, switchPro
 import { CheckIcon, CloudIcon, FeedbackIcon, SlidersIcon, StarIcon, UserIcon } from '../../icons.js';
 import { GfGaugeIcon } from '../../gentleface-icons.js';
 import { SettingsColorIcon } from '../../navIcons.js';
-import { openCustomize } from '../CustomizeExperience.js';
 import { openFeedback } from '../FeedbackSheet.js';
 import { ProfileMark } from '../profiles/ProfileMark.js';
 import { profileShortcutIndex } from '../profiles/profileDraft.js';
@@ -72,7 +71,7 @@ export function RailAccount({ profilesOn, open, setOpen }: { profilesOn: boolean
           <MenuItem Icon={UserIcon} label={tx('Profile')} note={profilesOn ? undefined : settings?.userName?.trim()} onClick={pick(() => openSettingsGroup('profile'))} />
           <MenuItem Icon={StarIcon} label={tx('Plan')} note={signedIn ? planWord(status?.account?.plan) : tx('Free')} onClick={pick(() => openSettingsGroup(signedIn ? 'plan' : 'account'))} />
           <MenuItem Icon={CloudIcon} label={tx('Sync')} note={sync.text} attention={sync.tone === 'attention'} onClick={pick(() => openSettingsGroup('cloud'))} />
-          <MenuItem Icon={SlidersIcon} label={tx('Customization')} onClick={pick(openCustomize)} />
+          <MenuItem Icon={SlidersIcon} label={tx('Look and layout')} onClick={pick(() => openSettingsGroup('customize'))} />
           <MenuItem Icon={GfGaugeIcon} label={tx('Usage and limits')} onClick={pick(() => openSettingsGroup('usage'))} />
           <MenuItem Icon={FeedbackIcon} label={t('nav.feedback')} testId="rail-feedback" onClick={pick(() => openFeedback('rail'))} />
         </div>

@@ -102,7 +102,7 @@ async function main() {
     const unavailable = privacy === 'offline' ? 'Offline chats stay on this computer' : privacy === 'incognito' ? 'Incognito chats stay on one model' : undefined;
     Object.assign((window as unknown as { integration: object }).integration, { chosen: () => [pid, mid, auto], setPrivacy });
     return <div className="flex h-screen items-end bg-paper p-6">
-      <ModelPicker providers={providers} providerId={pid} modelId={auto ? '__auto__' : mid} models={[]} open={open} onOpenChange={setOpen} recent={['openai::gpt-5.5']} onProvider={() => {}} onModel={(p, m) => { setAuto(false); choose([p, m]); }}
+      <ModelPicker providers={providers} providerId={pid} modelId={auto ? '__auto__' : mid} models={[]} open={open} onOpenChange={setOpen} onProvider={() => {}} onModel={(p, m) => { setAuto(false); choose([p, m]); }}
         fusionActive={auto} onAutomatic={setAuto} automaticUnavailable={unavailable} fusion={(catalog, pending) => <FusionColumn mode={auto ? 'all' : 'off'} homeLabel="Claude" unavailable={unavailable} loading={pending} onToggle={setAuto} onAllowAll={() => {}} fusion={undefined} onFusion={() => {}} subagents="cloud" onSubagents={() => {}} showSubagents catalog={catalog} onOpenModels={() => {}} />} />
     </div>;
   }

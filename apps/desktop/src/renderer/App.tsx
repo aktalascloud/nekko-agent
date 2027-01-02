@@ -57,7 +57,6 @@ import { openSettingsPage } from './settingsPage.js';
 import { parkedWallKey } from './commandWall.js';
 import { profilesEnabled } from './profiles.js';
 import { DeepLinkListener } from './components/DeepLink.js';
-import { CustomizeExperience } from './components/CustomizeExperience.js';
 import { CommandCenterView } from './views/CommandCenterView.js';
 import { AgentsPage } from './components/CustomLayout.js';
 import { MissingSurface } from './components/MissingSurface.js';
@@ -454,7 +453,6 @@ export function App() {
           toasts, and update banners keep working on any settings failure. */}
       {settings?.themePreset === 'autumn' && <AutumnBackground />}
       {settings?.themePreset === 'winter' && <WinterBackground />}
-      <ErrorBoundary label={msg('Customize')}><CustomizeExperience /></ErrorBoundary>
       <ErrorBoundary label={msg('Updates')}><UpdateBanner /></ErrorBoundary>
       <ErrorBoundary label={msg('Updates')}><UpdateMoments /></ErrorBoundary>
       {/* After setup: the Nekko Cloud updates pop-up, once (the auto-update question waits for it). */}

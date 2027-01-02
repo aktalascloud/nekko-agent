@@ -89,13 +89,24 @@ export function clipShapeFrom(sessionId: string, photo: string, size: { width: n
   return { width, height };
 }
 
-/** The size Again asks for: a picture's own, and for a clip the shape it was asked in, because the engine sets a clip's pixels itself (832×480). */
+/** Reuse the generation size. The stored pixels include the exact 4× ClearReality pass. */
 export function againSize(meta: GeneratedImageMeta): { width: number; height: number } {
-  if (!meta.video) return { width: meta.width, height: meta.height };
+  if (!meta.video) {
+    const scale = meta.moss?.upscale4x ? 4 : 1;
+    return { width: meta.width / scale, height: meta.height / scale };
+  }
   const size = meta.video.requested;
   if (size && size.width > 0 && size.height > 0) return { width: size.width, height: size.height };
   const [width, height] = nearestShape(PHOTO_SHAPES, meta).size.split('x').map(Number);
   return { width, height };
+}
+
+/** Keep the original finishing pass even if the chat preset has changed since. */
+export function repeatParams(kept: ImageChatParams, meta: GeneratedImageMeta) {
+  return {
+    ...kept, modelId: meta.modelId, steps: meta.steps, cfgScale: meta.cfgScale, seed: -1,
+    ...againSize(meta), ...(meta.moss ? { upscale4x: meta.moss.upscale4x } : {}),
+  };
 }
 
 export interface PictureVersion {

@@ -20,9 +20,9 @@ it('uses the selected LAN roles without personal notes, core prompt or fallback'
   try {
     const notes = [{kind:'preference' as const,key:'test',text:'private'}];
     const rows = await swarm({run:(job, delta) => consult(service(),job,signal,delta),cancel:vi.fn()},
-      's',false,[0,2],'test',notes,signal,vi.fn(),notes,{auto:false, lan:true,onRoute:vi.fn()});
-    expect(rows.map(row => row.answer)).toEqual(['42','42']);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+      's',false,[1],'test',notes,signal,vi.fn(),notes,{auto:false, lan:true,onRoute:vi.fn()});
+    expect(rows.map(row => row.answer)).toEqual(['42']);
+    expect(fetcher).toHaveBeenCalledTimes(1);
     for (const [url, opts] of fetcher.mock.calls) {
       expect(url).toBe(provider.baseUrl + '/chat/completions');
       expect(opts?.redirect).toBe('error');
@@ -66,7 +66,7 @@ it('blocks restricted sessions, public addresses and disabled providers before f
 const neo = {...provider, id:'neo-lan', baseUrl:'http://192.168.0.5:9001/v1/'};
 const lead = {providerId:neo.id, modelId:'local/NeoHorse_Precision', effort:'medium'};
 const job = {id:'a',sessionId:'s',kind:'lan' as const,role:0,input:'test',lanProviderId:'neo-lan' as const};
-it('routes three roles to NeoHorse LAN with two concurrent streams and no personal context', async () => {
+it('runs one role per LAN participant in parallel and keeps the two NeoHorse routes separate', async () => {
   let active = 0, peak = 0;
   const fetcher = vi.spyOn(globalThis,'fetch').mockImplementation(async () => {
     peak = Math.max(peak, ++active);
@@ -75,17 +75,43 @@ it('routes three roles to NeoHorse LAN with two concurrent streams and no person
     return new Response('data: {"choices":[{"delta":{"content":"42"}}]}\n\ndata: [DONE]\n');
   });
   try {
-    const rows = await swarm({run:(j,delta) => consult(service(lead,neo),j,signal,delta),cancel:vi.fn()},
-      's',false,[0,1,2],'test',[],signal,vi.fn(),[],{auto:false,lan:true,lanProviderId:'neo-lan',onRoute:vi.fn()});
+    const rows = await swarm({run:async (j,delta) => {
+      if (j.kind === 'local') {
+        expect(j.role).toBe(2);
+        expect(j.lanProviderId).toBeUndefined();
+        expect(j.localModel).toBe(lead.modelId);
+        return 'local';
+      }
+      return consult(service(lead,j.lanProviderId === 'neo-lan' ? neo : provider),j,signal,delta);
+    },cancel:vi.fn()},
+      's',false,[0,1,2,1,3],'test',[],signal,vi.fn(),[],{auto:true,lan:true,localModel:lead.modelId,onRoute:vi.fn()});
     expect(peak).toBe(2);
-    expect(rows.map(row => row.answer)).toEqual(['42','42','42']);
+    expect(rows.map(row => row.answer)).toEqual(['42','42','local']);
+    expect(fetcher.mock.calls.map(([url]) => url).sort()).toEqual([provider.baseUrl,neo.baseUrl.replace(/\/$/,'')].map(base => base + '/chat/completions').sort());
     for (const [url, opts] of fetcher.mock.calls) {
+      if (url === provider.baseUrl + '/chat/completions') {
+        expect(JSON.parse(String(opts?.body)).model).toBe('glimmer-open-gsq');
+        continue;
+      }
       expect(url).toBe('http://192.168.0.5:9001/v1/chat/completions');
       expect(opts?.body).not.toContain('personal');
       expect(JSON.parse(String(opts?.body))).toMatchObject({model:lead.modelId,temperature:0.7,thinking_budget_tokens:1024});
     }
   } finally { fetcher.mockRestore(); }
 });
+it('keeps the local reviewer when remote NeoHorse fails and Glimmer is unchecked', async () => {
+  const run = vi.fn(async (peer: import('../atomic/bridge.js').PeerJob) => {
+    if (peer.kind === 'lan') throw new Error('HTTP 503');
+    return 'local';
+  });
+  const replies = await swarm({run,cancel:vi.fn()}, 's', false, [0,2], 'test', [], signal, vi.fn(), [],
+    {auto:true,lan:true,onRoute:vi.fn()});
+  expect(run.mock.calls.map(([peer]) => [peer.role,peer.kind,peer.lanProviderId])).toEqual([
+    [0,'lan','neo-lan'],[2,'local',undefined],
+  ]);
+  expect(replies.map(row => row.answer)).toEqual(['local']);
+});
+
 it('rejects missing, invalid, disabled and offline NeoHorse LAN without falling through to Glimmer', async () => {
   const fetcher = vi.spyOn(globalThis,'fetch').mockRejectedValue(Error('unexpected network'));
   try {

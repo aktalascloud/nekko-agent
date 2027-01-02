@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { planOf } from "./admins.js";
 import { authenticate, issueToken, signInAllowed, type Plan, SYNC_PLANS, TOKEN_PURPOSES, type TokenPurpose } from "./auth.js";
 import type { Stripe } from "./billing.js";
 import type { BillingProvider } from "./billing-provider.js";
@@ -33,13 +34,18 @@ export interface UserRow {
   delete_at: Date | null;
 }
 
-export const account = (u: UserRow) => ({
-  id: u.id,
-  email: u.email,
-  plan: u.plan,
-  canSync: SYNC_PLANS.has(u.plan),
-  ...(u.delete_at ? { closing: { deleteAt: u.delete_at } } : {}),
-});
+/** The account as the apps see it. `plan` is the one in use; `admin` is there only for an admin, whose app shows the plan switch. */
+export async function accountFor(db: Db, u: Pick<UserRow, "id" | "email" | "delete_at">, admins?: ReadonlySet<string>) {
+  const { plan, admin } = await planOf(db, u.id, admins);
+  return {
+    id: u.id,
+    email: u.email,
+    plan,
+    canSync: SYNC_PLANS.has(plan),
+    ...(admin ? { admin: { chosenPlan: plan } } : {}),
+    ...(u.delete_at ? { closing: { deleteAt: u.delete_at } } : {}),
+  };
+}
 
 export class AccountConflict extends Error {}
 
@@ -289,7 +295,7 @@ export function registerAccount(
         // Mark the invite row as used so the slot is consumed (migration 0030).
         if (identity.email) void markInviteUsed(db, identity.email).catch(() => {});
       }
-      return reply.code(201).send({ token, account: account(user) });
+      return reply.code(201).send({ token, account: await accountFor(db, user, app.adminEmails) });
     } catch (e) {
       if (e instanceof AccountConflict) return reply.code(409).send({ error: "account-conflict", message: e.message });
       throw e;
@@ -303,7 +309,7 @@ export function registerAccount(
     // What this account may see of unreleased features, and whether it may switch them (a team account).
     const seen = features ? await featuresFor(db, features, caller.userId) : { staff: false, features: {} };
     // `lookRev`: a device reads the profile's look (GET /v1/account/profile) only when this moved.
-    return { account: { ...account(rows[0]), ...seen, lookRev: rows[0].profile_look_rev }, device: caller.deviceId };
+    return { account: { ...(await accountFor(db, rows[0], app.adminEmails)), ...seen, lookRev: rows[0].profile_look_rev }, device: caller.deviceId };
   });
 
   // Sign out this device: its token stops working. Its sync device and wraps
