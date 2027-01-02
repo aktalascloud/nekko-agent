@@ -5178,7 +5178,7 @@ index d197dbcf835c29b329e3835b9aaa0d48462ba505..e72e23e0e5700f2b68b85d3fc24ed562
        })}
 diff --git a/apps/desktop/src/renderer/components/AioModels.test.tsx b/apps/desktop/src/renderer/components/AioModels.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..8017dfcfa0427c5c1a87fdca4c8a2700318903e0
+index 0000000000000000000000000000000000000000..576542176e5957f53d2770cc5e68a2ab72b76404
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.test.tsx
 @@ -0,0 +1,16 @@
@@ -5196,7 +5196,7 @@ index 0000000000000000000000000000000000000000..8017dfcfa0427c5c1a87fdca4c8a2700
 +  const links = (categories: boolean) =>
 +    [...renderToStaticMarkup(<AioModels categories={categories} />).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
 +  expect(links(false)).toEqual([root]);
-+  expect(links(true)).toEqual(['', '#chat', '#agents', '#photo', '#video', '#sfx', '#music', '#voice'].map(s => root + s));
++  expect(links(true)).toEqual(['', '#chat', '#agents', '#photo', '#restore', '#video', '#sfx', '#music', '#voice'].map(s => root + s));
 +});
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
@@ -5240,7 +5240,7 @@ index 0000000000000000000000000000000000000000..3e525b8d54e7a70d02aaf490bad416e1
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..92ef7d256614df24daac7a29ae968b1eee556ae7
+index 0000000000000000000000000000000000000000..d38aad8fb88c150833ca1e4ffdceea88e42e9550
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 @@ -0,0 +1,95 @@
@@ -5290,7 +5290,7 @@ index 0000000000000000000000000000000000000000..92ef7d256614df24daac7a29ae968b1e
 +  await act(async () => render());
 +  await act(async () => release([muse]));
 +  expect(listModels).toHaveBeenCalledTimes(2);
-+  const row=host.querySelector<HTMLElement>('[data-model-column="local"] [data-model-name]');
++  const row=host.querySelector<HTMLElement>('[data-provider-group="provider:nekko-engine"] [data-model-name]');
 +  expect(row?.textContent).toContain('Muse Glimmer');
 +  await act(async () => row!.click());
 +  expect(pick).toHaveBeenCalled();
