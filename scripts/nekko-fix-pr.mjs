@@ -158,7 +158,44 @@ async function configuredProviders() {
 const PROVIDER_FAILED = 5;
 
 /**
- * One chat in `dir`. Returns { ok, text } or { ok: false, why, outage }. A failed
+ * What a finished chat took, from the CLI's result object. A CLI older than
+ * #6431 reported only the last model call, without `calls`: its tokens are left
+ * out rather than recorded far too low.
+ */
+export function spentOf({ durationMs, usage, toolCalls }, { provider, model } = {}) {
+  return {
+    provider, model,
+    ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
+    ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
+    ...(usage?.calls ? {
+      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
+    } : {}),
+  };
+}
+
+const USAGE_LOG = path.join(COMMON_DIR, 'nekko-review', 'usage.jsonl');
+/** One line per finished chat, on this computer only. Never stops the work it describes. */
+export function recordSpent(entry, file = USAGE_LOG) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`);
+  } catch (e) {
+    console.log(`Could not record usage: ${e.message}`);
+  }
+}
+
+/** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
+export function spentText(spent = {}) {
+  const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
+  return [
+    spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
+    spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',
+  ].filter(Boolean).join(', ');
+}
+
+/**
+ * One chat in `dir`. Returns { ok, text, spent } or { ok: false, why, outage }. A failed
  * provider is tried again after a pause; `outage` says it was still failing.
  */
 export async function runChat(dir, prompt, { provider: wanted, model, approve, timeout }) {
@@ -190,10 +227,12 @@ export async function runChat(dir, prompt, { provider: wanted, model, approve, t
       await sleep(pause);
       ({ code, out, err } = await ask());
     }
-    let text;
-    try { text = JSON.parse(out).text; } catch { /* no result object */ }
+    let result = {};
+    try { result = JSON.parse(out) ?? {}; } catch { /* no result object */ }
+    const { text } = result;
+    const spent = spentOf(result, { provider, model });
     // Exit 4 is a finished chat in which a guardrail refused a command.
-    if (typeof text === 'string' && (code === 0 || code === 4)) return { ok: true, text };
+    if (typeof text === 'string' && (code === 0 || code === 4)) return { ok: true, text, spent };
     // For this computer's log only: it is never published.
     const said = err.trim().split('\n').at(-1)?.slice(0, 300);
     return { ok: false, outage: code === PROVIDER_FAILED, why: `the Nekko chat failed (exit ${code}${said ? `: ${said}` : ''})` };
@@ -317,6 +356,7 @@ export async function repair(pr, { kind, findings, followUp = false, patient = f
       provider: env.NEKKO_FIX_PROVIDER || 'claude-code', model: env.NEKKO_FIX_MODEL || 'claude-sonnet-5-5',
       approve: 'yolo', timeout: Number(env.NEKKO_FIX_TIMEOUT || 3600),
     });
+    if (chat.spent) recordSpent({ pr: number, head, what: `fix-${kind}`, ...chat.spent });
     if (chat.outage && patient) return { text: `not fixed yet (${chat.why})`, again: true };
     const sealed = chat.ok ? sealCommit({ dir, head, kind, number, bot: bot() }) : { why: chat.why };
     if (!sealed.sha) {

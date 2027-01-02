@@ -628,7 +628,7 @@ export async function runChat(
     let out = '';
     const toolCalls: ChatToolCall[] = [];
     const blocked: BlockedEntry[] = [];
-    let usage: { inputTokens: number; outputTokens: number } | undefined;
+    let usage: ChatUsage | undefined;
     const started = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let grace: ReturnType<typeof setTimeout> | undefined;
@@ -743,7 +743,8 @@ export async function runChat(
           }
           break;
         case 'usage':
-          usage = { inputTokens: e.inputTokens, outputTokens: e.outputTokens };
+          // One event per model call: a chat that runs tools makes many.
+          usage = addUsage(usage, e);
           break;
         case 'done':
           args.onEvent?.({ type: 'done' });
@@ -802,7 +803,31 @@ export interface ChatRunResult {
   toolCalls: ChatToolCall[];
   blocked: BlockedEntry[];
   durationMs: number;
-  usage?: { inputTokens: number; outputTokens: number };
+  usage?: ChatUsage;
+}
+
+/** What every model call of a turn added up to. */
+export interface ChatUsage {
+  /** Input the provider did not read from its cache. */
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  /** Usage reports counted: one per model call, or one per turn from Claude Code. */
+  calls: number;
+}
+
+export function addUsage(
+  sum: ChatUsage | undefined,
+  e: { inputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number; outputTokens: number },
+): ChatUsage {
+  return {
+    inputTokens: (sum?.inputTokens ?? 0) + e.inputTokens,
+    cacheReadTokens: (sum?.cacheReadTokens ?? 0) + (e.cacheReadTokens ?? 0),
+    cacheWriteTokens: (sum?.cacheWriteTokens ?? 0) + (e.cacheWriteTokens ?? 0),
+    outputTokens: (sum?.outputTokens ?? 0) + e.outputTokens,
+    calls: (sum?.calls ?? 0) + 1,
+  };
 }
 
 export function approvalPolicy(value = brandEnv('APPROVE')): ApprovalPolicy {
