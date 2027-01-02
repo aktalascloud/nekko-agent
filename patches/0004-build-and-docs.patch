@@ -1003,7 +1003,7 @@ index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..9f6c019222137e404a35f4d9362f1a358bbcc762 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866fba0126e 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1630,7 +1630,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9f6c019222137e404a35f4d9362f1a35
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,83 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1682,6 +1682,15 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..9f6c019222137e404a35f4d9362f1a35
 +unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
 +identified the bottleneck. This measures packing only. It does not measure
 +text generation, INT4 projections or end-to-end image latency.
++
++A full CPU encode was also compared with only the AVX2 object changed
++(Haswell, eight threads, no cache). With the compiler stopped, the app icon
++went from 10.30 to 10.33 seconds and the setup background from 9.02 to
++9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
++during packaging failed the digest check. Four subsequent icon runs in
++ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
++under load). The initial mismatch was not reproduced. The panel benchmark
++does not establish a full encoder speedup.
 +
 +### 2027-01-02 · CPU image conversion · Windows x64 r19
 +

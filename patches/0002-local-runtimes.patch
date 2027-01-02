@@ -5329,10 +5329,10 @@ index 0000000000000000000000000000000000000000..3e525b8d54e7a70d02aaf490bad416e1
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..d38aad8fb88c150833ca1e4ffdceea88e42e9550
+index 0000000000000000000000000000000000000000..149efdbf94e1f0247a9f222b6ee9922ceb059fed
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,99 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot, type Root } from 'react-dom/client';
@@ -5352,6 +5352,10 @@ index 0000000000000000000000000000000000000000..d38aad8fb88c150833ca1e4ffdceea88
 +let root: Root;
 +let host: HTMLDivElement;
 +beforeEach(() => {
++  // jsdom has no SVG animation clock for the model source icons.
++  for (const method of ['pauseAnimations', 'unpauseAnimations', 'setCurrentTime']) {
++    (SVGElement.prototype as unknown as Record<string, unknown>)[method] ??= () => {};
++  }
 +  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
 +  host = document.createElement('div');
 +  document.body.append(host);
