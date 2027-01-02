@@ -31,15 +31,26 @@ const REGISTRY_LABELS: &[&str] = &["co", "com", "org", "net", "ne", "or", "ac", 
 pub struct TaskScope {
     pub sites: Vec<String>,
     pub last_used: Instant,
+    // A fresh Windows runner can have less than IDLE of monotonic history.
+    #[cfg(test)]
+    pub(crate) simulated_idle: Duration,
 }
 
 impl TaskScope {
     pub fn new(sites: Vec<String>) -> Self {
-        Self { sites, last_used: Instant::now() }
+        Self {
+            sites,
+            last_used: Instant::now(),
+            #[cfg(test)]
+            simulated_idle: Duration::ZERO,
+        }
     }
 
     pub fn expired(&self) -> bool {
-        self.last_used.elapsed() >= IDLE
+        let elapsed = self.last_used.elapsed();
+        #[cfg(test)]
+        let elapsed = elapsed + self.simulated_idle;
+        elapsed >= IDLE
     }
 
     pub fn covers(&self, host: &str) -> bool {
@@ -464,7 +475,7 @@ mod tests {
         let mut scope = TaskScope::new(sites(&["fly.io"]));
         assert!(!scope.expired());
         let mut old = scope.clone();
-        old.last_used = Instant::now().checked_sub(IDLE).expect("the clock is past the idle limit");
+        old.simulated_idle = IDLE;
         assert!(old.expired());
         scope.add("stripe.com".into());
         scope.add("stripe.com".into());

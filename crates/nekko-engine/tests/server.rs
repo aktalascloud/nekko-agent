@@ -494,6 +494,19 @@ async fn runs_the_model_server_as_the_host_does() {
         server.stop().await;
         let calls = fake.calls.lock().unwrap().clone();
         let want_calls = case["result"]["calls"].as_array().unwrap();
+        // The portable recording predates the Windows Polaris DIO policy.
+        #[cfg(windows)]
+        let windows_calls = {
+            let mut expected = want_calls.clone();
+            for call in &mut expected {
+                if call["spawn"]["kind"] == "image" {
+                    call["spawn"]["env"]["NEKKO_DISABLE_DIRECT_IO"] = json!("0");
+                }
+            }
+            expected
+        };
+        #[cfg(windows)]
+        let want_calls = &windows_calls;
         for (i, (got, want)) in calls.iter().zip(want_calls).enumerate() {
             assert_eq!(got, want, "{name}: call {i}");
         }

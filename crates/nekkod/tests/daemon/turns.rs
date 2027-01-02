@@ -1609,9 +1609,12 @@ async fn a_chain_the_daemon_admitted_admits_its_queued_prompts_too() {
     assert_eq!(contents, ["first", "first answer", "and then this", "second answer"]);
     assert_eq!(saved["queue"], json!([]));
     // Two turns of one chain, each told to the UI as it ended.
-    until_turn_end_heard(&rig.events, "s_chain").await;
-    let dones =
-        rig.events.lock().unwrap().iter().filter(|e| e["sessionId"] == "s_chain" && e["type"] == "done").count();
+    let dones = until("both turn ends in the admitted chain", std::time::Duration::from_secs(5), || async {
+        let n =
+            rig.events.lock().unwrap().iter().filter(|e| e["sessionId"] == "s_chain" && e["type"] == "done").count();
+        (n >= 2).then_some(n)
+    })
+    .await;
     assert_eq!(dones, 2);
 }
 

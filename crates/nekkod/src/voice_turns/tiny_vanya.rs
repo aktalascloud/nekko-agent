@@ -9,7 +9,10 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 pub const ID: &str = "tiny-vanya:f1";
 
 pub fn available() -> bool {
-    let root = std::env::var_os("NEKKO_MODELS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:/AI/MODELS")).join("audio/tts/tiny-vanya");
+    let root = std::env::var_os("NEKKO_MODELS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/AI/MODELS"))
+        .join("audio/tts/tiny-vanya");
     ["f1.onnx", "f1.json", "packages/tiny_vanya/onnx_infer.py", "packages/espeakng_loader/__init__.py"]
         .iter()
         .all(|file| root.join(file).is_file())
