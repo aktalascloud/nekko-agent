@@ -28,18 +28,19 @@ describe('inline thoughts', () => {
 });
 
 // Intermediate frames, not just the final projection: each new thought is visible
-// immediately, and repeated calls already have a purpose row before done.
-it('renders thoughts and purpose groups at every live event boundary', () => {
+// immediately, and a call's row stays once the next call or thought arrives.
+it('renders thoughts and keeps every call row at every live event boundary', () => {
   const items: any[] = [{ kind: 'reasoning', text: 'Inspect guidance now.', duration: null }];
   const html = () => renderToStaticMarkup(<ActivityGroup streaming items={[...items]} />);
   expect(html()).toContain('Inspect guidance now.');
   items.push({ kind: 'tool', call: { id: 'a', name: 'read_file', input: { path: 'AGENTS.md' } } });
   expect(html()).toContain('AGENTS.md');
   items.push({ kind: 'tool', call: { id: 'b', name: 'read_file', input: { path: 'CLAUDE.md' } } });
-  expect(html()).toContain('data-purpose-group="guidance"');
+  expect(html().match(/<li /g)).toHaveLength(2);
   items.push({ kind: 'reasoning', text: 'Now inspect the source.', duration: null });
   expect(html()).toContain('Now inspect the source.');
   expect(html().match(/data-chat-thought/g)).toHaveLength(2);
+  expect(html().match(/<li /g)).toHaveLength(2);
 });
 
 describe('local thoughts fold once the answer starts', () => {

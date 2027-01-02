@@ -62,7 +62,7 @@ import { decideApproval, decideWebTask, type ApprovalScope } from './agent-conso
 import type { WebTaskChoice } from './agent-console/WebTaskCard.js';
 import { WebTaskStrip } from './agent-console/WebTaskStrip.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
-import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
+import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, stepsFolded, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
 import { PHONE_UPLOAD, computerIdOf, parseSystemPermissionAsk, parseWebTaskAsk } from '@nekko-agent/shared';
 import type { AutoProviderPick, BootedSimulator, ProviderPool, ToolResult } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -201,7 +201,7 @@ import { PanelIcon, DownloadIcon, PlusIcon, SearchIcon, CloseIcon, IncognitoIcon
 import { GfSendIcon, GfStopIcon } from '../gentleface-icons.js';
 import { AutomationsColorIcon } from '../automationsIcon.js';
 import { SimulatorStatus, useSimulatorAutoOpen } from './Simulators.js';
-import { ProjectChatContext, useWasDetailed } from '../simpleMode.js';
+import { ProjectChatContext, useWasDetailed, useWorkingSteps } from '../simpleMode.js';
 import { NekkoUnderPage } from './agent-console/NekkoUnderPage.js';
 import { OPEN_MODEL_EVENT, openFolderPicker, openRepoBrowser } from '../chatOpeners.js';
 import { stableSelector } from '../selectStable.js';
@@ -4219,7 +4219,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   };
   // Width of the text column, for the height estimates of rows not yet measured.
   const columnWidth = Math.max(0, (canvasShown ? PICTURE_CHAT_WIDTH : paneWidth || 800) - 60);
-  const estimate = useCallback((row: TranscriptRow) => estimateRowHeight(row, columnWidth), [columnWidth]);
+  const [workingSteps] = useWorkingSteps();
+  const foldSteps = stepsFolded(workingSteps, codingChat);
+  const estimate = useCallback((row: TranscriptRow) => estimateRowHeight(row, columnWidth, foldSteps), [columnWidth, foldSteps]);
   const hasLive = !!(held || getLiveRun(sessionId));
   // Not cached and not fetched yet: its messages are on the way, so show their shape rather than an empty pane.
   const transcriptMissing = !session && !fetched && !hasLive;

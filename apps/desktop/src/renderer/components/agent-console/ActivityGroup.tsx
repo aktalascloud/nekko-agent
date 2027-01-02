@@ -34,9 +34,9 @@ export const LeadDots = () => <span className="dots dots-lead" aria-hidden="true
  * model thought, what it did about it, what it found, what it did next. So each
  * step is its own numbered row, in order, one line each: a thought shows where
  * it landed, a tool shows what it was pointed at, narration shows its first
- * line. Every row still opens to its full content, and the whole run still
- * collapses to the old one-liner, so a 40-step turn doesn't take over the
- * transcript.
+ * line. Once a row has appeared it never leaves or merges into another, during
+ * the turn or after it. Every row opens to its full content, and the run folds
+ * to one line only when the reader, or their Working steps setting, folds it.
  */
 /** `stamped`: each step group carries its first call's time for the swipe-left times. Only steps outside a transcript row (the live turn) need it: a row carries its own. */
 type ActivityGroupProps = { items: Activity[]; streaming?: boolean; turnRunning?: boolean; toolActivity?: LiveActivity; pendingCallId?: string; who?: Worker; stamped?: boolean };
@@ -78,28 +78,39 @@ export const ActivityGroup = memo(function ActivityGroup({ items, ...props }: Ac
   return <>{parts}</>;
 });
 
-const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = false, toolActivity, pendingCallId, turnRunning = streaming, stateKey = 'group-open', folded = false, stamped = false }: { stateKey?: string; items: Activity[]; streaming?: boolean; turnRunning?: boolean; toolActivity?: LiveActivity; pendingCallId?: string; who?: Worker; folded?: boolean; stamped?: boolean }) {
-  // Open while the turn runs (watching it work is the point), folded away
-  // afterwards so a finished transcript reads as answers. Remembered per row,
-  // so scrolling a transcript row out of the window and back keeps it as left.
-  // A folded chat stays closed until opened.
-  const [openState, setOpen] = useRowState<boolean | null>(stateKey, null);
-  const open = openState ?? (!folded && streaming && !items.some(it => it.kind === 'tool' && it.call.name === 'spawn_agent'));
+type ToolActivityGroupProps = ActivityGroupProps & { stateKey?: string; folded?: boolean };
+
+const ToolActivityGroup = memo(function ToolActivityGroup(props: ToolActivityGroupProps) {
+  // Saved rows and the live footer have different row keys. The first call is
+  // stable as this group grows and has the same ID in the saved transcript.
+  const first = props.items.find((item) => item.kind === 'tool');
+  const disclosureKey = first && `activity-disclosure:${first.call.id}`;
+  return <ToolActivityGroupBody key={disclosureKey} {...props} disclosureKey={disclosureKey} />;
+});
+
+function ToolActivityGroupBody({ items, streaming = false, toolActivity, pendingCallId, turnRunning = streaming, stateKey = 'group-open', folded = false, stamped = false, disclosureKey }: ToolActivityGroupProps & { disclosureKey?: string }) {
+  const [openState, setOpen] = useRowState<boolean | null>(stateKey, null, disclosureKey);
   const tools = items.filter((it): it is Extract<Activity, { kind: 'tool' }> => it.kind === 'tool');
   const toolCount = tools.length;
   const agents = tools.filter((it) => it.call.name === 'spawn_agent');
   const agent = agents.at(-1);
-  // A collapsed delegation describes one child, never its siblings' silence.
-  const summaryTools = agent ? [agent] : tools;
-  const quiets = !open && turnRunning ? summaryTools.filter(t => isRunningTool(t, pendingCallId))
-    .map(t => toolQuietSince(toolActivity, t.call.id)).filter((q): q is number => q !== undefined) : [];
   // A run that only arms watches reads as that watch, as a delegation run does.
   const watches = tools.filter((it) => it.call.name === 'agent_watch' && parseWatchCall(it.call).action === 'create');
   const watchOnly = !agents.length && watches.length > 0 && tools.every((it) => it.call.name === 'agent_watch');
   const lastWatch = watches[watches.length - 1];
+  // Open during the turn and after it, so every step that happened stays in
+  // sight. A lone delegation or watch is already told in full by its summary
+  // line. A folded chat stays closed until opened. Remembered per row, so
+  // scrolling a transcript row out of the window and back keeps it as left.
+  const toldBySummary = items.length === 1 && (agents.length === 1 || watchOnly);
+  const open = openState ?? (!folded && !toldBySummary);
+  // A collapsed delegation describes one child, never its siblings' silence.
+  const summaryTools = agent ? [agent] : tools;
+  const quiets = !open && turnRunning ? summaryTools.filter(t => isRunningTool(t, pendingCallId))
+    .map(t => toolQuietSince(toolActivity, t.call.id)).filter((q): q is number => q !== undefined) : [];
   // A background reply that stepped aside for the person at the computer.
   const paused = streaming && shortLiveStatus(toolActivity) === 'Paused';
-  // The steps as purpose groups: what each run of calls was for.
+  // What each run of calls was for, for the summary line and its tip.
   const rows = useMemo(() => activityRows(items, pendingCallId), [items, pendingCallId]);
   const calls = tools.map(callOf);
   const blocked = tools.filter(t => wasBlocked(t.result)).length;
@@ -117,9 +128,6 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
     : blocked > 0 && blocked === tools.length ? 'Nothing ran'
     : toolCount ? summarizePurposes(calls.filter((_, index) => !wasBlocked(tools[index].result))) : 'Thought it through';
   const ordinary = agents.length === 0 && !watchOnly;
-  // A deliberate expansion should reach the calls in one click. Keep the
-  // automatic live preview compact and preserve groups that separate work.
-  const showPurposeRows = ordinary && (openState !== true || rows.length > 1);
   // The tip lists each group with its count, then lone calls by their purpose.
   const hoverText = [summary, ...rows.flatMap((r) => (r.kind === 'group' ? [`• ${rowHeadline(r, false)} (${r.calls.length})`] : r.step.item.kind === 'tool' ? [`• ${rowHeadline(r, false)}`] : []))].join('\n');
   return (
@@ -153,27 +161,14 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
       {!open && watchOnly && <WatchThen text={thenSummary(parseWatchCall(lastWatch.call).prompt)} className="pl-10" />}
       {open && (
         <ol className={`mt-0.5 ${agents.length || watchOnly ? '' : 'ml-2 border-l border-line pl-3'}`}>
-          {showPurposeRows ? rows.map((r) => r.kind === 'group' ? (
-            <PurposeGroupRow
-              key={`g_${stepKey(r.steps[0].item, r.steps[0].index - 1)}`}
-              row={r}
-              // A group stays live while any of its own calls is unfinished.
-              live={rowRunning(r)}
-              streaming={turnRunning}
-              pendingCallId={pendingCallId}
-              total={streaming ? items.length : -1}
-              toolActivity={toolActivity}
-            />
-          ) : (
-            <IndexedStepRow key={stepKey(r.step.item, r.step.index - 1)} step={r.step} streaming={turnRunning} pendingCallId={pendingCallId} total={streaming ? items.length : -1} toolActivity={toolActivity} />
-          )) : items.map((it, i) => (
-            <IndexedStepRow key={stepKey(it, i)} step={{ item: it, index: i + 1 }} streaming={turnRunning} pendingCallId={pendingCallId} total={streaming ? items.length : -1} toolActivity={toolActivity} />
+          {items.map((it, i) => (
+            <IndexedStepRow key={stepKey(it, i)} stateKey={`${stateKey}-step-${i + 1}`} step={{ item: it, index: i + 1 }} streaming={turnRunning} pendingCallId={pendingCallId} total={streaming ? items.length : -1} toolActivity={toolActivity} />
           ))}
         </ol>
       )}
     </div>
   );
-});
+}
 
 function callOf(it: Extract<Activity, { kind: 'tool' }>): PurposeCall {
   return { name: it.call.name, input: it.call.input, failed: it.failed && !wasBlocked(it.result) };
@@ -191,68 +186,17 @@ function rowIconKind(row: ActivityRow) {
   return row.step.item.kind === 'tool' ? toolIconKind(row.step.item.call) : 'other';
 }
 
-function IndexedStepRow({ step, streaming, total, toolActivity, pendingCallId }: { step: IndexedActivity; streaming: boolean; total: number; toolActivity?: LiveActivity; pendingCallId?: string }) {
+function IndexedStepRow({ step, stateKey, streaming, total, toolActivity, pendingCallId }: { step: IndexedActivity; stateKey: string; streaming: boolean; total: number; toolActivity?: LiveActivity; pendingCallId?: string }) {
   const { item, index } = step;
   return (
     <StepRow
       index={index}
+      stateKey={stateKey}
       item={item}
       quietSince={streaming && item.kind === 'tool' && isRunningTool(item, pendingCallId) ? toolQuietSince(toolActivity, item.call.id) : undefined}
       // Tools stay live until their own result, not until a newer row arrives.
       live={streaming && (item.kind === 'tool' ? isRunningTool(item, pendingCallId) : index === total)}
     />
-  );
-}
-
-/**
- * Adjacent calls with one purpose as one row that says the goal ("Read the
- * project's guidance · AGENTS.md, CLAUDE.md") and opens to the calls, which
- * look exactly as they do on their own. Present tense while it is the live
- * row. A group with a failed call says so and starts open, so the failure is
- * not hidden.
- */
-function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCallId }: { row: Extract<ActivityRow, { kind: 'group' }>; live: boolean; streaming: boolean; total: number; toolActivity?: LiveActivity; pendingCallId?: string }) {
-  const first = row.steps[0].index;
-  const blocked = row.steps.filter(({ item }) => item.kind === 'tool' && wasBlocked(item.result)).length;
-  const failed = row.calls.filter((c) => c.failed).length;
-  const [openState, setOpen] = useRowState<boolean | null>(`purpose-${first}-open`, null);
-  const open = openState ?? failed + blocked > 0;
-  const headline = blocked === row.calls.length ? 'Nothing ran' : purposeHeadline(row.purpose, row.calls, live).headline;
-  // The detail without the failure count, which is drawn in its own colour.
-  const quiet = blocked || failed && row.purpose === 'check' && !live ? '' : purposeHeadline(row.purpose, row.calls.map((c) => ({ ...c, failed: false })), live).detail;
-  const tools = row.steps.map((s) => s.item).filter((it): it is Extract<Activity, { kind: 'tool' }> => it.kind === 'tool');
-  const startedAt = tools[0]?.startedAt;
-  const ends = tools.map((t) => t.endedAt);
-  const endedAt = ends.every((e) => e !== undefined) ? Math.max(...(ends as number[])) : undefined;
-  const quiets = tools.filter((t) => t.call.id !== pendingCallId).map((t) => toolQuietSince(toolActivity, t.call.id)).filter((q): q is number => q !== undefined);
-  return (
-    <li className="list-none" data-purpose-group={row.purpose} data-vt-stamp={startedAt ? fmtTime(startedAt) || undefined : undefined}>
-      <button
-        className="flex w-full min-w-0 items-baseline gap-2 py-0.5 text-left text-ink-faint hover:text-ink-soft"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        title={`${headline}\n${row.calls.length} calls`}
-      >
-        <span className="w-4 shrink-0 text-right text-2xs tabular-nums opacity-60">{first}</span>
-        <ToolElapsed startedAt={startedAt} endedAt={endedAt} live={live} />
-        <span className="w-3 shrink-0 text-2xs">{open ? '▾' : '▸'}</span>
-        <span className="self-center"><ToolActivityIcon kind={purposeIconKind(row.purpose, row.calls)} /></span>
-        {live && <LeadDots />}
-        <span className={`min-w-0 max-w-[70%] shrink-0 truncate font-medium ${live ? 'text-accent' : 'text-ink-soft'}`}>{headline}</span>
-        {quiet && <span className="min-w-0 truncate" title={quiet}>· {quiet}</span>}
-        {blocked > 0 && <span className="shrink-0 text-ink-soft">· {blocked} blocked</span>}
-        {failed > 0 && <span className="shrink-0 text-danger">· {failed} failed</span>}
-        <span className="ml-auto shrink-0 pl-2 text-2xs tabular-nums opacity-60">{row.calls.length}</span>
-        {!open && quiets.length > 0 && <ToolProgressChip since={Math.min(...quiets)} />}
-      </button>
-      {open && (
-        <ol className="ml-2 border-l border-line pl-3">
-          {row.steps.map((s) => (
-            <IndexedStepRow key={stepKey(s.item, s.index - 1)} step={s} streaming={streaming} pendingCallId={pendingCallId} total={total} toolActivity={toolActivity} />
-          ))}
-        </ol>
-      )}
-    </li>
   );
 }
 
@@ -297,12 +241,17 @@ export function closesWhenSettled(wasLive: boolean, live: boolean, chosenByUser:
   return wasLive && !live && !chosenByUser;
 }
 
-function StepRow({ index, item, live, quietSince }: { index: number; item: Activity; live: boolean; quietSince?: number }) {
+/**
+ * Memoized: every step of a long turn stays on screen, and only the live ones change.
+ * `stateKey` names the step across the whole transcript row: thoughts split a row into
+ * several groups, and each numbers its steps from 1.
+ */
+const StepRow = memo(function StepRow({ index, stateKey, item, live, quietSince }: { index: number; stateKey: string; item: Activity; live: boolean; quietSince?: number }) {
   // Shell steps auto-open while the command runs so the live terminal is immediately visible.
   const shellLive = item.kind === 'tool' && isShellTool(item.call.name) && live;
-  const [open, setOpen] = useRowState(`step-${index}-open`, shellLive);
+  const [open, setOpen] = useRowState(`${stateKey}-open`, shellLive);
   // Opened by the user rather than by a running command: stays open when it ends.
-  const [chosen, setChosen] = useRowState(`step-${index}-chosen`, false);
+  const [chosen, setChosen] = useRowState(`${stateKey}-chosen`, false);
   const wasShellLive = useRef(shellLive);
   useEffect(() => {
     // A command's row that opened by itself closes again once the command ends.
@@ -353,6 +302,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
           {live && <LeadDots />}
           {label && <span className={`shrink-0 font-medium ${live ? 'text-accent' : item.kind === 'tool' && item.failed && !wasBlocked(item.result) ? 'text-danger' : 'text-ink-soft'}`}>{label}</span>}
           {headline && <span className="min-w-0 truncate">{kind === 'agent' && item.kind === 'tool' ? <SubagentHeadline call={item.call} result={item.result} /> : kind === 'watch' ? headline : `· ${headline}`}</span>}
+          {item.kind === 'tool' && wasBlocked(item.result) && <span className="shrink-0 text-ink-soft" data-step-blocked>· blocked</span>}
           {kind === 'agent' && item.kind === 'tool' && <span className="self-center"><SubagentModelChip call={item.call} /></span>}
           {kind === 'watch' && item.kind === 'tool' && <span className="self-center"><WatchClockChip call={item.call} result={item.result} /></span>}
           {quietSince !== undefined && (kind === 'agent' && item.kind === 'tool' ? <SubagentProgressChip call={item.call} since={quietSince} /> : <ToolProgressChip since={quietSince} />)}
@@ -387,4 +337,4 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
       )}
     </li>
   );
-}
+});

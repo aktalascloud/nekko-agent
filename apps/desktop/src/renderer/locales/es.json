@@ -3989,7 +3989,7 @@
   "What will you use it for?": "¿Para qué lo vas a usar?",
   "What works with a Claude plan?": "¿Qué funciona con un plan de Claude?",
   "What you have": "Lo que tienes",
-  "What you see while a reply is being written. Finished steps fold to one line.": "Lo que ves mientras se escribe una respuesta. Los pasos terminados se pliegan en una línea.",
+  "What you see of a reply's steps: a row for each, or one line you can open.": "Lo que ves de los pasos de una respuesta: una fila por paso o una sola línea que puedes abrir.",
   "What your agents made": "Lo que crearon tus agentes",
   "What your agents remember": "Lo que recuerdan tus agentes",
   "What {label} does": "Qué hace {label}",

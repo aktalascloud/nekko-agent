@@ -38,15 +38,14 @@ app.whenReady().then(async () => {
     for (const width of [1100, 430]) {
       win.setContentSize(width, 760); await sleep(600);
       await run('integration.reset()'); await sleep(1200);
-    // Open the last run of working steps (an activity header, not a row inside one) so its rows show.
+    // The last run of working steps, opened if this revision starts it folded, so its rows show.
     const target = await run(`(()=>{
-      const groups=[...document.querySelectorAll('[data-transcript-scroll] button[aria-expanded="false"]')].filter(b=>b.closest('.font-mono')&&!b.closest('li'));
-      const g=groups[groups.length-1]; if(!g) return null; g.scrollIntoView({block:'center'});
+      const groups=[...document.querySelectorAll('[data-transcript-scroll] button[aria-expanded]')].filter(b=>b.closest('.font-mono')&&!b.closest('li'));
+      const g=groups[groups.length-1]; if(!g) return null; if(g.getAttribute('aria-expanded')==='true'){g.scrollIntoView({block:'center'});return null;} g.scrollIntoView({block:'center'});
       const r=g.getBoundingClientRect(); return {x:Math.round(r.left+20),y:Math.round(r.top+r.height/2)};
     })()`);
     if (target) for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, x: target.x, y: target.y, button: 'left', clickCount: 1 });
     await sleep(400);
-    await run(`document.querySelector('[data-purpose-group] > button')?.click()`); await sleep(300);
     const elapsed = await run(`[...document.querySelectorAll('[data-tool-elapsed]')].map(e=>e.textContent)`);
     report.measures.elapsed = elapsed;
     if (!base) check('nested tool rows retain their elapsed times', elapsed.length === 3 && elapsed.join(',') === '3.0s,1.0s,1.0s');

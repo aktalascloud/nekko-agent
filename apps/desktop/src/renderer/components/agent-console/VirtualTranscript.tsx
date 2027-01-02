@@ -434,8 +434,8 @@ function VirtualTranscriptImpl<R extends VirtualRow>({
     >
       <div ref={contentRef} className={className} data-vt-shift>
         {header}
-        {rows.length > 0 && (
-          <RowMemoryContext.Provider value={memory}>
+        <RowMemoryContext.Provider value={memory}>
+          {rows.length > 0 && (
             <div
               ref={listRef}
               className="vt-list"
@@ -458,9 +458,9 @@ function VirtualTranscriptImpl<R extends VirtualRow>({
                 />
               ))}
             </div>
-          </RowMemoryContext.Provider>
-        )}
-        {footer}
+          )}
+          {footer}
+        </RowMemoryContext.Provider>
       </div>
     </div>
   );

@@ -118,7 +118,7 @@ describe('activity summary readability', () => {
     expect(html).not.toContain('Worked on');
   });
 
-  it('reads a guidance, explore, edit and test turn as its goals, and opens to purpose groups', () => {
+  it('reads a guidance, explore, edit and test turn as its goals, with every call on its own row', () => {
     // These steps already returned; missing results now correctly mean an
     // unfinished parallel call, even when a newer call has arrived.
     const tool = (id: string, name: string, input: Record<string, unknown>, failed = false) => ({ kind: 'tool' as const, call: { id, name, input }, result: { toolCallId: id, output: failed ? 'failed' : 'done' }, ...(failed ? { failed } : {}) });
@@ -131,20 +131,14 @@ describe('activity summary readability', () => {
       tool('6', 'bash', { command: 'npm test', description: 'Run the desktop tests' }),
       tool('7', 'bash', { command: 'npx vitest run' }, true),
     ];
-    const closed = renderToStaticMarkup(<ActivityGroup items={items} />);
-    expect(closed).toContain('>Read guidance, looked through the code, edited 1 file, ran the tests<');
-    expect(closed).toContain('data-activity-failed');
-    // Live, the run is open: guidance and explore fold into groups, the
-    // lone edit is a plain row, and the group with a failure starts open.
-    const open = renderToStaticMarkup(<ActivityGroup items={items} streaming />);
-    expect(open).toContain('data-purpose-group="guidance"');
-    expect(open).toContain(">Read the project&#x27;s guidance<");
-    expect(open).toContain('AGENTS.md, CLAUDE.md');
-    expect(open).toContain('data-purpose-group="explore"');
-    expect(open).not.toContain('data-purpose-group="edit"');
-    expect(open).toContain('>Run the desktop tests<');
-    expect(open).toContain('text-danger">· 1 failed<');
-    // The failed group is open, so its calls show.
-    expect(open).toContain('npx vitest run');
+    // Running or finished, the same seven rows: none merged, none folded away.
+    for (const streaming of [true, false]) {
+      const html = renderToStaticMarkup(<ActivityGroup items={items} streaming={streaming} />);
+      expect(html).toContain('>Read guidance, looked through the code, edited 1 file, ran the tests<');
+      expect(html).toContain('data-activity-failed');
+      expect(html.match(/<li /g)).toHaveLength(7);
+      expect(html).not.toContain('data-purpose-group');
+      for (const text of ['· AGENTS.md', '· CLAUDE.md', '· npm test', '· npx vitest run']) expect(html).toContain(text);
+    }
   });
 });
