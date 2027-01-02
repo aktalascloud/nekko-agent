@@ -1,4 +1,6 @@
 {
+  "More actions": "Другие действия",
+  "More actions for {title}": "Действия с чатом «{title}»",
   "A coding request": "Задача по программированию",
   "A sample, not your chats.": "Пример с вымышленными чатами.",
   "Any other chat": "Любой другой чат",
@@ -4536,7 +4538,7 @@
   "← Choose a different provider": "← Выбрать другого провайдера",
   "↓ Scroll to latest": "↓ К последнему сообщению",
   "↻ Refresh": "▪ Обновить",
-  "★ Starred": "▪ Звездный",
+  "Starred": "Избранное",
   "⚡ Automate this agent": "⚡ Автоматизировать этого агента",
   "✓ Photo model · on this computer": "Фотомодель · на этом компьютере",
   "✓ copied": "Копировать",

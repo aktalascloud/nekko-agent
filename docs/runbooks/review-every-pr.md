@@ -53,6 +53,7 @@ cd ~/code/nekko-agent && git fetch -q origin main &&
 ## When something looks wrong
 
 - The log and the last pass of each half are in `.git/nekko-review/` of the main checkout. The log says why a chat failed; GitHub never does.
+- `node scripts/nekko-review-pr.mjs --usage` says what reviews and fixes here took. Each finished chat adds a line to `usage.jsonl` in the same folder: PR, commit, model, seconds, model calls, tokens and findings. It stays on this computer. Tokens need a CLI built since #6431, so rebuild the worktree's (`npm run build:core`, `npm run build -w nekko-agent`) after it changes.
 - A busy or signed-out provider is tried three times in a pass. A review waits for the next pass, and its fix for up to four, before a person is asked.
 - To stop it, turn the task off. To stop it on one PR, add `hold`.
 - A PR marked `needs-human` starts again on the next push.

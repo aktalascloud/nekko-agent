@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77acc6b601e 100644
+index 01b5fb6aef8d1b8312dee7c82b85e12648aa5f22..b73a515422b530a9dd5b8dd8e4154ea48e7f9f21 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,7 +14,7 @@ index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77a
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,13 +81,24 @@ Thank you to everyone who built and maintains these.
+@@ -77,13 +82,24 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
@@ -39,7 +39,7 @@ index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77a
  | Basalt | Runs NVFP4 packs on NVIDIA Blackwell (RTX 50 series). Downloaded only if you add it; its own THIRD_PARTY_LICENSES (Strata, ninfer, Infernix, ingine-batch, ggml and others, all MIT or Apache-2.0) ship in the archive; v0.6.2 Windows x64 (94.9 MB, SHA-256 e45980cdf510930a87d23b555529834fd3aaebc4120b9d1661c141bb91742dc7) and Linux x64 (97.1 MB, SHA-256 38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6). | 0.6.2 | MIT | - | [jesdga95/basalt](https://github.com/jesdga95/basalt) |
  | NVIDIA CUDA 13 runtime (cudart, via llama.cpp's cudart companion) | Basalt's CUDA libraries, downloaded with Basalt into its own folder and checked against a pinned SHA-256; the same companion asset the llama.cpp CUDA install already uses. 426 MB on Windows, 444 MB on Linux. | b12751, CUDA 13.5 (Windows SHA-256 c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba, Linux SHA-256 fe797954bcfb5e9de3b18a14469dbdb11bacaebca82912682b5789328dea1353) | NVIDIA CUDA Toolkit EULA (redistributable runtime) | - | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b12751) |
  | AirLLM | Runs models bigger than the graphics card, one layer at a time. Downloaded only if you add it. | 4.0.1 | Apache-2.0 | - | [lyogavin/airllm](https://github.com/lyogavin/airllm) |
-@@ -96,6 +112,10 @@ Thank you to everyone who built and maintains these.
+@@ -97,6 +113,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7b46c66f7 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1bd47b10c7cd1ac4e7fdfce095baaa633056274d 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -126,10 +126,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7
 +FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
  
 -## Install
-+**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
++**Windows release** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 by default, Atomic r19, SD r19, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
++**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
  
 -### Install from npm
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e4718e5a18243efbca7831c4105d3d01e2f8f6e6
+index 0000000000000000000000000000000000000000..edb0b2936f219020564e262cd3240689bbc19340
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -303,9 +303,9 @@ index 0000000000000000000000000000000000000000..e4718e5a18243efbca7831c4105d3d01
 +
 +FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 +
-+**Готовая сборка** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 по умолчанию, Atomic r18, SD r18, TinyASR и Tiny Vanya F1.
++**Готовая сборка** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 по умолчанию, Atomic r19, SD r19, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [27 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
++**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
@@ -1463,10 +1463,10 @@ index e3bb4bd5b83b3a10b1b8abaf4b53465c36afbafb..4077257b71928397934408d3cd838449
      Goto NekkoKeepData
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5ce62a71186f98d5fa857ca718533b51ad33d75f
+index 0000000000000000000000000000000000000000..3cb55b5e6e8631e540bae2c52c87cfaf1ebb86d7
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,388 @@
+@@ -0,0 +1,417 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -1608,6 +1608,35 @@ index 0000000000000000000000000000000000000000..5ce62a71186f98d5fa857ca718533b51
 +    return Image.fromarray(rgb.astype(np.uint8, order="C"))
 +
 +
++
++def _load_rgb8():
++    import ctypes
++    try:
++        fn = ctypes.CDLL(str(HERE / 'nekko-rgb8.dll')).pack_rgb8
++    except (OSError, AttributeError):
++        return None
++    fn.restype = None
++    fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *([ctypes.c_size_t] * 4), ctypes.c_int]
++    return fn
++
++
++_rgb8 = _load_rgb8()
++
++
++def frame_image(chw, video=False):
++    """Pack finite ClearReality, Gater or LightVAE outputs without changing rounding."""
++    c, h, w = chw.shape
++    plane, line, pixel = chw.strides
++    if (_rgb8 is not None and chw.dtype == np.float32 and c == 3 and w and h and
++            w % 8 == 0 and pixel == 4 and min(plane, line) > 0 and line >= w * 4 and
++            line % 4 == 0 and plane % 4 == 0):
++        packed = np.empty((h, w, 3), dtype=np.uint8)
++        _rgb8(chw.ctypes.data, packed.ctypes.data, w, h, line // 4, plane // 4, int(video))
++        return Image.fromarray(packed)
++    rgb = chw.transpose(1, 2, 0)
++    return as_image((rgb + 1) * 127.5 if video else rgb * 255)
++
++
 +def cached_network(path, stats):
 +    # Video jobs keep one set of sessions until the last frame.
 +    if '_models' not in stats:
@@ -1667,8 +1696,8 @@ index 0000000000000000000000000000000000000000..5ce62a71186f98d5fa857ca718533b51
 +            out = model(tile)[0]
 +            if out.shape != (1, 3, side * scale, (step_x + pad * 2) * scale):
 +                raise ValueError('Неверный размер фрагмента после обработки')
-+            rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
-+            dest.paste(as_image(rgb * 255), (x * scale, y * scale))
++            rgb = out[0, :, border:-border, border:-border]
++            dest.paste(frame_image(rgb), (x * scale, y * scale))
 +    return dest
 +
 +
@@ -2255,6 +2284,62 @@ index 0000000000000000000000000000000000000000..880fd24b57e3225e9969f74389eb3a4c
 +    except Exception:
 +        answer = {'error': 'Не удалось обработать ответ сервиса.'}
 +    print(json.dumps(answer, ensure_ascii=False))
+diff --git a/apps/desktop/diffusion/rgb8.cpp b/apps/desktop/diffusion/rgb8.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..afc13d2349bd5ec08dc5cba20206a0ac686f82c1
+--- /dev/null
++++ b/apps/desktop/diffusion/rgb8.cpp
+@@ -0,0 +1,50 @@
++// Convert finite planar RGB tensors to packed RGB8 without a full float copy.
++// Inputs may be channel slices of a larger frame or interleaved in time.
++#include <immintrin.h>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++
++namespace {
++inline void store4(uint8_t* out, __m128i bytes) {
++    _mm_storel_epi64(reinterpret_cast<__m128i*>(out), bytes);
++    const auto tail = _mm_extract_epi32(bytes, 2);
++    std::memcpy(out + 8, &tail, sizeof(tail));
++}
++template<bool Video>
++inline __m256i convert(const float* p) {
++    auto f = _mm256_loadu_ps(p);
++    if constexpr (Video) f = _mm256_add_ps(f, _mm256_set1_ps(1.f));
++    f = _mm256_mul_ps(f, _mm256_set1_ps(Video ? 127.5f : 255.f));
++    f = _mm256_min_ps(_mm256_max_ps(f, _mm256_setzero_ps()), _mm256_set1_ps(255.f));
++    return _mm256_cvttps_epi32(_mm256_round_ps(f, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC));
++}
++template<bool Video>
++void pack(const float* src, uint8_t* dst, size_t w, size_t h, size_t line, size_t plane) {
++    // Each shuffle lane interleaves four pixels, retaining just the low byte.
++    const auto rmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1,-1,-1));
++    const auto gmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        -1,0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1,-1));
++    const auto bmask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
++        -1,-1,0,-1,-1,4,-1,-1,8,-1,-1,12,-1,-1,-1,-1));
++    for (size_t y = 0; y < h; ++y) {
++        for (size_t x = 0; x < w; x += 8) {
++            const float* p = src + y*line + x;
++            const auto r = _mm256_shuffle_epi8(convert<Video>(p), rmask);
++            const auto g = _mm256_shuffle_epi8(convert<Video>(p+plane), gmask);
++            const auto b = _mm256_shuffle_epi8(convert<Video>(p+2*plane), bmask);
++            const auto rgb = _mm256_or_si256(_mm256_or_si256(r,g),b);
++            auto* out = dst + 3*(y*w+x);
++            store4(out, _mm256_castsi256_si128(rgb));
++            store4(out+12, _mm256_extracti128_si256(rgb,1));
++        }
++    }
++}
++}
++extern "C" __declspec(dllexport) void pack_rgb8(const float* src, uint8_t* dst,
++        size_t width, size_t height, size_t line, size_t plane, int video) {
++    if (!width || (width % 8) || line < width) return;
++    if (video) pack<true>(src,dst,width,height,line,plane);
++    else pack<false>(src,dst,width,height,line,plane);
++}
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..44d362fd6c18235b56950ee81db7663f2f2b9627
@@ -2329,7 +2414,7 @@ index 0000000000000000000000000000000000000000..44d362fd6c18235b56950ee81db7663f
 +                    print(json.dumps(dict(error='Tiny Vanya')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d47df29a260597f051810c49652b9c3fe0c5bdfb
+index 0000000000000000000000000000000000000000..a099c5332eb2fb7ba161c0264aa6f31fd5825b03
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
 @@ -0,0 +1,645 @@
@@ -2728,8 +2813,8 @@ index 0000000000000000000000000000000000000000..d47df29a260597f051810c49652b9c3f
 +            decoder = None
 +        if not np.isfinite(pixels).all():
 +            raise FloatingPointError('LightVAE')
-+        for rgb in pixels[0].transpose(1, 2, 3, 0):
-+            images.append(moss.as_image((rgb+1)*127.5))
++        for chw in pixels[0].swapaxes(0, 1):
++            images.append(moss.frame_image(chw, video=True))
 +    if len(images) != frames:
 +        raise RuntimeError('LightVAE вернул неполную последовательность.')
 +    return images, (state, images[-1], ceiling)
@@ -2784,8 +2869,8 @@ index 0000000000000000000000000000000000000000..d47df29a260597f051810c49652b9c3f
 +        for x in range(0, w, tw):
 +            tile = pixels[y:y+th+2*pad, x:x+tw+2*pad].astype(np.float32) / 255
 +            border = pad * scale
-+            out = network(tile)[0][0, :, border:-border, border:-border].transpose(1, 2, 0)
-+            dest.paste(moss.as_image(out * 255), (x * scale, y * scale))
++            out = network(tile)[0][0, :, border:-border, border:-border]
++            dest.paste(moss.frame_image(out), (x * scale, y * scale))
 +    return dest
 +
 +
@@ -5244,10 +5329,10 @@ index 0000000000000000000000000000000000000000..3e525b8d54e7a70d02aaf490bad416e1
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicControls.test.tsx b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..d38aad8fb88c150833ca1e4ffdceea88e42e9550
+index 0000000000000000000000000000000000000000..149efdbf94e1f0247a9f222b6ee9922ceb059fed
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicControls.test.tsx
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,99 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot, type Root } from 'react-dom/client';
@@ -5267,6 +5352,10 @@ index 0000000000000000000000000000000000000000..d38aad8fb88c150833ca1e4ffdceea88
 +let root: Root;
 +let host: HTMLDivElement;
 +beforeEach(() => {
++  // jsdom has no SVG animation clock for the model source icons.
++  for (const method of ['pauseAnimations', 'unpauseAnimations', 'setCurrentTime']) {
++    (SVGElement.prototype as unknown as Record<string, unknown>)[method] ??= () => {};
++  }
 +  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
 +  host = document.createElement('div');
 +  document.body.append(host);
@@ -7247,6 +7336,24 @@ index 956101719b60365b1d9f5082d8829a22674a5506..19f80b45a3dc546a7a8b24201165aed5
          {num('Seed', params.seed, (seed) => ({ seed }), { min: -1, max: 2 ** 31 - 1, width: 'w-24' })}
        </div>
        <div className="stage-row">
+diff --git a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+index c8d7ef093057b284d703eb8b4852b622f2af26bb..8e633070f0257b77d590f76a82ee8220fe7b3c97 100644
+--- a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React, { useEffect, useState } from 'react';
+ import type { LoadParams, LocalModel, SplitPreset } from '@nekko-agent/shared';
+ import { engineDraftsByDefault, fusionStrength, type ModelInfo } from '@nekko-agent/shared';
+@@ -169,7 +170,7 @@ function Loaded({ model, library, state, progress, server, others, onLoad, onUnl
+     </div>}
+ 
+     <div className="pt-4">
+-      <p className="pb-1 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++      <p className="pb-1 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+       <dl>
+         {model.parameterSize && <Fact label={tx('Parameters')}>{model.parameterSize}</Fact>}
+         {model.maxContext && <Fact label={tx('Longest context')}>{formatTokens(model.maxContext)}</Fact>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..b724476dea11a2cdb228856908616cab8fa68e3b 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
@@ -7376,8 +7483,35 @@ index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..b724476dea11a2cdb228856908616cab
          <p className="text-2xs text-ink-faint">
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+index 80006eef2fbbd9b95c4343dda252ac7eb15683c4..1b4eea985a82333743d42fb049dfe4bf447a12c1 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React from 'react';
+ import { fusionStrength, getModelPrice, modelPricing, type ModelInfo, type ProviderConfig, type SubscriptionLimits } from '@nekko-agent/shared';
+ import { ChevronIcon, CloseIcon, StarIcon } from '../../icons.js';
+@@ -66,7 +67,7 @@ export function CloudModelPanel({ provider, model, use, blocked, planNote, effor
+     <div className="flex flex-wrap items-center gap-2">{use}</div>
+     {blocked && <p className="pt-2 text-xs text-danger-text" role="status">{blocked}</p>}
+     {effort && <div className="-mx-2 pt-3">{effort}</div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {model.contextLength ? <Fact label={tx('Context window')}>{tx('{tokens} tokens', { tokens: formatTokens(model.contextLength) })}</Fact> : null}
+       {planNote && <Fact label={tx('On your plan')}>{planNote}</Fact>}
+@@ -120,7 +121,7 @@ export function OtherLocalPanel({ model, use, state, progress, server, canLoad,
+         : tx('VRAM is the graphics card’s own memory, where a model runs fastest. RAM is the computer’s. A model can fit in one and crowd the other.')} />
+       <MemoryUse pools={server.pools} own={loaded && held ? { vram: held, ...(shared ? { ram: held } : {}) } : null} loaded />
+     </div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {(d?.parameterSize || d?.params || d?.parameter_size) && <Fact label={tx('Parameters')}>{d.parameterSize || d.params || d.parameter_size}</Fact>}
+       {(resident?.contextLength ?? model.config?.contextTokens) ? <Fact label={tx('Context')}>{formatTokens((resident?.contextLength ?? model.config!.contextTokens)!)}</Fact> : null}
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-index adcde0bd7653ec939123e32e01ef993f7d20d9c2..aa3724af20b29acdd8f08c1f873941487e51f463 100644
+index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840faa176f89 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 @@ -1,7 +1,7 @@
@@ -7408,7 +7542,7 @@ index adcde0bd7653ec939123e32e01ef993f7d20d9c2..aa3724af20b29acdd8f08c1f87394148
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932c2402674 100644
+index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492ae20ee5cd 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7420,7 +7554,30 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -231,7 +234,10 @@ export function ModelPicker({
+@@ -18,7 +21,7 @@ import { Group, QuietTabs } from '../primitives/Quiet.js';
+ import { Toggle } from '../primitives/index.js';
+ import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
+ import { LocalModelDetails } from './LocalModelDetails.js';
+-import { FusionIcon, GfStarIcon } from '../../gentleface-icons.js';
++import { FusionIcon, GfIcon, GfStarIcon } from '../../gentleface-icons.js';
+ import type { FusionCatalog } from './FusionColumn.js';
+ import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
+ import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
+@@ -41,9 +44,10 @@ const PICKED_MS = 380;
+ const AUTO_KEY = '__automatic__';
+ /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
+ const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
+-const PART_EMOJI: Record<PickerPart, string> = { local: '💻', cloud: '☁️' };
+-/** Where the models run, before the word that says it: decoration, so a screen reader skips it. */
+-const PartEmoji = ({ part }: { part: PickerPart }) => <span className="shrink-0 leading-none" aria-hidden="true" data-part-emoji>{PART_EMOJI[part]}</span>;
++const PartIcon = ({ part }: { part: PickerPart }) => (
++  <GfIcon name={part === 'local' ? 'server' : 'cloud'} className="h-3.5 w-3.5 shrink-0" />
++);
++
+ 
+ // The load controls and their planner come with the first local model looked at.
+ const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
+@@ -237,7 +241,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7432,7 +7589,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      };
      position();
      window.addEventListener('resize', position);
-@@ -241,7 +247,7 @@ export function ModelPicker({
+@@ -247,7 +254,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7441,7 +7598,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -262,19 +268,21 @@ export function ModelPicker({
+@@ -268,19 +275,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7467,7 +7624,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -440,7 +448,7 @@ export function ModelPicker({
+@@ -452,7 +461,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7476,8 +7633,8 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -479,7 +487,7 @@ export function ModelPicker({
-         data-row-key={rowKey}
+@@ -492,7 +501,7 @@ export function ModelPicker({
+         data-picked={picked === key || undefined}
          data-load-state={local ? state : undefined}
        >
 -        {local && !hasPane ? <LocalModelDetails model={m} name={label.name} onChanged={!readOnly && p.id === ENGINE_PROVIDER_ID && !p.computerId ? refreshEngine : undefined}>{option}</LocalModelDetails> : option}
@@ -7485,10 +7642,10 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -533,8 +541,11 @@ export function ModelPicker({
+@@ -545,8 +554,11 @@ export function ModelPicker({
+     if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
-     for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
 -    // A downloaded model is one someone chose to have: none of them wait behind Show more.
 -    const { featured, more } = q || local ? { featured: matches, more: [] }
 +    // Kilo is already ranked at build time. The generic shortlist promotes
@@ -7499,6 +7656,32 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
        : curateProviderModels(matches, { keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
+@@ -680,7 +692,7 @@ export function ModelPicker({
+       <h3 className="sticky top-0 z-10 bg-surface pb-1">
+         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
+           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+-          <PartEmoji part={id} />
++          <PartIcon part={id} />
+           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
+           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
+         </button>
+@@ -872,14 +884,14 @@ export function ModelPicker({
+             ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
+           ] as const).map(([value, label, title]) => (
+             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
+-              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartEmoji part={value} />}{tx(label)}
++              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartIcon part={value} />}{tx(label)}
+             </button>
+           ))}
+         </div>}
+         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
+           {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
+             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
+-              <PartEmoji part={id} />{label}
++              <PartIcon part={id} />{label}
+             </button>
+           ))}
+         </nav>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
 index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a2946cfbb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
@@ -9446,7 +9629,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93f6dbc63e 100644
+index 3c0302522f46431eb49503085f2611d8a7ee5fbb..1c3646e9d95a809ed11be4f43ce9b7c279f87a07 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9479,7 +9662,7 @@ index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9488,7 +9671,7 @@ index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
    "Trying again…": "Neuer Versuch…",
@@ -9501,7 +9684,7 @@ index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468f1764b7f 100644
+index 37ea6590c465a5f7d019b573d2181210ec3456df..5e1cddb5d3c000d7118d9f575ceb505e95d4868d 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9534,7 +9717,7 @@ index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9543,7 +9726,7 @@ index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
    "Trying again…": "Reintentando…",
@@ -9556,7 +9739,7 @@ index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d55273a436c5a 100644
+index 004e533d4d4be337e956ac85259dc4ddc6edfa50..e88c749065d5bdc044ccce6a37eae3efea00e931 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9589,7 +9772,7 @@ index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d5527
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9598,7 +9781,7 @@ index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d5527
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
    "Trying again…": "Nouvel essai…",
@@ -9611,7 +9794,7 @@ index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d5527
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba107152108 100644
+index 5f8056a89e41aeeca7b41d424810ccd9c1c26151..b9760a21fc4e81eedb75b65c02170ed7bdbc19c1 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9644,7 +9827,7 @@ index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba1
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9653,7 +9836,7 @@ index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba1
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
    "Trying again…": "再試行中…",
@@ -9666,7 +9849,7 @@ index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba1
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26ccf43efb3 100644
+index 0bd380ca7ff146b01958ce03656fd53076727204..2ac3e74f563dad065acf0b01759ba909db041e32 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9699,7 +9882,7 @@ index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26c
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9708,7 +9891,7 @@ index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26c
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
    "Trying again…": "Tentando de novo…",
@@ -9721,7 +9904,7 @@ index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26c
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 0bed8dd042199a081cfb80d05955fce4f46f9c8c..eb96531ef964a9c4543457d0fa8d57e2d6af4227 100644
+index 336a69a150338fd2dadc32b6a2e36ab8028e1306..0e13a34ec3283fbe230e3d0792926e141f025cff 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9754,7 +9937,7 @@ index 0bed8dd042199a081cfb80d05955fce4f46f9c8c..eb96531ef964a9c4543457d0fa8d57e2
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9763,7 +9946,7 @@ index 0bed8dd042199a081cfb80d05955fce4f46f9c8c..eb96531ef964a9c4543457d0fa8d57e2
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
    "Trying again…": "正在重试…",
@@ -10026,7 +10209,7 @@ index 71114c9c2a100b115996f145752badd1be62af19..1d7712c40b0cb590ae1579a10d363553
 +export const MID_PATH = 'M5.110 1.504h16.733v1.024h-16.733ZM5.110 2.488h15.749v1.024h-15.749ZM5.110 3.473h14.764v1.024h-14.764ZM4.125 4.457h15.749v1.024h-15.749ZM4.125 5.441h14.765v1.024h-14.765ZM3.141 6.425h6.890v1.024h-6.890ZM3.141 7.410h5.906v1.024h-5.906ZM3.141 8.394h14.765v1.024h-14.765ZM2.157 9.378h14.764v1.024h-14.764ZM2.157 10.363h12.796v1.024h-12.796ZM2.157 11.347h11.811v1.024h-11.811ZM8.063 12.331h4.921v1.024h-4.921ZM8.063 13.316h2.952v1.024h-2.952ZM7.078 14.300h2.953v1.024h-2.953ZM7.078 15.284h1.969v1.024h-1.969ZM6.094 16.269h0.984v1.024h-0.984ZM5.110 17.253h0.984v1.024h-0.984Z';
 +export const FINE_PATH = 'M5.934 1.238h16.175v0.545h-16.175ZM5.429 1.743h16.680v0.545h-16.680ZM5.429 2.249h16.174v0.545h-16.174ZM4.924 2.754h16.174v0.545h-16.174ZM4.924 3.260h15.668v0.545h-15.668ZM4.924 3.765h15.163v0.545h-15.163ZM4.418 4.271h15.669v0.545h-15.669ZM4.418 4.776h15.163v0.545h-15.163ZM4.418 5.281h14.658v0.545h-14.658ZM3.913 5.787h6.065v0.545h-6.065ZM3.913 6.292h6.065v0.545h-6.065ZM3.407 6.798h6.065v0.545h-6.065ZM3.407 7.303h6.065v0.545h-6.065ZM3.407 7.809h5.560v0.545h-5.560ZM2.902 8.314h15.163v0.545h-15.163ZM2.902 8.820h14.658v0.545h-14.658ZM2.396 9.325h14.658v0.545h-14.658ZM2.396 9.831h13.647v0.545h-13.647ZM2.396 10.336h13.142v0.545h-13.142ZM1.891 10.841h13.141v0.545h-13.141ZM1.891 11.347h12.130v0.545h-12.130ZM1.385 11.853h12.131v0.545h-12.131ZM8.462 12.358h4.548v0.545h-4.548ZM8.462 12.863h3.538v0.545h-3.538ZM7.956 13.369h3.538v0.545h-3.538ZM7.956 13.874h3.033v0.545h-3.033ZM7.451 14.380h3.032v0.545h-3.032ZM6.945 14.885h2.527v0.545h-2.527ZM6.945 15.391h2.022v0.545h-2.022ZM6.440 15.896h2.021v0.545h-2.021ZM6.440 16.402h1.010v0.545h-1.010ZM5.934 16.907h1.011v0.545h-1.011ZM5.429 17.413h1.010v0.545h-1.010Z';
 diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
-index 38b1b50c5165c94937eb18a1ca8bc9715d72aad4..05f27cf4e73a7fdae58f0922daccb663e43fd6c0 100644
+index 3bc345a92dd2435d57e2cae6e365f7ded68f56fa..1dd128622374d80d3d8a0f775852a834858385f4 100644
 --- a/apps/desktop/src/renderer/store.ts
 +++ b/apps/desktop/src/renderer/store.ts
 @@ -139,7 +139,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
@@ -11655,7 +11838,7 @@ index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c
                          if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
                              o.insert(k.into(), v.clone());
 diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
-index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1bd579895 100644
+index 3ed8eacb143c32cb272fa4311b6bd6505c71eb77..44fe63da8003fe10db2f61c8fadc62e0e72e51d8 100644
 --- a/crates/nekko-engine/src/install.rs
 +++ b/crates/nekko-engine/src/install.rs
 @@ -281,6 +281,10 @@ struct Asset {
@@ -11734,7 +11917,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -1039,6 +1079,9 @@ impl Installer {
+@@ -1057,6 +1097,9 @@ impl Installer {
  
      /// Remove a managed install; an external binary is never touched (`uninstall`).
      pub fn uninstall(&self) -> Value {
@@ -11744,7 +11927,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
          let Some(record) = self.read_record() else {
              return json!({ "ok": false, "message": "No managed engine is installed." });
          };
-@@ -1060,6 +1103,9 @@ impl Installer {
+@@ -1078,6 +1121,9 @@ impl Installer {
  
      /// The binary `detect` would use, found without the GPU probe (`installedBin`).
      pub async fn installed_bin(&self) -> Option<String> {

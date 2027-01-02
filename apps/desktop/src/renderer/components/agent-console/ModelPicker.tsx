@@ -19,9 +19,9 @@ import { ProviderUsageMeters } from './ProviderUsageMeters.js';
 import { ContextMenu, ContextAction } from '../ContextMenu.js';
 import { Group, QuietTabs } from '../primitives/Quiet.js';
 import { Toggle } from '../primitives/index.js';
-import { ArrowUpIcon, CheckIcon, ChevronIcon, CloudIcon, GridIcon, GripIcon, LaptopIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
+import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
 import { LocalModelDetails } from './LocalModelDetails.js';
-import { FusionIcon } from '../../gentleface-icons.js';
+import { FusionIcon, GfIcon, GfStarIcon } from '../../gentleface-icons.js';
 import type { FusionCatalog } from './FusionColumn.js';
 import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
 import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
@@ -38,10 +38,16 @@ const MIN_ANCHORED_PICKER_HEIGHT = 144;
 const MAX_PICKER_HEIGHT = 680;
 const LIST_WIDTH = 420;
 const PANE_WIDTH = 400;
+/** How long a clicked model's row shows before the picker has gone: the wash and check, a beat to read them, the fade (styles.css, `data-picker-leaving`). */
+const PICKED_MS = 380;
 /** The details of Automatic, where a model's key would be. */
 const AUTO_KEY = '__automatic__';
 /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
 const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
+const PartIcon = ({ part }: { part: PickerPart }) => (
+  <GfIcon name={part === 'local' ? 'server' : 'cloud'} className="h-3.5 w-3.5 shrink-0" />
+);
+
 
 // The load controls and their planner come with the first local model looked at.
 const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
@@ -51,7 +57,8 @@ const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m)
  * (and, when its family has several, the account) that opens one list with the
  * details of a model beside it. This computer's models come first, then
  * connected computers', then the cloud's; what is loaded leads its own
- * computer's group. Picking keeps the picker open: what it changed shows at once. A family with several accounts (a personal Claude plan and an
+ * computer's group. Picking a model confirms it on its row, then closes the picker; its settings,
+ * Load, the star and the account tabs leave it open. A family with several accounts (a personal Claude plan and an
  * organization seat on the same login, an API key) shows them as tabs; picking
  * one lists that account's models, and on the chat's own family it moves the
  * chat to the same model there in one click. Quiet surfaces: no boxes inside
@@ -69,7 +76,6 @@ export function ModelPicker({
   onProvider,
   onModel,
   expanded = false,
-  recent = [],
   readOnly = false,
   allowAuto = true,
   filterProviders,
@@ -99,7 +105,6 @@ export function ModelPicker({
   onModel: (providerId: string, id: string) => void;
   /** Render the list inline in an empty conversation instead of in a popover. */
   expanded?: boolean;
-  recent?: string[];
   /** Allow model selection without changing favorites or default settings. */
   readOnly?: boolean;
   /**
@@ -223,6 +228,8 @@ export function ModelPicker({
   const [look, setLook] = useState<string | null>(null);
   useEffect(() => { if (!open) setLook(null); }, [open]);
   const [saved, setSaved] = useState(true);
+  /** The model just clicked, while its row confirms it and the picker is about to close. */
+  const [picked, setPicked] = useState<string | null>(null);
   const currentKey = modelId === AUTO_MODEL_ID || (fusionActive && !modelId) ? (fusionShown ? AUTO_KEY : null) : providerId && modelId ? `${providerId}::${modelId}` : null;
   const shownKey = !hasPane ? null : look ?? (always && !narrow ? currentKey : null);
   const popoverWidth = narrow ? LIST_WIDTH : shownKey ? LIST_WIDTH + PANE_WIDTH : LIST_WIDTH;
@@ -320,14 +327,9 @@ export function ModelPicker({
   const q = query.trim().toLowerCase();
   const visibleProviders = providers.filter((p) => scope === 'all' || servesLocalModels(p) === (scope === 'local'));
   const groups = open || expanded ? filteredModelGroups(visibleProviders, modelsOf, query) : [];
-  const recentModels = recent.map((key) => {
-    const group = groups.find((g) => key.startsWith(`${g.provider.id}::`));
-    const model = group?.models.find((m) => key === `${group.provider.id}::${m.id}`);
-    return group && model ? { provider: group.provider, model } : null;
-  }).filter((entry): entry is { provider: ProviderConfig; model: ModelInfo } => !!entry).slice(0, 5);
   const starred = groups.flatMap((g) =>
     g.models
-      .filter((m) => favSet.has(`${g.provider.id}::${m.id}`) && !recentModels.some(({ provider, model }) => provider.id === g.provider.id && model.id === m.id))
+      .filter((m) => favSet.has(`${g.provider.id}::${m.id}`))
       .map((m) => ({ provider: g.provider, model: m })),
   );
   const total = providers.reduce((n, p) => n + modelsOf(p.id).length, 0);
@@ -371,13 +373,22 @@ export function ModelPicker({
   // The account rides along in the chip only when it is ambiguous.
   const chipAccount = currentProvider && modelId !== AUTO_MODEL_ID && multiAccount(currentProvider) ? idOf(currentProvider).name : null;
 
-  const pick = (pid: string, mid: string) => {
+  const choose = (pid: string, mid: string) => {
     if (pid !== providerId) onProvider(pid);
     onModel(pid, mid);
-    // A picker that only chooses is done; the chat's stays open, showing what it is now on.
-    if (!expanded && readOnly) setOpen(false);
-    setLook(null);
   };
+  /** A model was chosen: its row confirms it, then the picker fades and closes. An `expanded` list is its owner's to close. */
+  const pick = (pid: string, mid: string) => {
+    choose(pid, mid);
+    if (!expanded) setPicked(`${pid}::${mid}`);
+  };
+  useEffect(() => {
+    if (!picked || !open) return;
+    const t = setTimeout(() => setOpen(false), PICKED_MS);
+    return () => clearTimeout(t);
+  }, [picked, open]);
+  // However it closed, the next opening starts clean.
+  useEffect(() => { if (!open) setPicked(null); }, [open]);
 
   /** The account a family is showing: the one picked to look at, else the chat's, else the first. */
   const shownAccount = (f: AccountFamily): ProviderConfig =>
@@ -390,7 +401,7 @@ export function ModelPicker({
   const chooseAccount = (f: AccountFamily, p: ProviderConfig) => {
     setViewing((prev) => ({ ...prev, [f.id]: p.id }));
     const ownFamily = !!currentProvider && f.providers.includes(currentProvider);
-    if (ownFamily && p.id !== providerId && modelId && modelId !== AUTO_MODEL_ID && modelsOf(p.id).some((m) => m.id === modelId)) pick(p.id, modelId);
+    if (ownFamily && p.id !== providerId && modelId && modelId !== AUTO_MODEL_ID && modelsOf(p.id).some((m) => m.id === modelId)) choose(p.id, modelId);
   };
   const accountTabTitle = (f: AccountFamily, p: ProviderConfig) => {
     const id = idOf(p);
@@ -415,7 +426,9 @@ export function ModelPicker({
   const row = (p: ProviderConfig, m: ModelInfo, showAccount: false | 'account' | 'family', section = 'list') => {
     const key = `${p.id}::${m.id}`;
     const fav = favSet.has(key);
-    const selected = p.id === providerId && modelId === m.id;
+    const inUse = p.id === providerId && modelId === m.id;
+    // The click shows at once, before the chat has saved it.
+    const selected = picked ? picked === key : inUse;
     const answersNext = next?.providerId === p.id && next.modelId === m.id;
     const local = servesLocalModels(p);
     const state = local ? servers.stateOf(p, m.id, m.loaded) : 'idle';
@@ -439,7 +452,7 @@ export function ModelPicker({
     const why = availability.detail ?? blockLabel(availability);
     // Paths and load settings belong in the details, not beside the model name.
     const label = modelRowLabel(m, local);
-    const claudeVersion = p.kind === 'claude-code' && selected && resolvedModelId ? shortModelName(resolvedModelId) : null;
+    const claudeVersion = p.kind === 'claude-code' && inUse && resolvedModelId ? shortModelName(resolvedModelId) : null;
     // What a loaded model holds is why someone looks at it; the rest say their size.
     const held = state === 'loading' ? (progress !== undefined ? tx('Loading {n}%', { n: Math.round(progress * 100) }) : tx('Loading…'))
       : state === 'unloading' ? tx('Unloading…')
@@ -472,7 +485,7 @@ export function ModelPicker({
         {answersNext && <span className="shrink-0 text-2xs text-accent" title={next.reason} data-fusion-next>{tx('Next reply')}</span>}
         {key === defaultKey && <span className="shrink-0 text-2xs text-accent">{tx('Default')}</span>}
         {meta && <span className="max-w-[45%] shrink truncate text-2xs text-ink-faint" title={showAccount ? nameOf(p) : meta}>{meta}</span>}
-        {selected && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
+        {selected && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" data-picked-check />}
       </button>
     );
     const looked = hasPane && shownKey === key;
@@ -482,9 +495,10 @@ export function ModelPicker({
       <div
         key={rowKey}
         onContextMenu={readOnly ? undefined : (e) => { e.preventDefault(); setMenu({x:e.clientX,y:e.clientY,pid:p.id,mid:m.id}); }}
-        className={`group/row flex w-full min-w-0 items-center rounded-lg transition-colors duration-(--dur-med) ${looked ? 'bg-accent-soft' : ''}`}
+        className={`group/row flex w-full min-w-0 items-center rounded-lg transition-colors duration-(--dur-med) ${looked && !picked ? 'bg-accent-soft' : ''}`}
         data-model-row
         data-row-key={rowKey}
+        data-picked={picked === key || undefined}
         data-load-state={local ? state : undefined}
       >
         {local && !hasPane ? <LocalModelDetails model={m} name={label.name} onChanged={!readOnly && p.id === ENGINE_PROVIDER_ID && !p.computerId ? () => refreshList(ENGINE_PROVIDER_ID) : undefined}>{option}</LocalModelDetails> : option}
@@ -540,7 +554,6 @@ export function ModelPicker({
     if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
     // Quick-access copies never replace the original under its provider.
     for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
-    for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
     // Kilo is already ranked at build time. The generic shortlist promotes
     // recent and recommended rows, splitting the numbered ranking in two.
     const { featured, more } = p.id === KILO
@@ -670,7 +683,6 @@ export function ModelPicker({
     const rows = mine.map((f) => familyGroup(f, visibleProviders));
     if (q || !rows.some(Boolean)) return rows.filter(Boolean);
     const open = !folded.includes(id);
-    const Icon = id === 'local' ? LaptopIcon : CloudIcon;
     const count = groups.filter((g) => servesLocalModels(g.provider) === (id === 'local'));
     const loaded = id === 'local' ? count.reduce((n, g) => n + g.models.filter((m) => active(g.provider, m)).length, 0) : 0;
     const total = count.reduce((n, g) => n + g.models.length, 0);
@@ -680,7 +692,7 @@ export function ModelPicker({
       <h3 className="sticky top-0 z-10 bg-surface pb-1">
         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
-          <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="size-4" aria-hidden="true" /></span>
+          <PartIcon part={id} />
           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
         </button>
@@ -779,10 +791,10 @@ export function ModelPicker({
     );
   };
 
-  const pinnedGroup = (label: string, entries: { provider: ProviderConfig; model: ModelInfo }[], section: string) => {
-    const list = entries.filter((s) => `${s.provider.id}::${s.model.id}` !== defaultKey);
+  const starredGroup = () => {
+    const list = starred.filter((s) => `${s.provider.id}::${s.model.id}` !== defaultKey);
     if (!list.length || q) return null;
-    return <Group as="div" dense title={<span className="text-xs font-medium text-ink-soft">{label}</span>}>{list.map((s) => row(s.provider, s.model, 'family', section))}</Group>;
+    return <Group as="div" dense title={<span className="flex items-center gap-1 text-xs font-medium text-ink-soft" data-starred-heading><GfStarIcon still className="size-3.5 shrink-0" />{tx('Starred')}</span>}>{list.map((s) => row(s.provider, s.model, 'family', 'starred'))}</Group>;
   };
 
   const catalog = (): FusionCatalog => providers.map((p) => ({ provider: p, models: modelsOf(p.id) }));
@@ -869,17 +881,17 @@ export function ModelPicker({
         )}
         {searching && bothKinds && <div role="group" aria-label={tx('Model source')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-source>
           {([
-            ['all', msg('All'), msg('All models'), GridIcon], ['local', msg('Local'), msg('Local models'), LaptopIcon], ['cloud', msg('Cloud'), msg('Cloud models'), CloudIcon],
-          ] as const).map(([value, label, title, Icon]) => (
+            ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
+          ] as const).map(([value, label, title]) => (
             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
-              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tx(label)}
+              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartIcon part={value} />}{tx(label)}
             </button>
           ))}
         </div>}
         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
-          {([['local', tx('Local'), LaptopIcon], ['cloud', tx('Cloud'), CloudIcon]] as const).map(([id, label, Icon]) => (
+          {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
-              <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>{label}
+              <PartIcon part={id} />{label}
             </button>
           ))}
         </nav>}
@@ -899,8 +911,7 @@ export function ModelPicker({
             </button>
             {onAutomatic && <Toggle value={automatic} label={tx('Automatic for this chat')} disabled={!automatic && (pending || !!automaticUnavailable)} onChange={(on) => { onAutomatic(on, catalog()); if (on) setLook(AUTO_KEY); }} />}
           </div>}
-          {pinnedGroup(tx('★ Starred'), starred, 'starred')}
-          {pinnedGroup(tx('Recent'), recentModels, 'recent')}
+          {starredGroup()}
           {parts}
           {q && groups.length === 0 && hasPane && <button type="button" className="btn btn-ghost mx-2 text-xs" onClick={() => { setOpen(false); useStore.getState().setView('modelserver'); }}>{tx('Find a new model')}</button>}
         </div>
@@ -909,7 +920,10 @@ export function ModelPicker({
     );
     return (
       <div ref={popupRef} style={expanded ? undefined : hasPane ? { ...placement, height: placement.maxHeight } : placement}
-        className={expanded ? 'flex h-full min-h-0 w-full flex-col text-left' : 'quiet-popover fixed z-50 flex flex-col overflow-hidden overscroll-contain p-2'} data-model-picker data-model-layout={details ? (narrow ? 'details' : 'both') : 'list'}>
+        className={expanded ? 'flex h-full min-h-0 w-full flex-col text-left' : 'quiet-popover fixed z-50 flex flex-col overflow-hidden overscroll-contain p-2'} data-model-picker data-picker-leaving={picked ? true : undefined}
+        // Reaching for something else in the picker (a setting, another row) keeps it open.
+        onPointerDownCapture={picked ? () => setPicked(null) : undefined}
+        data-model-layout={details ? (narrow ? 'details' : 'both') : 'list'}>
         <div className="flex min-h-0 flex-1">
           {listShown && list}
           {details && <div className={`min-h-0 min-w-0 flex-1 motion-safe:animate-[fade_var(--dur-med)_var(--ease-out)] ${narrow ? '' : 'ml-2'}`} style={narrow ? undefined : { borderLeft: '1px solid var(--line)' }}>{details}</div>}

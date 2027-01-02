@@ -3481,14 +3481,14 @@
           "-xf",
           "<root>/engine/win-x64-cuda/llama-b13721-bin-win-cuda-13.4-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ],
         [
           "tar",
           "-xf",
-          "<root>/engine/win-x64-cuda/cudart-llama-bin-win-cuda-13.4-x64.zip",
+          "<root>/engine/<transaction>/new/cudart-llama-bin-win-cuda-13.4-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ],
         [
           "where",
@@ -3602,7 +3602,7 @@
           "-xf",
           "<root>/engine/win-x64-vulkan/llama-b13721-bin-win-vulkan-x64.zip",
           "-C",
-          "<root>/engine/win-x64-vulkan"
+          "<root>/engine/<transaction>/new"
         ]
       ],
       "stops": [
@@ -4293,7 +4293,7 @@
         }
       ],
       "outs": [
-        "{\"res\":{\"ok\":true,\"message\":\"Downloading llama.cpp b13721.\",\"jobId\":\"engine:llama:win-x64-cpu\"},\"job\":{\"id\":\"engine:llama:win-x64-cpu\",\"kind\":\"engine\",\"label\":\"llama.cpp b13721 (cpu)\",\"target\":\"win-x64-cpu\",\"dest\":\"<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip\",\"state\":\"failed\",\"receivedBytes\":11,\"startedAt\":1700000000000,\"message\":\"Couldn't unpack the engine: no archive tool available (tried tar, unzip, PowerShell)\",\"finishedAt\":1700000000000}}"
+        "{\"res\":{\"ok\":true,\"message\":\"Downloading llama.cpp b13721.\",\"jobId\":\"engine:llama:win-x64-cpu\"},\"job\":{\"id\":\"engine:llama:win-x64-cpu\",\"kind\":\"engine\",\"label\":\"llama.cpp b13721 (cpu)\",\"target\":\"win-x64-cpu\",\"dest\":\"<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip\",\"state\":\"failed\",\"receivedBytes\":11,\"startedAt\":1700000000000,\"message\":\"Couldn't unpack the engine: tar could not start or timed out; unzip could not start or timed out; powershell could not start or timed out\",\"finishedAt\":1700000000000}}"
       ],
       "requests": [
         {
@@ -4314,7 +4314,7 @@
           "-xf",
           "<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cpu"
+          "<root>/engine/<transaction>/new"
         ],
         [
           "unzip",
@@ -4322,18 +4322,16 @@
           "-q",
           "<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip",
           "-d",
-          "<root>/engine/win-x64-cpu"
+          "<root>/engine/<transaction>/new"
         ],
         [
           "powershell",
           "-NoProfile",
           "-Command",
-          "Expand-Archive -LiteralPath '<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip' -DestinationPath '<root>/engine/win-x64-cpu' -Force"
+          "Expand-Archive -LiteralPath '<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip' -DestinationPath '<root>/engine/<transaction>/new' -Force"
         ]
       ],
-      "stops": [
-        "stop"
-      ],
+      "stops": [],
       "left": []
     },
     {
@@ -4401,16 +4399,11 @@
           "-xf",
           "<root>/engine/win-x64-cpu/llama-b13721-bin-win-cpu-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cpu"
+          "<root>/engine/<transaction>/new"
         ]
       ],
-      "stops": [
-        "stop"
-      ],
-      "left": [
-        "engine/win-x64-cpu/README.md=from llama-b13721-bin-win-cpu-x64.zip",
-        "engine/win-x64-cpu/deep/a/b/c/d/llama-server.exe=from llama-b13721-bin-win-cpu-x64.zip"
-      ]
+      "stops": [],
+      "left": []
     },
     {
       "name": "a CUDA runtime that does not match, then one that is gone",
@@ -4498,17 +4491,11 @@
           "-xf",
           "<root>/engine/win-x64-cuda/llama-b13721-bin-win-cuda-13.4-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ]
       ],
-      "stops": [
-        "stop"
-      ],
-      "left": [
-        "engine/win-x64-cuda/cudart-llama-bin-win-cuda-13.4-x64.zip=swapped",
-        "engine/win-x64-cuda/ggml-cuda.dll=from llama-b13721-bin-win-cuda-13.4-x64.zip",
-        "engine/win-x64-cuda/llama-server.exe=from llama-b13721-bin-win-cuda-13.4-x64.zip"
-      ]
+      "stops": [],
+      "left": []
     },
     {
       "name": "a CUDA runtime that is gone",
@@ -4596,16 +4583,11 @@
           "-xf",
           "<root>/engine/win-x64-cuda/llama-b13721-bin-win-cuda-13.4-x64.zip",
           "-C",
-          "<root>/engine/win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ]
       ],
-      "stops": [
-        "stop"
-      ],
-      "left": [
-        "engine/win-x64-cuda/ggml-cuda.dll=from llama-b13721-bin-win-cuda-13.4-x64.zip",
-        "engine/win-x64-cuda/llama-server.exe=from llama-b13721-bin-win-cuda-13.4-x64.zip"
-      ]
+      "stops": [],
+      "left": []
     },
     {
       "name": "records that must not be trusted",
@@ -4823,7 +4805,7 @@
           "-xf",
           "<root>/engine/sd-linux-x64-vulkan/sd-master-1307-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
           "-C",
-          "<root>/engine/sd-linux-x64-vulkan"
+          "<root>/engine/<transaction>/new"
         ]
       ],
       "stops": [
@@ -4933,14 +4915,14 @@
           "-xf",
           "<root>/engine/sd-win-x64-cuda/sd-master-1307-0a45f1e-bin-win-cuda12-x64.zip",
           "-C",
-          "<root>/engine/sd-win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ],
         [
           "tar",
           "-xf",
-          "<root>/engine/sd-win-x64-cuda/cudart-sd-bin-win-cu12-x64.zip",
+          "<root>/engine/<transaction>/new/cudart-sd-bin-win-cu12-x64.zip",
           "-C",
-          "<root>/engine/sd-win-x64-cuda"
+          "<root>/engine/<transaction>/new"
         ]
       ],
       "stops": [

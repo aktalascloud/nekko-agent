@@ -182,9 +182,14 @@ without sending the prompt. Resumed chats keep their existing execution mode.
   "toolCalls": [{ "name": "read_file", "input": { "path": "README.md" } }],
   "blocked": [{ "ruleLabels": ["…"], "command": "…", "severity": "high", "reason": "…" }],
   "durationMs": 1234,
-  "usage": { "inputTokens": 100, "outputTokens": 40 }
+  "usage": { "inputTokens": 100, "cacheReadTokens": 900, "cacheWriteTokens": 0, "outputTokens": 40, "calls": 3 }
 }
 ```
+
+`usage` adds up every model call of the turn. `inputTokens` leaves out what the
+provider read from its cache, which is `cacheReadTokens`. `calls` is how many
+usage reports were counted: one per model call, or one per turn with Claude Code.
+`usage` is absent when the provider reports none.
 
 `--stream ndjson` emits one typed event per line:
 

@@ -2,16 +2,16 @@
 
 [Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-В ветке `main` 27 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
+В ветке `main` 29 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
+The four series on `main` contain 29 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [c06cb74f5](https://github.com/nekko-labs/nekko-agent/commit/c06cb74f5699ed55212be4fa57b7e001a61ff094) | [4](series) |
-| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
+| Nekko Agent | [bc2258f7f](https://github.com/nekko-labs/nekko-agent/commit/bc2258f7f2da069273338f826256e16b5d23ce74) | [4](series) |
+| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [15](atomic-engine/series) |
 | stable-diffusion.cpp | [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9) | [6](stable-diffusion.cpp/series) |
-| TinyASR | [1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) | [3](tinyasr/series) |
+| TinyASR | [1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) | [4](tinyasr/series) |
 
 [stdio.patch](../vendor/agent-browser/stdio.patch) уже есть в исходной Неко. Это отдельный адаптер браузера. The upstream browser adapter is outside the four fork series.
 
@@ -46,6 +46,7 @@ Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes
 | [12](atomic-engine/0012-muse-history.patch) | Общий временный буфер, повторное использование истории и парные проекции IQ2_S | R16 scratch sharing, prefix reuse and paired projections |
 | [13](atomic-engine/0013-gfx1031-lds.patch) | Раскладка данных в общей памяти для полных блоков Muse на RX 6700 XT | Stagger LDS planes on gfx1031 at 128 tokens for IQ2_S, IQ3_S and Q6_K |
 | [14](atomic-engine/0014-muse-compact-history.patch) | Повторное использование истории Muse при правках чата в режиме с блоками по 256 токенов | Retain more Muse history for edits in the 256-token profile |
+| [15](atomic-engine/0015-muse-vision-avx2.patch) | Транспонирование панелей BF16 и F16 до расширения на AVX2 | AVX2 panel packing for Muse vision, inspired by [Strata #13238](https://github.com/Niko1221/Strata/pull/13238) |
 
 ## stable-diffusion.cpp
 
@@ -65,6 +66,7 @@ Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes
 | [01](tinyasr/0001-cache-filter-bank-and-reuse-vad-scratch.patch) | Повторное использование банка фильтров и буферов детектора речи | Cached filter bank and VAD scratch reuse |
 | [02](tinyasr/0002-share-silero-scores-for-finished-clips.patch) | Повторное использование оценок Silero в пределах одной записи | Shared speech scores per completed clip |
 | [03](tinyasr/0003-parallel-vad-features.patch) | Параллельный расчёт признаков речи с сохранением порядка состояний Silero | Parallel VAD features with ordered recurrent state |
+| [04](tinyasr/0004-cache-tdt-prefix-state.patch) | Повторное использование состояния декодера для одинакового текста внутри одной реплики | Bounded per-utterance TDT prefix cache, inspired by [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) |
 
 ## Проверка / Verification
 

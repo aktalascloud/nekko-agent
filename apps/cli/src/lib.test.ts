@@ -109,6 +109,16 @@ describe('CLI policy and flag parsing', () => {
     expect(modes).toEqual(['guardrails', 'ask']);
   });
 
+  it('adds up the usage of every model call in a turn', async () => {
+    const { client } = fakeClient([
+      { type: 'usage', sessionId: 's', inputTokens: 100, cacheReadTokens: 900, outputTokens: 10 },
+      { type: 'usage', sessionId: 's', inputTokens: 50, cacheReadTokens: 1_000, cacheWriteTokens: 5, outputTokens: 20 },
+      { type: 'done', sessionId: 's', messageId: 'm' },
+    ]);
+    const result = await runChat(client, { sessionId: 's', providerId: 'p', modelId: 'm', text: 'x' });
+    expect(result.usage).toEqual({ inputTokens: 150, cacheReadTokens: 1_900, cacheWriteTokens: 5, outputTokens: 30, calls: 2 });
+  });
+
   it('approves tool calls in explicit yolo mode', async () => {
     const { client, approvals } = fakeClient([
       { type: 'tool_approval_required', sessionId: 's', call: { id: 'c', name: 'run', input: {} }, reason: 'ask', severity: 'low' },

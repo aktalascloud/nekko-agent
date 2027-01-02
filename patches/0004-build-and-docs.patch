@@ -981,7 +981,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287c
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 8192e3b3ce8b864a07136cf9c203387fc61b71b8..624113d6c2576a1f1168e258f0996727f080ae93 100644
+index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7bd4d06ce 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1003,7 +1003,7 @@ index 8192e3b3ce8b864a07136cf9c203387fc61b71b8..624113d6c2576a1f1168e258f0996727
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7785e6ed2 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866fba0126e 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1630,7 +1630,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1669,9 +1669,63 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7
 +**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 +
 +**Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
++
++<a id="muse-r19"></a>
++### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
++
++On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
++went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
++for F16. Eleven alternating trials of 25,000 calls per implementation,
++ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
++is replaced by an integer transpose before expansion. The output matched
++bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
++unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
++identified the bottleneck. This measures packing only. It does not measure
++text generation, INT4 projections or end-to-end image latency.
++
++A full CPU encode was also compared with only the AVX2 object changed
++(Haswell, eight threads, no cache). With the compiler stopped, the app icon
++went from 10.30 to 10.33 seconds and the setup background from 9.02 to
++9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
++during packaging failed the digest check. Four subsequent icon runs in
++ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
++under load). The initial mismatch was not reproduced. The panel benchmark
++does not establish a full encoder speedup.
++
++### 2027-01-02 · CPU image conversion · Windows x64 r19
++
++On the E5-1680 v3 during the Rust build, median conversion time over 11
++alternating runs with the packaged Python on synthetic strided float32
++outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
++5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
++832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
++no full-frame float temporary. Packed pixels matched NumPy byte for byte.
++These are host conversion times only, excluding inference and video encoding.
++
++### 2027-01-02 · TinyASR · English and Russian on Haswell
++
++The r19 recognizer caches the last 24 TDT states by exact token sequence
++within one utterance. It preserves timing and path scores separately.
++See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
++observation that durations can differ while the decoder prefix is the same.
++
++Seven alternating pairs per synthetic clip, matching Haswell release builds,
++default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
++before and after, during concurrent compilation on E5-1680 v3.
++
++| Samples | Language | Before | After |
++|---:|:---|---:|---:|
++| 118453 | RU | 422.720 | 382.017 |
++| 78861 | EN | 272.935 | 252.036 |
++| 46065 | RU | 167.123 | 140.959 |
++| 38146 | EN | 126.345 | 116.105 |
++
++All four transcripts matched on every run. A separate pass over 20 short
++synthetic clips yielded 19 matching nonempty transcripts and one empty result
++in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a78b04713
+index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4caf90af374
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1689,7 +1743,7 @@ index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r18", "stable-diffusion.cpp": "46b35a917-r18"}
++names = {"atomic-engine": "3742a223c-r19", "stable-diffusion.cpp": "46b35a917-r19"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1730,7 +1784,7 @@ index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a
 +                    with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
 +                        shutil.copyfileobj(stream, dest)
 +        helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
-+            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
++            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py", "rgb8.cpp")
 +        ] + ["scripts/build-media.py"]
 +        for helper in helpers:
 +            dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")
@@ -1904,7 +1958,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c8afb876bc2cf4496846a296d9821cb72a0338fe
+index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e039a3cb0f
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,207 @@
@@ -1984,7 +2038,7 @@ index 0000000000000000000000000000000000000000..c8afb876bc2cf4496846a296d9821cb7
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '52fd40ea103e27e3474a48e9e6425b385311aa8d'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -2197,10 +2251,10 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c70e5af805c06bf58f8421ab2aae9baef947d66
+index 0000000000000000000000000000000000000000..2b2992d825456e2e0f2a900d86259f3997454778
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,54 @@
 +"""Build only the CPU recognizer. No model files enter the app or its archives."""
 +from pathlib import Path
 +import os
@@ -2235,10 +2289,14 @@ index 0000000000000000000000000000000000000000..0c70e5af805c06bf58f8421ab2aae9ba
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree'], cwd=repo, text=True).strip()
-+        if tree != 'bb210a4018e27a1c4efafb235cca61465f83dd4f':
++        if tree != 'ea05a1872cafe511eb4bc98c9d1901316b784f43':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
++        # A repository-local TEMP directory would otherwise inherit Nekko's Cargo workspace.
++        # Keep the dependency-free recognizer standalone after verifying its exact tree.
++        with (repo / 'Cargo.toml').open('a', encoding='utf8', newline='\n') as manifest:
++            manifest.write('\n[workspace]\n')
 +        env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',
 +                   CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1', CARGO_TARGET_DIR=str(repo / 'target'),
 +                   RUSTFLAGS='-Ctarget-cpu=haswell')
@@ -5909,6 +5967,86 @@ index 0000000000000000000000000000000000000000..37b4f77900617ae7349f2573c3f6f92f
 +    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3, metavar="COUNT")
 +    with tempfile.TemporaryDirectory(prefix="muse-vision-") as folder:
 +        compare(parser.parse_args(), Path(folder))
+diff --git a/scripts/nekko-fix-pr.mjs b/scripts/nekko-fix-pr.mjs
+index 065f3da5e027010db153cfef014b458a0113ecf8..342c4f9c105d7a63d05c9eaaa4e5fd5ad62da437 100644
+--- a/scripts/nekko-fix-pr.mjs
++++ b/scripts/nekko-fix-pr.mjs
+@@ -168,7 +168,8 @@ export function spentOf({ durationMs, usage, toolCalls }, { provider, model } =
+     ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
+     ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
+     ...(usage?.calls ? {
+-      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
++      calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
++      cacheReadTokens: usage.cacheReadTokens ?? 0, cacheWriteTokens: usage.cacheWriteTokens ?? 0,
+     } : {}),
+   };
+ }
+@@ -187,7 +188,7 @@ export function recordSpent(entry, file = USAGE_LOG) {
+ /** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
+ export function spentText(spent = {}) {
+   const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+-  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
++  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0) + (spent.cacheWriteTokens ?? 0);
+   return [
+     spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
+     spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',
+diff --git a/scripts/nekko-fix-pr.test.mjs b/scripts/nekko-fix-pr.test.mjs
+index b6a80e84d2c8688a43211abcf0ee22a6e5d23aad..7c8a1896fd4fb80d0c93ca3e234a15aafcb0f2c6 100644
+--- a/scripts/nekko-fix-pr.test.mjs
++++ b/scripts/nekko-fix-pr.test.mjs
+@@ -143,10 +143,10 @@ test('cleaning up a worktree unlinks a linked node_modules and keeps what it poi
+ });
+ 
+ test('a chat records what it took, and leaves out tokens an older CLI undercounts', (t) => {
+-  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 0, outputTokens: 7, calls: 3 };
++  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7, calls: 3 };
+   const spent = spentOf({ durationMs: 61_400, usage, toolCalls: [{}, {}] }, { provider: 'p', model: 'm' });
+-  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, outputTokens: 7 });
+-  assert.equal(spentText(spent), '61 s, 100 tokens in (95% cached), 7 out');
++  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 });
++  assert.equal(spentText(spent), '61 s, 125 tokens in (76% cached), 7 out');
+   const old = spentOf({ durationMs: 1000, usage: { inputTokens: 5, outputTokens: 7 } });
+   assert.equal('inputTokens' in old, false);
+   assert.equal(spentText(old), '1 s');
+@@ -157,5 +157,7 @@ test('a chat records what it took, and leaves out tokens an older CLI undercount
+   const file = path.join(dir, 'state', 'usage.jsonl');
+   recordSpent({ pr: 7, ...spent }, file);
+   recordSpent({ pr: 8 }, file);
+-  assert.deepEqual(fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pr), [7, 8]);
++  const entries = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
++  assert.deepEqual(entries.map((entry) => entry.pr), [7, 8]);
++  assert.equal(entries[0].cacheWriteTokens, 25);
+ });
+diff --git a/scripts/nekko-review-pr.mjs b/scripts/nekko-review-pr.mjs
+index 4a32776b1d70e22e9faaeab8dea93107e1c40007..511d4f240ec5eed2afa6af4b902412449ca9629c 100644
+--- a/scripts/nekko-review-pr.mjs
++++ b/scripts/nekko-review-pr.mjs
+@@ -349,7 +349,8 @@ export function usageSummary(entries) {
+     const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
+     const typical = spentText({
+       seconds: mid('seconds'), calls: mid('calls', counted),
+-      inputTokens: mid('inputTokens', counted), cacheReadTokens: mid('cacheReadTokens', counted), outputTokens: mid('outputTokens', counted),
++      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
++      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
+     });
+     return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
+   });
+diff --git a/scripts/nekko-review-pr.test.mjs b/scripts/nekko-review-pr.test.mjs
+index 7f1dd90b3c2dd81f966a2ad6c246d41ecbc19851..dd043c5ed75dfc8f61fbafd2102b912948850ce1 100644
+--- a/scripts/nekko-review-pr.test.mjs
++++ b/scripts/nekko-review-pr.test.mjs
+@@ -128,9 +128,11 @@ test('the usage summary groups by work and model, and skips tokens nobody counte
+   const e = (over) => ({ what: 'review', model: 'm', pr: 1, seconds: 300, ...over });
+   assert.deepEqual(usageSummary([
+     e({ calls: 20, inputTokens: 100_000, cacheReadTokens: 900_000, outputTokens: 8000 }), e({ pr: 2 }), e({ what: 'fix-ci', seconds: 60 }),
++    e({ what: 'fix-review', calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 }),
+   ]), [
+     'review, m: 2 on 2 PRs; a typical one took 5 min, 1.0M tokens in (90% cached), 8k out',
+     'fix-ci, m: 1 on 1 PRs; a typical one took 60 s',
++    'fix-review, m: 1 on 1 PRs; a typical one took 5 min, 125 tokens in (76% cached), 7 out',
+   ]);
+   assert.deepEqual(usageSummary([]), []);
+ });
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -6236,7 +6374,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ffda17b5e01d42ee88f530b8689b8854e733abc9
+index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470ac3de817
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,62 @@
@@ -6301,13 +6439,13 @@ index 0000000000000000000000000000000000000000..ffda17b5e01d42ee88f530b8689b8854
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("3742a223c-gfx1031.18\n", encoding="ascii")
++(dest / "version.txt").write_text("3742a223c-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a1201302d05
+index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369109d4f1f
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,65 @@
 +"""Stage both isolated gfx1031 runtimes and their redistribution notices."""
 +from pathlib import Path
 +import hashlib
@@ -6315,6 +6453,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +import zipfile
 +import shutil
 +import sys
++import subprocess
 +
 +root = Path(__file__).resolve().parents[1]
 +sd = root / "vendor/stable-diffusion.cpp"
@@ -6326,6 +6465,12 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +for name in ("sd-cli.exe", "sd-server.exe"):
 +    shutil.copy2(sd / "build-hip/bin" / name, output)
 +shutil.copy2(sd / "thirdparty/opus/COPYING", output / "LICENSE.opus")
++# Match the Haswell host baseline used by the rest of the Windows runtime.
++subprocess.run([str(rocm / "lib/llvm/bin/clang++.exe"), "-std=c++17", "-O3", "-march=haswell",
++                "-mtune=haswell", "-flto=thin", "-ffp-contract=off", "-fuse-ld=lld", "-shared",
++                str(root / "apps/desktop/diffusion/rgb8.cpp"), "-o", "nekko-rgb8.dll"],
++               cwd=root / ".scratch", check=True)
++shutil.copy2(root / ".scratch/nekko-rgb8.dll", output)
 +for helper in ("moss.py", "speech.py", "studio.py"):
 +    shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 +# Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
@@ -6365,7 +6510,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
++(output / "version.txt").write_text("46b35a917-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
@@ -7057,10 +7202,10 @@ index 0000000000000000000000000000000000000000..147f55a82b21a231dec63eb1055a938f
 +    test(args.binary.resolve(strict=True), args.runs)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2212cb915e8d372bfefeaf371d56a8d3f31c3240
+index 0000000000000000000000000000000000000000..15ed1125afe79893d245195231285b2b163b61b4
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,155 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -7074,6 +7219,19 @@ index 0000000000000000000000000000000000000000..2212cb915e8d372bfefeaf371d56a8d3
 +
 +
 +class MossTests(TestCase):
++    def test_native_frames_match_numpy(self):
++        if sys.platform == "win32":
++            self.assertIsNotNone(moss._rgb8)
++        rng = np.random.default_rng(0)
++        for w in (8, 63, 96, 368, 832):
++            data = rng.uniform(-1.2, 1.2, (3, 2, 17, w+7)).astype(np.float32)[:, 1, :, 1:w+1]
++            data[0, 0] = (np.arange(w) + .5) / 255
++            for video in (False, True):
++                for tensor in (data, data[:, :, ::-1], data.swapaxes(1, 2)):
++                    rgb = tensor.transpose(1, 2, 0)
++                    expected = moss.as_image((rgb+1)*127.5 if video else rgb*255)
++                    self.assertEqual(moss.frame_image(tensor, video).tobytes(), expected.tobytes())
++
 +    def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
 +        source = Image.new('RGB', (200, 200), 'red')
 +        generated = Image.new('RGB', source.size, 'blue')
@@ -8647,6 +8805,21 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +## Windows fork 0.12.1025
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
+diff --git a/spec/automation/nekko-github-app-and-cloud-automations.md b/spec/automation/nekko-github-app-and-cloud-automations.md
+index ff2564c55d7c4a7cfde63c3035b1d4aa6b4a6db0..06dd58c431442a63cdcba7dcf1c0bff5d2ceea26 100644
+--- a/spec/automation/nekko-github-app-and-cloud-automations.md
++++ b/spec/automation/nekko-github-app-and-cloud-automations.md
+@@ -22,6 +22,10 @@ Nekko does work around your repositories: it keeps ready PRs merging, fixes the
+ - **Updates keep arriving.** When an engine runtime Nekko ships releases a new version, Cloud notices and starts the update workflow, which opens a PR as the bot.
+ - **One place to see it.** The Automations tab lists Cloud rules and their runs beside scheduled tasks and CI runners, on the desktop and the phones. `[planned, phase 5]`
+ 
++## Review and fix usage
++
++To see what reviews and fixes used, run `node scripts/nekko-review-pr.mjs --usage` on the worker. Its local `usage.jsonl` records cache reads and writes separately. Both count toward total input; only reads count as cache hits. Older records without cache-write counts are not backfilled. This accounting is covered by local worker tests.
++
+ ## Private repair instructions
+ 
+ The polling repair implementation builds the prompt on the worker from the repair kind, the PR, and optional private local instructions. The worker uses only a matching head and known kind from the configured App; it does not turn comment text into instructions. GitHub publishes status and commit identifiers, never the prompt, raw reply or worker diagnostics. Details stay in the Nekko chat and are subject to the worker’s model and chat settings. Local fixture tests cover the hand-off and outcome bodies; live automated repair is not yet verified with this change.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index 135a3608225b6fb184415d9834c046f67c451f07..8a2808726cc2a3fca9e6cf44c0dcb82a98092a35 100644
 --- a/spec/brand/first-run-setup.md
@@ -8811,10 +8984,10 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index 923eed00b3eeea36c8aaef256939c82d44ecd79f..be8e190fafb2bdff6a9968f038be929ed479d0c1 100644
+index f5a24890b9fbea7c78a17e90da54d9765f750299..e5cd577fb6c3781f6be2dd7a86455a2f8aa74f04 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-@@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
+@@ -41,13 +41,21 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
  
  **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
  
@@ -8829,6 +9002,14 @@ index 923eed00b3eeea36c8aaef256939c82d44ecd79f..be8e190fafb2bdff6a9968f038be929e
  ## One list with details (#6382)
  
  **User intent:** See and change everything about a local model where it is picked: where its file is, its engine, draft, context, speed and memory, whether it is loaded, here or on another computer. Local models come first. Loading one must not make the person hunt for it in a long list.
+ 
+ Design: [model-picker-progressive-disclosure-design-v5.html](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/model-picker-progressive-disclosure-design-v5.html).
+ 
+-- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud are marked 💻 and ☁️ on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
++- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud use the theme-aware Gentleface server and cloud icons on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
+ - **Local and Cloud are set apart (#6415, 2027-01-02).** 40 of space and a tinted heading divide them: `--accent-2` for Local, Petrol for Cloud, always with its icon and word. Under the search, **Local** and **Cloud** jump to their part and the one in view is lit; a folded part opens first. If the list ends before the requested heading can reach the top, the requested part stays lit until you scroll back up. The row is there only when both kinds are, and while searching the same place holds the All, Local and Cloud filter.
+ - **Local and Cloud fold.** Pressing the heading folds that part, and the heading then says what is inside (models and how many are loaded, or the providers). It stays at the top while its part scrolls, so a long list folds from anywhere. Both start open; what is folded is kept on this device. A search looks in both.
+ - **Groups move** inside their own part. Drag a heading, or use its up and down arrows. The order is kept on this device. A group never moved takes its natural place.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d8510e1d92c4 100644
 --- a/spec/models/models-providers.md

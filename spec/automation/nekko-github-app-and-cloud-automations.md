@@ -22,6 +22,10 @@ Nekko does work around your repositories: it keeps ready PRs merging, fixes the 
 - **Updates keep arriving.** When an engine runtime Nekko ships releases a new version, Cloud notices and starts the update workflow, which opens a PR as the bot.
 - **One place to see it.** The Automations tab lists Cloud rules and their runs beside scheduled tasks and CI runners, on the desktop and the phones. `[planned, phase 5]`
 
+## Review and fix usage
+
+To see what reviews and fixes used, run `node scripts/nekko-review-pr.mjs --usage` on the worker. Its local `usage.jsonl` records cache reads and writes separately. Both count toward total input; only reads count as cache hits. Older records without cache-write counts are not backfilled. This accounting is covered by local worker tests.
+
 ## Private repair instructions
 
 The polling repair implementation builds the prompt on the worker from the repair kind, the PR, and optional private local instructions. The worker uses only a matching head and known kind from the configured App; it does not turn comment text into instructions. GitHub publishes status and commit identifiers, never the prompt, raw reply or worker diagnostics. Details stay in the Nekko chat and are subject to the worker’s model and chat settings. Local fixture tests cover the hand-off and outcome bodies; live automated repair is not yet verified with this change.
