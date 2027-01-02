@@ -7672,7 +7672,7 @@ index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..7452affc2649925419905501627dee5e
          </p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..041c576cb3a33d28dc9d8806779e5e3d06b9d172
+index 0000000000000000000000000000000000000000..859bbd5b629bb38d85cb26dc63de4f4b8c852a81
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.open.test.tsx
 @@ -0,0 +1,42 @@
@@ -7693,7 +7693,7 @@ index 0000000000000000000000000000000000000000..041c576cb3a33d28dc9d8806779e5e3d
 +  // Bound the failure case so a regression cannot hang the test runner.
 +  const listModels = vi.fn().mockResolvedValueOnce(models).mockResolvedValueOnce(models)
 +    .mockImplementation(() => new Promise(() => {}));
-+  vi.stubGlobal('nekko', { listModels });
++  vi.stubGlobal('nekko', { listModels, engineStatus: async () => ({ running: false }) });
 +  function Chat() {
 +    const [open, setOpen] = useState(false);
 +    return <ModelPicker providers={providers} models={models} providerId={providers[0].id} modelId={models[0].id}
@@ -10149,10 +10149,19 @@ index 0000000000000000000000000000000000000000..0cc22e2260caed0c6d59d5725e5eab2e
 +  expect(online).toHaveBeenCalledTimes(1);
 +});
 diff --git a/apps/desktop/src/renderer/mods/ModFrame.test.tsx b/apps/desktop/src/renderer/mods/ModFrame.test.tsx
-index f22ef2d1ac1ddd0280396450e4651854ffc296e1..a86c445e42477d096161e287e9be470a449057a5 100644
+index f22ef2d1ac1ddd0280396450e4651854ffc296e1..b324c727eebebfe93ed95ab815689f7b6ecdb5ca 100644
 --- a/apps/desktop/src/renderer/mods/ModFrame.test.tsx
 +++ b/apps/desktop/src/renderer/mods/ModFrame.test.tsx
-@@ -125,8 +125,7 @@ describe('ModFrame chat panels (#5069)', () => {
+@@ -90,8 +90,6 @@ function loadWith(props: { chatId?: string | null }) {
+   const [msg, , ports] = post.mock.calls[0];
+   return { frame, msg: msg as Record<string, unknown>, page: ports[0] as MessagePort };
+ }
+-/** Lets the bridge answer what the page asked. */
+-const settle = () => new Promise((r) => setTimeout(r, 5));
+ 
+ /** A new, empty host for the next frame, so each case starts with a fresh page. */
+ function fresh() {
+@@ -125,8 +123,7 @@ describe('ModFrame chat panels (#5069)', () => {
      page.onmessage = (e: MessageEvent) => got.push(e.data);
      act(() => root!.render(<ModFrame surface={surface} chatId="chatB" />));
      expect(host.querySelector('iframe')).toBe(frame);
@@ -10162,7 +10171,16 @@ index f22ef2d1ac1ddd0280396450e4651854ffc296e1..a86c445e42477d096161e287e9be470a
    });
  
    it('serves the chat store for the chat the panel sits under', async () => {
-@@ -152,8 +151,10 @@ describe('ModFrame chat panels (#5069)', () => {
+@@ -136,7 +133,7 @@ describe('ModFrame chat panels (#5069)', () => {
+     page.postMessage({ id: 1, method: 'chatStore.get', params: { key: 'counter' } });
+     page.postMessage({ id: 2, method: 'chatStore.keys' });
+     page.postMessage({ id: 3, method: 'chatStore.get', params: { key: '../escape' } });
+-    await settle();
++    await vi.waitFor(() => expect(replies).toHaveLength(3));
+     expect(replies).toContainEqual({ id: 1, result: 3 });
+     expect(replies).toContainEqual({ id: 2, result: ['counter'] });
+     // A bad key names its code; the message stays the generic one.
+@@ -152,8 +149,10 @@ describe('ModFrame chat panels (#5069)', () => {
      const replies: unknown[] = [];
      page.onmessage = (e: MessageEvent) => replies.push(e.data);
      page.postMessage({ id: 4, method: 'chatStore.set', params: { key: 'big', value: 'x' } });
@@ -10175,6 +10193,24 @@ index f22ef2d1ac1ddd0280396450e4651854ffc296e1..a86c445e42477d096161e287e9be470a
    });
  
    it('gives no chat store to another slot, and refuses it when there is no chat', async () => {
+@@ -161,7 +160,7 @@ describe('ModFrame chat panels (#5069)', () => {
+     const replies: unknown[] = [];
+     other.onmessage = (e: MessageEvent) => replies.push(e.data);
+     other.postMessage({ id: 1, method: 'chatStore.get', params: { key: 'counter' } });
+-    await settle();
++    await vi.waitFor(() => expect(replies).toHaveLength(1));
+     expect(replies).toEqual([{ id: 1, error: { code: 'unknown', message: 'chatStore.get is not available' } }]);
+     expect(nekko.pluginChatGet).not.toHaveBeenCalled();
+ 
+@@ -170,7 +169,7 @@ describe('ModFrame chat panels (#5069)', () => {
+     const none: unknown[] = [];
+     noChat.onmessage = (e: MessageEvent) => none.push(e.data);
+     noChat.postMessage({ id: 2, method: 'chatStore.keys' });
+-    await settle();
++    await vi.waitFor(() => expect(none).toHaveLength(1));
+     expect(none).toEqual([{ id: 2, error: { code: 'failed', message: 'chatStore.keys failed' } }]);
+     expect(nekko.pluginChatKeys).not.toHaveBeenCalled();
+   });
 diff --git a/apps/desktop/src/renderer/nextUp.ts b/apps/desktop/src/renderer/nextUp.ts
 index aa9ead0a46630fa1bb162b41148504fa5e0721d0..4b9ba60e74d3bb897fcfb428d1daa385e087b48e 100644
 --- a/apps/desktop/src/renderer/nextUp.ts
