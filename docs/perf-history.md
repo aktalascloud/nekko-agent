@@ -11,6 +11,28 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Polaris · 0.12.1036 (2027-01-02)
+
+RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, one 131072 slot, CPU Q8 projector, Turbo4, unchanged NeoHorse Precision. A Vulkan device query returned subgroup min/max 64/64, shared memory 32768 bytes, shaderFloat16 false and shaderInt8 true. The packed FP16 change in [llama.cpp 36461](https://github.com/ggml-org/llama.cpp/pull/36461) and the Wave32 FP16 tile path in [stable-diffusion.cpp 2799](https://github.com/leejet/stable-diffusion.cpp/pull/2799) cannot be used as written.
+
+Paired release controls on this machine, prefill / decode tokens per second. 2048 prompt tokens + 128 generated, uncached, seed 42, greedy, EOS ignored. Installation packaging and CPU build checks overlapped these short runs. No full-window claim.
+
+0.12.1035 gave 185.28 / 29.97 and 185.74 / 30.15. 0.12.1036 gave 185.41 / 30.15 and 185.63 / 30.23. All four output hashes were identical. The measured change is small relative to the run-to-run variation.
+
+The following trials used rebuilt llama.cpp 1642219b9, the same 19 patches and 12 Valight SPIR-V modules. Each row records the last 2048 + 128 sample. The Q6 row trials used two samples without chat, the others used `--chat` with a 512-token Russian story. Some builds ran concurrently, so sub-percent differences do not justify a new default.
+
+| Trial | Prefill | Decode | Story tok/s | Calibration |
+| --- | ---: | ---: | ---: | ---: |
+| 44 projections, CPU sampling | 185.69 | 29.92 | 30.07 | 11/12 |
+| Backend sampling | 185.01 | 29.67 | 30.00 | 11/12 |
+| Q6 rows 8 | 185.72 | 30.06 | — | — |
+| Q6 rows 2 | 185.68 | 30.04 | — | — |
+| 48 projections | 184.51 | 30.06 | 30.13 | 9/12 |
+
+Retain 44 projections and four Q6 rows. 48 changed the seeded short answers and story. The selected profile matched the 0.12.1035 answer digest and scored 20/27 plus three correct table lookups. Prefix reuse processed 2 instead of 2050 tokens in 113.06 vs 11075.98 ms with the same answer.
+
+[TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217) caches up to 32 TDT decoder states within a search. Paired CPU medians for identical 16 kHz PCM produced by F1, eight alternating RU/EN prompts, one warmup and three timed passes per prompt, alternating engine order. 112.31 → 105.75 ms under heavy compilation and 87.65 → 82.15 ms during lighter compilation. All eight transcripts matched between builds. Seven conveyed the intended words. Automatic language detection heard “Snow is white” as Russian on both. Explicit English passed the separate round trip.
+
 ### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
 
 RX 580 2048SP 8 GB Vulkan, E5-2696 v3 AVX2, DIO, 131072 capacity, Turbo4 K/V, CPU Q8 projector. Each pair below is prefill / decode tok/s. No fresh full-window run. Same Precision file, greedy 2048 + 128 with fixed seed. The initial 0.12.1034 control gave 183.18 / 29.70 and 184.03 / 29.54. Rebuilding 7f5d6806d without the disabled tuning override produced 184.84 / 29.82 after the chat check. Repeated controls:

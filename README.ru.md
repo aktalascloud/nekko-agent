@@ -12,7 +12,7 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1035/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -28,7 +28,7 @@
 
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** На RX 580 работает llama.cpp 7f5d6806d с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** На RX 580 работает llama.cpp 1642219b9 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
@@ -46,12 +46,12 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 
 | Модель / Model | Условие / Workload | Результат / Result |
 | --- | --- | ---: |
-| NeoHorse Precision · 0.12.1035 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 184.84 prefill / 29.82 decode tok/s |
+| NeoHorse Precision · 0.12.1036 | Окно / capacity 131,072 · 2,048 in + 128 out · bench-neo.py --chat --reuse | 185.69 prefill / 29.92 decode tok/s |
 | NeoHorse Precision · Turbo4 ‡ | Полное окно / full window, 130,944 in + 128 out, 44 Q6_K | 60.13 prefill / 18.99 decode tok/s |
 | MiniCPM5 FIT IQ3_XXS † | 3 коротких запроса / 3 short prompts, 128K configured | 41.13–41.43 tok/s |
 | E5 small INT8 | 11 × 1 embedding, CPU, median | 6.11 ms |
 | Laya multilingual FP16 | English account intent, 5 warm calls, CPU, median | 60.08 ms |
-| TinyASR | 8 RU/EN commands, CPU, median | 69.6 ms · 8/8 |
+| TinyASR | 8 RU/EN clips, CPU median, 3 timed passes during compilation | 87.65 → 82.15 ms · 8/8 unchanged, 7/8 correct |
 | Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 | Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
 | MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
@@ -59,9 +59,9 @@ RX 580 2048SP 8 GB · Xeon E5-2696 v3 · Windows x64. Один результа�
 | ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 | SA3 Small | 2 s WAV, 8 steps | 9.25 s |
 
-На 0.12.1035 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 103,26 мс против 11 041,13 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
+На 0.12.1036 ответы совпали с контрольными (11/12, 20/27, три поиска в таблицах из трёх). При повторном использовании префикса обработаны 2 из 2050 токенов за 113,06 мс против 11 075,98 мс без кеша, ответ совпал. Это не ускоряет новый текст. Полное окно измерялось ранее.
 
-On 0.12.1035 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 103.26 ms vs 11041.13 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
+On 0.12.1036 the control answers matched (11/12, 20/27 and 3/3 lookups). Prefix reuse processed 2 of 2050 tokens in 113.06 ms vs 11075.98 ms uncached with identical output. This saves work only for shared prefixes. The full-window measurement is historical.
 
 ‡ NeoHorse — архивный замер на b13792. † Архивные проверки. MiniCPM5 тестировалась с коротким вводом, NeoHorse заполнила все 131 072 позиции. Эти скорости нельзя сравнивать напрямую. Во время замеров CPU и аудио шла компиляция. Проверены синтетические команды без микрофона. Для LAN и Kilo нет сопоставимых локальных замеров.
 
