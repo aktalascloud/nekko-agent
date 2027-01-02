@@ -5967,6 +5967,86 @@ index 0000000000000000000000000000000000000000..37b4f77900617ae7349f2573c3f6f92f
 +    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3, metavar="COUNT")
 +    with tempfile.TemporaryDirectory(prefix="muse-vision-") as folder:
 +        compare(parser.parse_args(), Path(folder))
+diff --git a/scripts/nekko-fix-pr.mjs b/scripts/nekko-fix-pr.mjs
+index 065f3da5e027010db153cfef014b458a0113ecf8..342c4f9c105d7a63d05c9eaaa4e5fd5ad62da437 100644
+--- a/scripts/nekko-fix-pr.mjs
++++ b/scripts/nekko-fix-pr.mjs
+@@ -168,7 +168,8 @@ export function spentOf({ durationMs, usage, toolCalls }, { provider, model } =
+     ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
+     ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
+     ...(usage?.calls ? {
+-      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
++      calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
++      cacheReadTokens: usage.cacheReadTokens ?? 0, cacheWriteTokens: usage.cacheWriteTokens ?? 0,
+     } : {}),
+   };
+ }
+@@ -187,7 +188,7 @@ export function recordSpent(entry, file = USAGE_LOG) {
+ /** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
+ export function spentText(spent = {}) {
+   const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+-  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
++  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0) + (spent.cacheWriteTokens ?? 0);
+   return [
+     spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
+     spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',
+diff --git a/scripts/nekko-fix-pr.test.mjs b/scripts/nekko-fix-pr.test.mjs
+index b6a80e84d2c8688a43211abcf0ee22a6e5d23aad..7c8a1896fd4fb80d0c93ca3e234a15aafcb0f2c6 100644
+--- a/scripts/nekko-fix-pr.test.mjs
++++ b/scripts/nekko-fix-pr.test.mjs
+@@ -143,10 +143,10 @@ test('cleaning up a worktree unlinks a linked node_modules and keeps what it poi
+ });
+ 
+ test('a chat records what it took, and leaves out tokens an older CLI undercounts', (t) => {
+-  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 0, outputTokens: 7, calls: 3 };
++  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7, calls: 3 };
+   const spent = spentOf({ durationMs: 61_400, usage, toolCalls: [{}, {}] }, { provider: 'p', model: 'm' });
+-  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, outputTokens: 7 });
+-  assert.equal(spentText(spent), '61 s, 100 tokens in (95% cached), 7 out');
++  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 });
++  assert.equal(spentText(spent), '61 s, 125 tokens in (76% cached), 7 out');
+   const old = spentOf({ durationMs: 1000, usage: { inputTokens: 5, outputTokens: 7 } });
+   assert.equal('inputTokens' in old, false);
+   assert.equal(spentText(old), '1 s');
+@@ -157,5 +157,7 @@ test('a chat records what it took, and leaves out tokens an older CLI undercount
+   const file = path.join(dir, 'state', 'usage.jsonl');
+   recordSpent({ pr: 7, ...spent }, file);
+   recordSpent({ pr: 8 }, file);
+-  assert.deepEqual(fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pr), [7, 8]);
++  const entries = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
++  assert.deepEqual(entries.map((entry) => entry.pr), [7, 8]);
++  assert.equal(entries[0].cacheWriteTokens, 25);
+ });
+diff --git a/scripts/nekko-review-pr.mjs b/scripts/nekko-review-pr.mjs
+index 4a32776b1d70e22e9faaeab8dea93107e1c40007..511d4f240ec5eed2afa6af4b902412449ca9629c 100644
+--- a/scripts/nekko-review-pr.mjs
++++ b/scripts/nekko-review-pr.mjs
+@@ -349,7 +349,8 @@ export function usageSummary(entries) {
+     const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
+     const typical = spentText({
+       seconds: mid('seconds'), calls: mid('calls', counted),
+-      inputTokens: mid('inputTokens', counted), cacheReadTokens: mid('cacheReadTokens', counted), outputTokens: mid('outputTokens', counted),
++      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
++      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
+     });
+     return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
+   });
+diff --git a/scripts/nekko-review-pr.test.mjs b/scripts/nekko-review-pr.test.mjs
+index 7f1dd90b3c2dd81f966a2ad6c246d41ecbc19851..dd043c5ed75dfc8f61fbafd2102b912948850ce1 100644
+--- a/scripts/nekko-review-pr.test.mjs
++++ b/scripts/nekko-review-pr.test.mjs
+@@ -128,9 +128,11 @@ test('the usage summary groups by work and model, and skips tokens nobody counte
+   const e = (over) => ({ what: 'review', model: 'm', pr: 1, seconds: 300, ...over });
+   assert.deepEqual(usageSummary([
+     e({ calls: 20, inputTokens: 100_000, cacheReadTokens: 900_000, outputTokens: 8000 }), e({ pr: 2 }), e({ what: 'fix-ci', seconds: 60 }),
++    e({ what: 'fix-review', calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 }),
+   ]), [
+     'review, m: 2 on 2 PRs; a typical one took 5 min, 1.0M tokens in (90% cached), 8k out',
+     'fix-ci, m: 1 on 1 PRs; a typical one took 60 s',
++    'fix-review, m: 1 on 1 PRs; a typical one took 5 min, 125 tokens in (76% cached), 7 out',
+   ]);
+   assert.deepEqual(usageSummary([]), []);
+ });
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -8725,6 +8805,21 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +## Windows fork 0.12.1025
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
+diff --git a/spec/automation/nekko-github-app-and-cloud-automations.md b/spec/automation/nekko-github-app-and-cloud-automations.md
+index ff2564c55d7c4a7cfde63c3035b1d4aa6b4a6db0..06dd58c431442a63cdcba7dcf1c0bff5d2ceea26 100644
+--- a/spec/automation/nekko-github-app-and-cloud-automations.md
++++ b/spec/automation/nekko-github-app-and-cloud-automations.md
+@@ -22,6 +22,10 @@ Nekko does work around your repositories: it keeps ready PRs merging, fixes the
+ - **Updates keep arriving.** When an engine runtime Nekko ships releases a new version, Cloud notices and starts the update workflow, which opens a PR as the bot.
+ - **One place to see it.** The Automations tab lists Cloud rules and their runs beside scheduled tasks and CI runners, on the desktop and the phones. `[planned, phase 5]`
+ 
++## Review and fix usage
++
++To see what reviews and fixes used, run `node scripts/nekko-review-pr.mjs --usage` on the worker. Its local `usage.jsonl` records cache reads and writes separately. Both count toward total input; only reads count as cache hits. Older records without cache-write counts are not backfilled. This accounting is covered by local worker tests.
++
+ ## Private repair instructions
+ 
+ The polling repair implementation builds the prompt on the worker from the repair kind, the PR, and optional private local instructions. The worker uses only a matching head and known kind from the configured App; it does not turn comment text into instructions. GitHub publishes status and commit identifiers, never the prompt, raw reply or worker diagnostics. Details stay in the Nekko chat and are subject to the worker’s model and chat settings. Local fixture tests cover the hand-off and outcome bodies; live automated repair is not yet verified with this change.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index 135a3608225b6fb184415d9834c046f67c451f07..8a2808726cc2a3fca9e6cf44c0dcb82a98092a35 100644
 --- a/spec/brand/first-run-setup.md
