@@ -11,6 +11,19 @@ from moss import Image, np
 
 
 class MossTests(TestCase):
+    def test_native_frames_match_numpy(self):
+        if sys.platform == "win32":
+            self.assertIsNotNone(moss._rgb8)
+        rng = np.random.default_rng(0)
+        for w in (8, 63, 96, 368, 832):
+            data = rng.uniform(-1.2, 1.2, (3, 2, 17, w+7)).astype(np.float32)[:, 1, :, 1:w+1]
+            data[0, 0] = (np.arange(w) + .5) / 255
+            for video in (False, True):
+                for tensor in (data, data[:, :, ::-1], data.swapaxes(1, 2)):
+                    rgb = tensor.transpose(1, 2, 0)
+                    expected = moss.as_image((rgb+1)*127.5 if video else rgb*255)
+                    self.assertEqual(moss.frame_image(tensor, video).tobytes(), expected.tobytes())
+
     def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
         source = Image.new('RGB', (200, 200), 'red')
         generated = Image.new('RGB', source.size, 'blue')

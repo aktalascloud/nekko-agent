@@ -4084,3 +4084,13 @@ bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
 unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
 identified the bottleneck. This measures packing only. It does not measure
 text generation, INT4 projections or end-to-end image latency.
+
+### 2027-01-02 · CPU image conversion · Windows x64 r19
+
+On the E5-1680 v3 during the Rust build, median conversion time over 11
+alternating runs with the packaged Python on synthetic strided float32
+outputs fell from **1.422 to 0.181 ms** (Gater, 368 square), **26.630 to
+5.545 ms** (ClearReality, 1472 square), and **5.729 to 1.082 ms** (LightVAE,
+832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
+no full-frame float temporary. Packed pixels matched NumPy byte for byte.
+These are host conversion times only, excluding inference and video encoding.

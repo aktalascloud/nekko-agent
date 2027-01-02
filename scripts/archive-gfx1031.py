@@ -53,7 +53,7 @@ def snapshot(name, tag):
                     with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
                         shutil.copyfileobj(stream, dest)
         helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
-            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
+            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py", "rgb8.cpp")
         ] + ["scripts/build-media.py"]
         for helper in helpers:
             dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")

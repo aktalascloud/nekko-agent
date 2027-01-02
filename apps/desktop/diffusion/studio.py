@@ -393,8 +393,8 @@ def decode(work, frames, previous):
             decoder = None
         if not np.isfinite(pixels).all():
             raise FloatingPointError('LightVAE')
-        for rgb in pixels[0].transpose(1, 2, 3, 0):
-            images.append(moss.as_image((rgb+1)*127.5))
+        for chw in pixels[0].swapaxes(0, 1):
+            images.append(moss.frame_image(chw, video=True))
     if len(images) != frames:
         raise RuntimeError('LightVAE вернул неполную последовательность.')
     return images, (state, images[-1], ceiling)
@@ -449,8 +449,8 @@ def video_filter(image, network, scale):
         for x in range(0, w, tw):
             tile = pixels[y:y+th+2*pad, x:x+tw+2*pad].astype(np.float32) / 255
             border = pad * scale
-            out = network(tile)[0][0, :, border:-border, border:-border].transpose(1, 2, 0)
-            dest.paste(moss.as_image(out * 255), (x * scale, y * scale))
+            out = network(tile)[0][0, :, border:-border, border:-border]
+            dest.paste(moss.frame_image(out), (x * scale, y * scale))
     return dest
 
 

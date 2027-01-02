@@ -5,6 +5,7 @@ import urllib.request
 import zipfile
 import shutil
 import sys
+import subprocess
 
 root = Path(__file__).resolve().parents[1]
 sd = root / "vendor/stable-diffusion.cpp"
@@ -16,6 +17,12 @@ output.mkdir(parents=True, exist_ok=True)
 for name in ("sd-cli.exe", "sd-server.exe"):
     shutil.copy2(sd / "build-hip/bin" / name, output)
 shutil.copy2(sd / "thirdparty/opus/COPYING", output / "LICENSE.opus")
+# Match the Haswell host baseline used by the rest of the Windows runtime.
+subprocess.run([str(rocm / "lib/llvm/bin/clang++.exe"), "-std=c++17", "-O3", "-march=haswell",
+                "-mtune=haswell", "-flto=thin", "-ffp-contract=off", "-fuse-ld=lld", "-shared",
+                str(root / "apps/desktop/diffusion/rgb8.cpp"), "-o", "nekko-rgb8.dll"],
+               cwd=root / ".scratch", check=True)
+shutil.copy2(root / ".scratch/nekko-rgb8.dll", output)
 for helper in ("moss.py", "speech.py", "studio.py"):
     shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 # Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.

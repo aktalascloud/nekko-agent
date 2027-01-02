@@ -139,6 +139,35 @@ def as_image(rgb):
     return Image.fromarray(rgb.astype(np.uint8, order="C"))
 
 
+
+def _load_rgb8():
+    import ctypes
+    try:
+        fn = ctypes.CDLL(str(HERE / 'nekko-rgb8.dll')).pack_rgb8
+    except (OSError, AttributeError):
+        return None
+    fn.restype = None
+    fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *([ctypes.c_size_t] * 4), ctypes.c_int]
+    return fn
+
+
+_rgb8 = _load_rgb8()
+
+
+def frame_image(chw, video=False):
+    """Pack finite ClearReality, Gater or LightVAE outputs without changing rounding."""
+    c, h, w = chw.shape
+    plane, line, pixel = chw.strides
+    if (_rgb8 is not None and chw.dtype == np.float32 and c == 3 and w and h and
+            w % 8 == 0 and pixel == 4 and min(plane, line) > 0 and line >= w * 4 and
+            line % 4 == 0 and plane % 4 == 0):
+        packed = np.empty((h, w, 3), dtype=np.uint8)
+        _rgb8(chw.ctypes.data, packed.ctypes.data, w, h, line // 4, plane // 4, int(video))
+        return Image.fromarray(packed)
+    rgb = chw.transpose(1, 2, 0)
+    return as_image((rgb + 1) * 127.5 if video else rgb * 255)
+
+
 def cached_network(path, stats):
     # Video jobs keep one set of sessions until the last frame.
     if '_models' not in stats:
@@ -198,8 +227,8 @@ def tiled(image, model, scale, core=192, pad=32):
             out = model(tile)[0]
             if out.shape != (1, 3, side * scale, (step_x + pad * 2) * scale):
                 raise ValueError('Неверный размер фрагмента после обработки')
-            rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
-            dest.paste(as_image(rgb * 255), (x * scale, y * scale))
+            rgb = out[0, :, border:-border, border:-border]
+            dest.paste(frame_image(rgb), (x * scale, y * scale))
     return dest
 
 
