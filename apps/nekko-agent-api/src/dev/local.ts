@@ -68,7 +68,7 @@ const app = buildServer({
   mailer,
   publicUrl: base,
   lifecycleSink: createLifecycleSink(db, mailer),
-  teamDashboard: { adminEmails: admins.length ? admins : undefined },
+  adminEmails: admins.length ? admins : undefined,
   logger: false,
   hypergateBridge: { host: new URL(base).host, baseUrl: base, oauthSecret: "dev" },
   // The console below runs its own scripts and styles.

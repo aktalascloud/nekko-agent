@@ -1,6 +1,6 @@
 import { createHash, createPrivateKey, createPublicKey, type KeyObject, sign, verify } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { authenticate, type Plan } from "./auth.js";
+import { authenticate, type Caller, type Plan } from "./auth.js";
 import type { Db } from "./db.js";
 import { featuresFor, type Features } from "./features.js";
 
@@ -103,11 +103,12 @@ export function registerRelay(app: FastifyInstance, db: Db, features: Features, 
    * Who may use the relay: the switch (`cloud-relay`) must show it to them,
    * and their plan must include it. A team account may use it on any plan
    * while the switch is `team`, so the team can try it before it is sold.
+   * An admin has the plan they chose, and nothing more.
    */
-  async function allowed(userId: string, plan: Plan): Promise<"ok" | "off" | "plan"> {
+  async function allowed({ userId, plan, admin }: Caller): Promise<"ok" | "off" | "plan"> {
     const seen = await featuresFor(db, features, userId);
     if (!seen.features["cloud-relay"]) return "off";
-    if (RELAY_PLANS.has(plan) || seen.staff) return "ok";
+    if (RELAY_PLANS.has(plan) || (seen.staff && !admin)) return "ok";
     return "plan";
   }
 
@@ -117,7 +118,7 @@ export function registerRelay(app: FastifyInstance, db: Db, features: Features, 
     reply.header("cache-control", "no-store");
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
-    const state = await allowed(caller.userId, caller.plan);
+    const state = await allowed(caller);
     if (state === "off") return reply.code(404).send({ error: "not-found" });
     return { url: opts.url, included: state === "ok", plan: caller.plan, needs: [...RELAY_PLANS] };
   });
@@ -126,7 +127,7 @@ export function registerRelay(app: FastifyInstance, db: Db, features: Features, 
     reply.header("cache-control", "no-store");
     const caller = await authenticate(db, req);
     if (!caller) return reply.code(401).send({ error: "unauthenticated" });
-    const state = await allowed(caller.userId, caller.plan);
+    const state = await allowed(caller);
     // A 404 while the switch is off: the route doesn't exist for this account yet.
     if (state === "off") return reply.code(404).send({ error: "not-found" });
     if (state === "plan") return reply.code(402).send({ error: "plan-required", plan: caller.plan, needs: [...RELAY_PLANS] });
