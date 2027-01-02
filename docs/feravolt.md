@@ -112,7 +112,7 @@
 В режиме «Авто» при ошибке распознавания Неко может отправить запись онлайн-сервису, если это разрешено для чата. Бесплатный сервис может быть занят или временно недоступен. В этом случае Неко сообщит об ошибке. Тишина не вызывает повторный запрос. Второй локальный движок не запускается. В режиме «Только на ПК» при ошибке Вы увидите сообщение. Для проверки русского вокала в музыке по-прежнему нужен Whisper.
 
 
-Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
+Для Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
 
 ### Видео, музыка и голос в обычном чате
 
