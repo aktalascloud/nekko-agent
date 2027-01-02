@@ -3616,6 +3616,26 @@ index 009dc60db5935e54a1a18e2a98d1f1fadeeff549..25c85f136cd5e2883ca0689d5fee7480
              "format": format,
              "askedFormat": reading.format,
              "parts": parts.iter().enumerate().map(|(i, p)| {
+diff --git a/crates/nekkod/tests/daemon/turns.rs b/crates/nekkod/tests/daemon/turns.rs
+index 88dcbb91eaec0863f9e42efe3f2cc596eb7e69cf..592289de40838068b7590f1e17846255323ebfec 100644
+--- a/crates/nekkod/tests/daemon/turns.rs
++++ b/crates/nekkod/tests/daemon/turns.rs
+@@ -1609,9 +1609,12 @@ async fn a_chain_the_daemon_admitted_admits_its_queued_prompts_too() {
+     assert_eq!(contents, ["first", "first answer", "and then this", "second answer"]);
+     assert_eq!(saved["queue"], json!([]));
+     // Two turns of one chain, each told to the UI as it ended.
+-    until_turn_end_heard(&rig.events, "s_chain").await;
+-    let dones =
+-        rig.events.lock().unwrap().iter().filter(|e| e["sessionId"] == "s_chain" && e["type"] == "done").count();
++    let dones = until("both turn ends in the admitted chain", std::time::Duration::from_secs(5), || async {
++        let n =
++            rig.events.lock().unwrap().iter().filter(|e| e["sessionId"] == "s_chain" && e["type"] == "done").count();
++        (n >= 2).then_some(n)
++    })
++    .await;
+     assert_eq!(dones, 2);
+ }
+ 
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
 index 55aa3a752fc2cdf182a65002e967391964147e0d..d8cc098799418c5366e0499cdb8e5257dfd42caf 100644
 --- a/packages/shared/src/chat.ts

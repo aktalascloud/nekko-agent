@@ -12448,6 +12448,30 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  #[test]
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
+diff --git a/crates/nekko-engine/tests/server.rs b/crates/nekko-engine/tests/server.rs
+index f67281c204010fbdd1f8bc4d01ad06f03c235fd6..10c78b5e5fd469a1e933c7426c462d3de12f593d 100644
+--- a/crates/nekko-engine/tests/server.rs
++++ b/crates/nekko-engine/tests/server.rs
+@@ -494,6 +494,19 @@ async fn runs_the_model_server_as_the_host_does() {
+         server.stop().await;
+         let calls = fake.calls.lock().unwrap().clone();
+         let want_calls = case["result"]["calls"].as_array().unwrap();
++        // The portable recording predates the Windows Polaris DIO policy.
++        #[cfg(windows)]
++        let windows_calls = {
++            let mut expected = want_calls.clone();
++            for call in &mut expected {
++                if call["spawn"]["kind"] == "image" {
++                    call["spawn"]["env"]["NEKKO_DISABLE_DIRECT_IO"] = json!("0");
++                }
++            }
++            expected
++        };
++        #[cfg(windows)]
++        let want_calls = &windows_calls;
+         for (i, (got, want)) in calls.iter().zip(want_calls).enumerate() {
+             assert_eq!(got, want, "{name}: call {i}");
+         }
 diff --git a/crates/nekko-infer/Cargo.toml b/crates/nekko-infer/Cargo.toml
 index 88e8eefb0e9bf069a699a20c615e03b678d6d49d..678b701207b01005e18630218443ef328ac4272c 100644
 --- a/crates/nekko-infer/Cargo.toml
@@ -13848,6 +13872,62 @@ index 66006018b724830ad8719e5bf45c1a006ad1dea1..e5b07076db978640372bd0d685d71a86
      "media_models",
      "generate_video"
     ]
+diff --git a/crates/nekko-web/src/browser.rs b/crates/nekko-web/src/browser.rs
+index 176fe970011e94a9f26fa983e7df989de988242f..8b4cfc2875c1ecfd60e7062fb82667e2f575b447 100644
+--- a/crates/nekko-web/src/browser.rs
++++ b/crates/nekko-web/src/browser.rs
+@@ -1084,8 +1084,7 @@ mod tests {
+         assert!(!browsers.outside_task("chat-1", "billing.fly.io"));
+         assert!(!browsers.outside_task("chat-2", "evil.example"), "another chat's task does not reach this one");
+         // A task left idle has ended, and asking did not keep it alive.
+-        let idle = std::time::Instant::now().checked_sub(web_task::IDLE).expect("the clock is past the idle limit");
+-        lock(&browsers.tasks).get_mut("chat-1").expect("the task").last_used = idle;
++        lock(&browsers.tasks).get_mut("chat-1").expect("the task").simulated_idle = web_task::IDLE;
+         assert!(!browsers.outside_task("chat-1", "evil.example"));
+     }
+ 
+diff --git a/crates/nekko-web/src/web_task.rs b/crates/nekko-web/src/web_task.rs
+index f98898298d1d8fdf729f322078b4dcb05e21ff96..2aa1f124c3466cb3472a14a0e18a0ffe2231cdae 100644
+--- a/crates/nekko-web/src/web_task.rs
++++ b/crates/nekko-web/src/web_task.rs
+@@ -31,15 +31,26 @@ const REGISTRY_LABELS: &[&str] = &["co", "com", "org", "net", "ne", "or", "ac",
+ pub struct TaskScope {
+     pub sites: Vec<String>,
+     pub last_used: Instant,
++    // A fresh Windows runner can have less than IDLE of monotonic history.
++    #[cfg(test)]
++    pub(crate) simulated_idle: Duration,
+ }
+ 
+ impl TaskScope {
+     pub fn new(sites: Vec<String>) -> Self {
+-        Self { sites, last_used: Instant::now() }
++        Self {
++            sites,
++            last_used: Instant::now(),
++            #[cfg(test)]
++            simulated_idle: Duration::ZERO,
++        }
+     }
+ 
+     pub fn expired(&self) -> bool {
+-        self.last_used.elapsed() >= IDLE
++        let elapsed = self.last_used.elapsed();
++        #[cfg(test)]
++        let elapsed = elapsed + self.simulated_idle;
++        elapsed >= IDLE
+     }
+ 
+     pub fn covers(&self, host: &str) -> bool {
+@@ -464,7 +475,7 @@ mod tests {
+         let mut scope = TaskScope::new(sites(&["fly.io"]));
+         assert!(!scope.expired());
+         let mut old = scope.clone();
+-        old.last_used = Instant::now().checked_sub(IDLE).expect("the clock is past the idle limit");
++        old.simulated_idle = IDLE;
+         assert!(old.expired());
+         scope.add("stripe.com".into());
+         scope.add("stripe.com".into());
 diff --git a/crates/nekkod/src/admission.rs b/crates/nekkod/src/admission.rs
 index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..85957758913a926565df6e84fab631aaad1e5f62 100644
 --- a/crates/nekkod/src/admission.rs
@@ -15081,6 +15161,19 @@ index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba
 +        assert_eq!(choice(&config, "generate", false), Route::Local);
 +    }
 +}
+diff --git a/crates/nekkod/src/prefs_sync.rs b/crates/nekkod/src/prefs_sync.rs
+index ee219f92c61b1f33219c58d606c58b965245c2a8..912494ca1f45105c7deaa943374387fd68a47109 100644
+--- a/crates/nekkod/src/prefs_sync.rs
++++ b/crates/nekkod/src/prefs_sync.rs
+@@ -435,7 +435,7 @@ mod tests {
+     /// A new setting is the profile's (add it to `SETTINGS`) unless there is a reason in `STAYS`.
+     #[test]
+     fn every_setting_says_whether_it_syncs() {
+-        let source = include_str!("../../../packages/shared/src/settings.ts");
++        let source = include_str!("../../../packages/shared/src/settings.ts").replace("\r\n", "\n");
+         let body = source.split("export interface AppSettings {").nth(1).unwrap().split("\n}\n").next().unwrap();
+         let keys = body.lines().filter_map(|l| {
+             let l = l.strip_prefix("  ").filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()))?;
 diff --git a/crates/nekkod/src/prompt_profile.rs b/crates/nekkod/src/prompt_profile.rs
 index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45cc219349 100644
 --- a/crates/nekkod/src/prompt_profile.rs
@@ -15463,10 +15556,10 @@ index c1bfade24a7868e38e2eceb4fe1a3a8ff5f69a87..60f41b04e17b2a05485ff55ac1b09251
              let tag = format!("redo{part}");
 diff --git a/crates/nekkod/src/voice_turns/tiny_vanya.rs b/crates/nekkod/src/voice_turns/tiny_vanya.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e6fb55e62f459a78c580bcac1c10839a399dd3e
+index 0000000000000000000000000000000000000000..e79182b5206261973bfd18a7804cbe5eca777160
 --- /dev/null
 +++ b/crates/nekkod/src/voice_turns/tiny_vanya.rs
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,76 @@
 +//! Local Windows F1 voice for Narrate and Voice over. No microphone, network or shell.
 +use super::{Pcm, Reading, chunks, join_pieces, read_wav};
 +use base64::Engine;
@@ -15478,7 +15571,10 @@ index 0000000000000000000000000000000000000000..5e6fb55e62f459a78c580bcac1c10839
 +pub const ID: &str = "tiny-vanya:f1";
 +
 +pub fn available() -> bool {
-+    let root = std::env::var_os("NEKKO_MODELS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:/AI/MODELS")).join("audio/tts/tiny-vanya");
++    let root = std::env::var_os("NEKKO_MODELS")
++        .map(PathBuf::from)
++        .unwrap_or_else(|| PathBuf::from("C:/AI/MODELS"))
++        .join("audio/tts/tiny-vanya");
 +    ["f1.onnx", "f1.json", "packages/tiny_vanya/onnx_infer.py", "packages/espeakng_loader/__init__.py"]
 +        .iter()
 +        .all(|file| root.join(file).is_file())
@@ -15574,6 +15670,18 @@ index 947672eae1f70e72a7b757221bf97f85be208c01..351df479a1d05ebbeddcadb50036ac30
              crate::plugins::move_skills(dir);
              Ok(Value::Array(skills::list_installed(dir)))
          }
+diff --git a/crates/nekkod/tests/daemon/automation.rs b/crates/nekkod/tests/daemon/automation.rs
+index b8fc60d4f57b734142698978152fc0c6fe74b0b5..f8026c34c2fb217cb53541d88bde4e9b16af5673 100644
+--- a/crates/nekkod/tests/daemon/automation.rs
++++ b/crates/nekkod/tests/daemon/automation.rs
+@@ -579,6 +579,7 @@ async fn a_stuck_automation_write_does_not_hold_up_a_quit() {
+     let _ = std::fs::remove_dir_all(&data);
+ }
+ 
++#[cfg(unix)]
+ fn git_at(dir: &std::path::Path, args: &[&str]) -> String {
+     let out = std::process::Command::new("git")
+         .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
 diff --git a/crates/nekkod/tests/daemon/native.rs b/crates/nekkod/tests/daemon/native.rs
 index f990f1421da1a806cc6fb479f48e3f2785ed55dc..f3061b59cca7128d01bc22b7ad96a7399a09e764 100644
 --- a/crates/nekkod/tests/daemon/native.rs
