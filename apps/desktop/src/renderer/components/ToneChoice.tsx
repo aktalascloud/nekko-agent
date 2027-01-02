@@ -17,7 +17,7 @@ export const TONE_SAMPLES: Record<ExperienceTone, string> = {
 };
 const NAMES = Object.keys(TONES) as ExperienceTone[];
 
-/** Customize > Tone: Nekko in each tone, and one reply that changes with it. */
+/** Look and layout > Tone: Nekko in each tone, and one reply that changes with it. */
 export function ToneChoice() {
   useTexts();
   useFreshInstructions();
@@ -31,7 +31,7 @@ export function ToneChoice() {
     await saveSettings({ systemInstructions: withTone(useStore.getState().settings?.systemInstructions ?? '', next) });
     setPicked((now) => (now === next ? null : now));
   };
-  return <>
+  return <div className="tone-choices">
     <div role="radiogroup" aria-label={tx('Agent tone')} className="tone-list">
       {NAMES.map((name) => (
         <button key={name} type="button" role="radio" aria-checked={name === tone} tabIndex={name === tone ? 0 : -1} data-tone={name} className="tone-choice" onClick={() => void choose(name)} onKeyDown={radioKeys}>
@@ -47,5 +47,5 @@ export function ToneChoice() {
         {NAMES.map((name) => <p key={name} aria-hidden={name !== tone} data-on={name === tone}>{tx(TONE_SAMPLES[name])}</p>)}
       </div>
     </div>
-  </>;
+  </div>;
 }

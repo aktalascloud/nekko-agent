@@ -90,6 +90,10 @@ app.whenReady().then(async () => {
     await run("document.querySelector('[data-testid=rail-account]').click()"); await sleep(200);
     await run("[...document.querySelectorAll('.rail-menu [role=menuitem]')].find((b) => b.textContent.startsWith('Sync')).click()"); await sleep(400);
     await check('menu: Sync opens its panel', "!document.getElementById('settings-cloud-body').hidden");
+    await check('menu: the keyboard goes on from the page it opened', "document.activeElement?.hasAttribute('data-settings-back')");
+    await run("document.querySelector('[data-testid=rail-account]').click()"); await sleep(200);
+    await run("[...document.querySelectorAll('.rail-menu [role=menuitem]')].find((b) => b.textContent.startsWith('Look and layout')).click()"); await sleep(400);
+    await check('menu: Look and layout is that page of Settings, with the focus on its name', "!document.getElementById('settings-customize').hidden && document.activeElement?.id === 'settings-customize-title'");
     await open(waiting); await only(null); await run("document.querySelector('[data-testid=rail-account]').click()"); await sleep(400); await shot('menu-waiting');
     await run("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); await sleep(150);
     await check('menu: a click outside closes it', "!document.querySelector('.rail-menu')");
