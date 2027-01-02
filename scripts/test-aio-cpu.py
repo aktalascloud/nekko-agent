@@ -30,7 +30,7 @@ def media_turns(api, photos, output):
         video = action == 'animate'
         model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-                      cfgScale=1, steps=4 if video else 8, seed=281238)
+                      cfgScale=1, steps=4 if video else 6, seed=281238)
         if action == 'generate':
             params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
         opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
@@ -132,7 +132,7 @@ def exercise(exe, profile, mode, photos=None, output=None):
             if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
                 assert settings['agentPictureModel'] == jug
             session_id = api('session:create')['id']
-            params = dict(modelId=jug, width=256, height=256, seed=423,
+            params = dict(modelId=jug, width=256, height=256, steps=6, cfgScale=1, seed=423,
                           enable_hr=False, upscale4x=False)
             api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
                                           localAction='generate', params=params))

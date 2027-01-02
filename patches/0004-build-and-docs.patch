@@ -1010,10 +1010,10 @@ index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa797
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644ab6a58b34 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..b1b008f0a0064e2ad46d5c764e5c71970361dfb7 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,146 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,148 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
@@ -1028,6 +1028,8 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
 +| 0.12.1038 | 184.08/29.73 | — | 29.882666965454348 |
 +| 0ef1b2fa3 before patch 21 | 162.06/29.92, 184.45/30.01 | 180.09/29.19 | — |
 +| 0ef1b2fa3 with patch 21 | 185.9/29.93, 185.76/29.95 | 182.03/29.3 | 30.09643699413985, 30.059647517396655 |
++
++A separate `--full` pass on 0.12.1039 measured 185.89/29.91 and 186.18/30.01 at 2048 + 128, then 67.98/19.48 at 130944 + 128 (all 131072 positions used). No paired full-depth baseline was run in this session.
 +
 +Patch 21 specializes dense attention and skips single-iteration column loops. The four existing direct Wave64 paths remain intact. Deterministic output hashes matched at both depths. The seeded short-answer checks matched 0.12.1038 (11/12, 7/9, 6/9, 7/9), as did all three retrieval checks. The sampled story at temperature 0.7 changed from hash prefix 7422d297 to b8ad29f1. Both EOS modes agreed within each build. This does not establish equivalent quality on other tasks. Run `scripts/polaris/bench-neo.py` with `--depth-check`, adding `--chat --reuse` for the quality pass.
 +
@@ -1160,7 +1162,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +399,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +401,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1778,7 +1780,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +2047,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2049,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1904,7 +1906,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2868,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2870,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1924,7 +1926,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +4099,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +4101,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1934,7 +1936,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..abebdcadad2bc1cd94f5823cb978644a
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4313,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4315,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5152,7 +5154,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f69854b7c77fdf0f38cdbbb38aad6b088ebb4cc3
+index 0000000000000000000000000000000000000000..d2f2c32c155f7cabb7c14332ca2a40b5b029a2f5
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
 @@ -0,0 +1,257 @@
@@ -5188,7 +5190,7 @@ index 0000000000000000000000000000000000000000..f69854b7c77fdf0f38cdbbb38aad6b08
 +        video = action == 'animate'
 +        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
 +        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-+                      cfgScale=1, steps=4 if video else 8, seed=281238)
++                      cfgScale=1, steps=4 if video else 6, seed=281238)
 +        if action == 'generate':
 +            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
 +        opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
@@ -5290,7 +5292,7 @@ index 0000000000000000000000000000000000000000..f69854b7c77fdf0f38cdbbb38aad6b08
 +            if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
 +                assert settings['agentPictureModel'] == jug
 +            session_id = api('session:create')['id']
-+            params = dict(modelId=jug, width=256, height=256, seed=423,
++            params = dict(modelId=jug, width=256, height=256, steps=6, cfgScale=1, seed=423,
 +                          enable_hr=False, upscale4x=False)
 +            api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
 +                                          localAction='generate', params=params))

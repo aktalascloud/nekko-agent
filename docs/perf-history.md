@@ -21,6 +21,8 @@ Radeon RX 580 2048SP 8 GB, Xeon E5-2696 v3, NeoHorse Precision, DIO, 131072 posi
 | 0ef1b2fa3 before patch 21 | 162.06/29.92, 184.45/30.01 | 180.09/29.19 | — |
 | 0ef1b2fa3 with patch 21 | 185.9/29.93, 185.76/29.95 | 182.03/29.3 | 30.09643699413985, 30.059647517396655 |
 
+A separate `--full` pass on 0.12.1039 measured 185.89/29.91 and 186.18/30.01 at 2048 + 128, then 67.98/19.48 at 130944 + 128 (all 131072 positions used). No paired full-depth baseline was run in this session.
+
 Patch 21 specializes dense attention and skips single-iteration column loops. The four existing direct Wave64 paths remain intact. Deterministic output hashes matched at both depths. The seeded short-answer checks matched 0.12.1038 (11/12, 7/9, 6/9, 7/9), as did all three retrieval checks. The sampled story at temperature 0.7 changed from hash prefix 7422d297 to b8ad29f1. Both EOS modes agreed within each build. This does not establish equivalent quality on other tasks. Run `scripts/polaris/bench-neo.py` with `--depth-check`, adding `--chat --reuse` for the quality pass.
 
 
