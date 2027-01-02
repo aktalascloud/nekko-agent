@@ -8,7 +8,7 @@ The four series on `main` contain 27 patches. Use the order in each `series` fil
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [b7b632b43](https://github.com/nekko-labs/nekko-agent/commit/b7b632b43f22eeda407c22f5839cda3fa9e795d2) | [4](series) |
+| Nekko Agent | [1a721c0bc](https://github.com/nekko-labs/nekko-agent/commit/1a721c0bc89193cea2682f51c1185ca0599e6762) | [4](series) |
 | Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
 | stable-diffusion.cpp | [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9) | [6](stable-diffusion.cpp/series) |
 | TinyASR | [1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) | [3](tinyasr/series) |
