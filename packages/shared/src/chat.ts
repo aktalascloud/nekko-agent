@@ -823,6 +823,8 @@ export interface ConnectivityNotice {
   kind: 'lost' | 'restored' | 'resuming' | 'folderSettings';
   createdAt: number;
   content: string;
+  /** The loss of internet it is about, the same on each of its notices. Absent from an engine before 2027-01. */
+  outage?: string;
 }
 
 /** What `claude:folderTrust` answers: whose own Claude Code settings may run. */

@@ -19,7 +19,7 @@ app.whenReady().then(async () => {
   try {
     for (const width of [1280, 640]) {
       if (win) win.destroy();
-      win = new BrowserWindow({ width, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, x: Math.min(...screen.getAllDisplays().map(d => d.bounds.x)) - 3000, y: -2000, webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+      win = new BrowserWindow({ width, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, x: Math.min(...screen.getAllDisplays().map(d => d.bounds.x)) - 3000, y: -2000, webPreferences: { offscreen: true, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
       win.on('focus', () => report.errors.push('Fixture took focus'));
       await win.loadFile(path.join(out, 'index.html'));
       await sleep(1600);
@@ -37,19 +37,40 @@ app.whenReady().then(async () => {
         await capture(`settings-on-${width}`);
         await run(`document.querySelector('[aria-label="Automatically resume after internet restoration"]').click()`);
       }
-      await run(`(() => {
+      const seedChat = `(() => {
         const f = layoutFixture, s = f.records[0];
         s.messages = [{id:'u1',role:'user',content:'Continue the synthetic documentation task.',createdAt:1781690400000}, {id:'a1',role:'assistant',content:'The completed tool results are saved. The reply was interrupted.',interrupted:true,createdAt:1781690410000}];
         s.connectivityNotices = [{id:'n1',kind:'lost',createdAt:1781690420000,content:'Internet reachability lost on this computer. Saved work is retained.'}, {id:'n2',kind:'restored',createdAt:1781690460000,content:'Internet reachability restored on this computer. This reply remains interrupted; select Continue to resume.'}];
         f.putCachedSession(s); f.store.getState().setView('chat'); f.store.getState().openChatPane(s.id);
-      })()`);
+      })()`;
+      await run(seedChat);
       await sleep(1500);
       await run(`document.querySelector('[aria-label="Internet connectivity notices"]')?.scrollIntoView({block:'center'})`);
       await capture(`chat-notices-${width}`);
       check(`no horizontal overflow (${width})`, await run(`document.documentElement.scrollWidth <= innerWidth`));
       if (present) {
         check(`timestamped notices (${width})`, await run(`document.querySelectorAll('[aria-label="Internet connectivity notices"] time').length >= 2`));
+        check(`notices readable while the app is in the background (${width})`, await run(`getComputedStyle(document.querySelector('[aria-label="Internet connectivity notices"]')).opacity === '1'`));
         check(`notices do not start a run (${width})`, await run(`!document.querySelector('button[aria-label="Stop"]')`));
+        // Folded and closed outlive a reload; the "before" revision has no close button.
+        if (await run(`!!document.querySelector('[aria-label="Close internet notices"]')`)) {
+          const reopen = async () => {
+            await win.loadFile(path.join(out, 'index.html'));
+            await sleep(1600);
+            await run(seedChat);
+            await sleep(1500);
+          };
+          await run(`document.querySelector('[data-internet-notices] summary').click()`);
+          await reopen();
+          check(`fold survives a restart (${width})`, await run(`document.querySelector('[data-internet-notices] details')?.open === false`));
+          await capture(`chat-notices-folded-${width}`);
+          await run(`document.querySelector('[aria-label="Close internet notices"]').click()`);
+          await capture(`chat-notices-closed-${width}`);
+          check(`close removes the list (${width})`, await run(`!document.querySelector('[data-internet-notices]')`));
+          await reopen();
+          check(`close survives a restart (${width})`, await run(`!document.querySelector('[data-internet-notices]')`));
+          await run(`Object.keys(localStorage).filter(k => k.startsWith('nekko.internetNotices.')).forEach(k => localStorage.removeItem(k))`);
+        }
       }
     }
   } catch (e) { report.errors.push(String(e.stack || e)); }
