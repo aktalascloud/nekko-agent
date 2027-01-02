@@ -1003,7 +1003,7 @@ index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa797
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..e3e5adb9318bcd764ba934093497f4329094d532 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..9f6c019222137e404a35f4d9362f1a358bbcc762 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1630,7 +1630,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..e3e5adb9318bcd764ba934093497f432
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,61 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,83 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1692,6 +1692,28 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..e3e5adb9318bcd764ba934093497f432
 +832 × 480). AVX2 clips, rounds ties to even and packs RGB in one pass with
 +no full-frame float temporary. Packed pixels matched NumPy byte for byte.
 +These are host conversion times only, excluding inference and video encoding.
++
++### 2027-01-02 · TinyASR · English and Russian on Haswell
++
++The r19 recognizer caches the last 24 TDT states by exact token sequence
++within one utterance. It preserves timing and path scores separately.
++See [TinyASR #217](https://github.com/dkaraush/tinyasr/pull/217) for the
++observation that durations can differ while the decoder prefix is the same.
++
++Seven alternating pairs per synthetic clip, matching Haswell release builds,
++default beam 4, warm processes, 16 kHz mono. Median milliseconds by sample count
++before and after, during concurrent compilation on E5-1680 v3.
++
++| Samples | Language | Before | After |
++|---:|:---|---:|---:|
++| 118453 | RU | 422.720 | 382.017 |
++| 78861 | EN | 272.935 | 252.036 |
++| 46065 | RU | 167.123 | 140.959 |
++| 38146 | EN | 126.345 | 116.105 |
++
++All four transcripts matched on every run. A separate pass over 20 short
++synthetic clips yielded 19 matching nonempty transcripts and one empty result
++in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4caf90af374
@@ -2220,10 +2242,10 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c70e5af805c06bf58f8421ab2aae9baef947d66
+index 0000000000000000000000000000000000000000..2b2992d825456e2e0f2a900d86259f3997454778
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,54 @@
 +"""Build only the CPU recognizer. No model files enter the app or its archives."""
 +from pathlib import Path
 +import os
@@ -2258,10 +2280,14 @@ index 0000000000000000000000000000000000000000..0c70e5af805c06bf58f8421ab2aae9ba
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree'], cwd=repo, text=True).strip()
-+        if tree != 'bb210a4018e27a1c4efafb235cca61465f83dd4f':
++        if tree != 'ea05a1872cafe511eb4bc98c9d1901316b784f43':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
++        # A repository-local TEMP directory would otherwise inherit Nekko's Cargo workspace.
++        # Keep the dependency-free recognizer standalone after verifying its exact tree.
++        with (repo / 'Cargo.toml').open('a', encoding='utf8', newline='\n') as manifest:
++            manifest.write('\n[workspace]\n')
 +        env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',
 +                   CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1', CARGO_TARGET_DIR=str(repo / 'target'),
 +                   RUSTFLAGS='-Ctarget-cpu=haswell')

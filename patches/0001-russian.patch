@@ -534,7 +534,7 @@ index 45334de5f6628056e21efe910409ce887fbd4dda..01fb2ca8ffdac1e1130bcdb4e1119824
    it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
      const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.tsx b/apps/desktop/src/renderer/components/ChatMetrics.tsx
-index e6db587f39ce2914e4b3321a86b699cd95de20ff..f2f41a4186d621a0ba764389cb096c00c3235f4d 100644
+index e6db587f39ce2914e4b3321a86b699cd95de20ff..5a12c27340986a1c037e44ea8f78711c8ac59af2 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.tsx
 @@ -1,4 +1,5 @@
@@ -607,6 +607,15 @@ index e6db587f39ce2914e4b3321a86b699cd95de20ff..f2f41a4186d621a0ba764389cb096c00
  }
  
  type EffortProps = {
+@@ -315,7 +327,7 @@ export function EffortSection(props: EffortProps) {
+     : session && session.effort == null ? `${shown}. Following this computer’s effort setting.` : shown;
+   return (
+     <div className="grid min-h-(--q-row-dense) grid-cols-[auto_1fr] items-center gap-x-2 px-2" data-effort-section>
+-      <span className="shrink-0 text-2xs font-semibold text-ink-faint">Effort</span>
++      <span className="shrink-0 text-2xs font-semibold text-ink-faint">{russian ? 'Рассуждения' : 'Effort'}</span>
+       {options.length > 0 && (
+         <span className="effort-track pointer-coarse:h-11" style={{ '--effort-c': color } as React.CSSProperties} data-effort-color={color}>
+           <input
 @@ -336,7 +348,7 @@ export function EffortSection(props: EffortProps) {
        <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
          <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>

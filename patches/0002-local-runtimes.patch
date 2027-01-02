@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..4abc0249d7acba1b65601a7250a0d4ccc76ec4b7 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1bd47b10c7cd1ac4e7fdfce095baaa633056274d 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -129,7 +129,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..4abc0249d7acba1b65601a7250a0d4cc
 +**Windows release** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 by default, Atomic r19, SD r19, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Current source** · [28 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
++**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
  
 -### Install from npm
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..4abc0249d7acba1b65601a7250a0d4cc
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b590314ca9078acfdcc2312f1d606f642ad0aa29
+index 0000000000000000000000000000000000000000..edb0b2936f219020564e262cd3240689bbc19340
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -305,7 +305,7 @@ index 0000000000000000000000000000000000000000..b590314ca9078acfdcc2312f1d606f64
 +
 +**Готовая сборка** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 по умолчанию, Atomic r19, SD r19, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [28 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
++**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
@@ -7332,6 +7332,24 @@ index 956101719b60365b1d9f5082d8829a22674a5506..19f80b45a3dc546a7a8b24201165aed5
          {num('Seed', params.seed, (seed) => ({ seed }), { min: -1, max: 2 ** 31 - 1, width: 'w-24' })}
        </div>
        <div className="stage-row">
+diff --git a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+index c8d7ef093057b284d703eb8b4852b622f2af26bb..8e633070f0257b77d590f76a82ee8220fe7b3c97 100644
+--- a/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/LocalModelPanel.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React, { useEffect, useState } from 'react';
+ import type { LoadParams, LocalModel, SplitPreset } from '@nekko-agent/shared';
+ import { engineDraftsByDefault, fusionStrength, type ModelInfo } from '@nekko-agent/shared';
+@@ -169,7 +170,7 @@ function Loaded({ model, library, state, progress, server, others, onLoad, onUnl
+     </div>}
+ 
+     <div className="pt-4">
+-      <p className="pb-1 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++      <p className="pb-1 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+       <dl>
+         {model.parameterSize && <Fact label={tx('Parameters')}>{model.parameterSize}</Fact>}
+         {model.maxContext && <Fact label={tx('Longest context')}>{formatTokens(model.maxContext)}</Fact>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..b724476dea11a2cdb228856908616cab8fa68e3b 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
@@ -7461,6 +7479,33 @@ index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..b724476dea11a2cdb228856908616cab
          <p className="text-2xs text-ink-faint">
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+index 80006eef2fbbd9b95c4343dda252ac7eb15683c4..1b4eea985a82333743d42fb049dfe4bf447a12c1 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ModelPane.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../../russian.js';
+ import React from 'react';
+ import { fusionStrength, getModelPrice, modelPricing, type ModelInfo, type ProviderConfig, type SubscriptionLimits } from '@nekko-agent/shared';
+ import { ChevronIcon, CloseIcon, StarIcon } from '../../icons.js';
+@@ -66,7 +67,7 @@ export function CloudModelPanel({ provider, model, use, blocked, planNote, effor
+     <div className="flex flex-wrap items-center gap-2">{use}</div>
+     {blocked && <p className="pt-2 text-xs text-danger-text" role="status">{blocked}</p>}
+     {effort && <div className="-mx-2 pt-3">{effort}</div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {model.contextLength ? <Fact label={tx('Context window')}>{tx('{tokens} tokens', { tokens: formatTokens(model.contextLength) })}</Fact> : null}
+       {planNote && <Fact label={tx('On your plan')}>{planNote}</Fact>}
+@@ -120,7 +121,7 @@ export function OtherLocalPanel({ model, use, state, progress, server, canLoad,
+         : tx('VRAM is the graphics card’s own memory, where a model runs fastest. RAM is the computer’s. A model can fit in one and crowd the other.')} />
+       <MemoryUse pools={server.pools} own={loaded && held ? { vram: held, ...(shared ? { ram: held } : {}) } : null} loaded />
+     </div>}
+-    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{tx('About')}</p>
++    <p className="pb-1 pt-4 text-xs font-semibold text-ink-soft">{russian ? 'О модели' : tx('About')}</p>
+     <dl>
+       {(d?.parameterSize || d?.params || d?.parameter_size) && <Fact label={tx('Parameters')}>{d.parameterSize || d.params || d.parameter_size}</Fact>}
+       {(resident?.contextLength ?? model.config?.contextTokens) ? <Fact label={tx('Context')}>{formatTokens((resident?.contextLength ?? model.config!.contextTokens)!)}</Fact> : null}
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840faa176f89 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
