@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { FIX_ROUNDS, decide, holds, parseReview, pool, readPendingFindings, reviewPrompt } from './nekko-review-pr.mjs';
+import { FIX_ROUNDS, decide, holds, parseReview, pool, readPendingFindings, reviewPrompt, usageSummary } from './nekko-review-pr.mjs';
 import { followUpBranch } from './nekko-review-publish.mjs';
 
 const HEAD = 'a'.repeat(40);
@@ -122,4 +122,15 @@ test('a lock counts only while its process runs and keeps touching it', (t) => {
   fs.writeFileSync(lock, String(process.pid));
   assert.equal(holds(lock), true);
   assert.equal(holds(lock, Date.now() + 2 * 60 * 60_000), false, 'another program got the id');
+});
+
+test('the usage summary groups by work and model, and skips tokens nobody counted', () => {
+  const e = (over) => ({ what: 'review', model: 'm', pr: 1, seconds: 300, ...over });
+  assert.deepEqual(usageSummary([
+    e({ calls: 20, inputTokens: 100_000, cacheReadTokens: 900_000, outputTokens: 8000 }), e({ pr: 2 }), e({ what: 'fix-ci', seconds: 60 }),
+  ]), [
+    'review, m: 2 on 2 PRs; a typical one took 5 min, 1.0M tokens in (90% cached), 8k out',
+    'fix-ci, m: 1 on 1 PRs; a typical one took 60 s',
+  ]);
+  assert.deepEqual(usageSummary([]), []);
 });

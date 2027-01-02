@@ -5,6 +5,47 @@ import { expect, scenarioTest } from './harness';
 
 const test = scenarioTest('command-center');
 
+test('a low row menu opens above its button and closes on a second press', async ({ scenario, shot }) => {
+  const { page } = scenario;
+  await scenario.resize(1200, 400);
+  await page.evaluate(`(async () => {
+    integration.reset();
+    localStorage.setItem('nekko.agentPanelView', JSON.stringify({ groupBy: 'none' }));
+    const template = integration.records()[0];
+    for (let i = 0; i < 8; i++) integration.records().push({ ...template,
+      id: 'row-menu-' + i, title: 'Menu fixture ' + i, updatedAt: Date.now() - i,
+      messages: [{ id: 'sent', role: 'user', content: 'Hello', createdAt: 1 }],
+    });
+    await integration.state().refreshSessions();
+  })()`);
+  const rows = page.getByRole('button', { name: /^More actions for Menu fixture /, includeHidden: true });
+  await expect(rows).toHaveCount(8);
+  const button = rows.last();
+  const card = button.locator('xpath=ancestor::div[@role="button"][1]');
+  await card.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  await card.hover();
+  await button.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await shot('low-row-menu');
+  const trigger = (await button.boundingBox())!;
+  const bounds = (await menu.boundingBox())!;
+  expect(400 - trigger.y - trigger.height).toBeLessThan(bounds.height);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(trigger.y);
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveCount(0);
+
+  await scenario.resize(1200, 900);
+  await card.hover();
+  await button.click();
+  await expect(menu).toBeVisible();
+  const tallTrigger = (await button.boundingBox())!;
+  expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(tallTrigger.y + tallTrigger.height);
+  await button.click();
+  await expect(menu).toHaveCount(0);
+});
+
 for (const theme of ['light', 'dark'] as const) for (const width of [1200, 400]) {
   test(`agents sidebar, ${theme}, ${width}px`, async ({ scenario, shot }) => {
     const { page } = scenario;

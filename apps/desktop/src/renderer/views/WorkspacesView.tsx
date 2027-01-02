@@ -285,7 +285,7 @@ export function AgentSidebar({ onOpenChat, onOpenTerminal, selectedId, onCreate,
   };
   const [selected, setSelected] = useState<string[]>([]);
   const anchor = useRef<string | null>(null);
-  const [menu, setMenu] = useState<{x: number; y: number; ids: string[]; model?: boolean; group?: boolean; profile?: boolean} | null>(null);
+  const [menu, setMenu] = useState<{x: number; y: number; ids: string[]; /** The three-dot button it opened from, which takes the focus back, and its chat. */ from?: HTMLElement; fromId?: string; model?: boolean; group?: boolean; profile?: boolean} | null>(null);
   const profileSettings = useStore((s) => s.settings);
   const sessionsLoaded = useStore((s) => s.sessionsLoaded);
   const profileChoices = profilesEnabled(profileSettings) ? profilesOf(profileSettings) : [];
@@ -323,7 +323,17 @@ export function AgentSidebar({ onOpenChat, onOpenTerminal, selectedId, onCreate,
     if (!e.shiftKey) anchor.current = id;
     return true;
   };
-  const contextRow = (e: React.MouseEvent, id: string) => { e.preventDefault(); e.stopPropagation(); const ids = selected.includes(id) ? selected.filter(x => sessions.some(s => s.id === x)) : [id]; setSelectedArchivedIds([]); setArchivedMenu(null); setSelected(ids); setMenu({x:e.clientX,y:e.clientY,ids}); };
+  const openRowMenu = (id: string, x: number, y: number, from?: HTMLElement) => { const ids = selected.includes(id) ? selected.filter(x => sessions.some(s => s.id === x)) : [id]; setSelectedArchivedIds([]); setArchivedMenu(null); setSelected(ids); setMenu({x,y,ids,from,fromId:from && id}); };
+  const contextRow = (e: React.MouseEvent, id: string) => { e.preventDefault(); e.stopPropagation(); openRowMenu(id, e.clientX, e.clientY); };
+  // The same menu from a card's three-dot button; pressed again, it closes. Cards are memoized
+  // without their handlers, so this reads the latest selection through a ref.
+  const rowMenuFrom = (id: string, button: HTMLElement) => {
+    if (menu?.from === button) { setMenu(null); return; }
+    const at = button.getBoundingClientRect();
+    openRowMenu(id, at.left, at.bottom + 4, button);
+  };
+  const rowMenu = useRef(rowMenuFrom);
+  rowMenu.current = rowMenuFrom;
   const setChatsPinned = async (ids: string[], pinned: boolean) => {
     setMenu(null);
     setSelected([]);
@@ -377,6 +387,8 @@ export function AgentSidebar({ onOpenChat, onOpenTerminal, selectedId, onCreate,
   };
   const runAction = async (action: 'archive' | 'delete' | 'stop' | 'continue', ids: string[]) => {
     setMenu(null);
+    // Draft-only selections use the same guarded discard path as Archive on a draft.
+    if (action === 'delete' && ids.every((id) => isDraftChat(sessions, id))) action = 'archive';
     if (action === 'delete' && !await confirmDeletion('Permanently delete ' + ids.length + ' chat(s)? This cannot be undone.')) return;
     await Promise.all(ids.map(async (id) => {
       try {
@@ -1420,7 +1432,8 @@ export function AgentSidebar({ onOpenChat, onOpenTerminal, selectedId, onCreate,
                             else if (s) await archiveChat(s.id);
                           }}
                           renaming={!!s && s.id === renamingId}
-                          onRenameStart={s ? () => setRenamingId(s.id) : undefined}
+                          menuOpen={!!s && menu?.fromId === s.id}
+                          onMenu={s ? (button) => rowMenu.current(s.id, button) : undefined}
                           onRename={s ? (title) => void renameChat(s.id, title) : undefined}
                         />
                         {s && descendants.length > 0 && !kidsHidden && <SubagentList parentId={s.id} children={childrenOf.get(s.id)!} childrenOf={childrenOf} statuses={statuses} selectedId={selectedId}
@@ -1509,7 +1522,7 @@ export function AgentSidebar({ onOpenChat, onOpenTerminal, selectedId, onCreate,
       style={{ gap: 'var(--pane-gap)', minHeight: 0 }}
     >
       {viewMenu && <AgentPanelViewMenu x={viewMenu.x} y={viewMenu.y} view={view} onChange={setView} onClose={closeViewMenu} />}
-      {menu && <ContextMenu x={menu.x} y={menu.y} onClose={() => { if (copiedTimerRef.current != null) clearTimeout(copiedTimerRef.current); copiedTimerRef.current = null; setMenu(null); setCopiedChatId(false); }}>
+      {menu && <ContextMenu x={menu.x} y={menu.y} anchor={menu.from} onClose={() => { if (copiedTimerRef.current != null) clearTimeout(copiedTimerRef.current); copiedTimerRef.current = null; menu.from?.focus(); setMenu(null); setCopiedChatId(false); }}>
         {menu.ids.length === 1
           ? <div
               role="menuitem"

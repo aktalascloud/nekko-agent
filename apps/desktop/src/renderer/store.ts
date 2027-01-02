@@ -564,7 +564,7 @@ export interface UiState {
   /** Bring an archived chat back to the workspace list and, unless `open` is false (a batch restore), open it. */
   restoreChat: (sessionId: string, open?: boolean) => Promise<void>;
   /** Delete an archived chat for good. */
-  deleteChatForever: (sessionId: string, confirmed?: boolean) => Promise<void>;
+  deleteChatForever: (sessionId: string, confirmed?: boolean | 'confirm-if-draft') => Promise<void>;
   /**
    * A chat the Agents wall should show in its Focused layout the next time it
    * mounts (the Artifacts tab's "Open chat"). Consumed once by the wall.
@@ -1794,7 +1794,7 @@ export const useStore = create<UiState>((set, get) => ({
   discardDraftChat: async (sessionId) => {
     const typed = loadDraft(sessionId);
     const unsent = !!typed && (!!typed.text.trim() || typed.images.length > 0 || typed.videos.length > 0 || typed.paths.length > 0);
-    await get().deleteChatForever(sessionId, !unsent);
+    await get().deleteChatForever(sessionId, unsent ? false : 'confirm-if-draft');
     if (!get().sessions.some((s) => s.id === sessionId)) clearDraft(sessionId);
   },
 
@@ -1896,12 +1896,24 @@ export const useStore = create<UiState>((set, get) => ({
     const question = kids
       ? `Delete this chat and its ${kids === 1 ? 'sub-agent' : `${kids} sub-agents`} forever? They cannot be recovered.`
       : 'Delete this chat forever? It cannot be recovered.';
-    if (!confirmed && !await confirmDeletion(question)) return;
     try {
-      await window.nekko.abortChat(sessionId);
-    } catch { /* nothing running */ }
-    try {
-      await window.nekko.deleteSession(sessionId);
+      let deleted = false;
+      if (confirmed === 'confirm-if-draft') {
+        // The host checks and deletes atomically; its draft may not be loaded here.
+        try {
+          await window.nekko.deleteSession(sessionId, { onlyIfNoComposerDraft: true });
+          deleted = true;
+        } catch (e) {
+          if (!String(e).includes('composer-draft-present:')) throw e;
+        }
+      }
+      if (!deleted) {
+        if (confirmed !== true && !await confirmDeletion(question)) return;
+        try {
+          await window.nekko.abortChat(sessionId);
+        } catch { /* nothing running */ }
+        await window.nekko.deleteSession(sessionId);
+      }
     } catch (e) {
       get().pushToast('error', tx('Could not delete the chat: {error}', { error: (e as Error).message }));
       return;
