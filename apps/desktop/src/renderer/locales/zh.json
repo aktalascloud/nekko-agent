@@ -5280,5 +5280,9 @@
   "Opens pages in a separate, hidden browser, and can click and type there.": "在单独的隐藏浏览器中打开网页，并可在其中点击和输入。",
   "Takes a picture of one app window.": "截取一个应用窗口的图片。",
   "Lists the models it can hand work to. It starts nothing.": "列出可以分派工作的模型，不会启动任何内容。",
-  "Gives part of the work to a second agent and waits for its answer.": "把部分工作交给第二个代理，并等待其答复。"
+  "Gives part of the work to a second agent and waits for its answer.": "把部分工作交给第二个代理，并等待其答复。",
+  "Couldn't reach GitHub. Check your internet connection and try again.": "无法连接到 GitHub。请检查你的网络连接，然后重试。",
+  "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
+  "The plugin couldn't be downloaded": "无法下载此插件",
+  "Trying again…": "正在重试…"
 }

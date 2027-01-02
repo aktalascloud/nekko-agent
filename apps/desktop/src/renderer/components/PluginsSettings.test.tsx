@@ -1,14 +1,15 @@
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { CatalogPlugin, InstalledPlugin, PluginCatalog, PluginCategory, PluginInspection } from '@nekko-agent/shared';
-import { addedWords, catalogNews, featuredPicks, matchesQuery, newer, newlyAdded, PluginsBrowse } from './PluginsBrowse.js';
+import { addedWords, catalogNews, downloadProblem, featuredPicks, matchesQuery, newer, newlyAdded, PluginsBrowse } from './PluginsBrowse.js';
 
 vi.mock('./primitives/Modal.js', () => ({
   Modal: ({ children }: { children: React.ReactNode }) => <div role="dialog">{children}</div>,
 }));
 
-import { ClaudeCodeList, ConsentSheet, fileToPackage } from './PluginsSettings.js';
+import { ClaudeCodeList, ConsentSheet, FailedSheet, fileToPackage } from './PluginsSettings.js';
 
 const inspection = (level: 'style' | 'mod' | 'full', over: Partial<PluginInspection> = {}): PluginInspection => ({
   manifest: {
@@ -220,6 +221,21 @@ describe('the Plugins page’s lists', () => {
     expect(html).toContain('Check for updates');
     // Offline has its own line and button.
     expect(browse([plugin('nekko.a')], [], {}, { error: 'offline' })).not.toContain('Check for updates');
+  });
+
+  it('a_download_that_failed_offers_another_try_and_any_other_reason_does_not', () => {
+    const sheet = (reason: string, busy = false) => renderToStaticMarkup(<FailedSheet reasons={[reason]} retry={() => {}} busy={busy} onClose={() => {}} />);
+    const offline = "Couldn't reach GitHub. Check your internet connection and try again.";
+    expect(sheet(offline)).toContain(esc(offline));
+    expect(sheet(offline)).toContain('data-plugin-retry');
+    expect(sheet(offline, true)).toMatch(/disabled=""[^>]*data-plugin-retry/);
+    expect(sheet('nekko.calm needs a newer Nekko Agent')).not.toContain('data-plugin-retry');
+    // The engine's words are matched exactly, so they must stay the ones it says.
+    const engine = readFileSync(new URL('../../../../../crates/nekkod/src/plugin_catalog.rs', import.meta.url), 'utf8');
+    for (const words of [offline, "GitHub isn't answering right now. Try again in a few minutes."]) {
+      expect(engine).toContain(`"${words}"`);
+      expect(downloadProblem(words)).toBe(words);
+    }
   });
 
   it('versions_compare_as_numbers', () => {
