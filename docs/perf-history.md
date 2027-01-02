@@ -4085,6 +4085,15 @@ unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/
 identified the bottleneck. This measures packing only. It does not measure
 text generation, INT4 projections or end-to-end image latency.
 
+A full CPU encode was also compared with only the AVX2 object changed
+(Haswell, eight threads, no cache). With the compiler stopped, the app icon
+went from 10.30 to 10.33 seconds and the setup background from 9.02 to
+9.11 seconds. Both FP32 outputs matched byte for byte. An earlier pair
+during packaging failed the digest check. Four subsequent icon runs in
+ABBA order all agreed on 2,402,816 floats (medians 14.95 and 15.125 seconds
+under load). The initial mismatch was not reproduced. The panel benchmark
+does not establish a full encoder speedup.
+
 ### 2027-01-02 · CPU image conversion · Windows x64 r19
 
 On the E5-1680 v3 during the Rust build, median conversion time over 11

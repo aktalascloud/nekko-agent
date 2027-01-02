@@ -17,6 +17,10 @@ vi.mock('../accountEmails.js',async orig => ({...await orig<object>(), useAccoun
 let root: Root;
 let host: HTMLDivElement;
 beforeEach(() => {
+  // jsdom has no SVG animation clock for the model source icons.
+  for (const method of ['pauseAnimations', 'unpauseAnimations', 'setCurrentTime']) {
+    (SVGElement.prototype as unknown as Record<string, unknown>)[method] ??= () => {};
+  }
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   host = document.createElement('div');
   document.body.append(host);
