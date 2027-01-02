@@ -5095,5 +5095,10 @@
   "Boo! Happy Halloween!": "Бу! С Хеллоуином!",
   "Happy Thanksgiving!": "С Днём благодарения!",
   "Merry Christmas!": "С Рождеством!",
-  "One more idea this year?": "Ещё одна идея до Нового года?"
+  "One more idea this year?": "Ещё одна идея до Нового года?",
+  "Couldn't reach GitHub. Check your internet connection and try again.": "Не удалось подключиться к GitHub. Проверьте интернет и повторите попытку.",
+  "GitHub isn't answering right now. Try again in a few minutes.": "GitHub не отвечает. Повторите попытку через несколько минут.",
+  "The plugin couldn't be downloaded": "Не удалось скачать плагин",
+  "Trying again…": "Повторная попытка…",
+  "Gives part of the work to a second agent and waits for its answer.": "Передаёт часть работы второму агенту и ждёт ответа."
 }
