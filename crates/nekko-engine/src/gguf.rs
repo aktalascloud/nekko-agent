@@ -174,7 +174,7 @@ const TYPE_REQUIREMENTS: &[(u32, u32)] = &[(143, 13302)];
 /// The llama.cpp release [`GGML_TYPE_COUNT`] and the sizes in [`ggml_block`] were
 /// last checked against. A test ties it to `builds::release_pin`, so the automated
 /// pin-bump PR fails until someone rechecks both at the new release and updates this.
-pub const GGML_TYPES_CHECKED_AT: &str = "b13718";
+pub const GGML_TYPES_CHECKED_AT: &str = "b13721";
 
 /// From this tensor type up, a type is a fork's own range and the managed engine
 /// refuses the file; between [`FIRST_SPARSE_GGML_TYPE`] and here it may only be a

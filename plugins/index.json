@@ -237,8 +237,78 @@
         "panels"
       ],
       "added": "2026-12-16",
+      "preview": "images/preview.png",
+      "screenshots": [
+        "images/screenshot-light.png",
+        "images/screenshot-dark.png"
+      ],
       "license": "MIT",
       "releases": [
+        {
+          "version": "1.0.1",
+          "commit": "89e18e6640f82c48b3c4b9704ca01be0a1c68def",
+          "contentHash": "47f4d091bb962c328ab0ad6825a60cbdbaad72786eed52743d7d3104edc5c131",
+          "level": "mod",
+          "name": "Notes",
+          "permissions": [],
+          "files": [
+            {
+              "path": "LICENSE",
+              "sha256": "813cae72927ce8a9a74b534facf8d8d1999d7cda07fdedbfd34aa3550ac0e6cb",
+              "size": 1067
+            },
+            {
+              "path": "README.md",
+              "sha256": "e20def28b88e2e1d8d41f95b81dd43e740f3d4bff69bd9412d4fba5c76a9b1e8",
+              "size": 646
+            },
+            {
+              "path": "images/preview.png",
+              "sha256": "93b9a149662785fb9bd91007858625fad812c111fdb600fb8d06ee6aea711182",
+              "size": 105199
+            },
+            {
+              "path": "images/screenshot-dark.png",
+              "sha256": "c7c0d5a2b4ed2cafafcd6608b5d4886fccb08f98625222ed4c7dbfa3d8e672b1",
+              "size": 312523
+            },
+            {
+              "path": "images/screenshot-light.png",
+              "sha256": "4fd17cb87efd04e5ae94ff419e239670c40fa609330d3c3dc53aa26336ec8b2f",
+              "size": 309555
+            },
+            {
+              "path": "nekko.json",
+              "sha256": "8b09ed8868523b461f2d716bff91b2afab66387dbcbccfb53ec7c5ead5908c88",
+              "size": 642
+            },
+            {
+              "path": "panel/index.html",
+              "sha256": "63a1901fdcdb5f1321dee965bf19636b661810b31894f29b3ec4cec28833a999",
+              "size": 638
+            },
+            {
+              "path": "panel/nekko-bridge.js",
+              "sha256": "19089209db853f0e74210828629d8d0da4670a76fbdff5bb5dcac7776cbc0a7f",
+              "size": 4029
+            },
+            {
+              "path": "panel/notes-core.js",
+              "sha256": "b1c002c8c81690f586d956e35791a55c75a6f49442dffd1f2c241ce1741965f5",
+              "size": 6974
+            },
+            {
+              "path": "panel/panel.css",
+              "sha256": "40ecd81e0209979290666c7cfd251c7043098ea0e7e0a9249fccbb806261cfdf",
+              "size": 2328
+            },
+            {
+              "path": "panel/panel.js",
+              "sha256": "ba70c67c6b4de4234c02503c1db44eb28dd3ccedb1d0f4c3b4fa4b39b3dd903c",
+              "size": 10733
+            }
+          ]
+        },
         {
           "version": "1.0.0",
           "commit": "5eac4a921972df28041ef8bfafa95afbeb17bf31",
