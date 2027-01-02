@@ -27,6 +27,14 @@ it('reports VRAM and RAM apart, and says when they are one memory', () => {
   expect(memoryPools(null, null)).toEqual([]);
 });
 
+it('measures models against where they load, not what the monitors show', () => {
+  const system = { memTotalMB: 2048, memUsedMB: 1024 } as never;
+  const shown = { source: 'windows', totalMB: 1024, usedMB: 512, unified: true } as never;
+  expect(memoryPools(shown, system).map((p) => p.key)).toEqual(['ram']);
+  const placed = { source: 'llama-server', totalMB: 1024, usedMB: 512, unified: true, placement: { totalMB: 3072, usedMB: 2048, freeMB: 1024 } } as never;
+  expect(memoryPools(placed, system)[0]).toEqual({ key: 'vram', label: 'VRAM', totalBytes: 3 * GB, usedBytes: 2 * GB });
+});
+
 it('finds the Model Server behind a provider', () => {
   expect(serverOf({ id: 'nekko-engine' })).toEqual({ id: 'here' });
   expect(serverOf({ id: 'computer:win', computerId: 'win' })).toEqual({ id: 'win', computerId: 'win' });

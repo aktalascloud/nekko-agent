@@ -247,6 +247,11 @@ export interface GpuDevice {
   utilizationPct?: number;
   /** Core temperature in °C, when the probe reports one (nvidia-smi does). */
   temperatureC?: number;
+  /**
+   * Not summed into the `GpuStats` totals: an integrated GPU beside a dedicated
+   * card, whose memory is borrowed system RAM.
+   */
+  outsideTotals?: boolean;
 }
 
 /**
@@ -254,9 +259,11 @@ export interface GpuDevice {
  * and Linux); `ioreg` is the macOS accelerator driver's own statistics, which
  * needs no admin rights (unlike `powermetrics`); `llama-server` is the engine's
  * own `--list-devices`, the fallback where the vendor tool is missing or fails
- * (old NVIDIA drivers, AMD and Intel GPUs). It reports no utilization.
+ * (old NVIDIA drivers, AMD and Intel GPUs). It reports no utilization. `windows`
+ * is Windows' own counters, where neither answered: for showing only, since
+ * models are not placed by it (`modelGpu`).
  */
-export type GpuSource = 'nvidia-smi' | 'ioreg' | 'llama-server' | 'none';
+export type GpuSource = 'nvidia-smi' | 'ioreg' | 'llama-server' | 'windows' | 'none';
 
 /**
  * Aggregate GPU/VRAM stats, surfaced in the Chat metrics bar and Agent board.
@@ -275,6 +282,14 @@ export interface GpuStats {
    * meter differently when this is set, so nobody reads it as discrete VRAM.
    */
   unified?: boolean;
+  /** The memory models are placed on, where the totals shown differ from it. */
+  placement?: { totalMB: number; usedMB: number; freeMB: number };
+}
+
+/** The reading as memory models load into, or null when it is only for the meters. */
+export function modelGpu(stats: GpuStats | null | undefined): GpuStats | null {
+  if (!stats || stats.source === 'windows') return null;
+  return stats.placement ? { ...stats, ...stats.placement, unified: undefined } : stats;
 }
 
 /** How the memory meter should name itself for a given GPU source. */

@@ -732,7 +732,7 @@ function Budget({ usage, now, sessions, onOpenChat }: Pick<MonitorsDockProps, 'u
  */
 export function hardwareRows(monitors: Record<MonitorKind, boolean>, system: SystemStats | null, gpu: GpuStats | null) {
   const memory = (used: number, total: number) => total > 0 ? `${(used / 1024).toFixed(1)} / ${(total / 1024).toFixed(1)} GiB (${Math.round(used / total * 100)}%)` : (russian ? 'Нет данных' : 'Unavailable');
-  const devices: Array<{ name: string; utilizationPct?: number; temperatureC?: number }> = gpu?.devices.length ? gpu.devices : [{ name: '' }];
+  const devices: Array<Partial<GpuStats['devices'][number]> & { name: string }> = gpu?.devices.length ? gpu.devices : [{ name: '' }];
   return [
     { label: 'CPU', value: !monitors.cpu ? null : system?.cpuPct ?? null, text: !monitors.cpu ? 'Monitor off' : system ? `${system.cpuPct}%` : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--accent)', temp: monitors.cpu ? system?.temps?.cpuC : undefined },
     { label: 'Memory', value: monitors.memory && system && system.memTotalMB > 0 ? system.memUsedMB / system.memTotalMB * 100 : null, text: !monitors.memory ? 'Monitor off' : system ? memory(system.memUsedMB, system.memTotalMB) : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--accent-2)', temp: monitors.memory ? system?.temps?.memoryC : undefined },
@@ -743,6 +743,10 @@ export function hardwareRows(monitors: Record<MonitorKind, boolean>, system: Sys
       return { label: device.name ? `GPU ${index + 1}: ${device.name}` : 'GPU', value, text: !monitors.gpu ? 'Monitor off' : value == null ? (russian ? 'Нет данных' : 'Unavailable') : `${value}%`, color: 'var(--success)', temp };
     }),
     { label: gpu ? gpuMemoryLabel(gpu) : 'VRAM', value: monitors.vram && gpu && gpu.totalMB > 0 ? gpu.usedMB / gpu.totalMB * 100 : null, text: !monitors.vram ? 'Monitor off' : gpu ? memory(gpu.usedMB, gpu.totalMB) : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--warning)', temp: undefined as number | undefined },
+    // A GPU beside the totals (a laptop's integrated one) fills its own memory, not the card's.
+    ...(monitors.vram ? devices : []).flatMap((device, index) => device.outsideTotals && device.memoryTotalMB ? [{
+      label: russian ? `Память GPU ${index + 1}` : `GPU ${index + 1} memory`, value: (device.memoryUsedMB ?? 0) / device.memoryTotalMB * 100, text: memory(device.memoryUsedMB ?? 0, device.memoryTotalMB), color: 'var(--warning)', temp: undefined as number | undefined,
+    }] : []),
   ];
 }
 

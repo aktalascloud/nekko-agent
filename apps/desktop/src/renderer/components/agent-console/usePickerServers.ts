@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { computerIdOf, type ComputerStatus, type EngineStatus, type GpuStats, type LoadParams, type ProviderConfig, type ResidentModel, type SystemStats } from '@nekko-agent/shared';
+import { computerIdOf, modelGpu, type ComputerStatus, type EngineStatus, type GpuStats, type LoadParams, type ProviderConfig, type ResidentModel, type SystemStats } from '@nekko-agent/shared';
 import { useStore } from '../../store.js';
 import { unqualify } from '../../computerChoices.js';
 import { ENGINE_PROVIDER_ID, loadLocalModel, noteLocalModelsUsed } from '../engine/localModelShortcuts.js';
@@ -27,7 +27,8 @@ export function serverOf(p: Pick<ProviderConfig, 'id' | 'computerId'>): PickerSe
 /** One kind of memory as it is now. `shared`: the GPU's part of the RAM beside it (a Mac), not memory of its own. */
 export interface MemoryPool { key: 'vram' | 'ram'; label: string; totalBytes: number; usedBytes: number; shared?: boolean }
 
-export function memoryPools(gpu: GpuStats | null | undefined, system: SystemStats | null | undefined): MemoryPool[] {
+export function memoryPools(stats: GpuStats | null | undefined, system: SystemStats | null | undefined): MemoryPool[] {
+  const gpu = modelGpu(stats);
   return [
     ...(gpu && gpu.totalMB > 0 ? [{ key: 'vram' as const, label: 'VRAM', totalBytes: gpu.totalMB * MIB, usedBytes: gpu.usedMB * MIB, ...(gpu.unified ? { shared: true } : {}) }] : []),
     ...(system && system.memTotalMB > 0 ? [{ key: 'ram' as const, label: 'RAM', totalBytes: system.memTotalMB * MIB, usedBytes: system.memUsedMB * MIB }] : []),
