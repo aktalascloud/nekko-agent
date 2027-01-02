@@ -5303,5 +5303,13 @@
   "Mode": "Режим",
   "Close internet notices": "Закрыть уведомления о подключении",
   "Internet notices closed.": "Уведомления о подключении закрыты.",
-  "Jump to": "Перейти к"
+  "Jump to": "Перейти к",
+  "Files and git are off in this chat: macOS has to ask about your {folder} folder first.": "В этом чате файлы и Git отключены. Сначала macOS запросит доступ к папке «{folder}».",
+  "{folder} folder": "Папка «{folder}»",
+  "This chat works in a folder inside it. Nekko Agent shows its git status and files, and the agent works there when you ask.": "Рабочая папка чата находится внутри неё. Nekko Agent показывает файлы и состояние Git, а по вашей просьбе агент работает в этой папке.",
+  "macOS may ask about your {folder} folder": "macOS может запросить доступ к папке «{folder}»",
+  "macOS will ask for permission": "macOS запросит разрешение",
+  "It asks once for each, after you continue. This is what they’re for:": "Когда вы продолжите, система запросит каждое разрешение один раз. Вот для чего они нужны.",
+  "Choose Allow to work there. If you already allowed it, macOS won’t ask again. You can change it later in System Settings › Privacy & Security › Files & Folders.": "Чтобы работать в этой папке, выберите «Разрешить». Если доступ уже есть, macOS не спросит снова. Изменить решение можно в разделе «Системные настройки › Конфиденциальность и безопасность › Файлы и папки».",
+  "Choose Allow to use these. Without them, everything else still works. You can change them later in System Settings › Privacy & Security.": "Для доступа выберите «Разрешить». Остальные функции доступны и без этих разрешений. Изменить решение можно в разделе «Системные настройки › Конфиденциальность и безопасность»."
 }

@@ -1014,10 +1014,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..fa57a8f0f48bd9c0e07a7c1d86ba4905b637c31d
+index 0000000000000000000000000000000000000000..147016a7391a0cd46dc770241cc6101ae20bcdd4
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5307 @@
+@@ -0,0 +1,5315 @@
 +{
 +  "More actions": "Другие действия",
 +  "More actions for {title}": "Действия с чатом «{title}»",
@@ -6323,7 +6323,15 @@ index 0000000000000000000000000000000000000000..fa57a8f0f48bd9c0e07a7c1d86ba4905
 +  "Mode": "Режим",
 +  "Close internet notices": "Закрыть уведомления о подключении",
 +  "Internet notices closed.": "Уведомления о подключении закрыты.",
-+  "Jump to": "Перейти к"
++  "Jump to": "Перейти к",
++  "Files and git are off in this chat: macOS has to ask about your {folder} folder first.": "В этом чате файлы и Git отключены. Сначала macOS запросит доступ к папке «{folder}».",
++  "{folder} folder": "Папка «{folder}»",
++  "This chat works in a folder inside it. Nekko Agent shows its git status and files, and the agent works there when you ask.": "Рабочая папка чата находится внутри неё. Nekko Agent показывает файлы и состояние Git, а по вашей просьбе агент работает в этой папке.",
++  "macOS may ask about your {folder} folder": "macOS может запросить доступ к папке «{folder}»",
++  "macOS will ask for permission": "macOS запросит разрешение",
++  "It asks once for each, after you continue. This is what they’re for:": "Когда вы продолжите, система запросит каждое разрешение один раз. Вот для чего они нужны.",
++  "Choose Allow to work there. If you already allowed it, macOS won’t ask again. You can change it later in System Settings › Privacy & Security › Files & Folders.": "Чтобы работать в этой папке, выберите «Разрешить». Если доступ уже есть, macOS не спросит снова. Изменить решение можно в разделе «Системные настройки › Конфиденциальность и безопасность › Файлы и папки».",
++  "Choose Allow to use these. Without them, everything else still works. You can change them later in System Settings › Privacy & Security.": "Для доступа выберите «Разрешить». Остальные функции доступны и без этих разрешений. Изменить решение можно в разделе «Системные настройки › Конфиденциальность и безопасность»."
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f45ffd5f4 100644
@@ -16967,10 +16975,10 @@ index d36f928ac4192f6ecce931423eb10fbed63fbb95..1d3d59f6e27b6b64e0599a1f34f21e53
  
 diff --git a/apps/desktop/src/shellLocales/ru.json b/apps/desktop/src/shellLocales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..6160854e4b06cff8776e6c02b26dd64b414aabf0
+index 0000000000000000000000000000000000000000..21da549418654a1d53270492ae86258f0e70df1d
 --- /dev/null
 +++ b/apps/desktop/src/shellLocales/ru.json
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,89 @@
 +{
 +  "A chat": "Чат",
 +  "About {app}": "О приложении {app}",
@@ -17053,5 +17061,10 @@ index 0000000000000000000000000000000000000000..6160854e4b06cff8776e6c02b26dd64b
 +  "{name} needs your yes": "«{name}» ждёт подтверждения",
 +  "It stopped before it was done.": "Работа прервана до завершения.",
 +  "It failed {n} times in a row.": "Ошибок подряд — {n}.",
-+  "{name} paused itself": "«{name}» приостановлено автоматически"
++  "{name} paused itself": "«{name}» приостановлено автоматически",
++  "macOS will ask to use your Keychain": "macOS запросит доступ к связке ключей",
++  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "Ключи API, данные входа и ключи шифрования хранятся в связке ключей Mac. Их сохранила другая копия Nekko Agent или связка ключей заблокирована, поэтому macOS сначала запросит подтверждение.",
++  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "Введите пароль для входа на Mac и выберите «Разрешать всегда». Тогда macOS больше не будет спрашивать об этой копии. Nekko Agent не видит ваш пароль.",
++  "Continue": "Продолжить",
++  "Quit": "Выйти"
 +}
