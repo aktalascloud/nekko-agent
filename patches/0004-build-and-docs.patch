@@ -981,7 +981,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287c
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 8192e3b3ce8b864a07136cf9c203387fc61b71b8..624113d6c2576a1f1168e258f0996727f080ae93 100644
+index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa7974a637d9a 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1003,7 +1003,7 @@ index 8192e3b3ce8b864a07136cf9c203387fc61b71b8..624113d6c2576a1f1168e258f0996727
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7785e6ed2 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..757014bf81d3ca44e3ac1b0f069c43a61d3f5764 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1630,7 +1630,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,38 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,51 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1669,9 +1669,22 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..3f46a3e20c8ff8b7e1f311d3d890b9b7
 +**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 +
 +**Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
++
++<a id="muse-r19"></a>
++### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
++
++On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
++went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
++for F16. Eleven alternating trials of 25,000 calls per implementation,
++ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
++is replaced by an integer transpose before expansion. The output matched
++bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
++unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
++identified the bottleneck. This measures packing only. It does not measure
++text generation, INT4 projections or end-to-end image latency.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a78b04713
+index 0000000000000000000000000000000000000000..63685d7842bc709a6881b83ac29e70032d62ab12
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1689,7 +1702,7 @@ index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r18", "stable-diffusion.cpp": "46b35a917-r18"}
++names = {"atomic-engine": "3742a223c-r19", "stable-diffusion.cpp": "46b35a917-r19"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1904,7 +1917,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c8afb876bc2cf4496846a296d9821cb72a0338fe
+index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e039a3cb0f
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,207 @@
@@ -1984,7 +1997,7 @@ index 0000000000000000000000000000000000000000..c8afb876bc2cf4496846a296d9821cb7
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '52fd40ea103e27e3474a48e9e6425b385311aa8d'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -6236,7 +6249,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ffda17b5e01d42ee88f530b8689b8854e733abc9
+index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470ac3de817
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,62 @@
@@ -6301,10 +6314,10 @@ index 0000000000000000000000000000000000000000..ffda17b5e01d42ee88f530b8689b8854
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("3742a223c-gfx1031.18\n", encoding="ascii")
++(dest / "version.txt").write_text("3742a223c-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a1201302d05
+index 0000000000000000000000000000000000000000..7aeab918e11b0f33ad12a7618c987c3252d4dfbe
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -6365,7 +6378,7 @@ index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a12
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
++(output / "version.txt").write_text("46b35a917-gfx1031.19\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
@@ -8811,7 +8824,7 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index 923eed00b3eeea36c8aaef256939c82d44ecd79f..be8e190fafb2bdff6a9968f038be929ed479d0c1 100644
+index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2022bace7 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 @@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP

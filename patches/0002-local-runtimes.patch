@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77acc6b601e 100644
+index 1fb9a159ce0225bb2c39ca78fc6f172c7f312bfd..0b11db247b962b10acf9642072c1cf217c43dc1b 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,7 +14,7 @@ index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77a
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,13 +81,24 @@ Thank you to everyone who built and maintains these.
+@@ -77,13 +82,24 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
@@ -39,7 +39,7 @@ index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..abf8df726b66497503ca6bf6c950d77a
  | Basalt | Runs NVFP4 packs on NVIDIA Blackwell (RTX 50 series). Downloaded only if you add it; its own THIRD_PARTY_LICENSES (Strata, ninfer, Infernix, ingine-batch, ggml and others, all MIT or Apache-2.0) ship in the archive; v0.6.2 Windows x64 (94.9 MB, SHA-256 e45980cdf510930a87d23b555529834fd3aaebc4120b9d1661c141bb91742dc7) and Linux x64 (97.1 MB, SHA-256 38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6). | 0.6.2 | MIT | - | [jesdga95/basalt](https://github.com/jesdga95/basalt) |
  | NVIDIA CUDA 13 runtime (cudart, via llama.cpp's cudart companion) | Basalt's CUDA libraries, downloaded with Basalt into its own folder and checked against a pinned SHA-256; the same companion asset the llama.cpp CUDA install already uses. 426 MB on Windows, 444 MB on Linux. | b12751, CUDA 13.5 (Windows SHA-256 c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba, Linux SHA-256 fe797954bcfb5e9de3b18a14469dbdb11bacaebca82912682b5789328dea1353) | NVIDIA CUDA Toolkit EULA (redistributable runtime) | - | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b12751) |
  | AirLLM | Runs models bigger than the graphics card, one layer at a time. Downloaded only if you add it. | 4.0.1 | Apache-2.0 | - | [lyogavin/airllm](https://github.com/lyogavin/airllm) |
-@@ -96,6 +112,10 @@ Thank you to everyone who built and maintains these.
+@@ -97,6 +113,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7b46c66f7 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..4abc0249d7acba1b65601a7250a0d4ccc76ec4b7 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -126,10 +126,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7
 +FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
  
 -## Install
-+**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
++**Windows release** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 by default, Atomic r19, SD r19, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
++**Current source** · [28 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
  
 -### Install from npm
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..89af0e95b9bff0aa864f74bee46e3fb7
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e4718e5a18243efbca7831c4105d3d01e2f8f6e6
+index 0000000000000000000000000000000000000000..b590314ca9078acfdcc2312f1d606f642ad0aa29
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -303,9 +303,9 @@ index 0000000000000000000000000000000000000000..e4718e5a18243efbca7831c4105d3d01
 +
 +FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 +
-+**Готовая сборка** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 по умолчанию, Atomic r18, SD r18, TinyASR и Tiny Vanya F1.
++**Готовая сборка** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 по умолчанию, Atomic r19, SD r19, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [27 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
++**Исходники** · [28 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
@@ -7377,7 +7377,7 @@ index 893a30a993bf565bcba8f8f1b1fa5657cdbbcfae..b724476dea11a2cdb228856908616cab
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-index adcde0bd7653ec939123e32e01ef993f7d20d9c2..aa3724af20b29acdd8f08c1f873941487e51f463 100644
+index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840faa176f89 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 @@ -1,7 +1,7 @@
@@ -7408,7 +7408,7 @@ index adcde0bd7653ec939123e32e01ef993f7d20d9c2..aa3724af20b29acdd8f08c1f87394148
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932c2402674 100644
+index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a79256e366 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7420,7 +7420,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -231,7 +234,10 @@ export function ModelPicker({
+@@ -232,7 +235,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7432,7 +7432,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      };
      position();
      window.addEventListener('resize', position);
-@@ -241,7 +247,7 @@ export function ModelPicker({
+@@ -242,7 +248,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7441,7 +7441,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -262,19 +268,21 @@ export function ModelPicker({
+@@ -263,19 +269,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7467,7 +7467,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -440,7 +448,7 @@ export function ModelPicker({
+@@ -436,7 +444,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7476,7 +7476,7 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -479,7 +487,7 @@ export function ModelPicker({
+@@ -475,7 +483,7 @@ export function ModelPicker({
          data-row-key={rowKey}
          data-load-state={local ? state : undefined}
        >
@@ -7485,10 +7485,10 @@ index 94c85f2fb940e3ef6b413a26ee75e0e9a8fbc2b9..367994212607b8dffe5f1e322944d932
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -533,8 +541,11 @@ export function ModelPicker({
+@@ -528,8 +536,11 @@ export function ModelPicker({
+     if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
-     for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
 -    // A downloaded model is one someone chose to have: none of them wait behind Show more.
 -    const { featured, more } = q || local ? { featured: matches, more: [] }
 +    // Kilo is already ranked at build time. The generic shortlist promotes
@@ -9446,7 +9446,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93f6dbc63e 100644
+index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4e2edc4ed 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9501,7 +9501,7 @@ index 75ea52d50830f274304ca47d42d23543b9bc401b..6873c094b2dd0ced98a298934de2ef93
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468f1764b7f 100644
+index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b27d3c29d 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9556,7 +9556,7 @@ index ec383c4756a12d01430871d9ccf1f2f421a2fa9d..eafb7bf45a6e747c0e277cc3438e7468
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d55273a436c5a 100644
+index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c591fee49 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9611,7 +9611,7 @@ index 1b9c27450e549400e0d8586ac02de3e20d4cf133..3f64e5fc9e1031607783b04a854d5527
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba107152108 100644
+index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d87f41499 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9666,7 +9666,7 @@ index 8f736cc0fa108ee3184124fb0c8d51f130dff560..e38f11adf5c71d5bfdc22d33c8ccfba1
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26ccf43efb3 100644
+index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d6930339a3f1d5 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9721,7 +9721,7 @@ index cd492c842f26f9f578c8d34e3219f4def6fe2068..24a1c740779986875e39164aa8f6f26c
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 0bed8dd042199a081cfb80d05955fce4f46f9c8c..eb96531ef964a9c4543457d0fa8d57e2d6af4227 100644
+index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d1692780108a29bb7 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -11655,7 +11655,7 @@ index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c
                          if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
                              o.insert(k.into(), v.clone());
 diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
-index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1bd579895 100644
+index 3ed8eacb143c32cb272fa4311b6bd6505c71eb77..44fe63da8003fe10db2f61c8fadc62e0e72e51d8 100644
 --- a/crates/nekko-engine/src/install.rs
 +++ b/crates/nekko-engine/src/install.rs
 @@ -281,6 +281,10 @@ struct Asset {
@@ -11734,7 +11734,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -1039,6 +1079,9 @@ impl Installer {
+@@ -1057,6 +1097,9 @@ impl Installer {
  
      /// Remove a managed install; an external binary is never touched (`uninstall`).
      pub fn uninstall(&self) -> Value {
@@ -11744,7 +11744,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
          let Some(record) = self.read_record() else {
              return json!({ "ok": false, "message": "No managed engine is installed." });
          };
-@@ -1060,6 +1103,9 @@ impl Installer {
+@@ -1078,6 +1121,9 @@ impl Installer {
  
      /// The binary `detect` would use, found without the GPU probe (`installedBin`).
      pub async fn installed_bin(&self) -> Option<String> {
