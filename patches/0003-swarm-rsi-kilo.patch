@@ -1879,7 +1879,7 @@ index 0000000000000000000000000000000000000000..ad58589ca748b78bac282b04f947694d
 +  return { control, activity, reports, message, prepare, busy, enabled: available && activeMode };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index cf3379b738ab502646f2ca165ebbeab0bf81e4dc..bf5727d4558a553a17ac8f36640b159ba764d04a 100644
+index fa5ed788448ea8d06082604dc52a8b4c525148bf..f8a1d81d876976a864c9d7e20219b470557eea06 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -3433,7 +3433,7 @@ index 009dc60db5935e54a1a18e2a98d1f1fadeeff549..25c85f136cd5e2883ca0689d5fee7480
              "askedFormat": reading.format,
              "parts": parts.iter().enumerate().map(|(i, p)| {
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index 85b3cd3a77ad5fa80a11b58c45dd4ccd4f509e5f..ddc0ebc7c6110657a71caaaa1c5b8cfd4db56092 100644
+index 1964cf6b230be3a20b460513760d041149497a70..a834f0573112249e7eb5e2d904d74c62ab38031c 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
 @@ -492,6 +492,7 @@ export interface VoicePackStatus {
@@ -3472,7 +3472,7 @@ index 85b3cd3a77ad5fa80a11b58c45dd4ccd4f509e5f..ddc0ebc7c6110657a71caaaa1c5b8cfd
    sessionId: string;
    prompt: string;
    params: ImageChatParams & { modelId: string };
-@@ -1663,6 +1671,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -1665,6 +1673,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {

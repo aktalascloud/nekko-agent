@@ -633,7 +633,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1fc9b3be239b674caadd75abe663282b8800e2f1
+index 0000000000000000000000000000000000000000..58d948783c2f680244ed569dd4eb21edebb90aed
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,307 @@
@@ -864,7 +864,7 @@ index 0000000000000000000000000000000000000000..1fc9b3be239b674caadd75abe663282b
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `25e7e411e`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `b7b632b43`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +

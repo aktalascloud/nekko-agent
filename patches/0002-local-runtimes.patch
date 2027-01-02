@@ -5020,10 +5020,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 8583d0b9ce9c87278b56edaf899f03e309e98087..e41e20c5a48315433a9e689c0c7152df075d3083 100644
+index 2251f0a56a94f4d15ce8976079a37636f633e67e..c01f7cb9fad115e756283712b9b6b89082c422d2 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -385,7 +385,6 @@
+@@ -386,7 +386,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -5031,7 +5031,7 @@ index 8583d0b9ce9c87278b56edaf899f03e309e98087..e41e20c5a48315433a9e689c0c7152df
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -395,7 +394,6 @@
+@@ -396,7 +395,6 @@
    "Switch profile",
    "Sync",
    "Tag name",
@@ -5039,7 +5039,7 @@ index 8583d0b9ce9c87278b56edaf899f03e309e98087..e41e20c5a48315433a9e689c0c7152df
    "Telegram bot token",
    "Test card",
    "Text size",
-@@ -418,7 +416,6 @@
+@@ -419,7 +417,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -5047,7 +5047,7 @@ index 8583d0b9ce9c87278b56edaf899f03e309e98087..e41e20c5a48315433a9e689c0c7152df
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -730,5 +727,7 @@
+@@ -731,5 +728,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -9325,7 +9325,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb35c0d672d 100644
+index a05305fad48d84f840f13ddb14f748e2cc3bf0c0..4b8eabcff2dee876ef281276027142f0b31274ae 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9350,7 +9350,7 @@ index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb3
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -9358,7 +9358,7 @@ index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb3
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9367,7 +9367,7 @@ index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb3
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
@@ -9381,7 +9381,7 @@ index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb3
 +  "Mode": "Modus"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d96ed59df2 100644
+index 0cd71014c19e613a5089bb6bf3ffede08b91dd53..210c510dea59e7eb4de4ad8fdfa4e7044d402913 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9406,7 +9406,7 @@ index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d9
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -9414,7 +9414,7 @@ index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d9
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9423,7 +9423,7 @@ index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d9
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
@@ -9437,7 +9437,7 @@ index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d9
 +  "Mode": "Modo"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f974433174e2c 100644
+index 717fa4b7f3b750175d989bf4c574a5439fa56409..be7315c651787a63e7dd571fc69a177812cb714b 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9462,7 +9462,7 @@ index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f9744
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -9470,7 +9470,7 @@ index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f9744
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9479,7 +9479,7 @@ index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f9744
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez.",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
@@ -9493,7 +9493,7 @@ index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f9744
 +  "Mode": "Mode"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c69848136466 100644
+index 1b6e9bc9c59a22f4e635bc50323fdf74e871181e..d314f3cd7912922e327b0fb4a0209525bffc1f67 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9518,7 +9518,7 @@ index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c698
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -9526,7 +9526,7 @@ index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c698
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9535,7 +9535,7 @@ index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c698
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
@@ -9549,7 +9549,7 @@ index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c698
 +  "Mode": "モード"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b71c219782 100644
+index 5bcfa6044794045508d19835b4be64bf47f3539b..9a919d8ef76b091300048f1bd0b47982d595d59a 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9574,7 +9574,7 @@ index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b7
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -9582,7 +9582,7 @@ index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b7
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9591,7 +9591,7 @@ index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b7
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "Não foi possível acessar o GitHub. Verifique sua conexão com a internet e tente de novo.",
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
@@ -9605,7 +9605,7 @@ index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b7
 +  "Mode": "Modo"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 226ea68f0364c6849de8f2406cd747629b354715..d9cb97471b31fc6ccd40d28be71acaa5c44b34ca 100644
+index 64185abe4b4780b54a0513f3c6ce6b8e53abdc95..db9e18a163777bfe30f74bbcb869ce0510be807e 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9630,7 +9630,7 @@ index 226ea68f0364c6849de8f2406cd747629b354715..d9cb97471b31fc6ccd40d28be71acaa5
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -957,6 +974,7 @@
+@@ -958,6 +975,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -9638,7 +9638,7 @@ index 226ea68f0364c6849de8f2406cd747629b354715..d9cb97471b31fc6ccd40d28be71acaa5
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3903,7 +3921,7 @@
+@@ -3905,7 +3923,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9647,7 +9647,7 @@ index 226ea68f0364c6849de8f2406cd747629b354715..d9cb97471b31fc6ccd40d28be71acaa5
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5284,5 +5302,11 @@
+@@ -5286,5 +5304,11 @@
    "Couldn't reach GitHub. Check your internet connection and try again.": "无法连接到 GitHub。请检查你的网络连接，然后重试。",
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",

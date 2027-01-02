@@ -990,10 +990,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bed0e62faf6c012b44d8c9f5d6cc86707c4f2fe0
+index 0000000000000000000000000000000000000000..2c2f8c07d18b430d6d2ea5037d7d1f8e33e99a08
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5312 @@
+@@ -0,0 +1,5314 @@
 +{
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
@@ -6304,7 +6304,9 @@ index 0000000000000000000000000000000000000000..bed0e62faf6c012b44d8c9f5d6cc8670
 +  "A workspace for clips": "Создать или изменить видео",
 +  "Narrate, voice over, edit or convert audio": "Прочитать текст, озвучить видео или обработать звук",
 +  "Mode: {mode}": "Режим · {mode}",
-+  "Mode": "Режим"
++  "Mode": "Режим",
++  "Close internet notices": "Закрыть уведомления о подключении",
++  "Internet notices closed.": "Уведомления о подключении закрыты."
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f45ffd5f4 100644
