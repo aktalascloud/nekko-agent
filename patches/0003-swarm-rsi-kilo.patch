@@ -2032,7 +2032,7 @@ index 0000000000000000000000000000000000000000..4c4fcb2d992ebc3f026fa14e9720a8b4
 +  return { control, activity, reports, message, prepare, busy, enabled: available && activeMode };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6f20d151c 100644
+index cd1ff9069b44cf09ae4d398aa1ee2383139ce333..3f28e8e0accb988b5d0a2318aa7c99f2f9996bed 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -2082,7 +2082,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
 +import { ImageLiveTurn, localStageLabel } from './agent-console/ImageLiveTurn.js';
  import { PictureCanvas, Pictures, type PictureActions } from './agent-console/PictureResult.js';
 -import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
-+import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, canRepeatPicture, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
++import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, repeatParams, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, canRepeatPicture, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
  import { ensureRecommendedOffload } from './agent-console/imageOffload.js';
  import type { StagePhotos } from './agent-console/ImageModeControls.js';
  import { durationText } from './engine/pictureModelText.js';
@@ -2196,7 +2196,18 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      finalizingReply.current = true;
      streamingRef.current = false;
      setStreaming(false);
-@@ -2255,8 +2286,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2237,9 +2268,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+     if (!committed || committed.chatType !== 'image') throw new Error('Choose an image chat before generating an image.');
+     const kept = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...committed.imageParams };
+     // Again repeats the picture's own settings with a fresh seed; the chat's come back after.
+-    let params = again?.meta
+-      ? { ...kept, modelId: again.meta.modelId, steps: again.meta.steps, cfgScale: again.meta.cfgScale, seed: -1, ...againSize(again.meta) }
+-      : kept;
++    let params = again?.meta ? repeatParams(kept, again.meta) : kept;
+     if (!params.modelId) {
+       useStore.getState().pushToast('error', tx('Pick an image model below the chat first.'));
+       return false;
+@@ -2255,8 +2284,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
          window.nekko.engineStatus(),
          window.nekko.engineImageCompanions(params.modelId),
        ]);
@@ -2209,7 +2220,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
          return false;
        }
        let setup = own;
-@@ -2328,6 +2361,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2328,6 +2359,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      }
      // A clip's length stays with the chat: a picture has none.
      const { videoFrames: _length, ...picture } = params;
@@ -2221,7 +2232,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      try {
        const result = await window.nekko.generateImageTurn({ sessionId, prompt, ...(clientMessageId ? { clientMessageId } : {}), params: { ...picture, modelId: params.modelId as string }, ...(supportsOnce || params !== kept ? { once: true } : {}), ...(images.length ? { images, size } : {}) });
        // An accepted retry emits no second event stream. Reload its saved reply.
-@@ -2354,7 +2392,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2354,7 +2390,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     */
    const sendNarration = async (override: string | undefined, admitted?: () => void): Promise<boolean> => {
      if (!session) return false;
@@ -2235,7 +2246,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      if (!RUNNABLE_VOICE_TASKS.has(params.task)) {
        useStore.getState().pushToast('info', voiceTaskNotYet(VOICE_TASKS.find((t) => t.value === params.task)?.label ?? 'This task'));
        return false;
-@@ -2472,10 +2515,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2472,10 +2513,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
      }
@@ -2248,7 +2259,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      if (firstDraft) firstDraftAttempts.add(sessionId);
      const attempt = override === undefined && !imageMode && !streamingRef.current ? {
        sessionId,
-@@ -2564,6 +2608,59 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2564,6 +2606,59 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
      }
      const input = override ?? draft;
@@ -2308,7 +2319,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      if (videoMode) {
        if (pendingImages.length && computerIdOf(sessionId)) {
          useStore.getState().pushToast('info', 'Use a private first frame on the computer that owns this chat. Your draft is unchanged.');
-@@ -2635,17 +2732,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2635,17 +2730,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
      // The `goal` skill: `/goal <condition>` starts a long-running background
      // agent that keeps working until the condition is met (not a one-off turn).
@@ -2329,7 +2340,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
          workspaceId: session?.workspaceId,
          providerId: brain.providerId,
          modelId: brain.modelId,
-@@ -2670,14 +2767,33 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2670,14 +2765,33 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
@@ -2365,7 +2376,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        text: applyWorkflow(text),
        ...(localClipFrame ? { localClipFrame } : images.length ? { images } : {}),
        ...(videos.length ? { videos } : {}),
-@@ -2690,13 +2806,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2690,13 +2804,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
          reason: pick.reason,
        } } : {}),
      };
@@ -2381,7 +2392,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        clearActiveSkills();
        setReuseOffer(null);
        beginTurn(true);
-@@ -2738,6 +2854,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2738,6 +2852,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        }
      }
  
@@ -2389,7 +2400,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      const currentSettings = useStore.getState().settings;
      if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
        && !sendablePaths.length && currentSettings && input.trim() && text === typed
-@@ -3163,6 +3280,25 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3163,6 +3278,25 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // A voice chat holds its Configurations but cannot speak yet: no voice engine runs one (spec/chat/chat-modes-and-configurations.md).
    const voiceMode = (session ? session.chatType : summaryType) === 'voice';
    // Voice, Photo and Video unfold their Configurations inside the message box; Chat keeps its popover.
@@ -2415,7 +2426,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const panelMode = panelModeOf(session ? session.chatType : summaryType);
    const [configurationsOpen, setConfigurationsOpen] = useConfigurationsOpen(session ?? null, setSession);
    // While the Photo setup offers its choice, the empty "Choose a model" block would only say there is none.
-@@ -3180,7 +3316,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3180,7 +3314,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try {
          const photo = typeof source !== 'string' && isHeicPhoto(source)
            ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
@@ -2427,7 +2438,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        }
        catch (e) { toast('error', (e as Error).message); }
      }
-@@ -3191,7 +3330,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3191,7 +3328,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
        return next.slice(0, MAX_EDIT_PHOTOS);
      });
@@ -2436,7 +2447,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
    const [redoing, setRedoing] = useState<string | null>(null);
    const partRedo = useMemo<PartRedoHandlers & { redoing: string | null }>(() => {
-@@ -3265,7 +3404,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3265,7 +3402,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const slashQuery = slashTrigger(draft, caretAt)?.query.toLowerCase() ?? null;
    // The person's own prompts, then their plugins' (#5463). A plugin's goes into a message the person reads and
    // sends; only their own can sit in a chat's system prompt (the pills below, the Mode panel).
@@ -2445,7 +2456,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const pluginPrompts = useStore((s) => s.pluginPrompts);
    const savedPrompts: Array<PromptTemplate & { from?: string }> = pluginPrompts?.length ? [...ownPrompts, ...pluginPrompts] : ownPrompts;
    const slashMatches = slashQuery !== null ? savedPrompts.filter((p) => p.name.toLowerCase().includes(slashQuery)) : [];
-@@ -3278,13 +3417,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3278,13 +3415,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    useEffect(() => {
      if (slashOpen) void useStore.getState().refreshSkills();
    }, [slashOpen]);
@@ -2464,7 +2475,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const saveSkillAction = saveMatches.find(action => action.kind === 'skill');
    const savePromptAction = saveMatches.find(action => action.kind === 'prompt');
    const promptStart = skillMatches.length + Number(!!saveSkillAction);
-@@ -3434,7 +3575,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3434,7 +3573,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      <button type="button" role="option" tabIndex={-1} id={slashOptionId(idx)} aria-selected={idx === slashSelected}
        className={`btn btn-ghost w-full shrink-0 justify-start px-2 text-left ${idx === slashSelected ? 'bg-surface-2' : ''}`}
        onClick={() => pickSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
@@ -2473,7 +2484,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      </button>
    );
  
-@@ -3591,9 +3732,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3591,9 +3730,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        : { ...modelMediaSupport({ modelId: modelId ?? undefined, providerKind, model: activeModel }), ...((videoMode || needsVisionFile) && { image: 'yes' as const }) },
      [modelId, providerKind, activeModel, needsVisionFile, videoMode],
    );
@@ -2490,7 +2501,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const mediaDisabled = mediaSupport.image === 'no' && mediaSupport.video === 'no';
  
    /** Attach paths to the chat (files on disk), remembering any notes about them. */
-@@ -3867,7 +4012,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3867,7 +4010,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const dictating = useDictatingIn(sessionId);
    const finishingVoice = voiceDue.waiting === sessionId;
    const canSendVoice = dictating || finishingVoice;
@@ -2499,7 +2510,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
    // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
    const composerEmpty = !hasComposerPayload && !canSendVoice && !composerStops;
-@@ -3888,8 +4033,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3888,8 +4031,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // (always the selected window's) or a full pane. A wall of transcript windows
    // must not each grow a popup when one provider goes away.
    const drivesChat = surface === 'transcript' ? selected === true : true;
@@ -2513,7 +2524,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        ? unavailableModel
          ? `${unavailableModel} is not available right now${models.length === 0 ? ' (this provider has no models loaded)' : ''}. Select a model again.`
          : models.length === 0
-@@ -3937,7 +4085,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3937,7 +4083,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const transcriptThroughId = (getLiveRun(sessionId) ?? held)?.transcriptThroughId ?? runAnchor;
    // A sent prompt whose turn has not saved it yet stays last, even when the
    // live turn's boundary (a wake-up's anchor, say) cuts it off.
@@ -2522,7 +2533,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const unsaved = preview ?? (messages ? unsavedPrompt(messages, sentPrompt) : null);
    const settled = useMemo(() => {
      const shown = messages && liveTurn ? transcriptBeforeLiveTurn(messages, transcriptThroughId) : messages;
-@@ -4072,7 +4220,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4072,7 +4218,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      && !!modelId && modelId !== AUTO_MODEL_ID && !session.autoModel && session.modelId === modelId && session.providerId === providerId
      && !rowsReadOnly && !computer && !remoteBlock && !otherProfile && !session.savedCopy && !session.archivedAt
      && !session.activeRun && !session.turnFailure?.continueAt && !session.queue?.length
@@ -2531,7 +2542,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      && !imageMode && !voiceMode && !videoMode && surface !== 'transcript'
      && (() => {
        const interruption = describeInterruption(errorNotice, true, activeProvider.label, activeProvider.kind);
-@@ -4085,6 +4233,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4085,6 +4231,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    const renderRow = useCallback(
      (row: TranscriptRow) => (
@@ -2539,7 +2550,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        <TranscriptRowView
          row={row}
          pendingPrompt={row.kind === 'msg' && row.message === preview}
-@@ -4104,8 +4253,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4104,8 +4251,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
          onImageContextMenu={openImageMenu}
          partRedo={voiceMode ? partRedo : undefined}
        />
@@ -2551,7 +2562,16 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    );
    /** Whether one more photo fits with the ones already attached: none of those is dropped to make room. */
    const photoFits = (src: string): boolean => {
-@@ -4238,7 +4389,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4158,7 +4307,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+         setSession(s);
+       }).catch((e: Error) => useStore.getState().pushToast('error', e.message));
+     },
+-    onAgain: (v) => { if (v.missingSource) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
++    onAgain: (v) => { if (v.missingSource || v.meta?.moss?.enhanced) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
+     onSave: (v) => { void saveImageItem({ src: v.src }); },
+   };
+   const pictureActions = useMemo<PictureActions | null>(() => imageMode ? {
+@@ -4238,7 +4387,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // No provider yet still opens the new chat screen: the app's Get started bar leads to Models.
    // No model yet opens it too: the composer's model chip reads "Choose a model" (the old
    // welcome with a full model list under the greeting is gone, so every new chat looks the same).
@@ -2560,7 +2580,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    // Someone's first ever new chat greets them by name, offers three starters picked in setup, and
    // shows a coach line under them until they dismiss it or send (firstPromptIntroGate.ts).
    const firstChat = useStore((s) => shouldShowFirstChat({ cleanStart: cleanStart && !imageMode, settings: s.settings, sessions: s.sessions, setupOpen: s.onboardingOpen, forced: s.devState === 'firstChat' }));
-@@ -4283,7 +4434,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4283,7 +4432,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -2570,7 +2590,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -4306,8 +4458,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4306,8 +4456,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -2581,7 +2601,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
        reported={reportedCtx}
      />
    ) : null;
-@@ -4432,12 +4584,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4432,12 +4582,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      setContextChangeNotice(null);
      store.showNewChat(next.id);
    };
@@ -2596,7 +2616,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      void window.nekko.setSessionOptions(sessionId, patch).then((saved) => {
        if (!saved) return;
        pickedModel.current = { sessionId, providerId: pid, modelId: saved.autoModel ? AUTO_MODEL_ID : mid };
-@@ -4450,7 +4602,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4450,7 +4600,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerProviderId = primary?.providerId ?? providerId;
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
@@ -2606,7 +2626,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -4493,10 +4646,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4492,10 +4643,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The message box as a panel: not on a new chat's greeting.
    const panel = panelWanted && !cleanStart;
@@ -2623,7 +2643,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
    const footRow = <>
                  {agentRow && <FleetRefused sessionId={sessionId} onSend={() => void send()} onRestore={(text) => { setDraft(text); composerRef.current?.focus(); }} />}
                  <div className="composer-foot-row flex min-w-0 items-center gap-2 px-2 pb-2 empty:hidden" data-composer-mode-row>
-@@ -4505,8 +4663,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4504,8 +4660,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
@@ -2636,7 +2656,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                      {promptSuggestions}
                      {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
-@@ -4514,7 +4674,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4513,7 +4671,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      {inChatPane && plusCarries && session?.incognito && <span className="ctl-toggle ctl-toggle-warning whitespace-nowrap" data-incognito-on data-on title={aboutIncognito(INCOGNITO_ON_HINT, isCloudModel)}><IncognitoIcon className="h-3.5 w-3.5" /> {tx('Incognito')}</span>}
                      {(wallWindow || inChatPane) && cache && !streaming && !hasLive && <CacheChip cache={cache} tokens={ctxUsed} auth={activeProvider?.auth} />}
                      {/* A picture costs time here, not tokens. */}
@@ -2645,7 +2665,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                      {imageMode && lastTook !== null && <span className="whitespace-nowrap text-2xs text-ink-faint" title={tx('How long the last picture with this model took on this computer')} data-last-picture-time>{tx('Last one took {time}', { time: durationText(lastTook) })}</span>}
                    </div>
                  </div>
-@@ -4522,7 +4682,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4521,7 +4679,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The chat's details: a row of the composer itself, holding the pieces
    // Settings > What shows has on. In the drawer under the card; in a panel, inside it.
@@ -2654,7 +2674,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
      <div className="composer-details is-open empty:hidden" data-composer-details aria-label={tx('Chat details')}>
        {modelHint && <p role="status" data-model-note className="mb-1 flex items-center gap-2 text-xs" style={{ color: unavailableModel ? 'var(--warning)' : 'var(--accent)' }}><span aria-hidden>●</span>{modelHint}</p>}
        {!modelHint && planUsageNotice && <p role="status" data-plan-usage-note={planUsageNotice.kind} className="mb-1 flex items-center gap-2 text-xs" style={{ color: planUsageNotice.kind === 'near-limit' ? 'var(--warning)' : 'var(--ink-soft)' }}><span aria-hidden>●</span>{planUsageNotice.text}</p>}
-@@ -4688,14 +4848,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4687,14 +4845,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                : undefined}
              footer={
                <>
@@ -2676,7 +2696,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
                    worker={workerName}
-@@ -4707,7 +4870,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4706,7 +4867,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    done={doneSummary}
                    persisted={!streaming && !![...(session?.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.turnStats}
                    blocked={errorNotice ? 'Needs attention' : approval ? 'Waiting for approval' : question ? 'Waiting for your answer' : secretAsk ? `Waiting for ${secretAsk.name}` : null}
@@ -2685,7 +2705,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                  <ChatBackgroundWork tasks={claudeBackground} subAgents={subagentChildren} sessionId={sessionId} live={streaming} />
                  <div role="group" aria-label={tx('Active watches')} className="empty:hidden">
                    <ActiveWatchChips sessionId={sessionId} />
-@@ -4885,7 +5048,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4884,7 +5045,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -2694,7 +2714,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                      session={session}
                      streaming={streaming || !!recovering}
                      onCompacted={onCompacted}
-@@ -4969,7 +5132,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4968,7 +5129,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  <DockSignIn key={activeProvider.id} provider={activeProvider} label={tx('Reconnect ChatGPT')} onSignedIn={notifyModelsChanged} />
                </div>
              )}
@@ -2703,7 +2723,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
              {panel && <ComposerPanelHead queued={queued.length} hidden={panelState.hidden} maximised={panelState.maximised} />}
              {cleanStart && imageMode && session && <div data-photo-setup-slot><PhotoModelSetup session={session} onReady={photoReady} onShown={setPhotoSetupShown} /></div>}
              {/* The resize grip is part of the box: a wide invisible hit area on
-@@ -5010,7 +5173,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5009,7 +5170,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  >
                    <span className="composer-summary-model">{imageMode ? tx('Image') : modelId === AUTO_MODEL_ID ? tx('Fusion') : selectedModelInfo?.name ?? modelId ?? tx('Pick a model')}</span>
                    <span className="composer-summary-meta">
@@ -2712,7 +2732,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                      {session?.offline && ` · ${tx('Offline')}`}
                      {session?.incognito && <>{' · '}<span className="text-warning-text" data-incognito-summary>{tx('Incognito')}</span></>}
                    </span>
-@@ -5142,8 +5305,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5141,8 +5302,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              className={`flex w-full flex-col rounded-lg px-2 py-1 text-left hover:bg-surface-2 ${i === slashSelected ? 'bg-surface-2' : ''} ${slashChecked('skill', sk.name) ? 'bg-accent-soft' : ''}`}
                              onMouseDown={(e) => e.preventDefault()}
                              onClick={() => toggleSlashIndex(i)} onMouseEnter={() => setMenuSel(i)} title={sk.description}>
@@ -2723,7 +2743,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                            </button>
                          ))}
                          {!skillMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching skills')}</p>}
-@@ -5162,7 +5325,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5161,7 +5322,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              onMouseDown={(e) => e.preventDefault()}
                              onClick={() => toggleSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
                              <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('prompt', p.id) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}/{p.name}</span>
@@ -2732,7 +2752,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                            </button>;
                          })}
                          {!slashMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching prompts')}</p>}
-@@ -5181,8 +5344,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5180,8 +5341,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {/* Attachments ride inside the composer, at the top, separated by
                      a hairline. Floated above it they covered the instrument
                      strip. */}
@@ -2747,7 +2767,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                    <div className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-line px-3 py-2" data-composer-attachments>
                      {pendingVideos.map((video, i) => (
                        <div key={`v-${video.slice(0, 24)}-${i}`} className="composer-media-in group relative shrink-0">
-@@ -5231,6 +5398,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5230,6 +5395,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          </button>
                        </div>
                      ))}
@@ -2775,7 +2795,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                      {/* Files attached to the chat, each saying what this model gets from it. */}
                      <AttachedFiles
                        paths={session?.attachedPaths ?? []}
-@@ -5274,17 +5462,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5273,17 +5459,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      ref={composerRef}
                      className="relative min-h-[36px] w-full overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-5 pb-1 pt-3 text-sm leading-[20px] text-ink caret-ink outline-hidden [scrollbar-gutter:stable] empty:before:block empty:before:truncate empty:before:content-[attr(data-placeholder)] empty:before:text-ink-faint"
                      placeholder={remoteBlock ? remoteBlock : imageMode ? (pendingImages.length ? tx('Say what to change…') : tx('Describe your picture: who or what, where, the light, the style…')) : videoMode && !streaming ? (pendingImages.length ? tx('Say what moves in this photo…') : tx('Describe the clip: what happens, how the camera moves…')) : voiceMode ? tx('Type or paste what to say, or attach a file, video or recording') : streaming ? tx('Add a message for the agent…') : ghostSuggestion ?? tx('Message Nekko Agent…  (/ for prompts, @ to attach files)')}
@@ -2796,7 +2816,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                  </div>
                  <div className="composer-bar flex items-center gap-2 px-2 pb-2 pt-1">
                    {imageMode && (<>
-@@ -5355,7 +5543,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5354,7 +5540,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          >
                            <PhotoIcon className="h-3.5 w-3.5 shrink-0" />
                            <span className="flex-1">{tx('Photo / Video')}</span>
@@ -2805,7 +2825,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                          </button>
                          {(mediaDisabled || (mediaSupport.image !== 'yes' || mediaSupport.video !== 'yes')) && (
                            <p className="px-3 pb-1 text-2xs leading-snug text-ink-faint" role="note" data-composer-media-note>
-@@ -5402,7 +5590,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5401,7 +5587,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs hover:bg-surface-2"
                              onClick={() => beginSavePrompt(kind, draft)} onMouseEnter={dismissAttachFly}>
                              {kind === 'skill' ? <WandIcon className="h-3.5 w-3.5 shrink-0" /> : <FileIcon className="h-3.5 w-3.5 shrink-0" />}
@@ -2814,7 +2834,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                            </button>
                          ))}
                          {/* Simple has no strip above the box: its two switches live here. */}
-@@ -5481,7 +5669,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5480,7 +5666,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                        <PickList
                                          rows={allSkills.map((sk) => ({
                                            id: sk.id, title: sk.description, hint: sk.description, checked: activeSkills.some((k) => k.name === sk.name),
@@ -2823,7 +2843,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                                          }))}
                                          onToggle={(id) => { const sk = allSkills.find((k) => k.id === id); if (sk) toggleSkill(sk); }}
                                          onDone={() => closeAttachMenu(true)}
-@@ -5489,7 +5677,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5488,7 +5674,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                      ) : (
                                        <PickList
                                          rows={savedPrompts.map((prompt) => ({
@@ -2832,7 +2852,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                                            label: <span className="min-w-0 max-w-1/2 truncate text-xs text-ink">{prompt.name}</span>,
                                          }))}
                                          onToggle={(id) => { const p = savedPrompts.find((x) => x.id === id); if (p) togglePrompt(p.body); }}
-@@ -5537,13 +5725,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5536,13 +5722,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    {(header || wallWindow || modeInBar) && (
                      <div className="composer-foot-controls flex min-w-0 items-center gap-2" data-composer-foot>
                        {/* Where it runs comes before what it does: +, Run on, then the mode. */}
@@ -2849,7 +2869,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                    <DictationButton key={sessionId} sessionId={sessionId} offerTalk={offerTalk}
                      onTalk={(text) => { voice.onText(text); return voice.onSend(); }}
                      onText={(text, sentence) => { voice.onText(text, sentence); composerRef.current?.focus(); }} onErase={voice.onErase} onEdit={voice.onEdit} onClear={voice.onClear} onSend={voice.onSend} lastWords={voice.lastWords} interpret={session?.interpret} onSession={(s) => { putCachedSession(s); setSession(s); }} />
-@@ -5557,7 +5745,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5556,7 +5742,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          data-composer-action={composerStops ? 'stop' : 'send'}
                          className={`composer-swap ${wallWindow ? 'wall-send' : 'send-avatar'} composer-action action-target composer-bar-button grid shrink-0 place-items-center rounded-full transition-[color,opacity,transform] duration-150 disabled:opacity-40`}
                          onClick={() => composerStops ? void stopReply() : sendComposer()}
@@ -2858,7 +2878,7 @@ index fa5ed788448ea8d06082604dc52a8b4c525148bf..f89a0c6b01f7f65eaf5d389cfa3b48b6
                          title={composerStops ? tx('Stop') : stopAvailable ? tx('Add to the queue') : tx('Send')}
                          aria-label={composerStops ? tx('Stop') : stopAvailable ? tx('Add to queue') : tx('Send')}
                        >
-@@ -5568,10 +5756,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5567,10 +5753,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  </div>
                </div>
                  {panel && detailsRow}

@@ -992,7 +992,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..2281d836d9ab4c4a3d4fc0da8ae922c4daccf2a3
+index 0000000000000000000000000000000000000000..589706d37e54125627349ecc74e9eec4b3acf920
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,5305 @@
@@ -5534,7 +5534,7 @@ index 0000000000000000000000000000000000000000..2281d836d9ab4c4a3d4fc0da8ae922c4
 +  "← Choose a different provider": "← Выбрать другого провайдера",
 +  "↓ Scroll to latest": "↓ К последнему сообщению",
 +  "↻ Refresh": "▪ Обновить",
-+  "★ Starred": "▪ Звездный",
++  "Starred": "Избранное",
 +  "⚡ Automate this agent": "⚡ Автоматизировать этого агента",
 +  "✓ Photo model · on this computer": "Фотомодель · на этом компьютере",
 +  "✓ copied": "Копировать",
@@ -6493,7 +6493,7 @@ index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..f651d6238633b2a441b308ddab1fb4e1818eda8b
+index 0000000000000000000000000000000000000000..73baa4d919c37596681ec45edde8c79abf9e14fc
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
 @@ -0,0 +1,10059 @@
@@ -16083,7 +16083,7 @@ index 0000000000000000000000000000000000000000..f651d6238633b2a441b308ddab1fb4e1
 +  "↓ Scroll to latest": "▪ Свиток к последним",
 +  "↻ Refresh": "▪ Обновить",
 +  "≈{0} saved by code mode": "ПС: {0} сохранён по коду",
-+  "★ Starred": "▪ Звездный",
++  "Starred": "Избранное",
 +  "⚡ Automate this agent": "⚡ Автоматизировать этого агента",
 +  "✏️ Sketch": "Рисунок",
 +  "✏️ Sketch a design": "▪ Нарисовать дизайн",
