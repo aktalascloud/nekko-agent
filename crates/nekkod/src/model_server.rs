@@ -358,7 +358,7 @@ impl Server {
         };
         let id = request.get("modelId").map(nekko_js::display).unwrap_or_default();
         let planned;
-        let request = if !video && launch::is_moss_qizhen(&id) {
+        let request = if !video && launch::is_juggernaut(&id) {
             on_stage("Подготавливаю изображение");
             planned = self.moss_plan(request).await?;
             if planned["preserveOriginals"]["direct"] == true {
@@ -386,7 +386,7 @@ impl Server {
             self.generate_video_with(request, on_stage).await
         } else {
             let first = self.generate_image_with(request, on_stage).await;
-            if launch::is_moss_qizhen(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
+            if launch::is_juggernaut(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
                 self.model.reset_failed_moss(&release.id).await;
                 let mut second = self.generate_image_with(request, on_stage).await;
                 if let Ok(image) = &mut second {
@@ -732,7 +732,7 @@ impl Server {
                 .map(nekko_js::display)
                 .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
         }
-        if launch::is_moss_qizhen(&id) {
+        if launch::is_juggernaut(&id) {
             on_stage("Восстанавливаю детали и проверяю лица");
             crate::moss::finish(&mut result, request["upscale4x"] == true, request.get("preserveOriginals")).await?;
         }
@@ -778,9 +778,7 @@ impl Server {
                     let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                     let status =
                         acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
-                    let (capabilities, defaults) = if launch::is_moss_qizhen(&id) {
-                        (json!(["create", "edit"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
-                    } else if status.is_null() {
+                    let (capabilities, defaults) = if status.is_null() {
                         (json!(["create"]), json!({}))
                     } else if status["ready"] == true {
                         (status["capabilities"].clone(), status["defaults"].clone())
@@ -804,7 +802,7 @@ impl Server {
     /// for a model with no known set.
     pub async fn capabilities(&self, id: &str) -> Vec<String> {
         let Ok(Some(model)) = self.library.find(id).await else { return Vec::new() };
-        if launch::is_moss_qizhen(id) {
+        if launch::is_juggernaut(id) {
             return vec!["create".into(), "edit".into()];
         }
         acquire::image_companion_set_for(&model)
@@ -1020,7 +1018,7 @@ impl SwapBack {
         self.armed = false;
         // Keep a successful MOSS session warm for the next picture. Atomic
         // releases it at the next text load, or the ordinary idle timer does.
-        if !launch::is_moss_qizhen(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
+        if !launch::is_juggernaut(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
             self.model.unload(&self.id).await;
         }
     }

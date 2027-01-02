@@ -24,6 +24,23 @@ class CatalogueTest(unittest.TestCase):
             self.assertGreater(item['bytes'], 0)
             self.assertNotEqual('url' in item, 'source' in item)
 
+    def test_published_sources(self):
+        groups = tool['catalogue']()
+        mirror = 'https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/'
+        for group in groups.values():
+            for item in group['files']:
+                path = item['path']
+                if path.startswith('loras/DR34ML4Y'):
+                    self.assertRegex(item['source'], r'^https://civitai\.com/models/')
+                elif path.endswith('.whl') or path.startswith(('detailers/faces/gpen_', 'detailers/lipsync/', 'audio/sfx/t5gemma-')):
+                    self.assertNotIn(mirror, item['url'])
+                else:
+                    revision, slash, remote = item['url'].removeprefix(mirror).partition('/')
+                    self.assertRegex(revision, '^[0-9a-f]{40}$')
+                    self.assertEqual(remote, path)
+                    self.assertNotIn('gzip', item)
+                    self.assertNotIn('member', item)
+
     def test_downloads(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()

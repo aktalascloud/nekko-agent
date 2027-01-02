@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { ADMIN_NOT_CHARGED } from "./admins.js";
 import { authenticate, type Caller, type Plan } from "./auth.js";
 import { page } from "./confirmations.js";
 import type { Db } from "./db.js";
@@ -227,6 +228,8 @@ export function registerBilling(app: FastifyInstance, db: Db, stripe: Stripe, f:
     if (!known) return reply.code(400).send({ error: "bad-plan" });
     const priceId = interval === "year" ? stripe.cfg.yearly?.[plan as "pro" | "team"] : known;
     if (!priceId) return reply.code(400).send({ error: "bad-interval" });
+    // Before the plan: an admin on Free must not pay by mistake either.
+    if (caller.admin) return reply.code(409).send({ error: "admin-account", message: ADMIN_NOT_CHARGED });
     // One subscription per account: changing or cancelling it is the portal's job.
     if (caller.plan !== "free") return reply.code(409).send({ error: "already-subscribed", plan: caller.plan });
     const found = await resolveCode(body.code, caller.userId);
@@ -255,7 +258,7 @@ export function registerBilling(app: FastifyInstance, db: Db, stripe: Stripe, f:
   app.get("/v1/referrals/me", async (req, reply) => {
     const caller = await gate(req, reply);
     if (!caller) return reply;
-    if (caller.plan === "free" || !settings.referral.enabled) return { eligible: false };
+    if (caller.admin || caller.plan === "free" || !settings.referral.enabled) return { eligible: false };
     return { eligible: true, ...(await summary(db, caller.userId, settings, priceOf)) };
   });
 
@@ -309,7 +312,7 @@ export function registerBilling(app: FastifyInstance, db: Db, stripe: Stripe, f:
       }
       if (event.type === "invoice.paid" && obj.customer && obj.id && typeof obj.amount_paid === "number" && obj.amount_paid > 0) {
         // The referred account's first paid invoice credits whoever invited it; a failure answers 500 and Stripe retries.
-        const result = await creditReferrer(db, stripe, obj.customer, obj.id, settings, priceOf);
+        const result = await creditReferrer(db, stripe, obj.customer, obj.id, settings, priceOf, app.adminEmails);
         req.log.info({ event: event.type, referral: result }, "billing event");
       }
       return { received: true };

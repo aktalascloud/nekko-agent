@@ -218,8 +218,8 @@ fn kept_resident(c: &Child) -> bool {
 }
 
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
-    (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && (other.starts_with("swift/") || crate::launch::is_muse(other)))
+    (atomic && crate::launch::is_juggernaut(other))
+        || (crate::launch::is_juggernaut(target) && (other.starts_with("swift/") || crate::launch::is_muse(other)))
 }
 
 #[derive(Clone, Debug)]
@@ -1227,7 +1227,7 @@ impl ModelServer {
         // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
         // Windows may report enough shared memory even when both models would page.
         // Never evict a running request or override a deliberate resident pin.
-        if atomic || crate::launch::is_moss_qizhen(id) {
+        if atomic || crate::launch::is_juggernaut(id) {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
             loop {
                 let victim = {
@@ -1879,7 +1879,7 @@ impl ModelServer {
     /// A failed MOSS frame can be retried once after clearing its cached state.
     /// Do not disrupt an external request or a user's explicit resident pin.
     pub async fn reset_failed_moss(&self, id: &str) {
-        if !crate::launch::is_moss_qizhen(id) {
+        if !crate::launch::is_juggernaut(id) {
             return;
         }
         let _turn = self.load_chain.lock().await;
@@ -1904,7 +1904,7 @@ impl ModelServer {
             let next = {
                 let mut state = self.state.lock().unwrap();
                 let Some((name, child)) = state.children.iter().find(|(name, _)| {
-                    name.starts_with("swift/") || crate::launch::is_muse(name) || crate::launch::is_moss_qizhen(name)
+                    name.starts_with("swift/") || crate::launch::is_muse(name) || crate::launch::is_juggernaut(name)
                 }) else {
                     return Ok(guard);
                 };
@@ -2361,7 +2361,7 @@ mod tests {
 
     #[test]
     fn local_radeon_switches_only_between_competing_models() {
-        let moss = crate::launch::MOSS_QIZHEN;
+        let moss = crate::launch::JUGGERNAUT;
         assert!(conflicts_on_radeon(moss, false, "text/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S"));
         assert!(conflicts_on_radeon(moss, false, "swift/model"));
         assert!(conflicts_on_radeon("swift/model", true, moss));

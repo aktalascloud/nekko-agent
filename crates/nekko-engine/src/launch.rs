@@ -804,22 +804,11 @@ pub fn diffusion_args(
         }
     }
     // The user can still override the encoder and VAE in the image preset.
-    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
-        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
-        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
-        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
-        if moss_photo_pair().is_some() {
-            args.extend(["--lora-model-dir".into(), MOSS_LORAS.into(), "--lora-apply-mode".into(), "forward".into()]);
-        }
-        let mut tokenizer = file.with_file_name("tokenizer.json");
-        if !tokenizer.is_file()
-            && let Some(local) = std::env::var_os("LOCALAPPDATA")
-        {
-            tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
-        }
+    if let Some([(_, llm), (_, vae), (_, tokenizer)]) = juggernaut_files(model) {
+        paths.entry("llm").or_insert_with(|| json!(llm));
+        paths.entry("vae").or_insert_with(|| json!(vae));
         if !tokenizer.is_file() {
-            return Err("MOSS-Image requires the official Qwen3.5 tokenizer.json beside the model.".into());
+            return Err("Для Juggernaut нужен tokenizer.json из набора MOSS-Image рядом с моделью.".into());
         }
         args.extend([
             "--tokenizer".into(),
@@ -829,7 +818,7 @@ pub fn diffusion_args(
             "-t".into(),
             "8".into(),
             "--steps".into(),
-            "8".into(),
+            "6".into(),
             "--cfg-scale".into(),
             "1".into(),
         ]);
@@ -1024,44 +1013,7 @@ pub const MAX_REF_IMAGES: usize = 4;
 pub const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
 const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
 
-pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
-
-const MOSS_LORAS: &str = "C:/AI/MODELS/loras";
-
-fn moss_photo_pair() -> Option<Value> {
-    let realism = format!("{MOSS_LORAS}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
-    let ultra = format!("{MOSS_LORAS}/ultra_real_moss_v3.safetensors");
-    (cfg!(windows) && std::path::Path::new(&realism).is_file() && std::path::Path::new(&ultra).is_file())
-        .then(|| json!([{"path":realism, "multiplier":0.55}, {"path":ultra, "multiplier":0.4}]))
-}
-
-fn photo_style(prompt: &str) -> bool {
-    let s = prompt.to_lowercase();
-    ![
-        "без lora",
-        "без лор",
-        "no lora",
-        "without lora",
-        "аниме",
-        "anime",
-        "иллюстрац",
-        "illustration",
-        "акварел",
-        "watercolor",
-        "мультяш",
-        "cartoon",
-        "oil painting",
-        "рисунок",
-        "sketch",
-        "логотип",
-        "logo",
-    ]
-    .iter()
-    .any(|key| s.contains(key))
-        && ["фото", "портрет", "реалистич", "photo", "portrait", "realistic", "dslr", "film still"]
-            .iter()
-            .any(|key| s.contains(key))
-}
+pub const JUGGERNAUT: &str = "moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ";
 
 pub fn is_muse(value: &str) -> bool {
     let file = value.rsplit(['/', '\\']).next().unwrap_or(value);
@@ -1077,17 +1029,36 @@ pub fn is_muse(value: &str) -> bool {
     .any(|name| stem.eq_ignore_ascii_case(name))
 }
 
-pub fn is_moss_qizhen(id: &str) -> bool {
-    id.eq_ignore_ascii_case(MOSS_QIZHEN)
+pub(crate) fn juggernaut_files(model: &Value) -> Option<[(&'static str, std::path::PathBuf); 3]> {
+    let file = std::path::Path::new(model.get("path")?.as_str()?);
+    if !file.file_name()?.to_string_lossy().to_ascii_lowercase().starts_with("juggernaut-moss-turbo-") {
+        return None;
+    }
+    let models = file.parent()?.parent()?;
+    let mut tokenizer = file.with_file_name("tokenizer.json");
+    if !tokenizer.is_file()
+        && let Some(local) = std::env::var_os("LOCALAPPDATA")
+    {
+        tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
+    }
+    Some([
+        ("llm", models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")),
+        ("vae", models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")),
+        ("tokenizer", tokenizer),
+    ])
+}
+
+pub fn is_juggernaut(id: &str) -> bool {
+    id.eq_ignore_ascii_case(JUGGERNAUT)
 }
 
 pub fn image_generation_body(request: &Value) -> Result<String, String> {
-    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_qizhen);
+    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_juggernaut);
     let mut profiled;
     let request = if moss {
         profiled = request.clone();
         let obj = profiled.as_object_mut().ok_or("Invalid MOSS request")?;
-        for (k, value) in [("width", 736), ("height", 1104), ("steps", 8), ("cfgScale", 1)] {
+        for (k, value) in [("width", 1152), ("height", 1728), ("steps", 6), ("cfgScale", 1)] {
             obj.entry(k).or_insert(json!(value));
         }
         &profiled
@@ -1142,27 +1113,21 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
             return Err("Тег настроек SD зарезервирован для профиля MOSS.".into());
         }
         let sample = &mut native["sample_params"];
-        sample["sample_method"] = json!("euler");
+        sample["sample_method"] = json!("euler_a");
         sample["scheduler"] = json!("simple");
-        sample["eta"] = json!(0);
+        sample["eta"] = json!(1);
         sample["flow_shift"] = json!(5);
         native["clip_skip"] = json!(-1);
         native["cache_mode"] = json!("cache-dit");
         native["cache_option"] = json!("threshold=0.08,warmup=4,Fn=16,Bn=2");
-        if refs.is_empty()
-            && request["stylePrompt"].as_str().or(prompt).is_some_and(photo_style)
-            && let Some(pair) = moss_photo_pair()
-        {
-            native["lora"] = pair;
-        }
         if refs.len() > 1 {
-            return Err("Для объединения снимков нужна локальная модель Swift Vision.".into());
+            return Err("Для объединения снимков нужна локальная модель Muse Vision.".into());
         }
         if let Some(photo) = refs.first() {
             native["init_image"] = photo.clone();
             native["strength"] = json!(0.68);
             native["hires"] = json!({"enabled": false});
-        } else if request["enable_hr"] != false {
+        } else if request["enable_hr"] == true {
             // The requested size is the final SD frame, before the optional 4x pass.
             let base = |key: &str| {
                 let pixels = request[key].as_f64().unwrap_or_default() as u32;

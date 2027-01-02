@@ -66,7 +66,8 @@ async fn fire(ctx: &Ctx, id: &str) {
     }
     let (store, sid) = (ctx.sessions_of(id), id.to_string());
     let _ = tokio::task::spawn_blocking(move || store.set_options(&sid, &json!({ "turnFailure": failure }))).await;
-    let notice = crate::connectivity::notice(
+    let notice = crate::connectivity::outage_notice(
+        ctx.turns.connectivity().outage(),
         "resuming",
         "Automatically continuing after the internet came back: the agent gets a new message asking it to carry on. This is a new request to the provider and may incur charges.",
     );

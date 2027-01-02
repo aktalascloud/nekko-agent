@@ -3,7 +3,8 @@ import { russian } from '../russian.js';
 const guide = 'https://huggingface.co/FeraVolt/Nekko-AIO-Models';
 const sections = [
   ['E5 · Laya', 'agents'],
-  ['MOSS · LoRA · MODNet', 'photo'],
+  ['Juggernaut Turbo V2', 'photo'],
+  ['GPEN · GaterV3 · ClearReality', 'restore'],
   ['Wan 2.2 · RIFE', 'video'],
   ['Stable Audio 3', 'sfx'],
   ['ACE-Step 1.5 Turbo', 'music'],

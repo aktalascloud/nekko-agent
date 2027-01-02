@@ -312,10 +312,21 @@ pub async fn send(id: &str, rb: reqwest::RequestBuilder) -> Result<reqwest::Resp
             Ok(r)
         }
         Err(e) => {
-            record(id, ev.error(&e));
+            record(id, ev.error(with_cause(&e)));
             Err(Error::Http(e))
         }
     }
+}
+
+/// An error and what caused it, which reqwest leaves out of its own words ("error sending request for url (…)"):
+/// a timeout, a name that wasn't found, a refused connection.
+fn with_cause(e: &dyn std::error::Error) -> String {
+    let mut cause = e.source();
+    while let Some(next) = cause.and_then(|c| c.source()) {
+        cause = Some(next);
+    }
+    // First, so a long address can't push it out of the line.
+    cause.map_or_else(|| e.to_string(), |c| format!("{c}: {e}"))
 }
 
 /// A path with secret-looking segments hidden: Telegram's `bot<id>:<token>`,

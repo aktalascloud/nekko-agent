@@ -1,9 +1,6 @@
 0001-moss-cache-dit.patch
 0002-server-large-images.patch
-0003-int8-w4.patch
 0004-resize.patch
 0005-break-boundaries.patch
-0006-temporal-vae.patch
 0007-unicode-break.patch
-0008-lora-links.patch
 0009-t5-prompts.patch

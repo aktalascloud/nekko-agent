@@ -6,6 +6,7 @@ import { registerAccount, type SignInConfig } from "./account.js";
 import { registerAccountManagement, type AccountManagementOptions } from "./account-management.js";
 import { registerBilling, StripeProvider, type Stripe } from "./billing.js";
 import type { BillingProvider } from "./billing-provider.js";
+import { adminEmailSet, registerAdminPlan } from "./admins.js";
 import { accountGateFrom } from "./auth.js";
 import { clientIp } from "./client-ip.js";
 import { type PasskeyConfig, registerPasskeys } from "./passkeys.js";
@@ -148,6 +149,8 @@ export interface ServerOptions {
   connectorOAuth?: ConnectorOAuthOptions;
   /** Lifecycle email sink; without it account events are silently dropped. */
   lifecycleSink?: LifecycleSink;
+  /** Who may be an admin. ADMIN_EMAILS (admins.ts) unless a test or the local dev server passes its own; the service never does. */
+  adminEmails?: readonly string[];
   /** Team dashboard (staff admin section); merged options. */
   teamDashboard?: TeamDashboardOptions;
   /**
@@ -219,6 +222,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance {
   };
   const gate = accountGateFrom(opts.accountsAllowedDomains, opts.accountsAllowedEmails);
   if (gate) app.decorate("accountGate", gate);
+  if (opts.adminEmails) app.decorate("adminEmails", adminEmailSet(opts.adminEmails));
   // Waitlist mode: on by default; only off when NEKKO_CLOUD_SIGNUP_MODE=open.
   // In waitlist mode new accounts are blocked; existing accounts keep working.
   if (opts.cloudSignupMode !== "open") app.decorate("waitlistMode", true as const);
@@ -481,6 +485,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance {
     registerWebhook(app, opts.db, opts.webhookConfig, opts.githubFetch);
     registerGithubOffers(app, opts.db, features, opts.webhookConfig, opts.githubFetch);
   }
+  registerAdminPlan(app, opts.db);
   // Team dashboard: staff-only admin section (migration 0030, decision 0153).
   registerTeamDashboard(app, opts.db, {
     mailer: opts.mailer,

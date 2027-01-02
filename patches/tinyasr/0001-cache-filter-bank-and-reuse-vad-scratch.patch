@@ -1,8 +1,8 @@
 diff --git a/src/model.rs b/src/model.rs
-index d9b2588..f9d220b 100644
+index b858ae1..a30c019 100644
 --- a/src/model.rs
 +++ b/src/model.rs
-@@ -1350,6 +1350,8 @@ pub struct Model {
+@@ -1602,6 +1602,8 @@ pub struct Model {
      /// "vad_off" text settings; default 0.5 / 0.35).
      pub vad_on: f32,
      pub vad_off: f32,
@@ -11,7 +11,7 @@ index d9b2588..f9d220b 100644
  }
  
  /// A language of the model: its code and how its text is written, all from the model file (TZF3: "lang.K" = code,
-@@ -1788,6 +1790,7 @@ impl Model {
+@@ -2033,6 +2035,7 @@ impl Model {
              langs,
              vad_on,
              vad_off,
@@ -19,7 +19,7 @@ index d9b2588..f9d220b 100644
          })
      }
  
-@@ -2420,7 +2423,7 @@ impl Model {
+@@ -2677,7 +2680,7 @@ impl Model {
          if t < 16 {
              return None;
          }
@@ -29,7 +29,7 @@ index d9b2588..f9d220b 100644
      }
  
 diff --git a/src/vad.rs b/src/vad.rs
-index 2acc62e..c900d44 100644
+index 05915f9..c900d44 100644
 --- a/src/vad.rs
 +++ b/src/vad.rs
 @@ -1,3 +1,4 @@
@@ -37,7 +37,7 @@ index 2acc62e..c900d44 100644
  //! Silero VAD v5 / v6 (16 kHz branch of silero_vad.onnx): speech probability per 512-sample chunk.
  //!
  //! STFT as a convolution (256-sample window, hop 128) -> magnitude -> 4 convolutions (k=3) with ReLU -> LSTM cell
-@@ -90,36 +91,68 @@ impl Vad {
+@@ -90,39 +91,68 @@ impl Vad {
          })
      }
  
@@ -46,22 +46,24 @@ index 2acc62e..c900d44 100644
 +    /// `gemm` returns pooled `Vec<f32>` buffers).
      pub fn chunk(&self, st: &mut VadState, x: &[f32]) -> f32 {
          assert_eq!(x.len(), CHUNK);
--        // context + chunk, reflect-padded by 64 on the right
+-        // context + chunk, reflect-padded by 64 on the right; sanitize non-finite/huge samples so
+-        // NaN/Inf cannot permanently poison the LSTM hidden state
 -        let n = CTX + CHUNK;
 -        let mut a = vec![0.0; n + 64];
 +        const N: usize = CTX + CHUNK;
 +        let mut a = [0.0f32; N + 64];
          a[..CTX].copy_from_slice(&st.ctx);
--        a[CTX..n].copy_from_slice(x);
+-        for (dst, &v) in a[CTX..n].iter_mut().zip(x) {
+-            *dst = if v.is_finite() { v.clamp(-1e6, 1e6) } else { 0.0 };
 +        for i in 0..CHUNK {
 +            let v = x[i];
 +            a[CTX + i] = if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 };
-+        }
+         }
          for i in 0..64 {
 -            a[n + i] = a[n - 2 - i];
 +            a[N + i] = a[N - 2 - i];
          }
--        st.ctx.copy_from_slice(&x[CHUNK - CTX..]);
+-        st.ctx.copy_from_slice(&a[n - CTX..n]);
 +        st.ctx.copy_from_slice(&a[N - CTX..N]);
          // STFT magnitudes: 4 frames x 129 bins (time-major)
 -        let t = (a.len() - 256) / 128 + 1;
@@ -71,7 +73,10 @@ index 2acc62e..c900d44 100644
 +        let mut frames = [0.0f32; 4 * 256];
 +        for i in 0..4 {
 +            frames[i * 256..(i + 1) * 256].copy_from_slice(&a[i * 128..i * 128 + 256]);
-+        }
+         }
+-        let spec = gemm(&frames, t, &self.basis, None);
+-        let mut h: Vec<f32> = spec.chunks_exact(258).flat_map(|r| (0..129).map(move |k| (r[k] * r[k] + r[129 + k] * r[129 + k]).sqrt())).collect();
+-        let (mut frames, mut ch) = (t, 129);
 +        let spec = gemm(&frames, 4, &self.basis, None);
 +        // Ping-pong fixed scratch buffers (max conv input = 4 * 129 * 3 = 1548 floats = 6 KiB)
 +        let mut buf_a = [0.0f32; 4 * 129];
@@ -83,10 +88,7 @@ index 2acc62e..c900d44 100644
 +            for k in 0..129 {
 +                dst[k] = (r[k] * r[k] + r[129 + k] * r[129 + k]).sqrt();
 +            }
-         }
--        let spec = gemm(&frames, t, &self.basis, None);
--        let mut h: Vec<f32> = spec.chunks_exact(258).flat_map(|r| (0..129).map(move |k| (r[k] * r[k] + r[129 + k] * r[129 + k]).sqrt())).collect();
--        let (mut frames, mut ch) = (t, 129);
++        }
 +        let (mut nf, mut ch) = (4usize, 129usize);
 +        let mut use_a = true;
          for c in &self.convs {
@@ -127,7 +129,7 @@ index 2acc62e..c900d44 100644
          let gh = gemm(&st.h, 1, &self.w_hh, None);
          for j in 0..H {
              let g = |k: usize| gi[k * H + j] + gh[k * H + j];
-@@ -131,21 +164,3 @@ impl Vad {
+@@ -134,21 +164,3 @@ impl Vad {
          sigmoid(z)
      }
  }

@@ -181,6 +181,9 @@ pub struct Machine {
     external_bin: ExternalBin,
     gpu: tokio::sync::Mutex<Option<Cached<Option<GpuStats>>>>,
     engine_gpu: tokio::sync::Mutex<Option<Cached<Option<GpuStats>>>>,
+    meter: tokio::sync::Mutex<Option<Cached<Option<GpuStats>>>>,
+    #[cfg(windows)]
+    adapters: std::sync::Arc<std::sync::Mutex<crate::adapters::Sampler>>,
     cpu: tokio::sync::Mutex<(sysinfo::System, Option<Instant>)>,
     speeds: crate::measured::MeasuredSpeeds,
     activity: std::sync::Arc<crate::activity::Sampler>,
@@ -210,6 +213,9 @@ impl Machine {
             external_bin,
             gpu: tokio::sync::Mutex::new(None),
             engine_gpu: tokio::sync::Mutex::new(None),
+            meter: tokio::sync::Mutex::new(None),
+            #[cfg(windows)]
+            adapters: std::sync::Arc::default(),
             cpu: tokio::sync::Mutex::new((sysinfo::System::new(), None)),
             speeds,
             activity: std::sync::Arc::default(),
@@ -298,7 +304,36 @@ impl Machine {
         self.data_dir.as_deref()
     }
 
-    /// `gpu:stats`: one probe at a time, shared by every caller inside the TTL.
+    /// `gpu:stats`: every GPU for the meters, the integrated one included.
+    /// What models are placed by stays [`Machine::gpu_stats`], which this
+    /// equals everywhere but Windows.
+    pub async fn gpu_meter(&self) -> Option<GpuStats> {
+        let mut cache = self.meter.lock().await;
+        if let Some(c) = cache.as_ref()
+            && c.at.elapsed() < GPU_TTL
+        {
+            return c.value.clone();
+        }
+        let (base, adapters) = tokio::join!(self.gpu_stats(), self.adapters());
+        let stats = crate::adapters::merge(base, &adapters);
+        *cache = Some(Cached { at: Instant::now(), value: stats.clone() });
+        stats
+    }
+
+    #[cfg(windows)]
+    async fn adapters(&self) -> Vec<crate::adapters::Adapter> {
+        let sampler = self.adapters.clone();
+        tokio::task::spawn_blocking(move || sampler.lock().unwrap_or_else(|e| e.into_inner()).read())
+            .await
+            .unwrap_or_default()
+    }
+
+    #[cfg(not(windows))]
+    async fn adapters(&self) -> Vec<crate::adapters::Adapter> {
+        Vec::new()
+    }
+
+    /// The GPUs models are placed on: one probe at a time, shared by every caller inside the TTL.
     pub async fn gpu_stats(&self) -> Option<GpuStats> {
         let mut cache = self.gpu.lock().await;
         if let Some(c) = cache.as_ref()

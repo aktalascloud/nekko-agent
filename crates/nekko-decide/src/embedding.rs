@@ -41,19 +41,25 @@ impl Embedder {
 
     /// E5 expects a query: or passage: prefix supplied by the caller.
     pub fn embed(&mut self, texts: &[&str]) -> Result<(Vec<Vec<f32>>, usize), String> {
-        let mut result = Vec::with_capacity(texts.len());
+        let mut rows = texts
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| self.tokenizer.encode(s, true).map(|row| (i, row)))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        // One request contains at most 32 texts. Group the longest first so a short
+        // tail never forces another full-width attention batch. Keep caller order.
+        if rows.len() > 8 {
+            rows.sort_by_key(|(_, row)| std::cmp::Reverse(row.len()));
+        }
+        let mut result = vec![Vec::new(); texts.len()];
         let mut tokens = 0;
-        for batch in texts.chunks(8) {
-            let rows = batch
-                .iter()
-                .map(|&s| self.tokenizer.encode(s, true))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())?;
-            let width = rows.iter().map(|r| r.len()).max().unwrap_or_default();
+        for rows in rows.chunks(8) {
+            let width = rows.iter().map(|(_, row)| row.len()).max().unwrap_or_default();
             let shape = [rows.len(), width];
             let mut ids = vec![1i64; rows.len() * width];
             let mut mask = vec![0i64; ids.len()];
-            for (i, row) in rows.iter().enumerate() {
+            for (i, (_, row)) in rows.iter().enumerate() {
                 tokens += row.len();
                 for (j, &id) in row.get_ids().iter().enumerate() {
                     ids[i * width + j] = id.into();
@@ -77,9 +83,9 @@ impl Embedder {
             if dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
                 return Err("Unexpected E5 output shape".into());
             }
-            for (i, row) in rows.iter().enumerate() {
+            for (i, (original, row)) in rows.iter().enumerate() {
                 let start = i * width * WIDTH;
-                result.push(pool(&data[start..start + row.len() * WIDTH])?);
+                result[*original] = pool(&data[start..start + row.len() * WIDTH])?;
             }
         }
         Ok((result, tokens))

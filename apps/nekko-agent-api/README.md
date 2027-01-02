@@ -162,7 +162,11 @@ For loopback testing, generate design tokens with the website build, then start 
 - `GET /v1/auth/config`, `POST /v1/auth/session`, `GET /v1/auth/me`,
   `DELETE /v1/auth/session`: sign-in.
   `GET /v1/auth/me` also answers `account.staff` (a Nekko team account) and
-  `account.features` (`{billing}`: what this account may see).
+  `account.features` (`{billing}`: what this account may see). `account.plan` is the plan in
+  use. An admin (`src/admins.ts`) also gets `account.admin` (`{chosenPlan}`).
+- `PUT /v1/staff/preview-plan {plan}`: an admin uses Free, Pro or Team without billing
+  ([spec](../../spec/platform/admin-plan-switch.md)). 404 for anyone else. Gates and quotas read
+  `caller.plan`; only billing reads `caller.billedPlan`, and it starts no checkout for an admin.
 - `/v1/features`, `/v1/staff/features`: **switches for unreleased Cloud features**
   (decision 0092, [spec](../../spec/platform/plans-and-billing.md)). Each is `off`
   (the default), `team` (team accounts only) or `on` (everyone). `GET /v1/features`
@@ -283,8 +287,9 @@ await sendTransactional(db, mailer, {
 }); // "sent" | "duplicate" | "suppressed" | "off"; throws when the send fails
 ```
 
-`NEKKO_POSTAL_ADDRESS` is the address in the footer of newsletters and lifecycle emails. Newsletters need a team dashboard admin, and nothing adds the first one: after they have signed in once, run
-`insert into staff_members (user_id, role) select id, 'admin' from users where lower(email) = lower('…') and email_verified;`
+`NEKKO_POSTAL_ADDRESS` is the address in the footer of newsletters and lifecycle emails. Newsletters need a team dashboard admin: an email on `ADMIN_EMAILS` (`src/admins.ts`, fixed in code), proven at sign-in, with the `admin` role. Migration `0048` gives the role to those who had signed in by then; an admin adds the others with `POST /v1/staff/members`.
+If nobody listed had signed in when `0048` ran, there is no admin to do that. Once one of them has signed in, give the first one the role in the database. It does nothing for an email that is not proven, and the service still refuses one that is not on `ADMIN_EMAILS`:
+`insert into staff_members (user_id, role) select id, 'admin' from users where lower(email) = lower('…') and email_verified on conflict (user_id) do update set role = 'admin';`
 
 ## Logs and alerts
 
@@ -489,7 +494,7 @@ Postgres in memory (PGlite; `DEV_DATA_DIR` keeps it in a folder) and a stand-in
 for Supabase Auth on the same port: email codes are printed to the console
 (`DEV_CODE=123456` fixes them), and Apple, GitHub and Google sign in at once as
 `<provider>-dev@example.com`. New accounts start on `DEV_PLAN` (default `pro`).
-Emails are printed to the console, newsletters included (`NEKKO_ADMIN_EMAILS=you@example.com`
+Emails are printed to the console, newsletters included (`DEV_ADMIN_EMAILS=you@example.com`
 makes that account a dashboard admin); with `RESEND_API_KEY` set they really go out,
 so sign up `delivered@resend.dev` or your own address.
 Point the desktop at it with `NEKKO_CLOUD_URL=http://127.0.0.1:4330`, the

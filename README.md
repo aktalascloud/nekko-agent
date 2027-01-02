@@ -13,11 +13,13 @@ Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
 
 **[Models on Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Choose a group for chat, vision, memory, speech or media. From the release source folder run `py -3.13 -B scripts/download-aio.py --list`, then replace `--list` with e.g. `chat vision agents`. SHA-256 is checked before saving. Some custom media exports require manual setup.
 
+The [download guide](docs/aio-gpt.md) covers 47 files. The downloader can fetch 46, including third-party sources. Sign in to Civitai for the [Wan LoRA](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md). Optional [speech packs](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) are separate.
+
 FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
 
-**Windows release** · [0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) · Muse R3 by default, Atomic r17, SD r17, TinyASR and Tiny Vanya F1.
+**Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
 
-**Current source** · [30 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
 
 **Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
 
@@ -52,7 +54,7 @@ For private work, select a local chat model, keep the swarm local, turn off sync
 | Feature | Local workflow |
 |---|---|
 | Prompts | Attach references or continue from the last result. [Media skills](skills) refine descriptions of scenes, motion and audio. Requests and outputs stay in the conversation. |
-| Photos | MOSS Qizhen V4 Q8 ACTCAL, 736 × 1104, eight steps, Cache-DiT and two optional realism LoRAs. Generate, restyle, combine references, edit a region or enhance an existing image. |
+| Photos | [Juggernaut MOSS Turbo V2 Q8_0 LSQ](https://huggingface.co/FeraVolt/Nekko-AIO-Models#photo) · 1152 × 1728 in six steps with Cache-DiT. Generate, edit, combine or restore photos in chat. |
 | Preservation | Muse suggests the edit region. Restore source pixels outside the feathered mask. MODNet puts a subject on a second background without redrawing the face. Full scene changes can affect likeness. |
 | Detail | YuNet selects up to two faces, GPEN restores them and SFace checks similarity. GaterV3 Restore runs at 1×. ClearReality enlarges new photos 4× unless you ask for “no upscale”. |
 | Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y LoRA, Wan VAE input, LightVAE Pro output and Cache-DiT. Generate from text or a photo, restore and enlarge 480p to 720p, interpolate to 24 fps with RIFE and export MP4. Segments support up to 60 seconds. |
@@ -90,7 +92,7 @@ These [measurements](docs/perf-history.md#muse-r17) span several builds and cali
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 | TinyASR INT4 | Synthetic Russian command, 46,065 samples, 7 paired runs during compilation | **62.223 → 60.618 ms** |
 | Tiny Vanya F1 | 2.325 s Russian weather question, warm CPU worker, median of 5 | **60.14 ms** |
-| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
+| [Juggernaut Turbo V2 · GaterV3 and ClearReality](docs/perf-history.md#juggernaut-r18) | 1152 × 1728 → 4608 × 6912, two warm post-processing runs | **1.69 + 1.11 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 | ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
 | RIFE 4.6 | 13 → 25 frames, 720p PNG, including startup and file I/O | **3.973 s** |

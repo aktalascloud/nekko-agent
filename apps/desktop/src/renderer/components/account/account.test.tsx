@@ -7,6 +7,7 @@ import { liveStore } from '../../tests/liveStore.js';
 vi.mock('../../store.js', (original) => liveStore(original as never));
 
 import { accountLine, howLong, syncGlance } from './cloudGlance.js';
+import { activeProfile } from '../../profiles.js';
 import { membership, MembershipCard } from './MembershipCard.js';
 import { earn, milestoneRows, MILESTONES, readEarned, type MilestoneFacts } from './milestoneRules.js';
 import { MilestonesView } from './Milestones.js';
@@ -55,7 +56,7 @@ describe('membership card', () => {
     expect(team.stats.map((s) => s.value)).toEqual(['86', '94']);
   });
   it('falls back to the email when there is no name', () => {
-    expect(renderToStaticMarkup(<MembershipCard {...base} name="" status={cloud()} action={null} />)).toContain('>alex</h3>');
+    expect(renderToStaticMarkup(<MembershipCard {...base} name="" status={cloud()} action={null} profile={activeProfile(null)} onPicture={() => {}} />)).toContain('>alex</h3>');
   });
 });
 

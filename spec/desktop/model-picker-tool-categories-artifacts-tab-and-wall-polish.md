@@ -48,3 +48,27 @@ A saved Swift chat should reopen with its selected model even if the built-in se
 ## Windows fork 0.12.1028
 
 The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
+
+## One list with details (#6382)
+
+**User intent:** See and change everything about a local model where it is picked: where its file is, its engine, draft, context, speed and memory, whether it is loaded, here or on another computer. Local models come first. Loading one must not make the person hunt for it in a long list.
+
+Design: [model-picker-progressive-disclosure-design-v5.html](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/model-picker-progressive-disclosure-design-v5.html).
+
+- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred, Recent, then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred and Recent stay shortcuts; every model is also in its own group. Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
+- **Local and Cloud are set apart (#6415, 2027-01-02).** 40 of space and a tinted heading divide them: `--accent-2` for Local, Petrol for Cloud, always with its icon and word. Under the search, **Local** and **Cloud** jump to their part and the one in view is lit; a folded part opens first. If the list ends before the requested heading can reach the top, the requested part stays lit until you scroll back up. The row is there only when both kinds are, and while searching the same place holds the All, Local and Cloud filter.
+- **Local and Cloud fold.** Pressing the heading folds that part, and the heading then says what is inside (models and how many are loaded, or the providers). It stays at the top while its part scrolls, so a long list folds from anywhere. Both start open; what is folded is kept on this device. A search looks in both.
+- **Groups move** inside their own part. Drag a heading, or use its up and down arrows. The order is kept on this device. A group never moved takes its natural place.
+- **Computers.** A group is named for its computer, with VRAM and RAM in use under the name. On a Mac the two are one memory, which the details explain. Every downloaded model is listed; local lists are not shortened.
+- **Loading in place.** Each local row has Load or Unload, here and on a connected computer that allows it. A loaded row has a dot, the word Loaded, its memory and its context. When the row moves, it stays at the same place on the screen and the list moves around it, with keyboard focus still on its button. If something else loads a model, the rows in view stay put.
+- **Details** open beside the list, or in its place in a narrow window. The name, Make default, the star and close stay fixed while the rest scrolls. **Always show details** is on by default and kept on this device.
+- **This computer's models** show first what most people need: use, load, recommended settings (with why, and Undo), memory now and with the model, whether it fits, estimated speed, context and about (with the file's path). Engine, Draft model, Memory, Start-up and Expert are folded below. An engine's download shows its progress. Delete asks first.
+- **Context** moves in 1K steps. Typed values save on Enter or blur, and Reset saves immediately. Slider edits save once the slider rests, or when leaving the model details if sooner.
+- **Info buttons** explain a control in place, under its name.
+- **Draft models** say what our tests found for speed and for whether answers change, and say so when nothing was measured.
+- **Another computer's models** show facts, memory, use and load. Load uses the model’s saved preset on that computer without sending it to the picker. Its load settings are still changed on that computer; **Manage models on** its name opens them.
+- **Cloud models** show context window, prices, strength and the account's usage. Each account's tab has a thin bar for its current session limit.
+- Picking a model keeps the picker open, so its details can be read. Changes apply at once; the footer says **Changes applied**. A question asked from the picker (install, delete) does not close it.
+- Inline and read-only pickers (a board, the agent window) keep the plain list without details. Phones: [#6383](https://github.com/nekko-labs/nekko-agent/issues/6383).
+
+**Status:** Implemented in the shared desktop renderer. Unit tests, and a hidden Electron journey with synthetic models (`apps/desktop/e2e/model-picker.e2e.ts`). Not yet checked in the packaged app or with a real second computer.

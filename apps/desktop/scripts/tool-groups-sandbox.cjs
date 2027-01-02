@@ -4,7 +4,7 @@
 const { app, BrowserWindow, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const cp = require('node:child_process');
+const writeGif = require('./evidence-gif.cjs');
 const out = process.env.NEKKO_COMPONENT_OUT;
 if (!out) throw Error('Launch through tool-groups-integration.cjs');
 const kind = process.env.NEKKO_TEST_REVISION ? 'before' : 'after';
@@ -31,7 +31,6 @@ app.whenReady().then(async () => {
   const clicks = {
     turn: "document.querySelector('[data-scene=turn] button').click()",
     failing: "document.querySelector('[data-scene=failing] button').click()",
-    explore: "(() => { const b = [...document.querySelectorAll('[data-scene=turn] button')].find(b => b.textContent.includes('Looked through the code')); if (!b) throw Error('Missing explore group'); b.click(); })()",
   };
   const shot = async (scene, name) => {
     await sleep(250);
@@ -41,47 +40,43 @@ app.whenReady().then(async () => {
     report.captures.push(file);
   };
   const text = scene => run(`document.querySelector('[data-scene=${scene === 'turn' ? 'turn' : scene === 'failing' ? 'failing' : 'live'}]').textContent`);
+  const rows = scene => run(`document.querySelectorAll('[data-scene=${scene === 'turn' ? 'turn' : scene === 'failing' ? 'failing' : 'live'}] li').length`);
   try {
     await win.loadFile(path.join(out, 'index.html')); await sleep(650);
     if (!await run("document.body.textContent.includes('Finished turn')")) throw Error('Fixture did not mount: ' + await run('document.body.textContent.slice(0,500)'));
     report.checks.push('real ActivityGroup mounted');
     for (const theme of ['light', 'dark']) {
       await run(`document.documentElement.dataset.theme='${theme === 'light' ? 'light' : 'dark'}'`);
-      await shot('turn', `${theme}-turn-collapsed`);
-      await run(clicks.turn); await sleep(150);
-      await shot('turn', `${theme}-turn-open`);
+      await shot('turn', `${theme}-turn`);
+      await shot('failing', `${theme}-failing`);
       if (kind === 'after') {
-        const t = await text('turn');
-        for (const want of ["Read the project's guidance", 'Looked through the code', 'Edited 3 files', 'Run the shared tests and 1 more', 'Committed and pushed']) {
-          if (!t.includes(want)) throw Error(`Missing group headline ${want}: ${t}`);
-        }
-        await run(clicks.explore); await sleep(150);
-        await shot('turn', `${theme}-turn-group-open`);
-        await run(clicks.explore); await sleep(100);
-        report.checks.push(`${theme}: purpose groups and headlines`);
+        // Nothing merged or folded: a row per call in the finished turns.
+        if (await rows('turn') !== 14) throw Error('Finished turn lost rows: ' + await rows('turn'));
+        if (await rows('failing') !== 3) throw Error('Failed turn lost rows: ' + await rows('failing'));
+        if (!(await text('failing')).includes('1 failed')) throw Error('Failure not marked');
+        await run(clicks.turn); await sleep(100);
+        if (await rows('turn') >= 14) throw Error('A run no longer folds on click');
+        await run(clicks.turn); await sleep(100);
+        report.checks.push(`${theme}: a row per call, folding only on click`);
       }
-      await run(clicks.turn); await sleep(100);
-      await shot('failing', `${theme}-failing-collapsed`);
-      await run(clicks.failing); await sleep(150);
-      await shot('failing', `${theme}-failing-open`);
-      if (kind === 'after' && !(await text('failing')).includes('1 failed')) throw Error('Failure not marked');
-      await run(clicks.failing); await sleep(100);
     }
     // The live turn filling, one call at a time.
     await run("document.documentElement.dataset.theme='light'");
     const motion = path.join(runDir, 'motion'); fs.mkdirSync(motion, { recursive: true });
     const liveRect = await run(rects.live);
-    liveRect.height = 190;
+    liveRect.height = 230;
     let frame = 0;
     for (let step = 0; step < 7; step++) {
+      // The first live item is a thought, so step N has N calls.
+      if (kind === 'after' && await rows('live') !== step) throw Error(`Live step ${step} shows ${await rows('live')} rows`);
       for (let f = 0; f < 8; f++) {
         fs.writeFileSync(path.join(motion, `${String(frame++).padStart(3, '0')}.png`), (await win.capturePage(liveRect, { stayHidden: true, stayAwake: false })).toPNG());
         await sleep(90);
       }
       await run('window.__advance()');
     }
-    if (kind === 'after' && !(await text('live')).includes('Looking through the code')) throw Error('Live group headline missing: ' + await text('live'));
-    cp.execFileSync('ffmpeg', ['-y', '-framerate', '10', '-i', path.join(motion, '%03d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(runDir, 'live.mp4')], { stdio: 'ignore', windowsHide: true });
+    await shot('live', 'light-live');
+    writeGif(path.join(runDir, 'live.gif'), fs.readdirSync(motion).sort().map(f => fs.readFileSync(path.join(motion, f))), 10);
     report.checks.push('live recording');
     report.background = { visible: win.isVisible(), focused: win.isFocused() };
     if (win.isVisible() || win.isFocused()) report.errors.push('Background verification visibility/focus invariant failed');

@@ -29,7 +29,7 @@ import {
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON, AuthenticatorTransport, RegistrationResponseJSON } from "@simplewebauthn/server";
-import { account, type UserRow } from "./account.js";
+import { accountFor, type UserRow } from "./account.js";
 import { accountAllowed, authenticate, issueToken } from "./auth.js";
 import type { Db } from "./db.js";
 
@@ -181,7 +181,7 @@ export function registerPasskeys(
       [key.id, result.authenticationInfo.newCounter, result.authenticationInfo.credentialBackedUp, result.authenticationInfo.credentialDeviceType],
     );
     const token = await issueToken(db, user.id, clean(body.label, 60) || null);
-    return reply.code(201).send({ token, account: account(user) });
+    return reply.code(201).send({ token, account: await accountFor(db, user, req.server.adminEmails) });
   });
 
   // ----------------------------------------------------------------- manage

@@ -68,6 +68,12 @@ describe('livePools', () => {
   const gpu = { source: 'nvidia-smi', devices: [], totalMB: 24 * 1024, usedMB: 15 * 1024, freeMB: 9 * 1024 } as never;
   const system = { cpuPct: 10, cpuCores: 16, memUsedMB: 20 * 1024, memTotalMB: 64 * 1024 };
 
+  it('draws models where they load, not what the monitors show', () => {
+    const pools = (g: object) => livePools({ gpu: g as never, system, unified: false, models: [], loading: [], reserveBytes: null }).map((p) => [p.key, p.totalBytes / GB]);
+    expect(pools({ source: 'windows', devices: [], unified: true, totalMB: 18 * 1024, usedMB: 1024, freeMB: 17 * 1024 })).toEqual([['ram', 64]]);
+    expect(pools({ source: 'llama-server', devices: [], unified: true, totalMB: 18 * 1024, usedMB: 1024, freeMB: 17 * 1024, placement: { totalMB: 30 * 1024, usedMB: 1024, freeMB: 29 * 1024 } })).toEqual([['vram', 30], ['ram', 64]]);
+  });
+
   it('puts every loaded model on the live readings, the rest as other apps', () => {
     const parts = breakdown(plan(), { contextTokens: 16384, parallelSlots: 2 }, 40);
     const pools = livePools({

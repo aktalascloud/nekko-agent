@@ -28,11 +28,11 @@ def media_turns(api, photos, output):
     ]:
         action = 'combine' if name == 'background' else name
         video = action == 'animate'
-        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-                      cfgScale=1, steps=4 if video else 8, seed=281238)
+                      cfgScale=1, steps=4 if video else 6, seed=281238)
         if action == 'generate':
-            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
+            params.update(width=1152, height=1728, enable_hr=False, upscale4x=True)
         opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
         if attachments:
             opts['images'] = attachments
@@ -168,7 +168,7 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, t
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert 'Muse-Glimmer' in selected and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
-        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        assert selected in ids and any('Juggernaut-MOSS-Turbo' in name for name in ids), ids
         # A side-by-side calibration shares the projector, never the API identity.
         stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
         muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
@@ -246,6 +246,23 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, t
             assert len(api('decide:embed', {'input': strings[i % 2]})['data']) == 1
             times.append(1000 * (time.perf_counter() - then))
         print('E5 single median ms', round(statistics.median(times), 2))
+        # Interleave long passages and short queries so each original batch
+        # pays for padding. Compare every returned index with a single-item call.
+        mixed = ['passage: ' + ('Соблюдайте порядок. ' * (24 if i % 8 == 0 else 1)) + str(i) for i in range(24)]
+        def embed_batch(values):
+            data = post(port, 'v1/embeddings', dict(body, input=values), scoped(body['model']))['data']
+            return [entry['embedding'] for entry in data]
+        expected = [embed_batch([s])[0] for s in mixed]
+        times = []
+        for attempt in range(6):
+            then = time.perf_counter()
+            actual = embed_batch(mixed)
+            if attempt:
+                times.append(1000 * (time.perf_counter() - then))
+        similarity = min(sum(a*b for a, b in zip(got, want, strict=True))
+                         for got, want in zip(actual, expected, strict=True))
+        assert similarity > .99999, similarity
+        print('E5 mixed 24 median ms', round(statistics.median(times), 2), 'min cosine', similarity, flush=True)
         for text, expected in [('С карты дважды списали деньги. Верните вторую оплату.', 'billing'),
                                ('I cannot sign in. Please reset my password.', 'account')]:
             request = {'state': text, 'questions': {'team': {

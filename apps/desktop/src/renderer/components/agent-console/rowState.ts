@@ -12,10 +12,10 @@ import { createContext, useCallback, useContext, useState } from 'react';
 export const RowMemoryContext = createContext<Map<string, unknown> | null>(null);
 export const RowKeyContext = createContext<string | null>(null);
 
-export function useRowState<T>(name: string, initial: T): [T, (next: T | ((prev: T) => T)) => void] {
+export function useRowState<T>(name: string, initial: T, sharedKey?: string): [T, (next: T | ((prev: T) => T)) => void] {
   const memory = useContext(RowMemoryContext);
   const row = useContext(RowKeyContext);
-  const key = memory && row ? `${row}:${name}` : null;
+  const key = memory ? sharedKey ?? (row ? `${row}:${name}` : null) : null;
   const [value, setValue] = useState<T>(() => (key && memory!.has(key) ? (memory!.get(key) as T) : initial));
   const set = useCallback(
     (next: T | ((prev: T) => T)) => {

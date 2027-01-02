@@ -2,16 +2,16 @@
 
 [Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-В ветке `main` 30 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
+В ветке `main` 27 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-The four series on `main` contain 30 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
+The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [7b05136b6](https://github.com/nekko-labs/nekko-agent/commit/7b05136b6f740532c5dea9c6e6ce913b67f2d052) | [4](series) |
+| Nekko Agent | [7b8800124](https://github.com/nekko-labs/nekko-agent/commit/7b8800124dc6c74b85b0fcbca24b32fdf7ed5f72) | [4](series) |
 | Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
-| stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
-| TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [3](tinyasr/series) |
+| stable-diffusion.cpp | [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9) | [6](stable-diffusion.cpp/series) |
+| TinyASR | [1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) | [3](tinyasr/series) |
 
 [stdio.patch](../vendor/agent-browser/stdio.patch) уже есть в исходной Неко. Это отдельный адаптер браузера. The upstream browser adapter is outside the four fork series.
 
@@ -53,12 +53,9 @@ Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes
 |---|---|---|
 | [01](stable-diffusion.cpp/0001-moss-cache-dit.patch) | Кэширование промежуточных блоков MOSS между Fn и Bn | MOSS Cache-DiT boundaries |
 | [02](stable-diffusion.cpp/0002-server-large-images.patch) | Разбор крупных изображений без переполнения стека | Large image arguments in sd-server |
-| [03](stable-diffusion.cpp/0003-int8-w4.patch) | INT8 и W4 на AVX2, точный расчёт для −128 | AVX2 and optional AVX-VNNI with signed input handling |
 | [04](stable-diffusion.cpp/0004-resize.patch) | Масштабирование за два прохода | Two-pass resize and row filtering |
 | [05](stable-diffusion.cpp/0005-break-boundaries.patch) | Разбор BREAK на границах слов | BREAK token boundaries |
-| [06](stable-diffusion.cpp/0006-temporal-vae.patch) | Однократная сборка фрагментов видео в VAE и обработка ошибок | Temporal VAE tile assembly with slice_assign |
 | [07](stable-diffusion.cpp/0007-unicode-break.patch) | BREAK внутри слов на разных языках | Unicode word handling |
-| [08](stable-diffusion.cpp/0008-lora-links.patch) | Ссылки LoRA с проверкой пути внутри каталога моделей | LoRA symlinks limited to the model root |
 | [09](stable-diffusion.cpp/0009-t5-prompts.patch) | Обработка многострочных запросов T5 и UMT5 за один проход | UTF-8 prompt normalization |
 
 ## TinyASR
