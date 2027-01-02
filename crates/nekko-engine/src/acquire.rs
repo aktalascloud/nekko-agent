@@ -437,7 +437,9 @@ pub fn image_companion_status(model: &Value, dir: &str, beside: &Map<String, Val
     if let Some(defaults) = crate::launch::juggernaut_files(model) {
         let mut files = Vec::with_capacity(defaults.len());
         for (role, default) in defaults {
-            let chosen = model["preset"]["diffusion"][role].as_str().filter(|v| !v.is_empty())
+            let chosen = model["preset"]["diffusion"][role]
+                .as_str()
+                .filter(|v| !v.is_empty())
                 .or_else(|| beside.get(role).and_then(Value::as_str));
             let path = chosen.map(std::path::Path::new).unwrap_or(&default);
             let mut file = json!({"role": role, "name": path.file_name().unwrap_or_default().to_string_lossy()});

@@ -55,8 +55,12 @@ fn admit(session: &mut Value, opts: &Value) -> Result<Option<v::ImageStart>, Str
     {
         for (key, value) in saved {
             match value {
-                Some(v) => { s.insert(key.into(), v); }
-                None => { s.shift_remove(key); }
+                Some(v) => {
+                    s.insert(key.into(), v);
+                }
+                None => {
+                    s.shift_remove(key);
+                }
             }
         }
     }
