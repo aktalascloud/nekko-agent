@@ -633,7 +633,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..175085a7551affbb244a268b9e0884f54209bffe
+index 0000000000000000000000000000000000000000..1fc9b3be239b674caadd75abe663282b8800e2f1
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,307 @@
@@ -864,7 +864,7 @@ index 0000000000000000000000000000000000000000..175085a7551affbb244a268b9e0884f5
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `b91a9c40f`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `25e7e411e`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -977,7 +977,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..3fe34c0a3e195a9201d11de782ff51fd
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 49e8f986c4a54ce8513ea0671118c87245128da2..2479c0a51ec138fa111b47a03611bd31007243e2 100644
+index 79bb634cd3665cebabeb2ca91a0ea54a7fcf2236..f78f380bfa28d9064a819cfe7b1d0bcd29866aa1 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me

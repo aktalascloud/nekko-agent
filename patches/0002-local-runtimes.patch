@@ -6925,7 +6925,7 @@ index 6cf7b14abbb344d73671a5f85aa43897e726aa50..e9cd993c99a760838fbd03eb3e34c2bf
        </svg>
        <div className="member-plan" data-testid="account-plan">{m.plan}</div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
-index 8e2968124192266e0dfcbf283640378231ecc84e..a11cd69eb3701667fe08ee2d6a09d61db0f8af99 100644
+index 962021826c17de544879b8ab74c43027248fa114..ed941dba32cc353f87f6f407cd0e56fdc2192016 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 @@ -1,3 +1,4 @@
@@ -6933,7 +6933,7 @@ index 8e2968124192266e0dfcbf283640378231ecc84e..a11cd69eb3701667fe08ee2d6a09d61d
  import { memo, useEffect, useMemo, useRef, useState } from 'react';
  import { purposeHeadline, shortLiveStatus, summarizePurposes, summarizeThought, summarizeToolCall, toolPurpose, truncateWords, type LiveActivity, type PurposeCall } from '@nekko-agent/shared';
  import { ToolActivityIcon, toolIconKind, purposeIconKind } from './ToolActivityIcon.js';
-@@ -112,10 +113,10 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
+@@ -123,10 +124,10 @@ function ToolActivityGroupBody({ items, streaming = false, toolActivity, pending
    // The live state (thinking, writing, waiting) is the status line under the
    // conversation; the group only says what its steps did and are doing.
    const summary = paused
@@ -6945,9 +6945,9 @@ index 8e2968124192266e0dfcbf283640378231ecc84e..a11cd69eb3701667fe08ee2d6a09d61d
 +    : blocked > 0 && blocked === tools.length ? (russian ? 'Действия не выполнялись' : 'Nothing ran')
 +    : toolCount ? summarizePurposes(calls.filter((_, index) => !wasBlocked(tools[index].result))) : (russian ? 'Анализ завершён' : 'Thought it through');
    const ordinary = agents.length === 0 && !watchOnly;
-   // A deliberate expansion should reach the calls in one click. Keep the
-   // automatic live preview compact and preserve groups that separate work.
-@@ -259,6 +260,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
+   // The tip lists each group with its count, then lone calls by their purpose.
+   const hoverText = [summary, ...rows.flatMap((r) => (r.kind === 'group' ? [`• ${rowHeadline(r, false)} (${r.calls.length})`] : r.step.item.kind === 'tool' ? [`• ${rowHeadline(r, false)}`] : []))].join('\n');
+@@ -203,6 +204,12 @@ function IndexedStepRow({ step, stateKey, streaming, total, toolActivity, pendin
  /** "0.4s", "12s", "2m 5s": sub-second calls keep a decimal, since most tools are. */
  export function fmtElapsed(ms: number): string {
    const s = Math.max(0, ms) / 1000;
@@ -6960,7 +6960,7 @@ index 8e2968124192266e0dfcbf283640378231ecc84e..a11cd69eb3701667fe08ee2d6a09d61d
    if (s < 10) return `${s.toFixed(1)}s`;
    if (s < 60) return `${Math.round(s)}s`;
    const m = Math.floor(s / 60);
-@@ -314,7 +321,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
+@@ -263,7 +270,7 @@ const StepRow = memo(function StepRow({ index, stateKey, item, live, quietSince
      item.kind === 'tool' ? (item.call.name === 'spawn_agent' ? 'agent' : item.call.name === 'agent_watch' ? 'watch' : 'tool') : item.kind;
    const headline =
      item.kind === 'reasoning'
@@ -9243,7 +9243,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 7e57f2a9e72d266fc665bb02b00385c8783dcae7..0a0526a0aa04392af531bebf7d5730f2f0791b3f 100644
+index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..3aa50833e18f90484ebd0a3bf43e6c7e9d1157bd 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9286,7 +9286,7 @@ index 7e57f2a9e72d266fc665bb02b00385c8783dcae7..0a0526a0aa04392af531bebf7d5730f2
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index d3d77816337d5ba097299d2d67289c2dcf06432b..f730cd88f8fc700b92795a894ba6dd84d2b1e53d 100644
+index 14b315fdb9d0c75928142e941796f851bebdf76e..df3fb798321eb5c7adc3e3fea86f12a996bad8ff 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9329,7 +9329,7 @@ index d3d77816337d5ba097299d2d67289c2dcf06432b..f730cd88f8fc700b92795a894ba6dd84
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index ab3d38001bf89200375b3122f55504c1aea12ea8..20b1568c3a29dfa00d9ad86b285c1866316308de 100644
+index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..467c42f22a236f6c39f926967e4713dd22bba7b0 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9372,7 +9372,7 @@ index ab3d38001bf89200375b3122f55504c1aea12ea8..20b1568c3a29dfa00d9ad86b285c1866
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index da4115f11b962d9045e7f5caf4e2463d7253f996..eec187dd9e1ea48180c2851daa575263f65febd6 100644
+index 51a81ecebfbd135e2434fd2ba8777da360c422d8..d4a4253d9ea4e851ed5f035e0fd118b17ddc87fe 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9415,7 +9415,7 @@ index da4115f11b962d9045e7f5caf4e2463d7253f996..eec187dd9e1ea48180c2851daa575263
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 861ff46408cc2fce79bfdcfb75b74ba2961f8986..2283a97112807b621d79bd42b348589c47067e6c 100644
+index 334511f18527a7c8937f8d435a68a92a1513a743..9b21ddd178ac3caa7ed5976ec0642037cbb1870a 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9458,7 +9458,7 @@ index 861ff46408cc2fce79bfdcfb75b74ba2961f8986..2283a97112807b621d79bd42b348589c
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 76ae125da11637374a659c6704830f23c7b6c492..c01e2b84ca3f623821d07304198c157a6499d828 100644
+index 226ea68f0364c6849de8f2406cd747629b354715..b3fb1f509b78f985785026249175c568493f9ce0 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@

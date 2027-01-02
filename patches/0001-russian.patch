@@ -990,7 +990,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..96ef82d2f383a6710a66f6eabc6acc1930199622
+index 0000000000000000000000000000000000000000..ff33112a1c9a9ac36b7b75e77d67f01ffcbaf671
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,5306 @@
@@ -1158,7 +1158,7 @@ index 0000000000000000000000000000000000000000..96ef82d2f383a6710a66f6eabc6acc19
 +  "Waits for a computer to be free": "Ждёт, когда освободится компьютер",
 +  "Waits for your yes": "Ждёт подтверждения",
 +  "What every agent should know": "Что должны знать все агенты",
-+  "What you see while a reply is being written. Finished steps fold to one line.": "Что показывать во время ответа. Завершённые шаги сворачиваются в одну строку.",
++  "What you see of a reply's steps: a row for each, or one line you can open.": "Показывать каждый шаг отдельно или свернуть все шаги в одну строку.",
 +  "When agents ask first and how they delegate": "Когда запрашивать разрешение и как поручать задачи",
 +  "Who goes first": "Приоритет",
 +  "Searching…": "Поиск…",
