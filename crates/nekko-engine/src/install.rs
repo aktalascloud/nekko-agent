@@ -952,9 +952,13 @@ impl Installer {
         if signal.aborted() {
             return Err("This operation was aborted".into());
         }
-        // Stop a running server only now that the new build is here.
-        (self.before_replace)().await;
-        clear_except(dir, file);
+        let live = std::path::Path::new(dir);
+        let transaction = tempfile::Builder::new()
+            .prefix(".update-")
+            .tempdir_in(&self.engine_dir)
+            .map_err(|e| format!("Cannot stage the engine: {e}"))?;
+        let stage = transaction.path().join("new");
+        let dir = stage.to_str().ok_or("Invalid engine staging path")?;
         self.extract(file, dir).await?;
         if let Some(companion) = companion {
             // CUDA's runtime libraries ship separately; the server needs them beside it.
@@ -987,15 +991,21 @@ impl Installer {
         if signal.aborted() {
             return Err("This operation was aborted".into());
         }
+        let bin = live.join(std::path::Path::new(&bin).strip_prefix(&stage).map_err(|e| e.to_string())?);
         let mut record = Map::new();
         record.insert("binPath".into(), json!(bin));
         record.insert("backend".into(), json!(backend));
         record.insert("buildId".into(), json!(build_id));
         record.insert("version".into(), json!(tag));
         record.insert("installedAt".into(), crate::num((self.now)()));
-        nodefs::mkdir_p(&self.engine_dir)?;
-        std::fs::write(self.record_path(), nekko_js::stringify_pretty(&Value::Object(record), "  "))
-            .map_err(|e| e.to_string())?;
+        let next = transaction.path().join("record");
+        std::fs::write(&next, nekko_js::stringify_pretty(&Value::Object(record), "  "))
+            .map_err(|e| format!("Cannot stage engine settings: {e}"))?;
+        (self.before_replace)().await;
+        if signal.aborted() {
+            return Err("This operation was aborted".into());
+        }
+        activate(transaction, live, std::path::Path::new(&self.record_path()))?;
         Ok(None)
     }
 
@@ -1028,13 +1038,21 @@ impl Installer {
                 ),
             ]
         };
+        let mut errors = Vec::new();
         for (cmd, args) in attempts {
-            if self.io.run(cmd, args, 300_000).await.is_some() {
-                let _ = std::fs::remove_file(archive);
-                return Ok(());
+            match self.io.run_with_status(cmd.clone(), args, 300_000).await {
+                Some((0, _)) => {
+                    let _ = std::fs::remove_file(archive);
+                    return Ok(());
+                }
+                Some((code, text)) => {
+                    let detail: String = text.trim().chars().take(240).collect();
+                    errors.push(format!("{cmd} exited {code}: {detail}"));
+                }
+                None => errors.push(format!("{cmd} could not start or timed out")),
             }
         }
-        Err("no archive tool available (tried tar, unzip, PowerShell)".into())
+        Err(errors.join("; "))
     }
 
     /// Remove a managed install; an external binary is never touched (`uninstall`).
@@ -1070,19 +1088,75 @@ impl Installer {
     }
 }
 
-/// Empty a build folder of everything but the archive about to be unpacked.
-fn clear_except(dir: &str, keep: &str) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for entry in entries.filter_map(|e| e.ok()) {
-        let p = path::join(&[dir, &entry.file_name().to_string_lossy()]);
-        if p == keep {
-            continue;
+/// No awaits between moving the live directory and publishing its record.
+fn activate(tx: tempfile::TempDir, live: &std::path::Path, record: &std::path::Path) -> Result<(), String> {
+    use std::fs::rename;
+    let old = tx.path().join("old");
+    let new = tx.path().join("new");
+    rename(live, &old)
+        .map_err(|e| format!("Cannot replace the engine: {e}. Close any running llama tools and retry."))?;
+    let mut switched = false;
+    let result = rename(&new, live).and_then(|()| {
+        switched = true;
+        rename(tx.path().join("record"), record)
+    });
+    if let Err(error) = result {
+        let rollback = if switched { rename(live, &new) } else { Ok(()) };
+        if let Err(e) = rollback.and_then(|()| rename(&old, live)) {
+            let saved = tx.keep();
+            return Err(format!(
+                "Engine update failed: {error}. Restore failed: {e}. Backup: {}",
+                saved.join("old").display()
+            ));
         }
-        let meta = std::fs::symlink_metadata(&p);
-        let _ = match meta {
-            Ok(m) if m.is_dir() => std::fs::remove_dir_all(&p),
-            _ => std::fs::remove_file(&p),
-        };
+        return Err(format!("Engine update failed: {error}. Previous engine restored."));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::activate;
+    use std::fs;
+
+    #[test]
+    fn record_failure_restores_the_entire_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let live = root.path().join("live");
+        let record = root.path().join("engine.json");
+        fs::create_dir(&live).unwrap();
+        fs::write(live.join("old.dll"), "old").unwrap();
+        fs::write(&record, "previous").unwrap();
+        let tx = tempfile::tempdir_in(root.path()).unwrap();
+        fs::create_dir(tx.path().join("new")).unwrap();
+        fs::write(tx.path().join("new/new.dll"), "new").unwrap();
+        // No staged record: publication fails after switching directories.
+        assert!(activate(tx, &live, &record).unwrap_err().contains("restored"));
+        assert_eq!(fs::read_to_string(record).unwrap(), "previous");
+        assert_eq!(fs::read_to_string(live.join("old.dll")).unwrap(), "old");
+        assert!(!live.join("new.dll").exists());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn locked_tokenizer_never_leaves_a_mixed_install() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let live = root.path().join("live");
+        let record = root.path().join("engine.json");
+        fs::create_dir(&live).unwrap();
+        let exe = live.join("llama-tokenize.exe");
+        fs::write(&exe, "old").unwrap();
+        fs::write(&record, "old").unwrap();
+        let _lock = fs::OpenOptions::new().read(true).share_mode(1).open(&exe).unwrap();
+        assert!(fs::remove_file(&exe).is_err());
+        let tx = tempfile::tempdir_in(root.path()).unwrap();
+        fs::create_dir(tx.path().join("new")).unwrap();
+        fs::write(tx.path().join("new/llama-tokenize.exe"), "new").unwrap();
+        fs::write(tx.path().join("record"), "new").unwrap();
+        let expected = if activate(tx, &live, &record).is_ok() { "new" } else { "old" };
+        assert_eq!(fs::read_to_string(record).unwrap(), expected);
+        assert_eq!(fs::read_to_string(exe).unwrap(), expected);
     }
 }
 
