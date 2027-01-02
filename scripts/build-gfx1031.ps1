@@ -8,6 +8,10 @@ param(
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..'))
+if ((git config --local --type=bool --default=false --get nekko.buildInRepo) -eq 'true') {
+    & "$PSScriptRoot/enter-build-workspace.ps1"
+    if (!$Tools) { $Tools = $env:NEKKO_BUILD_TOOLS }
+}
 if (!$IsWindows -or !$Tools) { throw 'Specify -Tools for the Windows x64 toolchain' }
 $kit=(Resolve-Path -LiteralPath $Tools).Path
 New-Item .scratch -ItemType Directory -Force | Out-Null
