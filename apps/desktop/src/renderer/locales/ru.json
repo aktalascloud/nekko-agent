@@ -5308,5 +5308,7 @@
   "A workspace for clips": "Создать или изменить видео",
   "Narrate, voice over, edit or convert audio": "Прочитать текст, озвучить видео или обработать звук",
   "Mode: {mode}": "Режим · {mode}",
-  "Mode": "Режим"
+  "Mode": "Режим",
+  "Close internet notices": "Закрыть уведомления о подключении",
+  "Internet notices closed.": "Уведомления о подключении закрыты."
 }
