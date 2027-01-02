@@ -12097,7 +12097,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..bffbc37bb718dfe2c7cf8a366755aae5
      body.insert("output_format".into(), json!("png"));
      Ok(nekko_js::stringify(&Value::Object(body)))
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
-index 41e8433b6fdb88de2505be07dda438431768d47e..978c7ba923f59922d792e0f0db00ad7481d7485a 100644
+index 41e8433b6fdb88de2505be07dda438431768d47e..211d5d0a09ec3a91d5e6b518d475fe499791c85f 100644
 --- a/crates/nekko-engine/src/library.rs
 +++ b/crates/nekko-engine/src/library.rs
 @@ -58,6 +58,11 @@ pub fn model_modality(
@@ -12105,7 +12105,7 @@ index 41e8433b6fdb88de2505be07dda438431768d47e..978c7ba923f59922d792e0f0db00ad74
  ) -> &'static str {
      let arch = architecture.unwrap_or("");
 +    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
-+        || test(regex!(r"(?i)^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
++        || test(regex!(r"^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
 +    {
 +        return "image";
 +    }
@@ -12460,15 +12460,19 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..35adb1ab32743a3768fea526ce229b5e
      fn lan_bind_needs_a_key() {
          for settings in [
 diff --git a/crates/nekko-engine/tests/image_families.rs b/crates/nekko-engine/tests/image_families.rs
-index 755662c319e8b2a486ec0e068e2ae729a4ed112b..921a8be69ec464db92eb41c119b2caa746040e20 100644
+index 755662c319e8b2a486ec0e068e2ae729a4ed112b..92668e4e099346bb1b855c22d798ffc73efde034 100644
 --- a/crates/nekko-engine/tests/image_families.rs
 +++ b/crates/nekko-engine/tests/image_families.rs
-@@ -281,6 +281,34 @@ fn native(body: &Value) -> Value {
+@@ -281,6 +281,38 @@ fn native(body: &Value) -> Value {
      serde_json::from_str(&p[start..p.find("</sd_cpp_extra_args>").unwrap()]).unwrap()
  }
  
 +#[test]
 +fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
++    assert_eq!(
++        nekko_engine::library::model_modality(None, Some("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf"), false, None),
++        "image"
++    );
 +    assert!(launch::is_moss_profile(launch::MOSS_QIZHEN));
 +    assert!(launch::is_moss_profile(launch::MOSS_JUGGERNAUT));
 +    assert!(!launch::is_moss_profile("moss/other"));

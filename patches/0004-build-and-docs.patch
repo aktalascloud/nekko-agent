@@ -195,13 +195,15 @@ index 11a7d9c717efbed3373206a660469d1e7c4d3165..cc3fa090f9c1cf44119084099ac3e052
        - uses: actions/checkout@v7
 diff --git a/.github/workflows/polaris-packages.yml b/.github/workflows/polaris-packages.yml
 new file mode 100644
-index 0000000000000000000000000000000000000000..3ded0c1ddb3ef96d026e4434ec0356ec09b0aeec
+index 0000000000000000000000000000000000000000..c8526d87cb57e8534270efa30bb220497ddd9487
 --- /dev/null
 +++ b/.github/workflows/polaris-packages.yml
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +name: Polaris Windows components
 +on:
 +  workflow_dispatch:
++  push:
++    branches: ['polaris/build-*']
 +permissions:
 +  contents: read
 +jobs:
