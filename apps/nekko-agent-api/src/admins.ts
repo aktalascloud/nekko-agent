@@ -62,6 +62,11 @@ export const ADMIN_NOT_CHARGED = "Admins are not charged. Pick a plan under Use 
 
 const PLANS: ReadonlySet<unknown> = new Set<Plan>(["free", "pro", "team"]);
 
+/** Orders plan switches and unused-machine deletion for one account, even without a staff row. */
+export async function lockPlanSwitch(tx: Db, userId: string): Promise<void> {
+  await tx.query("select pg_advisory_xact_lock(hashtext('plan-switch:' || $1::text))", [userId]);
+}
+
 /** The switch: an admin uses another plan. Billing is not involved. */
 export function registerAdminPlan(app: FastifyInstance, db: Db): void {
   app.put("/v1/staff/preview-plan", async (req, reply) => {
@@ -73,7 +78,8 @@ export function registerAdminPlan(app: FastifyInstance, db: Db): void {
     const plan = (req.body as { plan?: unknown } | null | undefined)?.plan;
     if (!PLANS.has(plan)) return reply.code(400).send({ error: "bad-plan" });
     return db.transaction(async (tx) => {
-      // Locked, then read again: two switches at once, or a role taken away meanwhile, are seen in order.
+      await lockPlanSwitch(tx, caller.userId);
+      // Also lock the staff row so a concurrent role change is seen in order.
       await tx.query("select 1 from staff_members where user_id = $1 for update", [caller.userId]);
       const now = await planOf(tx, caller.userId, app.adminEmails);
       if (!now.admin) return reply.code(404).send({ error: "not-found" });
