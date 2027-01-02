@@ -1,7 +1,7 @@
 import { KILO, rankedKilo } from '../../../atomic/kilo.js';
 import { engineText } from '../../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { composerMenuAnchor } from '../composerMenu.js';
 import { pickerPlacement } from './pickerPlacement.js';
 import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
@@ -30,6 +30,7 @@ import { formatBytes, formatTokens } from '../runtimes/verdict.js';
 import { CloudModelPanel, ModelPane, OtherLocalPanel } from './ModelPane.js';
 import { serverOf, usePickerServers } from './usePickerServers.js';
 import { useRowFollow } from './useRowFollow.js';
+import { reducedMotion } from '../../motion.js';
 import { tx, useTexts, msg } from '../../texts.js';
 
 // Search, Effort, padding, a column heading, and room to reach a model row.
@@ -39,6 +40,8 @@ const LIST_WIDTH = 420;
 const PANE_WIDTH = 400;
 /** The details of Automatic, where a model's key would be. */
 const AUTO_KEY = '__automatic__';
+/** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
+const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
 
 // The load controls and their planner come with the first local model looked at.
 const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
@@ -619,6 +622,47 @@ export function ModelPicker({
     setFolded(next);
     saveFoldedParts(next);
   };
+  /** The part at the top of the list, lit in the row above it that jumps between the two. */
+  const [partInView, setPartInView] = useState<PickerPart>('local');
+  const clampedJump = useRef<{ limit: number; lastTop: number } | null>(null);
+  useEffect(() => {
+    clampedJump.current = null;
+    if (!open) setPartInView('local');
+  }, [open, q]);
+  const partTop = (id: PickerPart) => {
+    const list = scroller.current;
+    const el = list?.querySelector(`[data-model-part="${id}"]`);
+    return list && el ? list.scrollTop + el.getBoundingClientRect().top - list.getBoundingClientRect().top : null;
+  };
+  const spyParts = () => {
+    const list = scroller.current;
+    const cloudTop = partTop('cloud');
+    if (!list || cloudTop === null) return;
+    // A clamped jump may share its destination with the other heading. Keep the
+    // requested part lit on the way there and until scrolling back up.
+    const jump = clampedJump.current;
+    if (jump && jump.limit === list.scrollHeight - list.clientHeight && list.scrollTop >= jump.lastTop) {
+      jump.lastTop = list.scrollTop;
+      return;
+    }
+    clampedJump.current = null;
+    // At the very end Cloud counts as reached: a short one never gets to the top.
+    const end = list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+    setPartInView(end || list.scrollTop >= cloudTop - 40 ? 'cloud' : 'local');
+  };
+  const jumpTo = (id: PickerPart) => {
+    // Opened first, so its real place is what the list scrolls to.
+    if (folded.includes(id)) flushSync(() => fold(id));
+    const list = scroller.current;
+    const top = partTop(id);
+    if (!list || top === null) return;
+    const limit = list.scrollHeight - list.clientHeight;
+    clampedJump.current = top > limit ? { limit, lastTop: list.scrollTop } : null;
+    setPartInView(id);
+    // The next Tab goes into the part, not back to the top of the list.
+    list.querySelector<HTMLElement>(`[data-model-part="${id}"] [data-model-part-toggle]`)?.focus({ preventScroll: true });
+    list.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
   /**
    * Local and Cloud, each under a heading that folds it. The heading stays at
    * the top while its part scrolls, so a long list folds from anywhere. A
@@ -627,7 +671,7 @@ export function ModelPicker({
   const part = (id: PickerPart) => {
     const mine = families.filter((f) => isLocal(f) === (id === 'local'));
     const rows = mine.map((f) => familyGroup(f, visibleProviders));
-    if (q || !rows.some(Boolean)) return rows;
+    if (q || !rows.some(Boolean)) return rows.filter(Boolean);
     const open = !folded.includes(id);
     const Icon = id === 'local' ? LaptopIcon : CloudIcon;
     const count = groups.filter((g) => servesLocalModels(g.provider) === (id === 'local'));
@@ -635,11 +679,11 @@ export function ModelPicker({
     const total = count.reduce((n, g) => n + g.models.length, 0);
     const summary = id === 'cloud' ? mine.map(groupName).join(', ')
       : [total === 1 ? tx('1 model') : tx('{n} models', { n: total }), ...(loaded ? [tx('{n} loaded', { n: loaded })] : [])].join(' · ');
-    return <section key={id} className="mt-3" aria-label={id === 'local' ? tx('Local models') : tx('Cloud models')} data-model-part={id}>
-      <h3 className="sticky top-0 z-10 border-t border-line bg-surface">
-        <button type="button" className="quiet-row w-full text-sm" aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
+    return <section key={id} className="mt-(--q-group) [[data-model-part]+&]:mt-(--q-section)" aria-label={id === 'local' ? tx('Local models') : tx('Cloud models')} data-model-part={id}>
+      <h3 className="sticky top-0 z-10 bg-surface pb-1">
+        <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
-          <Icon className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
+          <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="size-4" aria-hidden="true" /></span>
           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
         </button>
@@ -804,6 +848,9 @@ export function ModelPicker({
   const popup = () => {
     const searching = !!q;
     const bothKinds = providers.some((p) => servesLocalModels(p)) && providers.some((p) => !servesLocalModels(p));
+    const parts = [part('local'), part('cloud')];
+    // A part with nothing to list has no heading to jump to.
+    const partsShown = parts.every((p) => !Array.isArray(p));
     const details = pane();
     const listShown = !(narrow && details);
     const effortInPane = !!details && shownKey === currentKey;
@@ -832,8 +879,15 @@ export function ModelPicker({
             </button>
           ))}
         </div>}
+        {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
+          {([['local', tx('Local'), LaptopIcon], ['cloud', tx('Cloud'), CloudIcon]] as const).map(([id, label, Icon]) => (
+            <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
+              <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>{label}
+            </button>
+          ))}
+        </nav>}
         {/* The list keeps its own place when rows move (useRowFollow), so the browser must not. */}
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto scroll-pt-10 overscroll-contain px-1 [overflow-anchor:none]" role="listbox" aria-label={tx('Model')} data-model-scroll>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto scroll-pt-10 overscroll-contain px-1 [overflow-anchor:none]" role="listbox" aria-label={tx('Model')} onScroll={spyParts} data-model-scroll>
           {providers.length === 0 && <p className="px-3 py-1 text-2xs text-ink-faint">{tx('No provider configured.')}</p>}
           {providers.length > 0 && groups.length === 0 && (
             <p className="px-3 py-1 text-2xs text-ink-faint">{q ? tx('No models match.') : pending ? tx('Loading models…') : tx('No models available.')}</p>
@@ -850,8 +904,7 @@ export function ModelPicker({
           </div>}
           {pinnedGroup(tx('★ Starred'), starred, 'starred')}
           {pinnedGroup(tx('Recent'), recentModels, 'recent')}
-          {part('local')}
-          {part('cloud')}
+          {parts}
           {q && groups.length === 0 && hasPane && <button type="button" className="btn btn-ghost mx-2 text-xs" onClick={() => { setOpen(false); useStore.getState().setView('modelserver'); }}>{tx('Find a new model')}</button>}
         </div>
         {!effortInPane && footer}

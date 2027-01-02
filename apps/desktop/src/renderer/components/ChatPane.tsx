@@ -140,7 +140,7 @@ import { EditModelOffer } from './agent-console/EditModelOffer.js';
 import { MAX_EDIT_PHOTOS, stageFirstPhoto, excessPhotos, editSize, photoFiles, photoSize, readPhoto } from './agent-console/photoEdit.js';
 import { ImageLiveTurn, localStageLabel } from './agent-console/ImageLiveTurn.js';
 import { PictureCanvas, Pictures, type PictureActions } from './agent-console/PictureResult.js';
-import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, canRepeatPicture, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
+import { saveStageFields, stageSettings, stageWrite, awaitStage, againSize, repeatParams, captureFlight, clipShapeFrom, editChoice, lastPictureTime, pictureVersions, playFlight, canRepeatPicture, readPictureModels, switchedParams, type PictureVersion } from './agent-console/photoStage.js';
 import { ensureRecommendedOffload } from './agent-console/imageOffload.js';
 import type { StagePhotos } from './agent-console/ImageModeControls.js';
 import { durationText } from './engine/pictureModelText.js';
@@ -2268,9 +2268,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     if (!committed || committed.chatType !== 'image') throw new Error('Choose an image chat before generating an image.');
     const kept = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...committed.imageParams };
     // Again repeats the picture's own settings with a fresh seed; the chat's come back after.
-    let params = again?.meta
-      ? { ...kept, modelId: again.meta.modelId, steps: again.meta.steps, cfgScale: again.meta.cfgScale, seed: -1, ...againSize(again.meta) }
-      : kept;
+    let params = again?.meta ? repeatParams(kept, again.meta) : kept;
     if (!params.modelId) {
       useStore.getState().pushToast('error', tx('Pick an image model below the chat first.'));
       return false;
@@ -4309,7 +4307,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         setSession(s);
       }).catch((e: Error) => useStore.getState().pushToast('error', e.message));
     },
-    onAgain: (v) => { if (v.missingSource) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
+    onAgain: (v) => { if (v.missingSource || v.meta?.moss?.enhanced) return; void sendImage(v.prompt, false, undefined, v).catch((e) => turnFailed(e)); },
     onSave: (v) => { void saveImageItem({ src: v.src }); },
   };
   const pictureActions = useMemo<PictureActions | null>(() => imageMode ? {

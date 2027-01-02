@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { isAdmin } from "./admins.js";
 import type { Db } from "./db.js";
 import { DEFAULT_SETTINGS, type BillingSettings } from "./offers.js";
 
@@ -120,7 +121,7 @@ export type CreditResult = "none" | "credited" | "capped" | "skipped" | "already
  * same invoice and for later invoices; a Stripe failure throws so the webhook
  * answers 500 and Stripe sends the event again (the pending row finishes it).
  */
-export async function creditReferrer(db: Db, stripe: CreditStripe, customerId: string, invoiceId: string, s: BillingSettings, monthly: MonthlyPrice): Promise<CreditResult> {
+export async function creditReferrer(db: Db, stripe: CreditStripe, customerId: string, invoiceId: string, s: BillingSettings, monthly: MonthlyPrice, admins?: ReadonlySet<string>): Promise<CreditResult> {
   if (!s.referral.enabled) return "none";
   const who = await db.query<{ id: string; referred_by: string | null }>("select id, referred_by from users where stripe_customer_id = $1", [customerId]);
   const referred = who.rows[0];
@@ -130,7 +131,8 @@ export async function creditReferrer(db: Db, stripe: CreditStripe, customerId: s
   const cents = price.amount * s.referral.referrerCreditMonths;
 
   const referrer = await db.query<{ stripe_customer_id: string | null }>("select stripe_customer_id from users where id = $1", [referrerId]);
-  const target = referrer.rows[0]?.stripe_customer_id ?? null;
+  // An admin does not pay, so has nothing to credit.
+  const target = (await isAdmin(db, referrerId, admins)) ? null : referrer.rows[0]?.stripe_customer_id ?? null;
 
   // The first paid invoice claims the row; every later call finds it. The cap
   // counts rows already claimed, so two invoices at once cannot both slip under it.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_IMAGE_CHAT_PARAMS, type ChatMessage, type ImageCompanionStatus, type LocalModel } from '@nekko-agent/shared';
-import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
+import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, repeatParams, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
 
 it('keeps a manually chosen shape when another chat uses a photo', () => {
   const size = { width: 800, height: 600 };
@@ -72,6 +72,19 @@ describe('the photo stage', () => {
   it('reads the step a picture is on', () => {
     expect(stepShare('Generating a 1024×1024 image · step 7 of 28')).toBe(0.25);
     expect(stepShare('Loading the image model')).toBeNull();
+  });
+
+  it('repeats the native frame and applies the original ClearReality setting exactly once', () => {
+    const meta = { modelId: 'juggernaut', width: 4608, height: 6912, steps: 6, cfgScale: 1, seed: 17, ms: 1,
+      moss: { upscale4x: true, selected: 2, accepted: 2 } };
+    const kept = { ...DEFAULT_IMAGE_CHAT_PARAMS, upscale4x: false };
+    const next = repeatParams(kept, meta);
+    expect(next).toMatchObject({ width: 1152, height: 1728, upscale4x: true, seed: -1 });
+    expect(kept.upscale4x).toBe(false);
+    const small = { ...meta, width: 2048, height: 2048 };
+    expect(againSize(small)).toEqual({ width: 512, height: 512 });
+    expect(repeatParams(next, { ...small, moss: { ...meta.moss, upscale4x: false } }))
+      .toMatchObject({ width: 2048, height: 2048, upscale4x: false });
   });
 
   it('asks for a clip again in a size the engine takes, and a picture at its own', () => {
