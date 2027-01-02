@@ -888,7 +888,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..56b5e969962057662cb306d15c017ba9
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112db842cf8 100644
+index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de7820275961844 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -910,14 +910,36 @@ index 2fb97b9496126f41db6a6cc2290fd6eb29d61fdc..1429c306b9e58bdcc3cf62533cfc8112
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd120208f408 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7408ec575 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,100 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,122 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
 +## January 2027 · Windows Polaris
++
++### Polaris · 0.12.1036 (2027-01-02)
++
++RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, one 131072 slot, CPU Q8 projector, Turbo4, unchanged NeoHorse Precision. A Vulkan device query returned subgroup min/max 64/64, shared memory 32768 bytes, shaderFloat16 false and shaderInt8 true. The packed FP16 change in [llama.cpp 36461](https://github.com/ggml-org/llama.cpp/pull/36461) and the Wave32 FP16 tile path in [stable-diffusion.cpp 2799](https://github.com/leejet/stable-diffusion.cpp/pull/2799) cannot be used as written.
++
++Paired release controls on this machine, prefill / decode tokens per second. 2048 prompt tokens + 128 generated, uncached, seed 42, greedy, EOS ignored. Installation packaging and CPU build checks overlapped these short runs. No full-window claim.
++
++0.12.1035 gave 185.28 / 29.97 and 185.74 / 30.15. 0.12.1036 gave 185.41 / 30.15 and 185.63 / 30.23. All four output hashes were identical. The measured change is small relative to the run-to-run variation.
++
++The following trials used rebuilt llama.cpp 1642219b9, the same 19 patches and 12 Valight SPIR-V modules. Each row records the last 2048 + 128 sample. The Q6 row trials used two samples without chat, the others used `--chat` with a 512-token Russian story. Some builds ran concurrently, so sub-percent differences do not justify a new default.
++
++| Trial | Prefill | Decode | Story tok/s | Calibration |
++| --- | ---: | ---: | ---: | ---: |
++| 44 projections, CPU sampling | 185.69 | 29.92 | 30.07 | 11/12 |
++| Backend sampling | 185.01 | 29.67 | 30.00 | 11/12 |
++| Q6 rows 8 | 185.72 | 30.06 | — | — |
++| Q6 rows 2 | 185.68 | 30.04 | — | — |
++| 48 projections | 184.51 | 30.06 | 30.13 | 9/12 |
++
++Retain 44 projections and four Q6 rows. 48 changed the seeded short answers and story. The selected profile matched the 0.12.1035 answer digest and scored 20/27 plus three correct table lookups. Prefix reuse processed 2 instead of 2050 tokens in 113.06 vs 11075.98 ms with the same answer.
++
++[TinyASR 217](https://github.com/dkaraush/tinyasr/pull/217) caches up to 32 TDT decoder states within a search. Paired CPU medians for identical 16 kHz PCM produced by F1, eight alternating RU/EN prompts, one warmup and three timed passes per prompt, alternating engine order. 112.31 → 105.75 ms under heavy compilation and 87.65 → 82.15 ms during lighter compilation. All eight transcripts matched between builds. Seven conveyed the intended words. Automatic language detection heard “Snow is white” as Russian on both. Explicit English passed the separate round trip.
 +
 +### NeoHorse Precision and Tiny Vanya F1 · 0.12.1035 (2027-01-02)
 +
@@ -1014,7 +1036,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd12
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +353,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +375,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1632,10 +1654,74 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd12
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +2001,61 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2023,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
++<a id="muse-r17"></a>
++## Windows · Muse R3 on RX 6700 XT (2027-01-02)
++
++Area: Atomic 3742a223c with the Windows patch series, HIP gfx1031, Xeon E5-1680 v3, 64 GiB DDR4-2400, Radeon RX 6700 XT 12 GB. One 131072-token slot, Q8_0 global and sliding KV, R3 IQ2_S with Q6_K output projections, INT4 projector on CPU. No draft model. Temperature 1, top-k 64, top-p 0.95, seed 42. [Reproduction](../scripts/muse/README.md#r17). CPU compilation overlapped some runs. No locked clocks or forced file-cache flush.
++
++**What changed.** Patch 0013 offsets shared-memory planes in the 128-token HIP projection tile. The subset is IQ2_S, IQ3_S and Q6_K on gfx1031. The arithmetic, reductions, weights, context, vision setup and sampling parameters stay the same. The launcher also prefers the Windows file cache for R3 when available physical RAM covers twice the file size. Explicit read modes win.
++
++| Application benchmark | Before 0013 | With 0013 |
++|---|---:|---:|
++| 2048 uncached tokens, three passes, ms | 5436.2 / 5444.0 / 5446.6 | 5214.7 / 5219.6 / 5223.3 |
++| Three short Russian streams, 192 token intervals, tokens/s | 34.5386513142401 | 34.3442491520808 |
++
++Both workers used mmap and 512-token chunks. The second prompt group includes reuse of 138 and 139 tokens. All three prefill digests and two of three short reply digests matched. The last story diverged. The unmodified binary also produced different continuations across runs. Identical quality or a decode improvement has not been established.
++
++**Repeat after compilation.** The same profile, with no compiler running, gave the following results. The three 2048-token inputs each reused zero tokens. With GPU inference the output token digests matched on all three short replies in this repeat. The R3 arithmetic suite returned the expected integer on 24/24 questions.
++
++| Worker | Prefill times, ms | Pooled short decode, tokens/s |
++|---|---|---:|
++| Baseline, GPU | 5452.2 / 5455.5 / 5458.3 | 34.5311 |
++| Baseline, one CPU FFN group per layer | 16370.1 / 16374.5 / 16317.1 | 14.5898 |
++| Patch 0013, GPU | 5212.7 / 5216.7 / 5221.5 | 34.6026 |
++
++The hybrid run reduced reported device bytes from 10729443084 to 10686928652 and the sliding ring from 4096 to 2560. It moved work to a slower memory path. The repeat bandwidth test measured 13.380 GB/s to the GPU, 14.277 GB/s back and 332.181 GB/s for device reads plus writes. AVX2 sequential reads at 1 / 4 / 6 / 8 / 16 threads reached 18.678 / 57.167 / 63.480 / 62.754 / 56.764 GB/s. Keeping FFN on GPU avoids the observed penalty.
++
++**Desktop under VRAM pressure.** The installed launcher selected a 256-token block when at least 1024 MiB was already in use. A separate matched profile at that size gave 5755.7 / 5761.8 / 5766.5 ms before and 5534.3 / 5538.3 / 5541.3 ms after. Short decode measured 34.4162 and 34.4158 tokens/s. Two of three reply digests matched. This mode retains Q8_0 and reduces the sliding history ring to 2304 cells.
++
++**Numerical checks.** The R3 HIP prompt test passed 6217088 pair comparisons, including 3145728 for attention. This checks kernel error tolerances on the covered cases. It does not test the correctness of the final answers.
++
++**Full context.** The same 6931-order fixture used one initial fill of 130880 tokens per worker and six follow-ups at the same length. Each reply contains 191 measured token intervals. Input processing fell from 489457.2 to 474761.7 ms (267.398 to 275.675 tokens/s). Pooled decode moved from 30.5687 to 30.4944 tokens/s, with per-reply minima of 30.5155 and 30.4204. These differences do not support a decode speedup. Both workers found 5 of 7 amounts. Both missed order 3133 twice, with the patched worker selecting 3333 both times. Exact row copies went from 15/16 to 16/16. Removing 55 rows restored the correct amount on both. This small sample cannot demonstrate equivalent model quality.
++
++**Editing an existing prompt on a busy desktop.** Patch 0014 extends the single-slot R3 history ring from 2304 to 3584 cells for 256-token blocks. The local attention window stays at 2048. Reported device use rose from 10638174988 to 10665331468 bytes. Both runs used the same 6931-order input, seven long responses and sixteen row-copy requests. The last request removed 55 orders from the end of the list.
++
++| 256-token profile | Before 0014 | With 0014 |
++|---|---:|---:|
++| Initial 130880 tokens, ms | 514902.4 | 515224.4 |
++| Seven full-context streams, tokens/s | 30.5188 | 30.5372 |
++| Correct amounts | 5/7 | 5/7 |
++| Exact row copies at temperature 0 / 1 | 8/8 and 8/8 | 8/8 and 7/8 |
++| Reused tokens in the edited 129817-token input | 0 | 129777 |
++| Edited input, ms | 508874.8 | 396.7 |
++| First visible text after edit, s | 511.06 | 2.29 |
++| Answer after edit, expected 429303 | 456703 | 429303 |
++
++The saved time is specific to a shared prefix that now fits the rewind margin. It does not carry over to unrelated inputs, earlier edits or longer generations. All eight greedy copy token digests matched. The sampled copy for 3313 changed from 453963 to 456429, which is wrong. These results cannot establish quality parity. With 512-token blocks the same final worker kept the 4096-cell ring. Its short profile measured 5228.6 / 5232.8 / 5234.6 ms and 34.6210 tokens/s, with all three response digests matching the pre-0014 repeat.
++
++**Installed r17 verification.** The installed Windows worker (SHA-256 `3ed7cab08efa521fc6bdcda4ecd146cb5895d8b1ba40bb7f166bfd282a48c631`) repeated the 512-token test after patch 0014. The first 130880 tokens took 474746.0 ms. Seven full replies yielded 30.6932 tokens/s pooled and a minimum of 30.6833. It found 5/7 amounts and copied 16/16 exact rows. The edited prompt reused 129777 of 129817 tokens and took 395.0 ms. These runs used low reasoning effort and include reasoning tokens. They do not establish a general decode improvement or identical quality. On normal app startup this desktop selected the 256-token profile described above.
++
++**Device experiments.** A standalone projection benchmark compared 13 memory layouts with synthetic data at the actual R3 dimensions. Each run used a warm-up, eight timed batches of three launches, GPU events, rotating variant order, and a byte comparison with the original output. The times below are per launch from two runs at 512 tokens. Kernel timings do not include attention or sampling.
++
++| Format, K × N | Original, ms | Selected, ms |
++|---|---:|---:|
++| IQ2_S 6656 × 19968 | 7.0479 / 7.0506 | 6.8276 / 6.8305 |
++| IQ3_S 19968 × 6656 | 6.2486 / 6.2538 | 5.7430 / 5.7497 |
++| Q6_K 4096 × 6656 | 1.4567 / 1.4519 | 1.4130 / 1.4098 |
++| IQ3_S 6656 × 4096 | 1.3216 / 1.3144 | 1.2174 / 1.2141 |
++
++**Other paths.** On the original worker, 256 / 512 / 768 / 1024-token chunks gave 5769.2 / 5450.1 / 5437.2 / 5387.9 ms median on the same 2048-token input using mmap. The 1024-token choice needed 10844280588 device bytes and a 3072-cell sliding ring. Retaining 512 keeps the 4096-cell history ring at 10729443084 bytes. The larger ring tolerates longer edits before losing prefix reuse. The ZE suffix experiment accepted zero speculative tokens over three 128-step streams. It was left disabled.
++
++The launcher's auto mode chose unbuffered reads. One direct read stalled at 141.717 s. Other direct starts took 21.638, 22.021 and 20.560 s. Mapped starts across the chunk sweep took 25.650, 27.181, 11.393 and 11.585 s. These are worker startup times before READY. The OS page cache, SSD state, compilation and prior launches differed. Neither loading method consistently won on a cold start.
++
++**Bandwidth.** A separate 512 MiB buffer test used one warm-up and the median of seven synchronous copies. HIP host to device measured 13.384 GB/s, device to host 14.256 GB/s, device copy counting reads and writes 326.207 GB/s. AVX2 sequential reads using 1 / 4 / 6 / 8 / 16 threads measured 17.627 / 54.718 / 53.931 / 55.601 / 55.887 GB/s during a CPU build. Copy throughput is not a model benchmark.
++
++Atomic's operator profiler on a short input reported 4435.8 MB for FFN gate/up and 2963.4 MB for FFN down per step. Together these used 20.685 of 33.655 ms of accounted GPU time. Profiling disables some graph and paired paths. All five weight categories total about 10.39 GB per single-token step. At 61 tokens/s that suggests about 634 GB/s of logical weight traffic alone. The [RX 6700 XT reference specification](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) lists up to 384 GB/s. This simple estimate ignores cache hits and additional KV traffic. Doubling decode at the same precision would require substantial cross-token reuse or another way to reduce traffic. The tests did not demonstrate that.
++
 +## Windows · Voice and CPU helpers (2027-01-02)
 +
 +Area: TinyASR, Tiny Vanya, Laya, E5 and SD. Windows x64, Xeon E5-1680 v3, RX 6700 XT. These timings include competing build work. They describe the tested inputs and are unsuitable as idle-system latency estimates.
@@ -1694,7 +1780,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd12
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2758,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2844,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1714,7 +1800,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd12
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +3989,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +4075,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1724,7 +1810,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..f2d76dd26ff5eb3f8ac63f8119e3fd12
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4203,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4289,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1962,7 +2048,7 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..26599a492af93de7b9f1f2404efbf8e02880189b
+index 0000000000000000000000000000000000000000..f1c3c133e54d02ade00d0f46bc83284584a1d3f8
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
 @@ -0,0 +1,50 @@
@@ -2000,7 +2086,7 @@ index 0000000000000000000000000000000000000000..26599a492af93de7b9f1f2404efbf8e0
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree', '--missing-ok'], cwd=repo, text=True).strip()
-+        if tree != '47e90e7e518f6c09e64a1d4a39dcaeb40bfa4b41':
++        if tree != 'e18133eeefb2bbde2baff233aa84c015cb5cd236':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
@@ -2642,27 +2728,27 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..2007cfd0501cb839f73999c49fb5d3e06773898c
+index 0000000000000000000000000000000000000000..d53a3c237c3310e40e16ccb6df28551847f98c12
 --- /dev/null
 +++ b/scripts/polaris/README.md
 @@ -0,0 +1,218 @@
 +# Локальная сборка Polaris
 +
-+## 0.12.1035
++## 0.12.1036
 +
-+Слияние FeraVolt по №65 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
++Слияние FeraVolt по №68 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.
 +
 +## Исходники после 0.12.1034
 +
 +В [релизе 0.12.1034](https://github.com/aktalascloud/nekko-agent/tree/v0.12.1034/patches) было 20 патчей llama.cpp. Из текущей серии исключён отладочный переключатель №16 для ручного задания высоты блока Flash Attention. Штатный запуск его не задавал. Для точного повторения старого релиза используйте его тег целиком. Для текущих исходников следуйте [реестру патчей](../../patches/README.md).
 +
-+FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с двумя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
++FeraVolt 071c26dc7 (#62) добавляет локальный журнал опыта. Для llama.cpp 7f5d6806d были адаптированы патчи 1, 2 и 13 к изменению RMSNorm в ggml-org/llama.cpp #35720. Проверяйте полную серию из 19 патчей и хеши ответов. Сохранены DIO, Turbo4, Valight и проектор на CPU. TinyASR 82df8aaa2 собирается с четырьмя CPU-патчами, stable-diffusion.cpp 400a53052 с 9 патчами и дополнительными правками сервера, DIO и ggml.
 +
-+DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
++DeskDive b47bf4f39 (0.6.0-rc3) собирается отдельно от дистрибутива. В чистой копии с core.autocrlf=false примените `git apply --index <путь-к-репозиторию>/scripts/polaris/deskdive-roi.patch` из [PR 472](https://github.com/lymvista/DeskDive/pull/472). Контрольный git write-tree до правок Cargo.toml — `207d6e94d071cc3797774739298f0998c7cf7497`. Для стабильного Rust в одноразовой копии замените экспериментальный trim-paths в Cargo.toml на --remap-path-prefix=<путь к исходникам>=build в RUSTFLAGS. Сохраните -C target-cpu=haswell, opt-level=3, fat LTO и codegen-units=1. Команда сборки cargo build --locked --release --bin deskdive. MCP запускается по запросу с аргументом mcp.
 +
 +## Проверка NeoHorse при 128К
 +
-+Ветка Polaris использует [llama.cpp 7f5d6806d](https://github.com/ggml-org/llama.cpp/commit/7f5d6806daf908a21f9ce87afc5ef23eb6e5086e). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
++Ветка Polaris использует [llama.cpp 1642219b9](https://github.com/ggml-org/llama.cpp/commit/1642219b9d39a152f273ed18627efc509affa075). Патч 13 сохраняет совмещённое сложение с остаточным сигналом в шейдере Valight для однотокенного Q4_K/Q6_K. Генератор эпилогов из [№35040](https://github.com/ggml-org/llama.cpp/pull/35040) не должен читать переставленные веса. Проверка формы, типа, шага и выравнивания выполняется до выбора шейдера. Изменения для нескольких столбцов Q8_0 на GCN и защиты от гонки при выборе размеров плиток теперь берутся из upstream.
 +
 +Патч 14 сохраняет быстрый отбор top-k, когда тест запрещает токены конца ответа через `ignore_eos`. При `NEKKO_SPARSE_PENALTIES=1` к размеру выборки добавляются число запрещённых токенов и длина окна штрафов. После этого применяются штатные штрафы и сортировка. Если итог больше 128 или есть произвольные смещения логитов, используется обычный путь. В чате завершение ответа остаётся штатным.
 +
@@ -2750,7 +2836,7 @@ index 0000000000000000000000000000000000000000..2007cfd0501cb839f73999c49fb5d3e0
 +
 +### GDN и TurboQuant4
 +
-+Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `7f5d6806d`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
++Примените все строки [серии llama.cpp](../../patches/llama.cpp/series) по порядку на `1642219b9`. Запустите `build-valight.ps1` из инструкции выше. Нужны 12 файлов SPIR-V и лицензия. Обновляйте их вместе с DLL и `launch.py`. Скрипт правит временную копию исходника GDN и сохраняет оригинал Rosetta.
 +
 +- При декодировании GDN объединяет девять подготовительных операций. Патч [gdn-precision.patch](gdn-precision.patch) воспроизводит `log1p`, суммирует квадраты по двум волнам по 64 значения и масштабирует после нормализации. На столбец состояния приходится 8 потоков. `NEKKO_DISABLE_GDN=1` отключает объединение.
 +- Патч 08 сохраняет порядок узлов подготовки GDN при переходе между префиллом, картинками и генерацией. Ограничение в один токен проверяется при запуске объединённого ядра. Без этого исправления первая картинка могла распознаться верно, а следующие давали пустые ответы или посторонний текст. Для регрессии отправляйте несколько разных картинок через один процесс сервера, вставив между сериями текстовый запрос.
@@ -2797,7 +2883,7 @@ index 0000000000000000000000000000000000000000..2007cfd0501cb839f73999c49fb5d3e0
 +   Если в переносимом комплекте MSVC 14.29, задайте `-CrtLib` для daemon.ps1 с путём
 +   к `VC/Tools/MSVC/14.44.35207/lib/onecore/x64` из Microsoft.VC.14.44.17.14.CRT.x64.OneCore.Desktop.base.
 +   Этот каталог нужен для статической линковки ONNX Runtime.
-+5. Соберите 7f5d6806d из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
++5. Соберите 1642219b9 из чистого ggml-org/llama.cpp по `patches/llama.cpp/base-commit`.
 +   Примените `git apply` с абсолютным путём к каждому файлу из `patches/llama.cpp/series` в порядке списка.
 +   Серия содержит изменения Polaris и поддержку T2 по [MiniCPM5 Looped](https://github.com/punal100/MiniCPM5-Looped-512K)
 +   для MCPMLOOP_V1, блока 12–18, двух проходов с независимым KV. Применяется только проверенный адаптер.
@@ -2808,13 +2894,13 @@ index 0000000000000000000000000000000000000000..2007cfd0501cb839f73999c49fb5d3e0
 +   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
 +     "-DCMAKE_C_FLAGS_RELEASE=$flags" "-DCMAKE_CXX_FLAGS_RELEASE=$flags" `
 +     -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON `
-+     -DLLAMA_BUILD_COMMIT=7f5d6806d-polaris `
++     -DLLAMA_BUILD_COMMIT=1642219b9-polaris `
 +     -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF `
 +     -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=ON
 +   ninja -C build -j 8 llama-server
 +   ```
 +
-+   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `409460cbb8110d6eaad603517132e10e6ea7ddaf`.
++   Для проверки установите `NEKKO_LLAMA_SOURCE` в абсолютный путь к репозиторию llama.cpp с базовым коммитом. Из корня Неко выполните `python -B patches/export.py --check`. Ожидаемое дерево после 19 патчей — `7c8309f5ab222935d0413d17c25f43a6833d99df`.
 +
 +   Вернитесь в корень Nekko. Передайте абсолютный путь к `build/bin` через `-Polaris`.
 +   Выполните `pwsh -File scripts/polaris/stage.ps1 -Prepare` (можно передать `-Polaris путь`),
@@ -3152,9 +3238,147 @@ index 0000000000000000000000000000000000000000..3432ab3d9e5675634417f9260bc27dea
 +$env:CMAKE_GENERATOR='Ninja'
 +New-Item -ItemType Directory -Force -Path target/release/build/examples,target/release/build/deps | Out-Null
 +cargo build --release --locked -p nekkod
+diff --git a/scripts/polaris/deskdive-roi.patch b/scripts/polaris/deskdive-roi.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..8af1164fc6d173110d6c123513bd0c69e44958c5
+--- /dev/null
++++ b/scripts/polaris/deskdive-roi.patch
+@@ -0,0 +1,132 @@
++diff --git a/crates/deskdive-platform/src/vision.rs b/crates/deskdive-platform/src/vision.rs
++index f11194d3..5e7e3660 100644
++--- a/crates/deskdive-platform/src/vision.rs
+++++ b/crates/deskdive-platform/src/vision.rs
++@@ -132,8 +132,17 @@ impl VisionPipeline {
++             self.encode_cache.clear();
++         }
++ 
+++        let mut roi = req.roi;
++         let encoded = if req.include_image {
++-            match self.encode_observation_image(obs_id, frame, req.roi, req.max_size) {
+++            if let Some(asked) = roi {
+++                // The observation keeps the crop the image really shows: `view_normalized`
+++                // points are mapped through it.
+++                match clamp_roi(Some(asked), frame.width, frame.height) {
+++                    Ok(shown) => roi = Some(shown),
+++                    Err(reason) => return CaptureOutcome::Failed { reason },
+++                }
+++            }
+++            match self.encode_observation_image(obs_id, frame, roi, req.max_size) {
++                 Ok(img) => Some(img),
++                 Err(reason) => return CaptureOutcome::Failed { reason },
++             }
++@@ -146,7 +155,7 @@ impl VisionPipeline {
++             surface_id: self.surface_id,
++             acquired: frame.acquired,
++             transform: frame.transform.clone(),
++-            roi: req.roi,
+++            roi,
++             base_observation_id,
++             changed_tiles,
++             dhash,
++@@ -339,16 +348,19 @@ fn clamp_roi(roi: Option<PixelRect>, width: u32, height: u32) -> Result<PixelRec
++             height,
++         });
++     };
++-    let x0 = r.x.max(0) as u32;
++-    let y0 = r.y.max(0) as u32;
++-    if x0 >= width || y0 >= height || r.width == 0 || r.height == 0 {
+++    // Intersect with the frame: an edge outside it shrinks the crop and must not shift it.
+++    let x0 = i64::from(r.x).max(0);
+++    let y0 = i64::from(r.y).max(0);
+++    let x1 = (i64::from(r.x) + i64::from(r.width)).min(i64::from(width));
+++    let y1 = (i64::from(r.y) + i64::from(r.height)).min(i64::from(height));
+++    if x0 >= x1 || y0 >= y1 {
++         return Err("roi lies outside frame bounds".to_string());
++     }
++     Ok(PixelRect {
++         x: x0 as i32,
++         y: y0 as i32,
++-        width: r.width.min(width - x0),
++-        height: r.height.min(height - y0),
+++        width: (x1 - x0) as u32,
+++        height: (y1 - y0) as u32,
++     })
++ }
++ 
++diff --git a/tests/blackbox/tests/platform_backends.rs b/tests/blackbox/tests/platform_backends.rs
++index 25a94198..6e2c0d0d 100644
++--- a/tests/blackbox/tests/platform_backends.rs
+++++ b/tests/blackbox/tests/platform_backends.rs
++@@ -649,3 +649,70 @@ fn text_and_shifted_symbol_wire_parsing() {
++     assert_eq!(chord.len(), 1);
++     assert_eq!(chord[0].as_str(), Some("*"));
++ }
+++
+++#[cfg(target_os = "linux")]
+++#[test]
+++fn x11_roi_crossing_the_screen_edge_is_clipped_not_shifted() {
+++    use common::{McpClient, mcp_result_json};
+++
+++    // Needs a real X11 server: CI provides one through `xvfb-run`.
+++    let Some(display) = std::env::var_os("DISPLAY") else {
+++        eprintln!("skipped: no DISPLAY");
+++        return;
+++    };
+++    let sb = TempSandbox::new("x11_roi_edge");
+++    let mut cmd = sb.command();
+++    cmd.env("DISPLAY", display)
+++        .arg("--session")
+++        .arg("x11")
+++        .arg("mcp");
+++    let mut client = McpClient::spawn(cmd);
+++    let _ = client.initialize();
+++
+++    let num = |v: &JsonVal, path: &[&str]| -> f64 {
+++        path.iter()
+++            .try_fold(v, |v, key| v.get(key))
+++            .and_then(JsonVal::as_f64)
+++            .unwrap_or_else(|| panic!("no {path:?} in {v:?}"))
+++    };
+++    let full = mcp_result_json(&client.call_tool("desktop_observe", "{}"));
+++    let (w, h) = (
+++        num(&full, &["bounds", "width"]),
+++        num(&full, &["bounds", "height"]),
+++    );
+++
+++    // (asked x, y), then the part of the 100x100 crop that is on the screen.
+++    for (x, y, shown) in [
+++        (-60.0, -70.0, (0.0, 0.0, 40.0, 30.0)),
+++        (w - 40.0, h - 30.0, (w - 40.0, h - 30.0, 40.0, 30.0)),
+++        (10.0, 20.0, (10.0, 20.0, 100.0, 100.0)),
+++    ] {
+++        let args = format!(r#"{{"roi":{{"x":{x},"y":{y},"width":100,"height":100}}}}"#);
+++        let crop = mcp_result_json(&client.call_tool("desktop_observe", &args));
+++        assert_eq!(
+++            (num(&crop, &["width"]), num(&crop, &["height"])),
+++            (shown.2, shown.3),
+++            "image size for {args}"
+++        );
+++        assert_eq!(
+++            (
+++                num(&crop, &["roi", "x"]),
+++                num(&crop, &["roi", "y"]),
+++                num(&crop, &["roi", "width"]),
+++                num(&crop, &["roi", "height"]),
+++            ),
+++            shown,
+++            "reported roi for {args}"
+++        );
+++    }
+++
+++    let outside = mcp_result_json(&client.call_tool(
+++        "desktop_observe",
+++        r#"{"roi":{"x":-200,"y":0,"width":100,"height":100}}"#,
+++    ));
+++    assert_eq!(
+++        outside.get("status").and_then(JsonVal::as_str),
+++        Some("capture_failed"),
+++        "{outside:?}"
+++    );
+++}
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e2b2ee212afb825527271d3ba10d07d80840681
+index 0000000000000000000000000000000000000000..8d137b95df7a9df3395076901c01592e27bfb79b
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -3166,7 +3390,7 @@ index 0000000000000000000000000000000000000000..3e2b2ee212afb825527271d3ba10d07d
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', '0.12.1035', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
@@ -3733,7 +3957,7 @@ index 0000000000000000000000000000000000000000..8541be72791daf8498d22f3c2f7f4cfc
 + target_compile_features(${TARGET} PUBLIC c_std_11 cxx_std_17)
 diff --git a/scripts/polaris/stage.ps1 b/scripts/polaris/stage.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..67a40e040d262986610626611be6a7545bf397e9
+index 0000000000000000000000000000000000000000..acf952a52a07307bc3b2e305ef21f00ffb76df18
 --- /dev/null
 +++ b/scripts/polaris/stage.ps1
 @@ -0,0 +1,49 @@
@@ -3767,7 +3991,7 @@ index 0000000000000000000000000000000000000000..67a40e040d262986610626611be6a754
 +    Copy-Item "$Polaris/*.dll","$Polaris/llama-server.exe" "$atomic/bin"
 +    if(Test-Path "$Polaris/libgcc_s_seh-1.dll"){Copy-Item "$Polaris/libgcc_s_seh-1.dll","$Polaris/libstdc++-6.dll","$Polaris/libwinpthread-1.dll","$Polaris/libgomp-1.dll","$Polaris/libdl.dll" $sd}
 +    Copy-Item .scratch/whisper/bin/whisper-cli.exe $sd -Force
-+    '7f5d6806d Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
++    '1642219b9 Vulkan Polaris NeoHorse Precision' | Set-Content "$atomic/version.txt"
 +    '400a530 Polaris Vulkan' | Set-Content "$sd/version.txt"
 +    (Get-Content runtime/resources/app-update.yml).Replace('owner: feravolt','owner: aktalascloud') | Set-Content runtime/resources/app-update.yml
 +    node scripts/polaris/desktop.cjs
@@ -4382,7 +4606,7 @@ index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64
 +     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whats-new.json b/scripts/polaris/whats-new.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..6efd6a915ff339f1af79fda52980e072b46063b4
+index 0000000000000000000000000000000000000000..8e4ebc2d7d9c6b8e06d80c990f985d59d106db18
 --- /dev/null
 +++ b/scripts/polaris/whats-new.json
 @@ -0,0 +1,11 @@
@@ -4390,8 +4614,8 @@ index 0000000000000000000000000000000000000000..6efd6a915ff339f1af79fda52980e072
 +  "0.12": {
 +    "highlights": [
 +      {"title": "RSI", "detail": "The local journal promotes repeatable solutions after three successful checks in separate turns."},
-+      {"title": "NeoHorse Precision", "detail": "llama.cpp 7f5d6806d for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
-+      {"title": "TinyASR + Tiny Vanya F1", "detail": "Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
++      {"title": "NeoHorse Precision", "detail": "llama.cpp 1642219b9 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
++      {"title": "TinyASR + Tiny Vanya F1", "detail": "TinyASR reuses decoder states within a single utterance. Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
 +      {"title": "LAN + Kilo Free", "detail": "Choose a second computer for chat or swarm roles, or one of five free Kilo models."},
 +      {"title": "Studio", "detail": "MOSS, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
 +    ]
@@ -6723,6 +6947,18 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..9a57dcee1c6835f49e27f51be6589d05
 +TinyASR and Tiny Vanya F1 for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
 +
 +Windows Polaris supports automatic language detection and explicit Russian or English. Only the private copy of a validated PCM message carries the local language flag. A synthetic RU/EN round trip, fixed-duration pitch range change and speed change are tested by `scripts/test-local-voice.py`. The parallel VAD feature pass must preserve command recognition. F1 reads from the separately installed pack in `audio/tts/tiny-vanya`, including in Narrate. Hardware microphone and speaker feedback remain unverified.
+diff --git a/spec/phone/ios-and-android-stay-in-step.md b/spec/phone/ios-and-android-stay-in-step.md
+index 15c1662fc722f6f2bb2dea252eda6340eb167822..1b3cc56545a7a1edb1fddbeab06f380ff54fcef6 100644
+--- a/spec/phone/ios-and-android-stay-in-step.md
++++ b/spec/phone/ios-and-android-stay-in-step.md
+@@ -80,6 +80,7 @@ Both implementations use scoped counts and initial English `status`, `send to NA
+ | Connect checklist over the first message, then the closeable note, with Undo | Built (#2952) | Built 2026-11-25 (`ConnectChecklist` ported with the same cases) | None |
+ | The limit line in New chat and above an open chat's message box; phone keys from the last answer's rate-limit headers | Built (#2953) | Built 2026-11-25 (`LimitLine`, `PhoneRateLimits.providerLimits`, same cases) | None |
+ | Holiday greetings ([spec](../brand/holiday-greetings.md)) and the sparkle smile on a tap | Built 2027-01-01 | Built 2027-01-01 | None |
++| Swipe through screenshots in a reply ([iOS feature](https://github.com/nekko-labs/nekko-agent/issues/6282)) | Built upstream in [#6285](https://github.com/nekko-labs/nekko-agent/pull/6285) | External images appear as links | [Android follow-up](https://github.com/feravolt/nekko-agent/pull/67#android-follow-up) for the Windows fork. Add swipe and fullscreen, keep consent per external URL and verify on a device. |
+ | Model picker: size or context per model, dated snapshots folded, limits under each provider | Built (#2954) | Built 2026-11-25 (`ModelMeta`, `ModelSnapshots`, same cases) | None |
+ 
+ Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
 index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1cd6e5446 100644
 --- a/spec/platform/plugins.md
