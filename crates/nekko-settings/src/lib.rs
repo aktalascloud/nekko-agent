@@ -802,11 +802,15 @@ impl SettingsStore {
         if has_jug && !has_old && settings.get("agentPictureModel").and_then(Value::as_str) == Some(legacy) {
             settings.insert("agentPictureModel".into(), json!(jug));
         }
-        if (has_jug || has_old) && settings.get("polarisMossV2") != Some(&Value::Bool(true))
+        if (has_jug || has_old)
+            && settings.get("polarisMossV2") != Some(&Value::Bool(true))
             && let Some(engine) = settings.entry("engine").or_insert(json!({})).as_object_mut()
             && let Some(rows) = engine.entry("modelFolders").or_insert(json!([])).as_array_mut()
         {
-            if !rows.iter().any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)) {
+            if !rows
+                .iter()
+                .any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
+            {
                 rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
             }
             settings.insert("polarisMossV2".into(), json!(true));
@@ -855,7 +859,6 @@ impl SettingsStore {
                         }
                         rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
                     }
-
                 }
             }
             if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {

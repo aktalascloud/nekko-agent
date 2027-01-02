@@ -1,9 +1,6 @@
-name: Polaris Windows packages
+name: Polaris Windows components
 on:
   workflow_dispatch:
-  push:
-    branches: ['polaris/juggernaut']
-    paths: ['crates/**', 'apps/desktop/**', '.github/workflows/polaris-packages.yml']
 permissions:
   contents: read
 jobs:

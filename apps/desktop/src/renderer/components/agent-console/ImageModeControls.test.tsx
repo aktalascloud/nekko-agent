@@ -10,6 +10,8 @@ describe('simple photo controls', () => {
     const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
     expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true });
     const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
+    expect(html).toContain('Juggernaut MOSS Turbo v2 · Q8_0 LSQ');
+    expect(html).not.toContain('Qizhen');
     expect(html).toContain('data-moss-options');
     expect(html).toContain('2944 × 4416');
     expect(selectPictureModel(params, 'another')).toEqual({ ...DEFAULT_IMAGE_CHAT_PARAMS, modelId: 'another' });
