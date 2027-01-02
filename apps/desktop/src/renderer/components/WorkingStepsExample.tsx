@@ -8,8 +8,8 @@ import { radioKeys } from './primitives/radioKeys.js';
 import './customizeExperience.css';
 
 /*
- * Working steps, in Customize and in Settings > Look and layout: the three choices over two sample chats, one about
- * code and one not. The chats stay mid-reply, so the steps can be seen arriving;
+ * Working steps in Settings > Look and layout: three choices over two sample
+ * chats, one about code and one not. The chats stay mid-reply so the steps can be seen arriving;
  * a real chat keeps the same choice once the reply ends.
  */
 

@@ -20,7 +20,7 @@ Implemented; desktop unit tests, and rest, open, menu, keyboard and short-window
 - Your profile's mark is the last row of the rail's shape, under a divider. The rail at rest shows only the mark. Open, the row has your name, one line about your account, and the gear for Settings at its right end.
 - The gear is the one way to Settings on the rail. Tab reaches it while the rail is at rest, and focusing it opens the rail. While Settings is open the gear wears the active tile; at rest the mark's row wears it. On a touch screen, tapping the mark opens the rail and the gear with it.
 - The row stays in view when a short window makes the destinations scroll. It cannot be dragged or hidden.
-- Your mark opens a menu beside the rail, level with the row, so it never covers the destinations. The rail stays open while the menu is. The menu holds every profile (when there are two or more; `1` to `9` switches while it is open), Profile, Plan, Sync, Customization, Usage and limits, Send feedback. Arrows, Home and End move; Escape closes it and gives focus back; a click outside closes it.
+- Your mark opens a menu beside the rail, level with the row, so it never covers the destinations. The rail stays open while the menu is. The menu holds every profile (when there are two or more; `1` to `9` switches while it is open), Profile, Plan, Sync, Look and layout, Usage and limits, Send feedback. Each opens that page of Settings, so the menu and Settings never show two versions of a choice (Look and layout was Customization, an overlay of its own, until 2027-01-02). Arrows, Home and End move; Escape closes it and gives focus back; a click outside closes it.
 - Signed in, a dot on the mark is green while sync is well and amber when it needs you.
 - This replaces the profile switcher window. Making and editing a profile is in Settings > Account > Profiles.
 - Phones keep their bottom tabs.
@@ -29,9 +29,9 @@ Implemented; desktop unit tests, and rest, open, menu, keyboard and short-window
 
 Account replaces the pages Profile, Help out the Nekko Team, Nekko Cloud and Storage. From the top:
 
-1. **Membership card.** Signed out: "Nekko on this computer, free", how long you have used it, and Sign up or sign in. Signed in: the plan, your name, how long you have been a member, chats kept safe and devices; on Enterprise, people and computers; on a trial, the days left. Pro and Enterprise have a colour each. **Edit** opens the profile panel with the display-name editor ready.
+1. **Membership card.** Signed out: "Nekko on this computer, free", how long you have used it, and Sign up or sign in. Signed in: the plan, your name, how long you have been a member, chats kept safe and devices; on Enterprise, people and computers; on a trial, the days left. Pro and Enterprise have a colour each. **Edit** opens the profile panel with the display-name editor ready. Your own cat or picture is on the card (2027-01-02; a drawn silhouette before); pressing it opens your profile.
 2. **Milestones.** Twelve firsts (first chat, first automation, 50 chats, a month in, first fleet and so on). Worked out from what is on this computer, kept in the browser's storage and never sent. One reached stays reached. No streaks, points or reminders. Hide puts the row away.
-3. **Your cat** (2027-01-01, #6338): the twelve cats, picked here. The one you pick hops.
+3. **Your cat** (2027-01-01, #6338): the twelve cats, picked here. The one you pick hops. Straight under the card since 2027-01-02, and on Look and layout too, with a way to its colour and to your own picture.
 4. **Pages**, [each opening in place](settings-section-nav.md#pages-with-pages-inside-and-a-live-example-6338) since 2027-01-01 (they were panels). Sync, Fleet and Plan and billing are pictures under the card; the rest are rows, each with its state in words:
 
 | Panel | Holds | Anchor |

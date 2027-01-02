@@ -127,7 +127,7 @@ function SettingsGroup({ id, label, children }: { id: SettingsGroupId; label?: s
   return (
     <div id={`settings-${id}`} data-settings-group={id} className="settings-group" aria-labelledby={`settings-${id}-title`} role="region" hidden={!page.all && page.active !== id}>
       {/* A nested page has its own title and way back (SettingsHub). */}
-      <h2 id={`settings-${id}-title`} className={nested && !page.all ? 'sr-only' : 'settings-group-title'}>{title}</h2>
+      <h2 id={`settings-${id}-title`} tabIndex={-1} className={nested && !page.all ? 'sr-only' : 'settings-group-title'}>{title}</h2>
       <SettingsPageId.Provider value={id}>{children}</SettingsPageId.Provider>
     </div>
   );
@@ -213,6 +213,12 @@ export function SettingsView() {
       // A section's own id works too (`mcp-servers`), for sections without a `settings-` anchor.
       const el = document.getElementById(`settings-${target}`) ?? document.getElementById(target);
       if (!showElement(el)) openPage(target);
+      // Asked for from a menu that closed: the keyboard goes on from the page it opened, not from nowhere.
+      requestAnimationFrame(() => {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const group = pageRef.current?.querySelector<HTMLElement>('[data-settings-group]:not([hidden])');
+        (group?.querySelector<HTMLElement>('[data-nested] [data-settings-back]') ?? group?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+      });
     };
     open();
     window.addEventListener(SETTINGS_TARGET_EVENT, open);

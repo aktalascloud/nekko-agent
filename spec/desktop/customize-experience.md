@@ -7,6 +7,10 @@ area: desktop
 
 Status: ready checkpoint for PR #2055; not yet released. Remaining visual/full-suite verification is explicitly deferred by Philip, not claimed complete.
 
+## One place: Settings (2027-01-02)
+
+**User intent (Philip, 2027-01-02):** "the profile/customize from the left navbar should be the same as the settings page". The Customize overlay is gone. The account menu's **Look and layout** opens that page of Settings, which already held the theme, tone, what shows and working steps. Custom colors is in Plugins > Themes, and Connectors and Skills are their own pages. Your cat is picked on Account and on Look and layout, with the same picker. The sections below are the overlay's history on the desktop; the phones keep their Customize page.
+
 ## Experience, redesigned (2026-12-31)
 
 Issue #6210.
@@ -21,7 +25,7 @@ Philip asked to move themes to the top, then tone with inline illustrations of h
 - **The tone from a paired phone** `[implemented and tested on the computer's side, 2026-12-31; sent by the iPhone's page since #6211 and Android's since #6212]`: Philip chose that a phone's tone also sets its computer's. A phone reads `agentTone`, one of the five names, in `settings:get`, and may send one of those names in `settings:update`. The computer rewrites only its own `<nekko-tone>` block (`crates/nekko-remote/src/phone_tone.rs`); every other word of the instructions stays, never reaches the phone, and can't be sent by one. Any other value refuses the whole update. It needs the phone's Change switch, like the other settings, and no fresh signature: a tone grants nothing. A computer from before this sends no `agentTone`, so a phone can tell it has to leave that computer's tone alone. The desktop re-reads the instructions when Customize or Settings opens and when its window is come back to, so an open window follows a phone's pick.
 - **Working steps** (`WorkingStepsExample.tsx`): the three choices over two sample chats, a coding request and any other chat. Their steps arrive one by one when the section is first scrolled to, or with **Play again**. Picking a choice opens or folds the steps in each chat, by the same rule real chats use (`stepsFolded`). The samples stay mid-reply, so the steps can be seen arriving. `[2027-01-02]` Real chats keep the same choice after the reply ends ([every step stays in sight](../chat/tool-calls-grouped-by-purpose.md)), and the help line reads *What you see of a reply's steps: a row for each, or one line you can open.*
 - Both groups are radio groups: one tab stop, arrow keys, Home and End. Reduced motion shows the finished drawings and all the steps at once.
-- Settings > Look and layout > Working steps has the same Working steps choices and sample chats, not a list of its own.
+- The desktop choices, samples and help now live in Settings > Look and layout > Working steps, not in a separate overlay.
 
 ### On the iPhone (#6211)
 

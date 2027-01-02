@@ -12,6 +12,7 @@ import { RAIL_KEYS } from '../../railItems.js';
 import { useSimpleChoices, useWorkingSteps } from '../../simpleMode.js';
 import { textScaleOf, useStore, viewEnabled, type View } from '../../store.js';
 import { TEXT_SCALES } from '../../textScale.js';
+import { openSettingsGroup } from '../../settingsIndex.js';
 import { msg, tx, useTexts } from '../../texts.js';
 import { THEME_ICON, ThemeIcon } from '../../theme-icons.js';
 import { themePaletteDefaults, themePalettePatch } from '../../themeMode.js';
@@ -20,6 +21,7 @@ import { SidebarSettings } from '../../views/SidebarSettings.js';
 import { Toggle } from '../../views/SettingsView.js';
 import { WallLayoutSettings } from '../../views/WallLayoutSettings.js';
 import { EditLayoutSection } from '../EditLayoutSection.js';
+import { YourCat } from '../account/YourCat.js';
 import { ErrorBoundary } from '../ErrorBoundary.js';
 import { LayoutSection } from '../LayoutSection.js';
 import { SlideToggle } from '../library/SlideToggle.js';
@@ -139,6 +141,7 @@ export function LookPage({ settings, update, wavePreset }: Props & { wavePreset:
           <MessageBoxChoice />
         </div>
         <TextSize settings={settings} update={update} />
+        <ErrorBoundary label={msg('Your cat')}><YourCat settings={settings} onMore={() => openSettingsGroup('profile')} /></ErrorBoundary>
         <h3 className="settings-more">{tx('More')}</h3>
       </SettingsHubHome>
 
@@ -152,7 +155,7 @@ export function LookPage({ settings, update, wavePreset }: Props & { wavePreset:
         </SettingsSection>
       </SettingsPanel>
       <SettingsPanel id="steps" title={tx('Working steps')} Icon={ListIcon} line={tx(WORKING_STEPS.find((s) => s.id === steps)!.label)}>
-        <SettingsSection id="working-steps" title={tx('Working steps')} help={tx('The tools and reasoning behind each reply. The status line under the conversation always says what is happening now.')}>
+        <SettingsSection id="working-steps" title={tx('Working steps')} help={tx("What you see of a reply's steps: a row for each, or one line you can open.")}>
           <WorkingStepsExample />
         </SettingsSection>
       </SettingsPanel>
