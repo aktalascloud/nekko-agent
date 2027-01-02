@@ -990,10 +990,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff33112a1c9a9ac36b7b75e77d67f01ffcbaf671
+index 0000000000000000000000000000000000000000..bed0e62faf6c012b44d8c9f5d6cc86707c4f2fe0
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5306 @@
+@@ -0,0 +1,5312 @@
 +{
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
@@ -6298,7 +6298,13 @@ index 0000000000000000000000000000000000000000..ff33112a1c9a9ac36b7b75e77d67f01f
 +  "Opens a public page and reads its text. It does not sign in.": "Открывает общедоступную страницу и читает текст без входа в аккаунт.",
 +  "Opens pages in a separate, hidden browser, and can click and type there.": "Открывает страницы в отдельном скрытом браузере, нажимает кнопки и вводит текст.",
 +  "Takes a picture of one app window.": "Делает снимок окна одного приложения.",
-+  "Lists the models it can hand work to. It starts nothing.": "Показывает модели, которым можно поручить работу. Ничего не запускает."
++  "Lists the models it can hand work to. It starts nothing.": "Показывает модели, которым можно поручить работу. Ничего не запускает.",
++  "An agent that talks, reads and uses tools": "Общаться с агентом, читать файлы и использовать инструменты",
++  "Make or edit a picture": "Создать или изменить фото",
++  "A workspace for clips": "Создать или изменить видео",
++  "Narrate, voice over, edit or convert audio": "Прочитать текст, озвучить видео или обработать звук",
++  "Mode: {mode}": "Режим · {mode}",
++  "Mode": "Режим"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f45ffd5f4 100644

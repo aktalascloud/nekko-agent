@@ -6969,8 +6969,78 @@ index 962021826c17de544879b8ab74c43027248fa114..ed941dba32cc353f87f6f407cd0e56fd
        : item.kind === 'note'
          ? truncateWords(item.text.replace(/\s+/g, ' ').trim(), 90)
          : item.call.name === 'spawn_agent' ? subagentSummary(item.call)
+diff --git a/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx b/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
+index 6d1ca32f12ab7cc50f985b227f48b48527fd683f..40ba8c84c0ec45a672ed69b66f73ffe9194ea675 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
+@@ -1,5 +1,6 @@
+ import React, { useEffect, useRef, useState } from 'react';
+ import { defaultStartPatch, type ChatType, type Session } from '@nekko-agent/shared';
++import { msg, tx, useTexts } from '../../texts.js';
+ import { useStore } from '../../store.js';
+ import { ChatIcon, PhotoIcon, VideoIcon, WaveformIcon } from '../../icons.js';
+ import { CONFIGURATIONS_MIN_WINDOW_HEIGHT, panelModeOf } from './ConfigurationsPanel.js';
+@@ -19,10 +20,10 @@ export interface ChatModeOption {
+ }
+ 
+ export const CHAT_MODES: readonly ChatModeOption[] = [
+-  { type: 'multimodal', label: 'Chat', detail: 'An agent that talks, reads and uses tools', Icon: ChatIcon },
+-  { type: 'image', label: 'Photo', detail: 'Make or edit a picture', Icon: PhotoIcon },
+-  { type: 'video', label: 'Video', detail: 'A workspace for clips', Icon: VideoIcon },
+-  { type: 'voice', label: 'Voice', detail: 'Narrate, voice over, edit or convert audio', Icon: WaveformIcon },
++  { type: 'multimodal', label: msg('Chat'), detail: msg('An agent that talks, reads and uses tools'), Icon: ChatIcon },
++  { type: 'image', label: msg('Photo'), detail: msg('Make or edit a picture'), Icon: PhotoIcon },
++  { type: 'video', label: msg('Video'), detail: msg('A workspace for clips'), Icon: VideoIcon },
++  { type: 'voice', label: msg('Voice'), detail: msg('Narrate, voice over, edit or convert audio'), Icon: WaveformIcon },
+ ];
+ 
+ /** The modes this person can pick: Voice waits behind Settings > Developer > Experimental. */
+@@ -51,7 +52,8 @@ export function choosePanelMode(sessionId: string, type: ChatType, session?: Ses
+       const { models, statuses } = await readPictureModels();
+       const stills = models.filter(({ id }) => {
+         const can = statuses[id]?.capabilities;
+-        return can && (!can.includes('video') || can.includes('create') || can.includes('edit'));
++        // An image model without a companion entry can still create pictures.
++        return !can?.includes('video') || can.includes('create') || can.includes('edit');
+       });
+       const choice = stills.find(m => m.id === params?.modelId) ?? stills.find(m => statuses[m.id]?.ready) ?? stills[0];
+       const configurationsOpen = !choice || window.innerHeight >= CONFIGURATIONS_MIN_WINDOW_HEIGHT;
+@@ -82,6 +84,7 @@ export function choosePanelMode(sessionId: string, type: ChatType, session?: Ses
+  * technology: arrows move, Enter picks, Escape or leaving closes.
+  */
+ export function ChatModePicker({ session, onChange, disabled }: { session: Session; onChange: (s: Session) => void; disabled?: boolean }) {
++  useTexts();
+   const voice = useStore((s) => !!s.settings?.experimental?.voice);
+   const pushToast = useStore((s) => s.pushToast);
+   const current = chatModeOf(session);
+@@ -123,20 +126,20 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
+ 
+   if (!open) {
+     return (
+-      <button ref={chip} type="button" className="ctl-menu lifted-chip" aria-haspopup="menu" aria-expanded={false} aria-label={`Mode: ${current.label}`} title={`Mode: ${current.label}`}
++      <button ref={chip} type="button" className="ctl-menu lifted-chip" aria-haspopup="menu" aria-expanded={false} aria-label={tx('Mode: {mode}', { mode: tx(current.label) })} title={tx('Mode: {mode}', { mode: tx(current.label) })}
+         disabled={disabled} data-chat-mode-trigger={current.type} onClick={() => setOpen(true)}>
+-        <current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{current.label}</span><span className="ctl-caret shrink-0">▾</span>
++        <current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{tx(current.label)}</span><span className="ctl-caret shrink-0">▾</span>
+       </button>
+     );
+   }
+   return (
+-    <div ref={menu} role="menu" aria-label="Mode" aria-orientation="horizontal" className="mode-switch shrink-0" data-chat-mode-switch onKeyDown={onKeyDown}
++    <div ref={menu} role="menu" aria-label={tx('Mode')} aria-orientation="horizontal" className="mode-switch shrink-0" data-chat-mode-switch onKeyDown={onKeyDown}
+       onBlur={(e) => { if (!picked && !e.currentTarget.contains(e.relatedTarget)) close(false); }}>
+       <span className="mode-switch-pill" aria-hidden="true" style={{ width: `${100 / modes.length}%`, transform: `translateX(${modes.findIndex((m) => m.type === shown) * 100}%)` }} />
+       {modes.map((m) => (
+-        <button key={m.type} type="button" role="menuitemradio" aria-checked={m.type === shown} aria-label={m.label} title={m.detail} tabIndex={m.type === shown ? 0 : -1}
++        <button key={m.type} type="button" role="menuitemradio" aria-checked={m.type === shown} aria-label={tx(m.label)} title={tx(m.detail)} tabIndex={m.type === shown ? 0 : -1}
+           className="mode-switch-option" data-chat-mode-option={m.type} onClick={() => choose(m.type)}>
+-          <m.Icon className="h-3.5 w-3.5 shrink-0" /><span>{m.label}</span>
++          <m.Icon className="h-3.5 w-3.5 shrink-0" /><span>{tx(m.label)}</span>
+         </button>
+       ))}
+     </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx b/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
-index 9f7d2803030605d0a8edce18dc9e74c2439bc0e3..9d5a3f7370e4dd957cbdc52eb3a34f32aaf9e759 100644
+index 9f7d2803030605d0a8edce18dc9e74c2439bc0e3..c15c2f8b4f9f8ef7ac97b3a7d0fd822b4f6c9d43 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ChatModes.test.tsx
 @@ -5,7 +5,7 @@ import { DEFAULT_VOICE_CHAT_PARAMS, type Session, type VoiceChatParams, type Voi
@@ -6982,7 +7052,19 @@ index 9f7d2803030605d0a8edce18dc9e74c2439bc0e3..9d5a3f7370e4dd957cbdc52eb3a34f32
  
  describe('chat modes', () => {
    it('reads an absent chatType as Chat and names every mode', () => {
-@@ -252,3 +252,17 @@ describe('voice configurations', () => {
+@@ -63,6 +63,11 @@ describe('the Configurations panel', () => {
+     });
+     await choosePanelMode('s', 'image', { chatType: 'video', imageParams: { modelId: 'mine', width: 1024 } } as Session);
+     expect(calls.at(-1)).toEqual({ chatType: 'image', configurationsOpen: false });
++    const companions = window.nekko.engineImageCompanions;
++    window.nekko.engineImageCompanions = async (id) => id === 'mine' ? null : companions(id);
++    await choosePanelMode('s', 'image');
++    expect(calls.at(-1)).toEqual({ chatType: 'image', configurationsOpen: false });
++    window.nekko.engineImageCompanions = companions;
+     Object.assign(window.nekko, { getSession: async () => ({ imageParams: { modelId: 'clip', width: 576, videoFrames: 81, steps: 8, cfgScale: 1 } }) });
+     await choosePanelMode('s', 'image', { chatType: 'video', imageParams: { modelId: 'clip', width: 1024 } } as Session);
+     expect(calls.at(-1)).toMatchObject({ chatType: 'image', imageParams: { modelId: 'other', width: 576, videoFrames: 81, steps: 28, cfgScale: 4 } });
+@@ -252,3 +257,17 @@ describe('voice configurations', () => {
      expect(html).not.toContain('data-voice-task-not-yet');
    });
  });
@@ -9243,7 +9325,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..3aa50833e18f90484ebd0a3bf43e6c7e9d1157bd 100644
+index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..c89fcc3a2418afa91b65d45202952cb35c0d672d 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9285,8 +9367,21 @@ index 578c11e14c856a4c26a62e793d68ae37fa0bc4d6..3aa50833e18f90484ebd0a3bf43e6c7e
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
+   "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
+-  "Trying again…": "Neuer Versuch…"
++  "Trying again…": "Neuer Versuch…",
++  "An agent that talks, reads and uses tools": "Mit einem Agenten sprechen, der liest und Werkzeuge nutzt",
++  "Make or edit a picture": "Ein Bild erstellen oder bearbeiten",
++  "A workspace for clips": "Arbeitsbereich für Videos",
++  "Narrate, voice over, edit or convert audio": "Vorlesen, vertonen, Audio bearbeiten oder umwandeln",
++  "Mode: {mode}": "Modus · {mode}",
++  "Mode": "Modus"
+ }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 14b315fdb9d0c75928142e941796f851bebdf76e..df3fb798321eb5c7adc3e3fea86f12a996bad8ff 100644
+index 14b315fdb9d0c75928142e941796f851bebdf76e..5df4743550fbbb255414efc728a454d96ed59df2 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9328,8 +9423,21 @@ index 14b315fdb9d0c75928142e941796f851bebdf76e..df3fb798321eb5c7adc3e3fea86f12a9
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
+   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
+   "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
+-  "Trying again…": "Reintentando…"
++  "Trying again…": "Reintentando…",
++  "An agent that talks, reads and uses tools": "Conversar con un agente que lee y usa herramientas",
++  "Make or edit a picture": "Crear o editar una imagen",
++  "A workspace for clips": "Espacio de trabajo para vídeos",
++  "Narrate, voice over, edit or convert audio": "Narrar, doblar, editar o convertir audio",
++  "Mode: {mode}": "Modo · {mode}",
++  "Mode": "Modo"
+ }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..467c42f22a236f6c39f926967e4713dd22bba7b0 100644
+index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..43310a0b2b8af59102a3e4d5034f974433174e2c 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9371,8 +9479,21 @@ index aa35a78efda7fb517bb9bdb22952fefddee1d6fb..467c42f22a236f6c39f926967e4713dd
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez.",
+   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
+   "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
+-  "Trying again…": "Nouvel essai…"
++  "Trying again…": "Nouvel essai…",
++  "An agent that talks, reads and uses tools": "Discuter, lire et utiliser des outils avec un agent",
++  "Make or edit a picture": "Créer ou modifier une image",
++  "A workspace for clips": "Espace de travail vidéo",
++  "Narrate, voice over, edit or convert audio": "Lire un texte, doubler, modifier ou convertir du son",
++  "Mode: {mode}": "Mode · {mode}",
++  "Mode": "Mode"
+ }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 51a81ecebfbd135e2434fd2ba8777da360c422d8..d4a4253d9ea4e851ed5f035e0fd118b17ddc87fe 100644
+index 51a81ecebfbd135e2434fd2ba8777da360c422d8..4efb5ee5c0d2581deb8be9569e10c69848136466 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9414,8 +9535,21 @@ index 51a81ecebfbd135e2434fd2ba8777da360c422d8..d4a4253d9ea4e851ed5f035e0fd118b1
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
+   "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
+-  "Trying again…": "再試行中…"
++  "Trying again…": "再試行中…",
++  "An agent that talks, reads and uses tools": "会話や読み取り、ツール操作ができるエージェント",
++  "Make or edit a picture": "画像を作成・編集する",
++  "A workspace for clips": "動画の作業スペース",
++  "Narrate, voice over, edit or convert audio": "読み上げ、吹き替え、音声の編集や変換",
++  "Mode: {mode}": "モード · {mode}",
++  "Mode": "モード"
+ }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 334511f18527a7c8937f8d435a68a92a1513a743..9b21ddd178ac3caa7ed5976ec0642037cbb1870a 100644
+index 334511f18527a7c8937f8d435a68a92a1513a743..a183aac49fc669e4dde4daa5ec57e7b71c219782 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9457,8 +9591,21 @@ index 334511f18527a7c8937f8d435a68a92a1513a743..9b21ddd178ac3caa7ed5976ec0642037
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "Não foi possível acessar o GitHub. Verifique sua conexão com a internet e tente de novo.",
+   "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
+   "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
+-  "Trying again…": "Tentando de novo…"
++  "Trying again…": "Tentando de novo…",
++  "An agent that talks, reads and uses tools": "Conversar com um agente que lê e usa ferramentas",
++  "Make or edit a picture": "Criar ou editar uma imagem",
++  "A workspace for clips": "Espaço para vídeos",
++  "Narrate, voice over, edit or convert audio": "Narrar, dublar, editar ou converter áudio",
++  "Mode: {mode}": "Modo · {mode}",
++  "Mode": "Modo"
+ }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 226ea68f0364c6849de8f2406cd747629b354715..b3fb1f509b78f985785026249175c568493f9ce0 100644
+index 226ea68f0364c6849de8f2406cd747629b354715..d9cb97471b31fc6ccd40d28be71acaa5c44b34ca 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9500,6 +9647,19 @@ index 226ea68f0364c6849de8f2406cd747629b354715..b3fb1f509b78f985785026249175c568
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
+@@ -5284,5 +5302,11 @@
+   "Couldn't reach GitHub. Check your internet connection and try again.": "无法连接到 GitHub。请检查你的网络连接，然后重试。",
+   "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
+   "The plugin couldn't be downloaded": "无法下载此插件",
+-  "Trying again…": "正在重试…"
++  "Trying again…": "正在重试…",
++  "An agent that talks, reads and uses tools": "与能阅读和使用工具的智能体对话",
++  "Make or edit a picture": "创建或编辑图片",
++  "A workspace for clips": "视频工作区",
++  "Narrate, voice over, edit or convert audio": "朗读、配音、编辑或转换音频",
++  "Mode: {mode}": "模式 · {mode}",
++  "Mode": "模式"
+ }
 diff --git a/apps/desktop/src/renderer/mediaRoutes.test.ts b/apps/desktop/src/renderer/mediaRoutes.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..0cc22e2260caed0c6d59d5725e5eab2ef63c3bf7
