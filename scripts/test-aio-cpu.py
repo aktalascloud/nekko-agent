@@ -132,7 +132,7 @@ def exercise(exe, profile, mode, photos=None, output=None):
             if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
                 assert settings['agentPictureModel'] == jug
             session_id = api('session:create')['id']
-            params = dict(modelId=jug, width=256, height=256, steps=8, cfgScale=1, seed=423,
+            params = dict(modelId=jug, width=256, height=256, seed=423,
                           enable_hr=False, upscale4x=False)
             api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
                                           localAction='generate', params=params))

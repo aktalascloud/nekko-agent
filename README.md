@@ -4,6 +4,12 @@
 
 **0.12.1038 · NeoHorse Precision** · RX 580 2048SP, Turbo4 128K, 2048 → 128. Префилл / prefill **184.30** · генерация / decode **29.97** ток/с. Контекст выделен, заполнение 2048 токенов. [Условия / Method](docs/perf-history.md#january-2027--windows-polaris)
 
+**0.12.1039** · [FeraVolt #71](https://github.com/feravolt/nekko-agent/pull/71) · [Nekko #6426](https://github.com/nekko-labs/nekko-agent/pull/6426) · [Vulkan #36588](https://github.com/ggml-org/llama.cpp/pull/36588) + [#36602](https://github.com/ggml-org/llama.cpp/pull/36602)
+
+В меню моделей появились переходы между локальными и облачными моделями. Избранное доступно вверху. Восстановление фотографии отделено от повторной генерации. Модели NeoHorse на этом ПК и в LAN выбираются отдельно.
+
+The model picker now has shortcuts to local and cloud providers, with starred models at the top. Photo restoration stays separate from generation retries. The built-in and LAN NeoHorse providers remain independent.
+
 <a id="ru"></a>
 
 ## Русский
@@ -14,7 +20,7 @@
 
 ### Быстрый старт
 
-1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/Nekko-Polaris-0.12.1038-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/Nekko-Polaris-0.12.1038-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1038/SHA256SUMS.txt). Установщик без цифровой подписи.
+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/Nekko-Polaris-0.12.1039-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1039/SHA256SUMS.txt). Установщик без цифровой подписи.
 2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 
@@ -30,7 +36,7 @@
 
 **Изменения Polaris поверх FeraVolt**
 
-- **Текст и зрение.** На RX 580 работает llama.cpp 236835ddb с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
+- **Текст и зрение.** На RX 580 работает llama.cpp 0ef1b2fa3 с Vulkan. NeoHorse Precision загружается из одного GGUF, проектор Q8 работает на CPU. Доступны отключение рассуждений и бюджеты 256, 1 024, 4 096 и 8 192 токена. Штатное окно 131 072, TurboQuant 4 для K/V, без MTP и Loop T2. Сохранена совместимость со старым размещением весов и экспериментальным MiniCPM5.
 - **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 - **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 - **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с **NeoHorse LAN** (`local/NeoHorse_Precision`) или Glimmer (`glimmer-open-gsq`) доступен в основном чате и рое. NeoHorse LAN выполняет до трёх ролей, по две одновременно. Одноимённая модель на этом ПК выбирается отдельно. Секреты и адрес вашей машины в комплект не входят.
@@ -60,7 +66,7 @@ The [patch inventory](patches/README.md) covers 4 application diffs, 19 llama.cp
 
 **Polaris changes and supported configurations**
 
-- **Chat and vision.** Vulkan llama.cpp 236835ddb, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
+- **Chat and vision.** Vulkan llama.cpp 0ef1b2fa3, a single Precision GGUF, CPU Q8 projector and 131,072 positions with TurboQuant 4 K/V. Reasoning can be off or capped at 256, 1,024, 4,096 or 8,192 tokens. MTP and Loop T2 are off. Legacy layouts and experimental MiniCPM5 remain supported.
 - **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 - **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 - **LAN.** Use **NeoHorse LAN** (`local/NeoHorse_Precision`) or Glimmer (`glimmer-open-gsq`) as the main model or a swarm worker via a private OpenAI-compatible endpoint. NeoHorse LAN runs up to three roles, two at a time. A matching local model stays separate. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.

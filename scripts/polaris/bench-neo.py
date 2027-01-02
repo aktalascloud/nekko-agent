@@ -75,7 +75,7 @@ def chat_checks(request):
                               output_sha256=hashlib.sha256(text.encode()).hexdigest())), flush=True)
 
 
-def measure(port, full, checks, reuse=False):
+def measure(port, full, checks, reuse=False, depth_check=False):
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def request(path, payload):
@@ -104,8 +104,10 @@ def measure(port, full, checks, reuse=False):
                                   prefill_ms=round(t["prompt_ms"], 2),
                                   output_sha256=hashlib.sha256(answer["content"].encode()).hexdigest())), flush=True)
     samples = [(128, 16), (2048, 128)]
-    if not checks:
+    if not checks or depth_check:
         samples.append((2048, 128))
+    if depth_check:
+        samples.append((6144, 128))
     if full:
         samples.append((130944, 128))
     for length, count in samples:
@@ -131,6 +133,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime", type=Path, help="Directory containing launch.py and bin/")
     parser.add_argument("model", type=Path, help="Path to NeoHorse_Precision.gguf")
+    parser.add_argument("--depth-check", action="store_true", help="Repeat 2048 and add 6144 prompt tokens")
     parser.add_argument("--full", action="store_true", help="Also process 130944 + 128 tokens")
     parser.add_argument("--chat", action="store_true", help="Check answers and compare EOS handling")
     parser.add_argument("--reuse", action="store_true", help="Compare shared-prefix reuse against fresh prefill")
@@ -160,7 +163,7 @@ def main():
             time.sleep(1)
         else:
             raise TimeoutError("Server failed to become ready")
-        measure(port, args.full, args.chat, args.reuse)
+        measure(port, args.full, args.chat, args.reuse, args.depth_check)
     finally:
         # launch.py owns the server in a Windows job with kill-on-close.
         proc.terminate()
