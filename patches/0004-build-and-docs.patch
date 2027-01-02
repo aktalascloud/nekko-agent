@@ -981,7 +981,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287c
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 95043566f394ca36f76403b33ee5006d63565e3b..36e53792169cf37f90b1e1cc57baa7974a637d9a 100644
+index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7bd4d06ce 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -8880,10 +8880,10 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2022bace7 100644
+index 13c694091114734424212aa75ebd3bc7d66886cd..93b0eca58940a8f28454620e1e5347df6d62806c 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-@@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
+@@ -41,13 +41,21 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
  
  **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
  
@@ -8898,6 +8898,14 @@ index 13c694091114734424212aa75ebd3bc7d66886cd..50c7e7326f022218e6d748093e1751d2
  ## One list with details (#6382)
  
  **User intent:** See and change everything about a local model where it is picked: where its file is, its engine, draft, context, speed and memory, whether it is loaded, here or on another computer. Local models come first. Loading one must not make the person hunt for it in a long list.
+ 
+ Design: [model-picker-progressive-disclosure-design-v5.html](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/model-picker-progressive-disclosure-design-v5.html).
+ 
+-- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud are marked 💻 and ☁️ on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
++- **One list.** Search and **Add model** (opens Models), **Automatic** with its switch, Starred (led by a star icon), then **Local** (this computer, then other connected computers) and **Cloud** (providers). A loaded model stays under its computer and sorts first there. This replaces the Cloud, Local and Automatic columns. Starred stays a shortcut; every model is also in its own group. `[2027-01-03: the Recent group is gone, and Local and Cloud use the theme-aware Gentleface server and cloud icons on their headings, the jump row and the search filter.]` Neither the list switch nor the details switch can enable Automatic in an Offline or Incognito chat.
+ - **Local and Cloud are set apart (#6415, 2027-01-02).** 40 of space and a tinted heading divide them: `--accent-2` for Local, Petrol for Cloud, always with its icon and word. Under the search, **Local** and **Cloud** jump to their part and the one in view is lit; a folded part opens first. If the list ends before the requested heading can reach the top, the requested part stays lit until you scroll back up. The row is there only when both kinds are, and while searching the same place holds the All, Local and Cloud filter.
+ - **Local and Cloud fold.** Pressing the heading folds that part, and the heading then says what is inside (models and how many are loaded, or the providers). It stays at the top while its part scrolls, so a long list folds from anywhere. Both start open; what is folded is kept on this device. A search looks in both.
+ - **Groups move** inside their own part. Drag a heading, or use its up and down arrows. The order is kept on this device. A group never moved takes its natural place.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d8510e1d92c4 100644
 --- a/spec/models/models-providers.md

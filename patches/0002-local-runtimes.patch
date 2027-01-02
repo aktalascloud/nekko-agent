@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 1fb9a159ce0225bb2c39ca78fc6f172c7f312bfd..0b11db247b962b10acf9642072c1cf217c43dc1b 100644
+index 01b5fb6aef8d1b8312dee7c82b85e12648aa5f22..b73a515422b530a9dd5b8dd8e4154ea48e7f9f21 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -7538,7 +7538,7 @@ index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840f
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a79256e366 100644
+index b98521f46e71ec64c40a05bbd76603744c6d8cc0..089e7158dbfae509c7c7a9343d25010b1906fda2 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7550,7 +7550,30 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
  import { pickerPlacement } from './pickerPlacement.js';
  import { MODEL_LIST_TIMEOUT_MS, filteredModelGroups, isModelPickerEscape, modelRowLabel, loadedFirst, nextFavoriteModels, orderPickerGroups, pickerModels, readAlwaysDetails, readFoldedParts, readGroupOrder, saveAlwaysDetails, saveFoldedParts, saveGroupOrder, type PickerPart, servesLocalModels, shouldDismissModelPickerPointer, withTimeout } from './modelPickerInteractions.js';
  import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-@@ -232,7 +235,10 @@ export function ModelPicker({
+@@ -18,7 +21,7 @@ import { Group, QuietTabs } from '../primitives/Quiet.js';
+ import { Toggle } from '../primitives/index.js';
+ import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
+ import { LocalModelDetails } from './LocalModelDetails.js';
+-import { FusionIcon, GfStarIcon } from '../../gentleface-icons.js';
++import { FusionIcon, GfIcon, GfStarIcon } from '../../gentleface-icons.js';
+ import type { FusionCatalog } from './FusionColumn.js';
+ import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
+ import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
+@@ -39,9 +42,10 @@ const PANE_WIDTH = 400;
+ const AUTO_KEY = '__automatic__';
+ /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
+ const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
+-const PART_EMOJI: Record<PickerPart, string> = { local: '💻', cloud: '☁️' };
+-/** Where the models run, before the word that says it: decoration, so a screen reader skips it. */
+-const PartEmoji = ({ part }: { part: PickerPart }) => <span className="shrink-0 leading-none" aria-hidden="true" data-part-emoji>{PART_EMOJI[part]}</span>;
++const PartIcon = ({ part }: { part: PickerPart }) => (
++  <GfIcon name={part === 'local' ? 'server' : 'cloud'} className="h-3.5 w-3.5 shrink-0" />
++);
++
+ 
+ // The load controls and their planner come with the first local model looked at.
+ const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
+@@ -232,7 +236,10 @@ export function ModelPicker({
    useLayoutEffect(() => {
      if (!open || expanded) return;
      const position = () => {
@@ -7562,7 +7585,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
      };
      position();
      window.addEventListener('resize', position);
-@@ -242,7 +248,7 @@ export function ModelPicker({
+@@ -242,7 +249,7 @@ export function ModelPicker({
      };
      document.addEventListener('scroll', onScroll, true);
      const observer = new ResizeObserver(position);
@@ -7571,7 +7594,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
      return () => {
        window.removeEventListener('resize', position);
        document.removeEventListener('scroll', onScroll, true);
-@@ -263,19 +269,21 @@ export function ModelPicker({
+@@ -263,19 +270,21 @@ export function ModelPicker({
      return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
    }, [open, expanded]);
  
@@ -7597,7 +7620,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -436,7 +444,7 @@ export function ModelPicker({
+@@ -436,7 +445,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7606,7 +7629,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -475,7 +483,7 @@ export function ModelPicker({
+@@ -475,7 +484,7 @@ export function ModelPicker({
          data-row-key={rowKey}
          data-load-state={local ? state : undefined}
        >
@@ -7615,7 +7638,7 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -528,8 +536,11 @@ export function ModelPicker({
+@@ -528,8 +537,11 @@ export function ModelPicker({
      if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
@@ -7629,6 +7652,32 @@ index b98521f46e71ec64c40a05bbd76603744c6d8cc0..7d81861bc694ed6d1c06f1128b32c2a7
        : curateProviderModels(matches, { keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
+@@ -663,7 +675,7 @@ export function ModelPicker({
+       <h3 className="sticky top-0 z-10 bg-surface pb-1">
+         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
+           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+-          <PartEmoji part={id} />
++          <PartIcon part={id} />
+           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
+           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
+         </button>
+@@ -855,14 +867,14 @@ export function ModelPicker({
+             ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
+           ] as const).map(([value, label, title]) => (
+             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
+-              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartEmoji part={value} />}{tx(label)}
++              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartIcon part={value} />}{tx(label)}
+             </button>
+           ))}
+         </div>}
+         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
+           {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
+             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
+-              <PartEmoji part={id} />{label}
++              <PartIcon part={id} />{label}
+             </button>
+           ))}
+         </nav>}
 diff --git a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
 index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a2946cfbb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
@@ -9576,7 +9625,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4e2edc4ed 100644
+index 3c0302522f46431eb49503085f2611d8a7ee5fbb..1c3646e9d95a809ed11be4f43ce9b7c279f87a07 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9609,7 +9658,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9618,7 +9667,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
    "Trying again…": "Neuer Versuch…",
@@ -9631,7 +9680,7 @@ index fe4b7be7a4c697bd3021b205b909772aad18511e..f18b27e6394f95f41019cad016abeba4
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b27d3c29d 100644
+index 37ea6590c465a5f7d019b573d2181210ec3456df..5e1cddb5d3c000d7118d9f575ceb505e95d4868d 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9664,7 +9713,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9673,7 +9722,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
    "Trying again…": "Reintentando…",
@@ -9686,7 +9735,7 @@ index d99ac3fbb2f315731b4aa7ec185f114787d57fb0..dc31bfbe2ef43f541aa881e169705e0b
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c591fee49 100644
+index 004e533d4d4be337e956ac85259dc4ddc6edfa50..e88c749065d5bdc044ccce6a37eae3efea00e931 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9719,7 +9768,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9728,7 +9777,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
    "Trying again…": "Nouvel essai…",
@@ -9741,7 +9790,7 @@ index 072f5a458c0560efec8ed682fc4d6c16bbffa0fa..13527b66a4879de3730030fe52f8773c
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d87f41499 100644
+index 5f8056a89e41aeeca7b41d424810ccd9c1c26151..b9760a21fc4e81eedb75b65c02170ed7bdbc19c1 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9774,7 +9823,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9783,7 +9832,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
    "Trying again…": "再試行中…",
@@ -9796,7 +9845,7 @@ index 555cb89746b44d7874395d5a92377e6654cc6b40..c6dac6f69ff872d2a62a0a24fa39f23d
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d6930339a3f1d5 100644
+index 0bd380ca7ff146b01958ce03656fd53076727204..2ac3e74f563dad065acf0b01759ba909db041e32 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9829,7 +9878,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9838,7 +9887,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
    "Trying again…": "Tentando de novo…",
@@ -9851,7 +9900,7 @@ index 0e343cf5629c123d89061998c429b5438234e84f..6e6c237651b40a330d21d44f11d69303
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d1692780108a29bb7 100644
+index 336a69a150338fd2dadc32b6a2e36ab8028e1306..0e13a34ec3283fbe230e3d0792926e141f025cff 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9884,7 +9933,7 @@ index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d16927801
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3895,7 +3913,7 @@
+@@ -3897,7 +3915,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9893,7 +9942,7 @@ index 8fca65fe6725285e5cae68382c7341c5e146dd1a..3ce8fe739f360630a9c8660d16927801
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5277,5 +5295,11 @@
+@@ -5279,5 +5297,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
    "Trying again…": "正在重试…",
@@ -10156,7 +10205,7 @@ index 71114c9c2a100b115996f145752badd1be62af19..1d7712c40b0cb590ae1579a10d363553
 +export const MID_PATH = 'M5.110 1.504h16.733v1.024h-16.733ZM5.110 2.488h15.749v1.024h-15.749ZM5.110 3.473h14.764v1.024h-14.764ZM4.125 4.457h15.749v1.024h-15.749ZM4.125 5.441h14.765v1.024h-14.765ZM3.141 6.425h6.890v1.024h-6.890ZM3.141 7.410h5.906v1.024h-5.906ZM3.141 8.394h14.765v1.024h-14.765ZM2.157 9.378h14.764v1.024h-14.764ZM2.157 10.363h12.796v1.024h-12.796ZM2.157 11.347h11.811v1.024h-11.811ZM8.063 12.331h4.921v1.024h-4.921ZM8.063 13.316h2.952v1.024h-2.952ZM7.078 14.300h2.953v1.024h-2.953ZM7.078 15.284h1.969v1.024h-1.969ZM6.094 16.269h0.984v1.024h-0.984ZM5.110 17.253h0.984v1.024h-0.984Z';
 +export const FINE_PATH = 'M5.934 1.238h16.175v0.545h-16.175ZM5.429 1.743h16.680v0.545h-16.680ZM5.429 2.249h16.174v0.545h-16.174ZM4.924 2.754h16.174v0.545h-16.174ZM4.924 3.260h15.668v0.545h-15.668ZM4.924 3.765h15.163v0.545h-15.163ZM4.418 4.271h15.669v0.545h-15.669ZM4.418 4.776h15.163v0.545h-15.163ZM4.418 5.281h14.658v0.545h-14.658ZM3.913 5.787h6.065v0.545h-6.065ZM3.913 6.292h6.065v0.545h-6.065ZM3.407 6.798h6.065v0.545h-6.065ZM3.407 7.303h6.065v0.545h-6.065ZM3.407 7.809h5.560v0.545h-5.560ZM2.902 8.314h15.163v0.545h-15.163ZM2.902 8.820h14.658v0.545h-14.658ZM2.396 9.325h14.658v0.545h-14.658ZM2.396 9.831h13.647v0.545h-13.647ZM2.396 10.336h13.142v0.545h-13.142ZM1.891 10.841h13.141v0.545h-13.141ZM1.891 11.347h12.130v0.545h-12.130ZM1.385 11.853h12.131v0.545h-12.131ZM8.462 12.358h4.548v0.545h-4.548ZM8.462 12.863h3.538v0.545h-3.538ZM7.956 13.369h3.538v0.545h-3.538ZM7.956 13.874h3.033v0.545h-3.033ZM7.451 14.380h3.032v0.545h-3.032ZM6.945 14.885h2.527v0.545h-2.527ZM6.945 15.391h2.022v0.545h-2.022ZM6.440 15.896h2.021v0.545h-2.021ZM6.440 16.402h1.010v0.545h-1.010ZM5.934 16.907h1.011v0.545h-1.011ZM5.429 17.413h1.010v0.545h-1.010Z';
 diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
-index 38b1b50c5165c94937eb18a1ca8bc9715d72aad4..05f27cf4e73a7fdae58f0922daccb663e43fd6c0 100644
+index 3bc345a92dd2435d57e2cae6e365f7ded68f56fa..1dd128622374d80d3d8a0f775852a834858385f4 100644
 --- a/apps/desktop/src/renderer/store.ts
 +++ b/apps/desktop/src/renderer/store.ts
 @@ -139,7 +139,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined

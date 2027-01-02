@@ -724,7 +724,7 @@ index 4bf89c1ab6708cf2ef0c512c31b7c442e5f94103..5da9be22b176f054d8eeded56ccdda1e
      try { await saveSettings(languagePatch(code)); }
      finally { saving.current = false; }
 diff --git a/apps/desktop/src/renderer/components/WorkspaceCard.tsx b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
-index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6cb5782d12 100644
+index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..f9269d4675d61f62cd696ea1303c37847aa6e8ae 100644
 --- a/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 +++ b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 @@ -1,3 +1,4 @@
@@ -759,7 +759,7 @@ index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6c
  }
  
  function WorkspaceCardImpl({
-@@ -366,7 +369,7 @@ function WorkspaceCardImpl({
+@@ -368,7 +371,7 @@ function WorkspaceCardImpl({
          ? shortModelName(resolvedClaudeCodeModel)
          : session.modelId
            ? shortModelName(session.modelId, modelInfo?.name)
@@ -768,21 +768,25 @@ index 8bc9122ca03121f2010c34b1df7bb6a2ca1ed917..213284afb422efae7036975d7c0fcc6c
      : terminal
        ? terminal.shell.split(/[\\/]/).pop() || terminal.shell
        : 'Shell';
-@@ -439,11 +442,11 @@ function WorkspaceCardImpl({
+@@ -410,7 +413,7 @@ function WorkspaceCardImpl({
+   // A PR, or a terminal's, keeps the second line on show in the compact density (styles.css).
+   const modelPr = showPullRequests && prLine === 'model' && prs.length > 0;
+   const time = (className = '') => showUpdated && lastReply ? (
+-    <time className={`shrink-0 pl-1 text-2xs tabular-nums text-ink-faint ${className}`} dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
++    <time className={`shrink-0 pl-1 text-2xs tabular-nums text-ink-faint ${className}`} dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
+       {timeAgo(now - lastReply)}
+     </time>
+   ) : null;
+@@ -455,7 +458,7 @@ function WorkspaceCardImpl({
          {renaming && onRename
            ? <RenameField title={title} onDone={onRename} />
            : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
 -            {cut?.shown ?? title}
 +            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
            </span>}
-         {/* A title-only card has no room for both: its PR says more than the time. */}
-         {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (
--          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
-+          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
-             {timeAgo(now - lastReply)}
-           </time>
-         )}
-@@ -571,16 +574,16 @@ function WorkspaceCardImpl({
+         {timeLine === 'title' ? !titlePr && time() : timeLine === 'model' && !modelPr && time('agent-chip-time-compact')}
+         {prChip('title')}
+@@ -583,16 +586,16 @@ function WorkspaceCardImpl({
                onKeyDown={(e) => e.stopPropagation()}
              >
                <Fact tone="var(--accent-2)" icon={<RobotIcon className="h-2.5 w-2.5 shrink-0" />}>
@@ -999,11 +1003,13 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..589706d37e54125627349ecc74e9eec4b3acf920
+index 0000000000000000000000000000000000000000..fa57a8f0f48bd9c0e07a7c1d86ba4905b637c31d
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5305 @@
+@@ -0,0 +1,5307 @@
 +{
++  "More actions": "Другие действия",
++  "More actions for {title}": "Действия с чатом «{title}»",
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
 +  "Any other chat": "Любой другой чат",
