@@ -11,9 +11,11 @@ Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx
 
 </div>
 
-**[Модели на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Скачайте только то, что нужно для чата, зрения, памяти, речи или медиа. В папке исходников запустите `py -3.13 -B scripts/download-aio.py --list`. Для загрузки замените `--list` названиями групп, например `chat vision agents`. Перед сохранением проверяется SHA-256. Часть медиамоделей нужно установить вручную.
+**[Модели на Hugging Face](https://huggingface.co/FeraVolt/Nekko-AIO-Models)** · Скачайте только то, что нужно для чата, зрения, памяти, речи или медиа. В папке исходников запустите `py -3.13 -B scripts/download-aio.py --list`. Для загрузки замените `--list` названиями групп, например `chat vision agents`. Перед сохранением проверяется SHA-256.
 
-[Загрузчик](docs/aio-gpt.md) получает 46 из 47 файлов, в том числе с сайтов авторов. Для [LoRA к Wan](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md) войдите в Civitai. [Дополнительные речевые модели](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) доступны отдельно.
+[Загрузчик](docs/aio-gpt.md) получает 41 файл из общего каталога и [ещё пять у авторов](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/EXTERNAL.md). Для 47-го файла, [LoRA к Wan](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md), нужен вход в Civitai. Отдельно доступны [20 файлов для расшифровки и изменения голоса](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/audio/voice-packs/weights.json).
+
+[Фото и лица](https://huggingface.co/FeraVolt/Nekko-AIO-Models#restore) · [Увеличение](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/upscalers) · [Речь и эффекты](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio) · [Музыка](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/music) · [Видео](https://huggingface.co/FeraVolt/Nekko-AIO-Models#video)
 
 FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 
