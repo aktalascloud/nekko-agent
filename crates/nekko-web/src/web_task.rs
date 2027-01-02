@@ -30,27 +30,21 @@ const REGISTRY_LABELS: &[&str] = &["co", "com", "org", "net", "ne", "or", "ac", 
 #[derive(Clone, Debug)]
 pub struct TaskScope {
     pub sites: Vec<String>,
-    pub last_used: Instant,
-    // A fresh Windows runner can have less than IDLE of monotonic history.
-    #[cfg(test)]
-    pub(crate) simulated_idle: Duration,
+    pub ends: Instant,
 }
 
 impl TaskScope {
     pub fn new(sites: Vec<String>) -> Self {
-        Self {
-            sites,
-            last_used: Instant::now(),
-            #[cfg(test)]
-            simulated_idle: Duration::ZERO,
-        }
+        Self { sites, ends: Instant::now() + IDLE }
     }
 
     pub fn expired(&self) -> bool {
-        let elapsed = self.last_used.elapsed();
-        #[cfg(test)]
-        let elapsed = elapsed + self.simulated_idle;
-        elapsed >= IDLE
+        Instant::now() >= self.ends
+    }
+
+    /// The task was used: it lasts another [`IDLE`].
+    pub fn touch(&mut self) {
+        self.ends = Instant::now() + IDLE;
     }
 
     pub fn covers(&self, host: &str) -> bool {
@@ -475,7 +469,7 @@ mod tests {
         let mut scope = TaskScope::new(sites(&["fly.io"]));
         assert!(!scope.expired());
         let mut old = scope.clone();
-        old.simulated_idle = IDLE;
+        old.ends = Instant::now();
         assert!(old.expired());
         old.touch();
         assert!(!old.expired());
