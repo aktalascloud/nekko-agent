@@ -139,14 +139,10 @@ export function ModelPicker({
   // (OpenCode, Hermes, ...) are not models, so the picker never lists them; a chat already
   // running on one still names it in the chip. The exception is an app that is how a
   // subscription runs (Antigravity CLI for a Google AI plan), listed as Claude Code is.
-  // A connected computer's Model Server is another machine's: when this machine
-  // runs its own Model Server, the picker lists the local one and hides the
-  // other machine's models (the daemon records which id is this machine's).
   // Catalog responses update byProvider. Keep the effect's input stable across those renders.
   const providers = useMemo(() => {
     const listed = allProviders.filter((p) => (p.kind !== 'acp-agent' || !!agentAppPlan(p)) && p.enabled !== false && (!filterProviders || filterProviders(p)));
-    const hasLocal = listed.some((p) => p.computerId === undefined && servesLocalModels(p));
-    return listed.filter((p) => pickerListsProvider(p, hasLocal));
+    return listed;
   }, [allProviders, filterProviders]);
   const [menu, setMenu] = useState<{x: number; y: number; pid: string; mid: string} | null>(null);
   // Only what the picker shows: the whole settings object is replaced on every save.

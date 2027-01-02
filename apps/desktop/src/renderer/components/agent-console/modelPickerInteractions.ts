@@ -1,6 +1,6 @@
-import { LAN } from '../../../atomic/lan.js';
+import { LAN, NEO_LAN } from '../../../atomic/lan.js';
 import type { ModelInfo, ProviderConfig } from '@nekko-agent/shared';
-import { AUTO_MODEL_ID, isLocalProvider } from '@nekko-agent/shared';
+import { AUTO_MODEL_ID, computerIdOf, isLocalProvider } from '@nekko-agent/shared';
 
 // Kept out of ModelPicker.tsx so that file only exports components and Fast Refresh keeps working.
 /** How long one provider's model list may take before it is shown as unreachable. */
@@ -19,15 +19,7 @@ export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
  * openai-compat provider on loopback, so its kind alone would file it under Cloud.
  */
 export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'> & {id?: string}): boolean =>
-  isLocalProvider(provider.kind) || !!provider.computerId || (provider.id === LAN && provider.kind === 'openai-compat');
-
-/**
- * Whether a picker lists this provider's models as Local: an on-device model
- * server, or a connected computer's Model Server. The latter is an
- * openai-compat provider on loopback, so its kind alone would file it under Cloud.
- */
-export const servesLocalModels = (provider: Pick<ProviderConfig, 'kind' | 'computerId'>): boolean =>
-  isLocalProvider(provider.kind) || !!provider.computerId;
+  isLocalProvider(provider.kind) || !!provider.computerId || ((provider.id === LAN || provider.id === NEO_LAN) && provider.kind === 'openai-compat');
 
 /**
  * The models a picker lists for one provider. A draft a listed base runs with

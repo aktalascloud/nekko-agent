@@ -2,6 +2,7 @@ export const atomicChannel = 'nekko:atomic-peer';
 export type PeerJob = {
   id: string;
   sessionId: string;
+  lanProviderId?: 'lan' | 'neo-lan';
   kind: 'local' | 'lan' | 'cloud' | 'review' | 'embed' | 'route';
   candidates?: number[];
   localModel?: string;

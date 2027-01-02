@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session } from '@nekko-agent/shared';
-import { lanProvider, LAN, LAN_MODEL } from '../../atomic/lan.js';
+import { lanProvider, LAN, LAN_MODEL, NEO_LAN, NEO_LAN_MODEL } from '../../atomic/lan.js';
 import { localModelName } from '../../atomic/dispatch.js';
 import { KILO, kiloAgents, LAN_ROLES } from '../../atomic/kilo.js';
 import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes } from '../../atomic/rsi.js';
@@ -24,8 +24,8 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const [profile, setProfile] = useState('');
   const [open, setOpen] = useState(false);
   const [choices, setChoices] = useState<Record<string,number[]>>({});
-  const [mode, setMode] = useState<'off'|'local'|'lan'|'cloud'>('off');
-  const roster = mode === 'cloud' ? kiloAgents : roles.slice(0, mode === 'lan' ? LAN_ROLES : roles.length)
+  const [mode, setMode] = useState<'off'|'local'|'lan'|'neo-lan'|'cloud'>('off');
+  const roster = mode === 'cloud' ? kiloAgents : roles.slice(0, mode === 'lan' || mode === NEO_LAN ? LAN_ROLES : roles.length)
     .map(name => ({id:name, name, score:null, hle:null}));
   const selected = choices[mode] ?? roster.map((_, i) => i);
   const setSelected = (rows: number[]) => setChoices(prev => ({...prev, [mode]:rows}));
@@ -51,8 +51,11 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const privacy = useStore(s => s.settings?.privacyMode);
   const hasLan = useStore(s => !!lanProvider(s.providers));
   const allowLan = hasLan && !chat?.offline && !chat?.cloudOnly;
-  const lanMain = providerId === LAN;
-  const available = (!lanMain || (allowLan && modelId === LAN_MODEL)) && bridge && !remote && chat && chat.id === sessionId && safe(chat);
+  const hasNeo = useStore(s => !!lanProvider(s.providers, NEO_LAN));
+  const allowNeo = hasNeo && !chat?.offline && !chat?.cloudOnly;
+  const lanMain = providerId === LAN || providerId === NEO_LAN;
+  const allowed = (pid: string, mid?: string) => pid === NEO_LAN ? allowNeo && mid === NEO_LAN_MODEL : allowLan && mid === LAN_MODEL;
+  const available = (!lanMain || allowed(providerId!, modelId)) && bridge && !remote && chat && chat.id === sessionId && safe(chat);
   const key = memoryKey(profile, chat?.memory === 'project' ? chat.workspaceId : null);
   const canLearn = available && profile && !chat.cloudOnly && chat.memory !== 'off' &&
     (chat.memory !== 'project' || chat.workspaceId);
@@ -72,7 +75,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       if (generation === epoch.current) setProfile(s.activeProfileId || 'default');
     }).catch(() => {});
     return () => { ++epoch.current; cancel(); stopReviews(); };
-  }, [sessionId, !!available, privacy, chat?.workspaceId, chat?.memory, chat?.cloudOnly, allowLan, lanMain]);
+  }, [sessionId, !!available, privacy, chat?.workspaceId, chat?.memory, chat?.cloudOnly, allowLan, allowNeo, lanMain, providerId]);
   useEffect(() => {
     const changed = (event: Event) => {
       if ((event as CustomEvent).detail !== key) return;
@@ -118,12 +121,12 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   }, [open]);
 
   async function prepare(brain: Brain, question: string, plain: boolean) {
-    if (!available || !chat || !bridge || ![KILO,'nekko-engine',LAN].includes(brain.providerId) || !plain || !question.trim()) return;
+    if (!available || !chat || !bridge || ![KILO,'nekko-engine',LAN,NEO_LAN].includes(brain.providerId) || !plain || !question.trim()) return;
     if (active.current) throw new Error('Дождитесь ответа Роя или остановите его.');
     const generation = epoch.current;
     const local = brain.providerId === 'nekko-engine';
-    const networkMain = brain.providerId === LAN;
-    if (networkMain && (!allowLan || brain.modelId !== LAN_MODEL)) throw new Error('Проверьте подключение LAN.');
+    const networkMain = brain.providerId === LAN || brain.providerId === NEO_LAN;
+    if (networkMain && !allowed(brain.providerId, brain.modelId)) throw new Error('Проверьте подключение LAN.');
     const records = learning && !networkMain ? readNotes(key) : [];
     const cache = vectors.current;
     const lookup = local && learning && /^\/опыт\s+/iu.test(question.trim());
@@ -151,7 +154,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     let candidates: {role:string; answer:string}[] = [];
     if (mode !== 'off' && !selected.length) throw new Error('Выберите хотя бы одного участника Роя.');
     if (mode !== 'off') {
-      if ((mode === 'lan' && !allowLan) || (mode === 'cloud' && chat.offline) || (mode === 'local' && chat.cloudOnly)) throw new Error('Проверьте режим сети чата.');
+      if ((mode === NEO_LAN && !allowNeo) || (mode === 'lan' && !allowLan) || (mode === 'cloud' && chat.offline) || (mode === 'local' && chat.cloudOnly)) throw new Error('Проверьте режим сети чата.');
       if (!local && !networkMain && mode === 'local') throw new Error('Локальный Рой доступен с локальной основной моделью.');
       const controller = new AbortController();
       active.current = controller;
@@ -160,7 +163,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         setWorkers([]);
         setRouted(null);
         candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, usable, {
-          lan: mode === 'lan', auto: automatic && !chat.cloudOnly, localModel: local ? brain.modelId : undefined, onRoute: setRouted,
+          lan: mode === 'lan' || mode === NEO_LAN, lanProviderId: mode === NEO_LAN ? NEO_LAN : undefined, auto: automatic && !chat.cloudOnly, localModel: local ? brain.modelId : undefined, onRoute: setRouted,
         });
       } finally {
         active.current = null;
@@ -216,6 +219,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const modes = [
     ['off', 'Выкл.'],
     ...(!chat?.cloudOnly ? [['local', 'На ПК']] : []),
+    ...(allowNeo ? [[NEO_LAN, 'NeoHorse LAN']] : []),
     ...(allowLan ? [['lan', 'LAN']] : []),
     ...(!chat?.offline ? [['cloud', 'Kilo']] : []),
   ];
@@ -226,7 +230,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const control = available && <div ref={menu} className="relative flex shrink-0 items-center" data-atomic-controls>
     <button type="button" className="ctl-menu lifted-chip inline-flex items-center gap-1.5 whitespace-nowrap"
       aria-expanded={open} data-active={activeMode || open || undefined}
-      title={busy ? 'Рой работает · ' + progress : activeMode ? (cloud ? 'Рой Kilo' : mode === 'lan' ? 'Рой LAN' : 'Локальный рой') : 'Подключить помощников'}
+      title={busy ? 'Рой работает · ' + progress : activeMode ? (cloud ? 'Рой Kilo' : mode === NEO_LAN ? 'Рой NeoHorse LAN' : mode === 'lan' ? 'Рой LAN' : 'Локальный рой') : 'Подключить помощников'}
       onClick={() => setOpen(!open)}>
       <GfIcon name="bots" className="size-4"/><span>Рой</span>
       {activeMode && <span className="text-xs text-accent">{busy ? progress : auto ? 'авто' : selected.length}</span>}
@@ -244,6 +248,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       {!activeMode ? <p className="mt-2 text-xs text-ink-soft">Отвечает основная модель. Включите рой, чтобы сравнить несколько решений.</p> : <>
         <p className="mt-2 text-xs leading-snug text-ink-soft">{cloud
           ? 'Kilo получит вопрос и общие правила. Данные могут использоваться для обучения.'
+          : mode === NEO_LAN ? 'NeoHorse LAN получит вопрос и выполнит до двух ролей одновременно. Память роя останется на этом ПК.'
           : mode === 'lan' ? 'LAN получит вопрос и выполнит выбранные роли по очереди. Память роя останется на этом ПК.'
           : lanMain ? 'Модель на этом ПК выполнит роли по очереди. Ответы получит основная модель LAN.'
           : localName ? localName + ' выполняет роли по очереди.' : 'Выберите модель на этом ПК.'}</p>

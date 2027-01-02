@@ -1,4 +1,4 @@
-import { lanProvider, LAN_MODEL } from '../atomic/lan.js';
+import { lanProvider, LAN_MODEL, NEO_LAN, NEO_LAN_MODEL } from '../atomic/lan.js';
 import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 import type { AppSettings, Session } from '@nekko-agent/shared';
 import { chatEffort, IpcChannels } from '@nekko-agent/shared';
@@ -38,7 +38,9 @@ async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal
       (lan && chat.offline) || (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
     throw new Error('Режим приватности чата не разрешает этот запрос.');
   }
-  const effort = lan && chat.providerId === 'lan' && chat.modelId === LAN_MODEL
+  const neo = lan && job.lanProviderId === NEO_LAN;
+  const lanModel = neo ? NEO_LAN_MODEL : LAN_MODEL;
+  const effort = lan && chat.providerId === (job.lanProviderId ?? 'lan') && chat.modelId === lanModel
     ? chatEffort(chat, settings.effort) : undefined;
   if (job.kind === 'route') {
     signal.throwIfAborted();
@@ -60,11 +62,11 @@ async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal
   const headers: Record<string,string> = { 'Content-Type':'application/json' };
   let url: string, model: string;
   if (lan) {
-    const provider = lanProvider(settings.providers);
+    const provider = lanProvider(settings.providers, job.lanProviderId);
     if (!provider?.apiKey) throw new Error('Проверьте подключение LAN.');
     url = provider.baseUrl.replace(/\/$/, '');
     headers.Authorization = 'Bearer ' + provider.apiKey;
-    model = LAN_MODEL;
+    model = lanModel;
   } else if (cloud) {
     if (!settings.providers.some(p => p.enabled && p.id === KILO && p.baseUrl === KILO_URL)) throw new Error('Kilo Free отключён.');
     url = KILO_URL;
@@ -84,11 +86,13 @@ async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal
   const rules = (job.rules ?? []).filter(isRule).slice(0,3).map(rule => ({ kind: 'solution' as const, rule, key:'', text:'' }));
   const instruction = job.kind === 'review' ? reviewInstructions :
     [lan ? '' : settings.promptProfiles?.coreInstructions?.trim() || localRules.trim(), peer.instruction, 'Ответьте кратко на языке вопроса без вызова инструментов.', cloud ? cloudAdvice(rules, job.input) : ''].join(' ');
+  const budget = effort === 'low' ? 256 : effort === 'medium' ? 1024 : effort === 'high' ? 4096 : effort === 'xhigh' ? 8192 : 0;
   const res = await fetch(url + '/chat/completions', {
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-      stream:true, max_tokens:cloud ? (retry ? 4096 : 2048) : job.kind === 'review' ? 768 : lan ? 4096 : 1024,
-      ...(lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort: effort === 'low' || effort === 'medium' || effort === 'high' ? effort : 'xhigh'} :
+      stream:true, max_tokens:cloud ? (retry ? 4096 : 2048) : job.kind === 'review' ? 768 : neo ? budget + 1024 : lan ? 4096 : 1024,
+      ...(neo ? {temperature:0.7, chat_template_kwargs:{enable_thinking:budget > 0}, thinking_budget_tokens:budget} :
+        lan ? {temperature:1.0, top_p:0.95, top_k:64, reasoning_effort: effort === 'low' || effort === 'medium' || effort === 'high' ? effort : 'xhigh'} :
         cloud ? { ...kiloSampling(model), reasoning: { effort: 'low' } } : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
   });
   return peerText(res, job.kind === 'review' ? undefined : delta);

@@ -29,11 +29,11 @@ export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
   notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
   recalled?: Note[],
-  options?: { auto: boolean; lan?: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
+  options?: { auto: boolean; lan?: boolean; lanProviderId?: 'lan' | 'neo-lan'; localModel?: string; onRoute: (automatic: boolean) => void },
 ) {
   const lan = !cloud && options?.lan;
   const label = (role: number) => roles[role] + ' · ' + (cloud ? kiloAgents[role].name :
-    lan ? 'LAN' : localModelName(options?.localModel ?? '') ?? 'На ПК');
+    lan ? (options?.lanProviderId === 'neo-lan' ? 'NeoHorse LAN' : 'LAN') : localModelName(options?.localModel ?? '') ?? 'На ПК');
   const limit = cloud ? kiloAgents.length : lan ? LAN_ROLES : workerRoles.length;
   selected = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < limit);
   let assigned = selected;
@@ -76,6 +76,7 @@ export async function swarm(
     if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
     const job: PeerJob = {
       id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : lan ? 'lan' : 'local',
+      ...(lan && options?.lanProviderId ? {lanProviderId: options.lanProviderId} : {}),
       ...(!cloud && !lan && options?.localModel ? {localModel: options.localModel} : {}),
       input, rules,
     };
@@ -116,7 +117,12 @@ export async function swarm(
     }
   }
   if (cloud) await Promise.all(workers.map(fill));
-  else for (const worker of workers) await fill(worker);
+  else if (lan && options?.lanProviderId === 'neo-lan') {
+    for (let i = 0; i < workers.length; i += 2) {
+      signal.throwIfAborted();
+      await Promise.all(workers.slice(i, i + 2).map(fill));
+    }
+  } else for (const worker of workers) await fill(worker);
   signal.throwIfAborted();
   const answers = workers.filter(w => w.status === 'done').map(w => ({role:workerRoles[w.role].role, answer:w.answer.slice(0,2600)}));
   if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');
