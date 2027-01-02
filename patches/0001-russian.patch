@@ -724,7 +724,7 @@ index 4bf89c1ab6708cf2ef0c512c31b7c442e5f94103..5da9be22b176f054d8eeded56ccdda1e
      try { await saveSettings(languagePatch(code)); }
      finally { saving.current = false; }
 diff --git a/apps/desktop/src/renderer/components/WorkspaceCard.tsx b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
-index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..f9269d4675d61f62cd696ea1303c37847aa6e8ae 100644
+index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..9eabb868be0cedea4e0a3ecd9b8084258c8f536c 100644
 --- a/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 +++ b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 @@ -1,3 +1,4 @@
@@ -732,6 +732,15 @@ index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..f9269d4675d61f62cd696ea1303c3784
  import { terminalPresentation, terminalPrUrl } from './terminalActivity.js';
  import { ComputerChip, useComputerOf } from './ComputerChip.js';
  import { syncedComputer, syncedHomes } from '../syncedComputers.js';
+@@ -5,7 +6,7 @@ import React, { memo, useMemo, useRef, useState } from 'react';
+ import type { BlockedReason, SessionLane, SessionSummary, TerminalInfo, WorkspaceFolder } from '@nekko-agent/shared';
+ import { getSessionWorkspaceIds, guessContextWindow, isCodingRequest, reportedClaudeCodeContext, shortModelName } from '@nekko-agent/shared';
+ import { useCtxEstimates } from '../ctxEstimates.js';
+-import { useStore, type Workspace } from '../store.js';
++import { isDraftChat, useStore, type Workspace } from '../store.js';
+ import { useShown } from '../simpleMode.js';
+ import { latestReviewReply, useReplyNeedsReview } from '../replyReview.js';
+ import { allPanes } from '../layout.js';
 @@ -169,18 +170,20 @@ function compactTokens(n: number): string {
    return String(n);
  }
@@ -782,7 +791,7 @@ index 8ba1b95c7bec0a91ed48a9326b566b9f9252c820..f9269d4675d61f62cd696ea1303c3784
            ? <RenameField title={title} onDone={onRename} />
            : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
 -            {cut?.shown ?? title}
-+            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
++            {russian && title === 'New chat' && session && isDraftChat([session], session.id) ? 'Новый чат' : cut?.shown ?? title}
            </span>}
          {timeLine === 'title' ? !titlePr && time() : timeLine === 'model' && !modelPr && time('agent-chip-time-compact')}
          {prChip('title')}
