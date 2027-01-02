@@ -2013,7 +2013,7 @@ index 0000000000000000000000000000000000000000..7fdc29fea54d0638ed799174e13190e0
 +  return { control, activity, reports, message, prepare, busy, enabled: available && activeMode };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 72bfcaa1acf58ec6af552b0df03abea31f7e76fe..0059a605db8487beeecd81d27d7140c6f9d538fc 100644
+index 72bfcaa1acf58ec6af552b0df03abea31f7e76fe..0022627c70c67213ef68733d3d96b817c1c22ede 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -2217,7 +2217,7 @@ index 72bfcaa1acf58ec6af552b0df03abea31f7e76fe..0059a605db8487beeecd81d27d7140c6
 +      && mediaConfig && mediaMode(mediaConfig, hasMediaInput ? 'edit' : 'image') !== 'local';
 +    const direct = localWan && input.trim() ? wanTurn(hasMediaInput) : routedImage ? {
 +      localAction: hasMediaInput ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
-+      params: {...MOSS_DEFAULTS, ...session?.imageParams, modelId: MOSS_ID},
++      params: {...MOSS_DEFAULTS, ...session?.imageParams, modelId: session?.imageParams?.modelId || MOSS_ID},
 +    } : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
 +      ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
 +      : null;

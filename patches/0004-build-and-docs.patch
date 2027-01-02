@@ -193,6 +193,52 @@ index 11a7d9c717efbed3373206a660469d1e7c4d3165..cc3fa090f9c1cf44119084099ac3e052
      runs-on: ubuntu-latest
      steps:
        - uses: actions/checkout@v7
+diff --git a/.github/workflows/polaris-packages.yml b/.github/workflows/polaris-packages.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ded0c1ddb3ef96d026e4434ec0356ec09b0aeec
+--- /dev/null
++++ b/.github/workflows/polaris-packages.yml
+@@ -0,0 +1,40 @@
++name: Polaris Windows components
++on:
++  workflow_dispatch:
++permissions:
++  contents: read
++jobs:
++  daemon:
++    if: github.repository == 'aktalascloud/nekko-agent'
++    runs-on: windows-2022
++    timeout-minutes: 100
++    steps:
++      - uses: actions/checkout@v7
++      - run: rustup toolchain install
++      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
++      - run: pwsh -File scripts/polaris/daemon.ps1
++      - uses: actions/upload-artifact@v7
++        with:
++          name: daemon
++          path: target/release/nekkod.exe
++          if-no-files-found: error
++          retention-days: 2
++  desktop:
++    if: github.repository == 'aktalascloud/nekko-agent'
++    runs-on: windows-2022
++    timeout-minutes: 35
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-node@v7
++        with:
++          node-version: 24
++      - run: npm ci --ignore-scripts --no-audit --no-fund
++      - run: npm run build:core
++      - run: npm run build --workspace=apps/cli
++      - run: npm run build -w @nekko-agent/desktop
++      - uses: actions/upload-artifact@v7
++        with:
++          name: desktop
++          path: apps/desktop/out
++          if-no-files-found: error
++          retention-days: 2
 diff --git a/.github/workflows/promote-stable.yml b/.github/workflows/promote-stable.yml
 index f84e03fb4f9847596f1c86e363d0777b033692ec..b74af914781cb2d352e73bccb93de24597f21f13 100644
 --- a/.github/workflows/promote-stable.yml
@@ -369,10 +415,10 @@ index df5524265f7ff88ea14972074b4b431d248f0586..ea1470860ab9d58a6444eb177f589dd1
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..412c95a4e0d77a89698c38cb4380919780c919b1
+index 0000000000000000000000000000000000000000..b0a763a241adde47536ab3183a0de81b2565089e
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,98 @@
 +# Модели Nekko Polaris для RX 580
 +
 +## Выбор модели и глубины рассуждения
@@ -426,6 +472,8 @@ index 0000000000000000000000000000000000000000..412c95a4e0d77a89698c38cb43809197
 +
 +## MOSS
 +
++Поместите `Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf` в `images`. LSQ означает подбор масштаба каждого блока Q8_0 методом наименьших квадратов по весам. Калибровка по активациям не применялась. Иной GGUF с тем же именем не пройдёт проверку SHA-256. Сборка не скачивает и не заменяет веса. Если осталась только Qizhen, её можно по-прежнему выбрать в режиме фото.
++
 +Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
 +
 +Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
@@ -434,7 +482,7 @@ index 0000000000000000000000000000000000000000..412c95a4e0d77a89698c38cb43809197
 +
 +| Папка | Что искать | Источник |
 +| --- | --- | --- |
-+| `images` | MOSS Qizhen V4 8steps Q8_0 ACTCAL | [Оригинал V4 8steps](https://civitai.com/models/3013588?modelVersionId=3491407) |
++| `images` | Juggernaut MOSS Turbo v2 | `Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf` из локального комплекта. Веса в релиз не входят. |
 +| `text` | Qwen3.5 9B Heretic 2.1 MOSS TE Q8_0 ACTCAL | [Семейство MOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) |
 +| `vae` | Flux2 VAE FP32 | [Исходник MOSS VAE](https://huggingface.co/realrebelai/MOSS-Image_GGUFs/tree/main) |
 +| `detailers/faces` | Три ONNX для поиска лиц, проверки сходства и восстановления | [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface), [GPEN BFR 512](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx) |
@@ -471,7 +519,7 @@ index 0000000000000000000000000000000000000000..412c95a4e0d77a89698c38cb43809197
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Tiny Vanya.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..5d130714b677cc26fc2e98caafb8d27666075871
+index 0000000000000000000000000000000000000000..ea51d58bebaf04f2161116ce83bd8d2be00450f4
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
 @@ -0,0 +1,49 @@
@@ -501,7 +549,7 @@ index 0000000000000000000000000000000000000000..5d130714b677cc26fc2e98caafb8d276
 +6653528b62fe763403e18fa33a21c28755b27006e15d6be4b2c2c56c7ca4d27b  detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx
 +ee13574a23e4384619a172d4c0c8c6b825528fde30258c56130d5e3efcc9c8f1  embeddings/multilingual-e5-small/model_int8.onnx
 +0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  embeddings/multilingual-e5-small/tokenizer.json
-+023442d55680780f5418bc345bff2d350d09da4f2f1e1c3dcdf5a1195d750efc  images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf
++b7e9c002557af0df6bd5a765067f497f2961664f7317c84c4aaf5aa387d12ca0  images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf
 +06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  images/tokenizer.json
 +d646701e1f9ec369d78146cbfd5fe71b4abaf145e33f6ab93ff698f6755354ee  loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors
 +57d2a400af32a0afd9cd065c43ebeb6a0e44b153abaef0171ce6891b6b057d13  loras/afterlight-v1-BF16-original-2026-11-17.safetensors
@@ -559,7 +607,7 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a098b0aee678d6c4eca2df133346d7894e00a97d
+index 0000000000000000000000000000000000000000..088d9e8cf0390c821179f14e2542a7272ceef511
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,294 @@
@@ -677,7 +725,7 @@ index 0000000000000000000000000000000000000000..a098b0aee678d6c4eca2df133346d789
 +В режиме «Авто» при ошибке распознавания Неко может отправить запись онлайн-сервису, если это разрешено для чата. Бесплатный сервис может быть занят или временно недоступен. В этом случае Неко сообщит об ошибке. Тишина не вызывает повторный запрос. Второй локальный движок не запускается. В режиме «Только на ПК» при ошибке Вы увидите сообщение. Для проверки русского вокала в музыке по-прежнему нужен Whisper.
 +
 +
-+Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
++Для Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
 +
 +### Видео, музыка и голос в обычном чате
 +
@@ -871,7 +919,7 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..56b5e969962057662cb306d15c017ba99759247e 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..211de6e4dd17f4fcd1c8368b74ffb8b40d863fd3 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
@@ -880,7 +928,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..56b5e969962057662cb306d15c017ba9
  
 +On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally with automatic detection or a fixed Russian or English language. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed, pitch and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. For a local audio file, open a Voice chat and choose Narrate. Voice over adds speech to an attached video. With Tiny Vanya F1 installed, both default to F1 in Russian and English. File tools have their own speed and style controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
-+The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
++The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **Juggernaut MOSS Turbo v2 · Q8_0 LSQ**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
 +In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
@@ -910,14 +958,18 @@ index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de78202
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7408ec575 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..8a9126a9afe09ae214f5ea35062267b533d19eab 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -9,12 +9,122 @@ Regressions, null results and measurement fixes belong here as much as wins: a
+@@ -9,12 +9,126 @@ Regressions, null results and measurement fixes belong here as much as wins: a
  change that made one number worse to make another better is the most useful kind
  of entry.
  
 +## January 2027 · Windows Polaris
++
++### Juggernaut MOSS Turbo v2 · Polaris (2027-01-02)
++
++Before the packaging change, sd-cli 400a530 on RX 580 2048SP Vulkan, CPU Qwen3.5, Flux2 VAE, no LoRA, 512×512 Euler CFG 1, eight steps. Three matched scenes with seeds 7129, 1441 and 5017. Qizhen sampling took 65.82, 44.11 and 40.17 s. Juggernaut took 38.80, 38.30 and 37.58 s. RedCraft took 37.63, 37.91 and 38.54 s. The first trials overlapped with conversion and disk activity varied. These numbers do not establish a speedup from the release. Peak sampled adapter usage was 6263, 6259 and 6260 MiB respectively. Juggernaut was selected for portrait detail. LSQ reduced relative weight error against decoded FP8/BF16 from 0.56261% to 0.54773%. Activation collection failed on both backends.
 +
 +### Polaris · 0.12.1036 (2027-01-02)
 +
@@ -1036,7 +1088,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7
  ### #1998 Chat switches stop waiting on reads and a closed model menu (2027-01-01)
  Area: renderer, chat switch
  Result: improvement; a little over half of what was still lost since November
-@@ -265,6 +375,617 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +379,617 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1654,7 +1706,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +2023,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +2027,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1780,7 +1832,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -2004,6 +2844,19 @@ Threads worth an article, with the entries that tell each story:
+@@ -2004,6 +2848,19 @@ Threads worth an article, with the entries that tell each story:
    real avoidable work without mistaking it for resolution of the user-facing
    performance problem.
  
@@ -1800,7 +1852,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7
  ## 2026-11
  
  ### #3400 Nekko Cloud API: push in a few statements (2026-11-26)
-@@ -3222,6 +4075,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +4079,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1810,7 +1862,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..960a9b773d3d99473c5778fcdc9c1cc7
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4289,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4293,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -2728,11 +2780,15 @@ index 1d40b7ae62283449e5010031c6a0137f63b951a3..ec8801e641f1ca666d1b1f1a105f6ed7
  
 diff --git a/scripts/polaris/README.md b/scripts/polaris/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d53a3c237c3310e40e16ccb6df28551847f98c12
+index 0000000000000000000000000000000000000000..67ccb58c3a2b06e644bf425f9f680e773933e683
 --- /dev/null
 +++ b/scripts/polaris/README.md
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,222 @@
 +# Локальная сборка Polaris
++
++## 0.12.1037
++
++Для генерации изображений используется `images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf`. Старый идентификатор в кэше библиотеки обновляется при обнаружении этого файла. Для проверки собранного демона выполните `python -B scripts/test-aio-cpu.py runtime/resources/bin/nekkod.exe --juggernaut` с локальным набором MOSS. Тест использует отдельный профиль. Подробности в [инструкции по весам](../../docs/aio-gpt.md#moss).
 +
 +## 0.12.1036
 +
@@ -3378,7 +3434,7 @@ index 0000000000000000000000000000000000000000..8af1164fc6d173110d6c123513bd0c69
 ++}
 diff --git a/scripts/polaris/desktop.cjs b/scripts/polaris/desktop.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d137b95df7a9df3395076901c01592e27bfb79b
+index 0000000000000000000000000000000000000000..3728776395a690027d0c361ac9fb67f68847659a
 --- /dev/null
 +++ b/scripts/polaris/desktop.cjs
 @@ -0,0 +1,18 @@
@@ -3390,7 +3446,7 @@ index 0000000000000000000000000000000000000000..8d137b95df7a9df3395076901c01592e
 +  asar.extractAll(file, temp);
 +  const meta = JSON.parse(fs.readFileSync(temp + '/package.json'));
 +  const version = fs.readFileSync('VERSION.txt', 'utf8').trim();
-+  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', '0.12.1035', version].includes(meta.version)) throw Error('Wrong base release');
++  if (!['0.12.1022', '0.12.1024', '0.12.1025', '0.12.1026', '0.12.1027', '0.12.1029', '0.12.1031', '0.12.1032', '0.12.1033', '0.12.1034', '0.12.1035', '0.12.1036', version].includes(meta.version)) throw Error('Wrong base release');
 +  fs.writeFileSync(temp + '/package.json', JSON.stringify({ ...meta, version, productName: 'Nekko Polaris' }));
 +  fs.rmSync(temp + '/out', { recursive: true });
 +  fs.cpSync('apps/desktop/out', temp + '/out', { recursive: true });
@@ -4606,7 +4662,7 @@ index 0000000000000000000000000000000000000000..424c7c4032ff7971893f26e41e0a7b64
 +     0.111036,  0.143016,  0.182877,  0.241529);
 diff --git a/scripts/polaris/whats-new.json b/scripts/polaris/whats-new.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e4ebc2d7d9c6b8e06d80c990f985d59d106db18
+index 0000000000000000000000000000000000000000..038d371a4d13cc5c263312440ef914d38958496d
 --- /dev/null
 +++ b/scripts/polaris/whats-new.json
 @@ -0,0 +1,11 @@
@@ -4617,7 +4673,7 @@ index 0000000000000000000000000000000000000000..8e4ebc2d7d9c6b8e06d80c990f985d59
 +      {"title": "NeoHorse Precision", "detail": "llama.cpp 1642219b9 for Polaris Wave64, Turbo4 128K and CPU Q8 vision."},
 +      {"title": "TinyASR + Tiny Vanya F1", "detail": "TinyASR reuses decoder states within a single utterance. Local female voice for Talk, read-aloud and Studio. Adjust speed, pitch and intonation. Separate F1 pack required."},
 +      {"title": "LAN + Kilo Free", "detail": "Choose a second computer for chat or swarm roles, or one of five free Kilo models."},
-+      {"title": "Studio", "detail": "MOSS, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
++      {"title": "Studio", "detail": "Juggernaut MOSS Turbo v2 Q8_0 LSQ, Wan and ACE-Step Turbo with memory-saving settings for Polaris."}
 +    ]
 +  }
 +}
@@ -4936,15 +4992,16 @@ index 0000000000000000000000000000000000000000..7ebe33fec65974629d2ca7ccedc3e89d
 +(output / "version.txt").write_text("400a53052-gfx1031.17\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd2776fff1
+index 0000000000000000000000000000000000000000..3ac914104105a0fbf7fa0011cd85fd7bd1f6a6aa
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,257 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
 +import json
 +import math
++import os
 +from pathlib import Path
 +import secrets
 +import socket
@@ -4969,7 +5026,7 @@ index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd
 +    ]:
 +        action = 'combine' if name == 'background' else name
 +        video = action == 'animate'
-+        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
++        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
 +        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
 +                      cfgScale=1, steps=4 if video else 8, seed=281238)
 +        if action == 'generate':
@@ -5019,6 +5076,20 @@ index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd
 +    (profile / 'settings.json').write_text(json.dumps({
 +        'engine': {'port': port, 'autoStart': True, 'apiKey': secret, 'jitLoad': True}
 +    }), encoding='utf8')
++    if mode == 'Juggernaut':
++        # Reproduce an index from the renamed installation, without using the live profile.
++        legacy = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
++        jug = 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
++        target = Path(os.environ.get('NEKKO_MODELS', 'C:/AI/MODELS')) / 'images' / (jug.split('/')[1] + '.gguf')
++        assert target.is_file(), target
++        (profile / 'models').mkdir()
++        row = dict(file=str(target), id=legacy, folderId='moss', name=target.stem, architecture='moss_image',
++                   quantization='Q8_0', readable=True)
++        (profile / 'models/library.json').write_text(json.dumps({'models': {legacy: row}}), encoding='utf8')
++        settings_path = profile / 'settings.json'
++        initial = json.loads(settings_path.read_text(encoding='utf8'))
++        initial.update(polarisDefaultsV1=True, agentPictureModel=legacy)
++        settings_path.write_text(json.dumps(initial), encoding='utf8')
 +    start = time.perf_counter()
 +    elapsed = lambda: round((time.perf_counter() - start) * 1000)
 +    proc = subprocess.Popen([exe, '--config-stdin'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -5053,6 +5124,22 @@ index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd
 +            return post(daemon, 'api/' + channel, {'args': args})
 +
 +        settings = api('settings:get')
++        if mode == 'Juggernaut':
++            rows = [m for m in api('engine:models') if m['id'] == jug]
++            assert len(rows) == 1 and Path(rows[0]['path']).samefile(target), rows
++            if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
++                assert settings['agentPictureModel'] == jug
++            session_id = api('session:create')['id']
++            params = dict(modelId=jug, width=256, height=256, steps=8, cfgScale=1, seed=423,
++                          enable_hr=False, upscale4x=False)
++            api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
++                                          localAction='generate', params=params))
++            reply = api('session:get', session_id, {'pictures': 'inline'})['messages'][-1]
++            assert reply.get('images'), reply.get('content', '')[:250]
++            png = base64.b64decode(reply['images'][0].split(',', 1)[1])
++            assert png.startswith(b'\x89PNG') and len(png) > 10000
++            print(jug, 'migration + PNG OK', len(png), flush=True)
++            return
 +        selected = settings.get('defaultModelId', '')
 +        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
 +        assert settings['defaultProviderId'] == 'nekko-engine'
@@ -5066,7 +5153,7 @@ index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd
 +        else:
 +            assert selected.startswith("local/MiniCPM5-"), selected
 +            assert not any("neohorse" in name.lower() for name in ids)
-+        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
++        assert selected in ids and any(name == 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ' for name in ids), ids
 +        while elapsed() < 45000:
 +            status = api('decide:status')
 +            if status.get('loaded') and status.get('embeddings') and api('engine:running'):
@@ -5157,6 +5244,7 @@ index 0000000000000000000000000000000000000000..f8ce3316c6bc4f0c27335cb2415d76bd
 +    parser.add_argument('exe', type=Path)
 +    chat = parser.add_mutually_exclusive_group()
 +    chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
++    chat.add_argument('--juggernaut', dest='mode', action='store_const', const='Juggernaut')
 +    chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
 +    parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
 +    parser.add_argument('--output', type=Path, help='New folder for the media results')
@@ -6870,10 +6958,10 @@ index ac81e6cd1491e7823e9050d0152ae0b4fa734790..3c527c33205ea105ec0847836d136322
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..e9dbfbb347d3d661bfa29a54b9d515b63d976003 100644
+index 1f3593df8e038872290064bad9f9fbb40511a6fc..d05df870309d28ed22920fc7e7aeba9e82b545bd 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
-@@ -5,6 +5,20 @@ area: models
+@@ -5,6 +5,22 @@ area: models
  
  # Photo and Video models: guided from the chat to a model that works
  
@@ -6881,11 +6969,13 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..e9dbfbb347d3d661bfa29a54b9d515b6
 +
 +Where SD interprets attention syntax, only a standalone `BREAK` divides a prompt. Preserve literal text inside English and Russian words and the existing weighting syntax. No model downloads or routing changes. The CPU regression suite covers filtered resizing, signed INT8 and packed W4 products, and temporal tile ordering. This does not establish a speedup for the full HIP photo or ONNX video pipelines.
 +
-+## FeraVolt Windows desktop, local MOSS preset
++## Windows Polaris, local MOSS preset
++
++Discover `images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf` even if the local text model is absent. Migrate a stale Qizhen library ID pointing at this file. Keep an installed Qizhen selectable and preserve unrelated picks. Use the existing CPU text encoder, tokenizer, VAE and optional style adapters. No weights or user profiles ship with the app. The RX 580 comparison covered text-to-image only. Retest edits and 4× upscaling separately.
 +
 +The Windows fork exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. For local edits, accept an optional bounded rectangle from Muse and feather the redrawn area into the original. Keep only unambiguous anchor faces with a matching pose and a verified composite. For multiple references, send the first frame to MOSS as well as the scene description from Muse Vision. Report that approximation in chat. For an explicit portrait and second-image background, skip sampling, use the MODNet alpha matte and fail clearly when no portrait can be separated. No model downloads at inference time. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
 +
-+Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
++Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers Juggernaut MOSS Turbo v2 Q8_0 LSQ if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
 +
 +The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
 +
@@ -6894,7 +6984,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..e9dbfbb347d3d661bfa29a54b9d515b6
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
-@@ -229,3 +243,9 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
+@@ -229,3 +245,9 @@ Each is one PR (a stack where noted). Tracked in the issue linked from this file
  8. **Cloud image and video providers:** bring-your-own-key providers, privacy prompts under decision 0065. Planned together with the tools that let any chat's agent use these models, in [media tools for chat agents](../agents/media-tools-for-chat-agents.md) (#2973).
  9. **Phones:** the same menu, introductions and model choice on iOS and Android, driving the computer; a gaps row in [iOS and Android stay in step](../phone/ios-and-android-stay-in-step.md) for anything that lands on desktop first.
  10. **Docs:** a "Make pictures and videos" page on the docs site.

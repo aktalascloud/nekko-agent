@@ -173,7 +173,7 @@ index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a
 +});
 diff --git a/apps/desktop/scripts/russian-settings-sandbox.cjs b/apps/desktop/scripts/russian-settings-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7bd35d35001cf2970e23f5ab7226ed4bda04a6d7
+index 0000000000000000000000000000000000000000..d8d18cb42d676f94414e00171b6345ce9810ba40
 --- /dev/null
 +++ b/apps/desktop/scripts/russian-settings-sandbox.cjs
 @@ -0,0 +1,242 @@
@@ -225,7 +225,7 @@ index 0000000000000000000000000000000000000000..7bd35d35001cf2970e23f5ab7226ed4b
 +        } }),
 +        voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
 +        voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
-+        listExternalSkills: async () => [], engineModels: async () => [{id:muse}, {id:'moss/MOSS-Qizhen-V4'}],
++        listExternalSkills: async () => [], engineModels: async () => [{id:muse}, {id:'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'}],
 +        updateSettings: async patch => ({ ...f.store.getState().settings, ...patch }),
 +      });
 +      let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };
