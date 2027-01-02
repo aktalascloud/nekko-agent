@@ -19,6 +19,7 @@ const local = ['one', 'two', 'three'].map((id) => ({ id, providerId: 'nekko-engi
 
 beforeAll(async () => {
   vi.stubGlobal('nekkoChrome', { platform: 'win32' });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   Object.assign(SVGElement.prototype, { pauseAnimations() {}, unpauseAnimations() {}, setCurrentTime() {} });
   Element.prototype.scrollIntoView ??= () => {};
@@ -88,6 +89,40 @@ it('keeps the picker open while a question asked from it is answered', async () 
   dialog.remove();
   press(document.body);
   expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+const rowOf = (box: Element, name: string) => [...box.querySelectorAll<HTMLElement>('[data-row-key]')].find((r) => r.textContent?.includes(name))!;
+const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+
+it('confirms a picked model on its row, then closes', async () => {
+  const onOpenChange = vi.fn();
+  const onModel = vi.fn();
+  const box = await show({ onOpenChange, onModel });
+  const row = rowOf(box, 'Local two');
+  act(() => row.querySelector<HTMLElement>('[role="option"]')!.click());
+  expect(onModel).toHaveBeenCalledWith('nekko-engine', 'two');
+  // Shown before the chat has saved it, and only there.
+  expect(row.dataset.picked).toBe('true');
+  expect([...box.querySelectorAll('[role="option"][aria-selected="true"]')].map((o) => o.closest('[data-row-key]'))).toEqual([row]);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  await wait(450);
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it('stays open for a model\'s settings, and when one is reached for right after a pick', async () => {
+  const onOpenChange = vi.fn();
+  const box = await show({ onOpenChange });
+  const row = rowOf(box, 'Local two');
+  const details = row.querySelector<HTMLElement>('[data-row-control="details"]')!;
+  act(() => details.click());
+  act(() => row.querySelector<HTMLElement>('[data-row-control="load"]')!.click());
+  act(() => row.querySelector<HTMLElement>('[aria-label^="Star"]')!.click());
+  await wait(450);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  act(() => rowOf(box, 'Local one').querySelector<HTMLElement>('[role="option"]')!.click());
+  act(() => { details.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); details.click(); });
+  await wait(450);
+  expect(onOpenChange).not.toHaveBeenCalled();
 });
 
 it('folds Local and Cloud, says what is inside, and stays folded', async () => {

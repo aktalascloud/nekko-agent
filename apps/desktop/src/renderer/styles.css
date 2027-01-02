@@ -603,6 +603,18 @@ html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .bann
   color: var(--ink);
   box-shadow: var(--shadow-float), 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
 }
+/* A model was clicked: its row's wash and check come in, then the picker fades (ModelPicker, PICKED_MS).
+   Only the fade out is animated on the popover, so nothing here can leave it blank in an unfocused window. */
+[data-picked] { position: relative; isolation: isolate; }
+[data-picked]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--accent) 20%, transparent); transform-origin: left; animation: picked-wash var(--dur-med) var(--ease-out); }
+/* One wash across the whole row, not the option's own hover and selected fills on top of it. */
+[data-picked] .quiet-row, [data-picked] .quiet-row:hover { background: transparent !important; }
+[data-picked] [data-picked-check] { animation: picked-check var(--dur-med) var(--ease-out); }
+[data-picker-leaving] { opacity: 0; transition: opacity 0.14s var(--ease-out) 0.24s; }
+@keyframes picked-wash { from { opacity: 0; transform: scaleX(0.96); } }
+@keyframes picked-check { from { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { [data-picked]::before, [data-picked] [data-picked-check] { animation-name: picked-fade; } }
+@keyframes picked-fade { from { opacity: 0; } }
 @utility quiet-rule {
   height: 1px;
   border: 0;

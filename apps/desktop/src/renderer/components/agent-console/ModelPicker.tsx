@@ -35,6 +35,8 @@ const MIN_ANCHORED_PICKER_HEIGHT = 144;
 const MAX_PICKER_HEIGHT = 680;
 const LIST_WIDTH = 420;
 const PANE_WIDTH = 400;
+/** How long a clicked model's row shows before the picker has gone: the wash and check, a beat to read them, the fade (styles.css, `data-picker-leaving`). */
+const PICKED_MS = 380;
 /** The details of Automatic, where a model's key would be. */
 const AUTO_KEY = '__automatic__';
 /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
@@ -51,7 +53,8 @@ const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m)
  * (and, when its family has several, the account) that opens one list with the
  * details of a model beside it. This computer's models come first, then
  * connected computers', then the cloud's; what is loaded leads its own
- * computer's group. Picking keeps the picker open: what it changed shows at once. A family with several accounts (a personal Claude plan and an
+ * computer's group. Picking a model confirms it on its row, then closes the picker; its settings,
+ * Load, the star and the account tabs leave it open. A family with several accounts (a personal Claude plan and an
  * organization seat on the same login, an API key) shows them as tabs; picking
  * one lists that account's models, and on the chat's own family it moves the
  * chat to the same model there in one click. Quiet surfaces: no boxes inside
@@ -221,6 +224,8 @@ export function ModelPicker({
   const [look, setLook] = useState<string | null>(null);
   useEffect(() => { if (!open) setLook(null); }, [open]);
   const [saved, setSaved] = useState(true);
+  /** The model just clicked, while its row confirms it and the picker is about to close. */
+  const [picked, setPicked] = useState<string | null>(null);
   const currentKey = modelId === AUTO_MODEL_ID || (fusionActive && !modelId) ? (fusionShown ? AUTO_KEY : null) : providerId && modelId ? `${providerId}::${modelId}` : null;
   const shownKey = !hasPane ? null : look ?? (always && !narrow ? currentKey : null);
   const popoverWidth = narrow ? LIST_WIDTH : shownKey ? LIST_WIDTH + PANE_WIDTH : LIST_WIDTH;
@@ -359,13 +364,22 @@ export function ModelPicker({
   // The account rides along in the chip only when it is ambiguous.
   const chipAccount = currentProvider && modelId !== AUTO_MODEL_ID && multiAccount(currentProvider) ? idOf(currentProvider).name : null;
 
-  const pick = (pid: string, mid: string) => {
+  const choose = (pid: string, mid: string) => {
     if (pid !== providerId) onProvider(pid);
     onModel(pid, mid);
-    // A picker that only chooses is done; the chat's stays open, showing what it is now on.
-    if (!expanded && readOnly) setOpen(false);
-    setLook(null);
   };
+  /** A model was chosen: its row confirms it, then the picker fades and closes. An `expanded` list is its owner's to close. */
+  const pick = (pid: string, mid: string) => {
+    choose(pid, mid);
+    if (!expanded) setPicked(`${pid}::${mid}`);
+  };
+  useEffect(() => {
+    if (!picked || !open) return;
+    const t = setTimeout(() => setOpen(false), PICKED_MS);
+    return () => clearTimeout(t);
+  }, [picked, open]);
+  // However it closed, the next opening starts clean.
+  useEffect(() => { if (!open) setPicked(null); }, [open]);
 
   /** The account a family is showing: the one picked to look at, else the chat's, else the first. */
   const shownAccount = (f: AccountFamily): ProviderConfig =>
@@ -378,7 +392,7 @@ export function ModelPicker({
   const chooseAccount = (f: AccountFamily, p: ProviderConfig) => {
     setViewing((prev) => ({ ...prev, [f.id]: p.id }));
     const ownFamily = !!currentProvider && f.providers.includes(currentProvider);
-    if (ownFamily && p.id !== providerId && modelId && modelId !== AUTO_MODEL_ID && modelsOf(p.id).some((m) => m.id === modelId)) pick(p.id, modelId);
+    if (ownFamily && p.id !== providerId && modelId && modelId !== AUTO_MODEL_ID && modelsOf(p.id).some((m) => m.id === modelId)) choose(p.id, modelId);
   };
   const accountTabTitle = (f: AccountFamily, p: ProviderConfig) => {
     const id = idOf(p);
@@ -403,7 +417,9 @@ export function ModelPicker({
   const row = (p: ProviderConfig, m: ModelInfo, showAccount: false | 'account' | 'family', section = 'list') => {
     const key = `${p.id}::${m.id}`;
     const fav = favSet.has(key);
-    const selected = p.id === providerId && modelId === m.id;
+    const inUse = p.id === providerId && modelId === m.id;
+    // The click shows at once, before the chat has saved it.
+    const selected = picked ? picked === key : inUse;
     const answersNext = next?.providerId === p.id && next.modelId === m.id;
     const local = servesLocalModels(p);
     const state = local ? servers.stateOf(p, m.id, m.loaded) : 'idle';
@@ -427,7 +443,7 @@ export function ModelPicker({
     const why = availability.detail ?? blockLabel(availability);
     // Paths and load settings belong in the details, not beside the model name.
     const label = modelRowLabel(m, local);
-    const claudeVersion = p.kind === 'claude-code' && selected && resolvedModelId ? shortModelName(resolvedModelId) : null;
+    const claudeVersion = p.kind === 'claude-code' && inUse && resolvedModelId ? shortModelName(resolvedModelId) : null;
     // What a loaded model holds is why someone looks at it; the rest say their size.
     const held = state === 'loading' ? (progress !== undefined ? tx('Loading {n}%', { n: Math.round(progress * 100) }) : tx('Loading…'))
       : state === 'unloading' ? tx('Unloading…')
@@ -460,7 +476,7 @@ export function ModelPicker({
         {answersNext && <span className="shrink-0 text-2xs text-accent" title={next.reason} data-fusion-next>{tx('Next reply')}</span>}
         {key === defaultKey && <span className="shrink-0 text-2xs text-accent">{tx('Default')}</span>}
         {meta && <span className="max-w-[45%] shrink truncate text-2xs text-ink-faint" title={showAccount ? nameOf(p) : meta}>{meta}</span>}
-        {selected && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
+        {selected && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" data-picked-check />}
       </button>
     );
     const looked = hasPane && shownKey === key;
@@ -470,9 +486,10 @@ export function ModelPicker({
       <div
         key={rowKey}
         onContextMenu={readOnly ? undefined : (e) => { e.preventDefault(); setMenu({x:e.clientX,y:e.clientY,pid:p.id,mid:m.id}); }}
-        className={`group/row flex w-full min-w-0 items-center rounded-lg transition-colors duration-(--dur-med) ${looked ? 'bg-accent-soft' : ''}`}
+        className={`group/row flex w-full min-w-0 items-center rounded-lg transition-colors duration-(--dur-med) ${looked && !picked ? 'bg-accent-soft' : ''}`}
         data-model-row
         data-row-key={rowKey}
+        data-picked={picked === key || undefined}
         data-load-state={local ? state : undefined}
       >
         {local && !hasPane ? <LocalModelDetails model={m} name={label.name} onChanged={!readOnly && p.id === ENGINE_PROVIDER_ID && !p.computerId ? refreshEngine : undefined}>{option}</LocalModelDetails> : option}
@@ -891,7 +908,10 @@ export function ModelPicker({
     );
     return (
       <div ref={popupRef} style={expanded ? undefined : hasPane ? { ...placement, height: placement.maxHeight } : placement}
-        className={expanded ? 'flex h-full min-h-0 w-full flex-col text-left' : 'quiet-popover fixed z-50 flex flex-col overflow-hidden overscroll-contain p-2'} data-model-picker data-model-layout={details ? (narrow ? 'details' : 'both') : 'list'}>
+        className={expanded ? 'flex h-full min-h-0 w-full flex-col text-left' : 'quiet-popover fixed z-50 flex flex-col overflow-hidden overscroll-contain p-2'} data-model-picker data-picker-leaving={picked ? true : undefined}
+        // Reaching for something else in the picker (a setting, another row) keeps it open.
+        onPointerDownCapture={picked ? () => setPicked(null) : undefined}
+        data-model-layout={details ? (narrow ? 'details' : 'both') : 'list'}>
         <div className="flex min-h-0 flex-1">
           {listShown && list}
           {details && <div className={`min-h-0 min-w-0 flex-1 motion-safe:animate-[fade_var(--dur-med)_var(--ease-out)] ${narrow ? '' : 'ml-2'}`} style={narrow ? undefined : { borderLeft: '1px solid var(--line)' }}>{details}</div>}
