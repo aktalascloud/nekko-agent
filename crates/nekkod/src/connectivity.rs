@@ -92,6 +92,9 @@ struct Inner {
     observations: HashMap<u64, Observer>,
     running: bool,
     debounce: Debounce,
+    /// The newest confirmed loss, kept after it ends so its `restored` and
+    /// `resuming` notices name it too.
+    outage: Option<String>,
 }
 
 pub struct Connectivity {
@@ -133,6 +136,11 @@ impl Connectivity {
     /// provider's own error, may call a failed request a lost connection.
     pub fn is_offline(&self) -> bool {
         *self.state.borrow() == State::Offline
+    }
+
+    /// The newest confirmed loss, over or not.
+    pub fn outage(&self) -> Option<String> {
+        lock(&self.inner).outage.clone()
     }
 
     /// Called once per chat whose reply had already ended interrupted when
@@ -215,7 +223,7 @@ impl Connectivity {
             });
         }
         if lost {
-            initial_sink(notice("lost", "Internet reachability is unavailable on this computer. Saved work is retained. Automatic restoration recovery is off unless enabled in Settings.")).await;
+            initial_sink(outage_notice(self.outage(), "lost", "Internet reachability is unavailable on this computer. Saved work is retained. Automatic restoration recovery is off unless enabled in Settings.")).await;
         }
         Observation { monitor: self.clone(), id }
     }
@@ -225,9 +233,14 @@ impl Connectivity {
     }
 
     async fn sample(&self, reachable: bool) {
-        let (state, notices, ended) = {
+        let (state, outage, notices, ended) = {
             let mut inner = lock(&self.inner);
+            let was = inner.debounce.state;
             let state = inner.debounce.sample(reachable);
+            if state == State::Offline && was != State::Offline {
+                inner.outage = Some(unique("outage"));
+            }
+            let outage = inner.outage.clone();
             let mut notices = Vec::new();
             let mut ended = Vec::new();
             inner.observations.retain(|_, o| {
@@ -249,10 +262,10 @@ impl Connectivity {
                 }
                 true
             });
-            (state, notices, ended)
+            (state, outage, notices, ended)
         };
         for (sink, kind, content) in notices {
-            sink(notice(kind, content)).await;
+            sink(outage_notice(outage.clone(), kind, content)).await;
         }
         if let Some(f) = self.restored.get() {
             for session in ended {
@@ -270,10 +283,25 @@ impl Connectivity {
     }
 }
 
-pub fn notice(kind: &str, content: &str) -> Value {
-    let at = chrono::Utc::now().timestamp_millis();
+/// An id no other notice or outage has. The time in it is not an order: this
+/// computer's clock can be set back.
+fn unique(what: &str) -> String {
     static SEQ: AtomicU64 = AtomicU64::new(0);
-    json!({ "id": format!("connectivity_{at}_{}", SEQ.fetch_add(1, Ordering::Relaxed)), "kind": kind, "createdAt": at, "content": content })
+    format!("{what}_{}_{}", chrono::Utc::now().timestamp_millis(), SEQ.fetch_add(1, Ordering::Relaxed))
+}
+
+pub fn notice(kind: &str, content: &str) -> Value {
+    json!({ "id": unique("connectivity"), "kind": kind, "createdAt": chrono::Utc::now().timestamp_millis(), "content": content })
+}
+
+/// A notice about one loss of internet: `outage` is the same on its loss, a
+/// retry while it lasts, and its restoration, so a list closed over it stays closed.
+pub fn outage_notice(outage: Option<String>, kind: &str, content: &str) -> Value {
+    let mut n = notice(kind, content);
+    if let Some(outage) = outage {
+        n["outage"] = outage.into();
+    }
+    n
 }
 
 pub struct Observation {
@@ -356,7 +384,7 @@ impl<C> ConnectedClient<C> {
             if cancel.is_cancelled() || !(self.allowed)().await {
                 return Err(LOST.into());
             }
-            (self.sink)(notice("resuming", "Automatically continuing the interrupted model request after restoration. Additional provider usage may incur charges.")).await;
+            (self.sink)(outage_notice(monitor.outage(), "resuming", "Automatically continuing the interrupted model request after restoration. Additional provider usage may incur charges.")).await;
         }
         Ok(())
     }

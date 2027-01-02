@@ -398,3 +398,23 @@ fn a_lost_tool_says_it_was_not_retried() {
     assert!(said.contains("fetching https://example.com did not complete"));
     assert!(said.contains("not retried"));
 }
+
+#[tokio::test]
+async fn every_notice_of_one_loss_names_the_same_outage_and_the_next_loss_another() {
+    let m = monitor();
+    let (sink, notices) = sink();
+    let first = m.observe("s1", Cancel::default(), sink.clone()).await;
+    lost(&m).await;
+    drop(first);
+    // Continue while still offline: a new notice, not a new outage.
+    let _second = m.observe("s1", Cancel::default(), sink).await;
+    restored(&m).await;
+    lost(&m).await;
+    let n = lock(&notices).clone();
+    assert_eq!(n.iter().map(|n| n["kind"].as_str().unwrap()).collect::<Vec<_>>(), ["lost", "lost", "restored", "lost"]);
+    assert!(n[0]["outage"].is_string());
+    assert_eq!(n[0]["outage"], n[1]["outage"]);
+    assert_eq!(n[0]["outage"], n[2]["outage"]);
+    assert_ne!(n[0]["outage"], n[3]["outage"]);
+    assert!(notice("folderSettings", "x").get("outage").is_none());
+}
