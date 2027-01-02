@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FeraVolt <feravolt@users.noreply.github.com>
+Date: Sat, 2 Jan 2027 22:19:47 +0600
+Subject: [PATCH] Muse: transpose 16-bit vision panels before AVX2 expansion on
+ Haswell
+
+Use contiguous stores for eight columns at a time. Preserve exact BF16, F16, odd strides and short edge tiles. Inspired by the packing bottleneck in Niko1221/Strata#13238.
+
+diff --git a/engine/src/glimmer/glimmer_vision_avx2.cpp b/engine/src/glimmer/glimmer_vision_avx2.cpp
+index 22c934c080ef9841cc5b4cb77825b0c5702eed0d..6a1935a4f69d3f4b8c2dde36c60229a2a9eca0b4 100644
+--- a/engine/src/glimmer/glimmer_vision_avx2.cpp
++++ b/engine/src/glimmer/glimmer_vision_avx2.cpp
+@@ -277,75 +277,61 @@ void softmax_tile_avx2(float* scores,
+     }
+ }
+ 
+-void pack_bf16_panel_16_avx2(const uint16_t* w_base,
+-                             size_t row_stride_u16,
+-                             int nr_valid,
+-                             int kb,
+-                             float* bp_panel) noexcept {
+-    alignas(32) float tmp[8];
+-    for (int j = 0; j < nr_valid; ++j) {
+-        const uint16_t* row = w_base + static_cast<size_t>(j) * row_stride_u16;
++// Transpose the 16-bit source before expansion. Each 8-row tile becomes
++// eight contiguous writes, without a temporary float panel or scalar scatter.
++template<bool Half>
++static inline void pack16(const uint16_t* base, size_t stride, int rows,
++                          int kb, float* dst) noexcept {
++    const auto expand = [](__m128i x) {
++        if constexpr (Half) return _mm256_cvtph_ps(x);
++        else return _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_cvtepu16_epi32(x), 16));
++    };
++    for (int j = 0; j < 16; j += 8) {
+         int k = 0;
+-        for (; k + 7 < kb; k += 8) {
+-            const __m128i b16 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(row + k));
+-            const __m256i f32i = _mm256_slli_epi32(_mm256_cvtepu16_epi32(b16), 16);
+-            _mm256_store_ps(tmp, _mm256_castsi256_ps(f32i));
+-            bp_panel[(k + 0) * 16 + j] = tmp[0];
+-            bp_panel[(k + 1) * 16 + j] = tmp[1];
+-            bp_panel[(k + 2) * 16 + j] = tmp[2];
+-            bp_panel[(k + 3) * 16 + j] = tmp[3];
+-            bp_panel[(k + 4) * 16 + j] = tmp[4];
+-            bp_panel[(k + 5) * 16 + j] = tmp[5];
+-            bp_panel[(k + 6) * 16 + j] = tmp[6];
+-            bp_panel[(k + 7) * 16 + j] = tmp[7];
++        if (j + 8 <= rows) {
++            for (; k + 8 <= kb; k += 8) {
++                const auto read = [&](int i) {
++                    return _mm_loadu_si128(reinterpret_cast<const __m128i*>(
++                        base + static_cast<size_t>(j + i) * stride + k));
++                };
++                __m128i a[8], b[8];
++                for (int i = 0; i < 8; i += 2) {
++                    const auto x = read(i), y = read(i + 1);
++                    a[i] = _mm_unpacklo_epi16(x, y);
++                    a[i + 1] = _mm_unpackhi_epi16(x, y);
++                }
++                for (int i = 0; i < 8; i += 4) {
++                    b[i] = _mm_unpacklo_epi32(a[i], a[i + 2]);
++                    b[i + 1] = _mm_unpackhi_epi32(a[i], a[i + 2]);
++                    b[i + 2] = _mm_unpacklo_epi32(a[i + 1], a[i + 3]);
++                    b[i + 3] = _mm_unpackhi_epi32(a[i + 1], a[i + 3]);
++                }
++                for (int i = 0; i < 4; ++i) {
++                    float* out = dst + (k + 2*i) * 16 + j;
++                    _mm256_storeu_ps(out, expand(_mm_unpacklo_epi64(b[i], b[i + 4])));
++                    _mm256_storeu_ps(out + 16, expand(_mm_unpackhi_epi64(b[i], b[i + 4])));
++                }
++            }
+         }
+         for (; k < kb; ++k) {
+-            const uint32_t bits = static_cast<uint32_t>(row[k]) << 16;
+-            float f = 0.0f;
+-            std::memcpy(&f, &bits, sizeof(float));
+-            bp_panel[k * 16 + j] = f;
+-        }
+-    }
+-    if (nr_valid < 16) {
+-        for (int k = 0; k < kb; ++k) {
+-            for (int j = nr_valid; j < 16; ++j) bp_panel[k * 16 + j] = 0.0f;
++            alignas(16) uint16_t tail[8] = {};
++            for (int i = 0; i < 8 && j + i < rows; ++i)
++                tail[i] = base[static_cast<size_t>(j + i) * stride + k];
++            _mm256_storeu_ps(dst + k * 16 + j, expand(_mm_load_si128(
++                reinterpret_cast<const __m128i*>(tail))));
+         }
+     }
+ }
+ 
+-void pack_f16_panel_16_avx2(const uint16_t* w_base,
+-                            size_t row_stride_u16,
+-                            int nr_valid,
+-                            int kb,
+-                            float* bp_panel) noexcept {
+-    alignas(32) float tmp[8];
+-    for (int j = 0; j < nr_valid; ++j) {
+-        const uint16_t* row = w_base + static_cast<size_t>(j) * row_stride_u16;
+-        int k = 0;
+-        for (; k + 7 < kb; k += 8) {
+-            const __m128i h16 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(row + k));
+-            _mm256_store_ps(tmp, _mm256_cvtph_ps(h16));
+-            bp_panel[(k + 0) * 16 + j] = tmp[0];
+-            bp_panel[(k + 1) * 16 + j] = tmp[1];
+-            bp_panel[(k + 2) * 16 + j] = tmp[2];
+-            bp_panel[(k + 3) * 16 + j] = tmp[3];
+-            bp_panel[(k + 4) * 16 + j] = tmp[4];
+-            bp_panel[(k + 5) * 16 + j] = tmp[5];
+-            bp_panel[(k + 6) * 16 + j] = tmp[6];
+-            bp_panel[(k + 7) * 16 + j] = tmp[7];
+-        }
+-        for (; k < kb; ++k) {
+-            const __m128i h1 = _mm_cvtsi32_si128(static_cast<int>(row[k]));
+-            bp_panel[k * 16 + j] = _mm_cvtss_f32(_mm_cvtph_ps(h1));
+-        }
+-    }
+-    if (nr_valid < 16) {
+-        for (int k = 0; k < kb; ++k) {
+-            for (int j = nr_valid; j < 16; ++j) bp_panel[k * 16 + j] = 0.0f;
+-        }
+-    }
++void pack_bf16_panel_16_avx2(const uint16_t* w, size_t stride, int rows, int kb, float* dst) noexcept {
++    pack16<false>(w, stride, rows, kb, dst);
+ }
+ 
++void pack_f16_panel_16_avx2(const uint16_t* w, size_t stride, int rows, int kb, float* dst) noexcept {
++    pack16<true>(w, stride, rows, kb, dst);
++}
++
++
+ } // namespace strata::glimmer::vision_cpu
+ 
+ #endif // defined(__x86_64__) || defined(_M_X64)

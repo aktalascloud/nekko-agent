@@ -4071,3 +4071,16 @@ A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six ste
 **CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
 
 **Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
+
+<a id="muse-r19"></a>
+### 2027-01-02 · Muse vision · AVX2 panel packing on Haswell
+
+On a Xeon E5-1680 v3, the median for a full 16 × 256 panel with stride 1024
+went from **2008.00 to 554.64 ns** for BF16 and **1988.42 to 588.80 ns**
+for F16. Eleven alternating trials of 25,000 calls per implementation,
+ROCm clang++ with -O3, -march=haswell and ThinLTO. The old scalar scatter
+is replaced by an integer transpose before expansion. The output matched
+bit for bit in 646 comparisons (rows 0–16, 19 widths, both input types,
+unaligned buffers). This [Strata discussion](https://github.com/Niko1221/Strata/pull/13238)
+identified the bottleneck. This measures packing only. It does not measure
+text generation, INT4 projections or end-to-end image latency.

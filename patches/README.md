@@ -2,14 +2,14 @@
 
 [Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-В ветке `main` 27 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
+В ветке `main` 28 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
+The four series on `main` contain 28 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
-| Nekko Agent | [c06cb74f5](https://github.com/nekko-labs/nekko-agent/commit/c06cb74f5699ed55212be4fa57b7e001a61ff094) | [4](series) |
-| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
+| Nekko Agent | [92259b96e](https://github.com/nekko-labs/nekko-agent/commit/92259b96e761540334e407d94603e33a1ccb9630) | [4](series) |
+| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [15](atomic-engine/series) |
 | stable-diffusion.cpp | [46b35a917](https://github.com/leejet/stable-diffusion.cpp/commit/46b35a91792ea73ba31313020ab2fbc63a20a4f9) | [6](stable-diffusion.cpp/series) |
 | TinyASR | [1aeee8386](https://github.com/dkaraush/tinyasr/commit/1aeee83863b9fd795a8b994965d379735dfdab67) | [3](tinyasr/series) |
 
