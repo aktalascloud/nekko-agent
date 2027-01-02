@@ -6,7 +6,7 @@ import React, { memo, useMemo, useRef, useState } from 'react';
 import type { BlockedReason, SessionLane, SessionSummary, TerminalInfo, WorkspaceFolder } from '@nekko-agent/shared';
 import { getSessionWorkspaceIds, guessContextWindow, isCodingRequest, reportedClaudeCodeContext, shortModelName } from '@nekko-agent/shared';
 import { useCtxEstimates } from '../ctxEstimates.js';
-import { useStore, type Workspace } from '../store.js';
+import { isDraftChat, useStore, type Workspace } from '../store.js';
 import { useShown } from '../simpleMode.js';
 import { latestReviewReply, useReplyNeedsReview } from '../replyReview.js';
 import { allPanes } from '../layout.js';
@@ -458,7 +458,7 @@ function WorkspaceCardImpl({
         {renaming && onRename
           ? <RenameField title={title} onDone={onRename} />
           : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
-            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
+            {russian && title === 'New chat' && session && isDraftChat([session], session.id) ? 'Новый чат' : cut?.shown ?? title}
           </span>}
         {timeLine === 'title' ? !titlePr && time() : timeLine === 'model' && !modelPr && time('agent-chip-time-compact')}
         {prChip('title')}
