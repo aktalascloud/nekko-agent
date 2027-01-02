@@ -8014,6 +8014,56 @@ index 0000000000000000000000000000000000000000..bd7062f262ead8c26df6a8d62555887b
 +  if (defaults) Object.assign(next, { steps: defaults.steps, cfgScale: defaults.cfgScale });
 +  return next;
 +}
+diff --git a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts b/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
+index 44083ab7662b5796072491b5960222fd9cce6cb6..7f5cbe6254e949c6bf2736bb49a0a9ee7232342b 100644
+--- a/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
++++ b/apps/desktop/src/renderer/components/agent-console/photoStage.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest';
+ import { DEFAULT_IMAGE_CHAT_PARAMS, type ChatMessage, type ImageCompanionStatus, type LocalModel } from '@nekko-agent/shared';
+-import { PHOTO_SHAPES, awaitStage, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
++import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
+ 
+ it('keeps a manually chosen shape when another chat uses a photo', () => {
+   const size = { width: 800, height: 600 };
+@@ -14,6 +14,16 @@ const model = (id: string) => ({ id, name: id, modality: 'image' }) as LocalMode
+ const status = (capabilities: string[], steps = 28, ready = true) => ({ capabilities, ready, label: '', files: [], missingBytes: 0, defaults: { steps, cfgScale: 1 } }) as unknown as ImageCompanionStatus;
+ 
+ describe('the photo stage', () => {
++  it('repeats standalone pictures only when the original image model is still installed', async () => {
++    const library = async () => [model('solo'), { ...model('text'), modality: 'chat' as const }];
++    expect(await canRepeatPicture('solo', null, false, library)).toBe(true);
++    expect(await canRepeatPicture('gone', null, false, library)).toBe(false);
++    expect(await canRepeatPicture('text', null, false, library)).toBe(false);
++    expect(await canRepeatPicture('solo', null, true, library)).toBe(false);
++    expect(await canRepeatPicture('solo', status(['create'], 4, false), false)).toBe(false);
++    expect(await canRepeatPicture('solo', status(['edit']), true)).toBe(true);
++  });
++
+   it('reads detail from the steps a model was tuned for', () => {
+     expect((['quick', 'standard', 'fine'] as const).map((d) => stepsFor(d, 28))).toEqual([14, 28, 42]);
+     expect(detailOf(14, 28)).toBe('quick');
+diff --git a/apps/desktop/src/renderer/components/agent-console/photoStage.ts b/apps/desktop/src/renderer/components/agent-console/photoStage.ts
+index a2f46282fdbf4b484a1350a73c3b196977c09aa3..1390cb07d5f681c9f6d46a8b96a6462d111ea24e 100644
+--- a/apps/desktop/src/renderer/components/agent-console/photoStage.ts
++++ b/apps/desktop/src/renderer/components/agent-console/photoStage.ts
+@@ -42,6 +42,16 @@ export function switchedParams(params: ImageChatParams, own: ImageCompanionStatu
+   return { ...params, modelId: to.model.id, steps: stepsFor(detail, to.status.defaults.steps), cfgScale: to.status.defaults.cfgScale };
+ }
+ 
++/** A missing companion record can also mean a standalone checkpoint. Never switch models for Again. */
++export async function canRepeatPicture(
++  id: string, own: ImageCompanionStatus | null, withInput: boolean,
++  installed: () => Promise<LocalModel[]> = () => window.nekko.engineModels(),
++): Promise<boolean> {
++  if (withInput && !own?.capabilities?.some((c) => c === 'edit' || c === 'video')) return false;
++  if (own) return own.ready;
++  return (await installed()).some((m) => m.id === id && m.modality === 'image');
++}
++
+ /** The picture models on this computer and what each can do. */
+ export async function readPictureModels(): Promise<{ models: LocalModel[]; statuses: Record<string, ImageCompanionStatus | null> }> {
+   const models = (await window.nekko.engineModels()).filter((m) => m.modality === 'image');
 diff --git a/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts b/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts
 index eb882ffd371f365a916edade538c6dcfbbb82c3f..4894dc5244dcac7e18c85426b33fa4a176ff4edf 100644
 --- a/apps/desktop/src/renderer/components/agent-console/usePickerServers.ts
@@ -12374,10 +12424,10 @@ index 8abbcf120477b6e1b1f8cb6c92c2814398e95169..41c3da9af16d6885ba3f2983b8cac66d
  # component support is WMI with process-wide COM security, which the daemon
 diff --git a/crates/nekko-machine/src/adapters.rs b/crates/nekko-machine/src/adapters.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b38ab1c73df94f847f17025e4683bd4869928d2
+index 0000000000000000000000000000000000000000..f406d138e318df46c03c0ce648368b3418d7a07a
 --- /dev/null
 +++ b/crates/nekko-machine/src/adapters.rs
-@@ -0,0 +1,572 @@
+@@ -0,0 +1,584 @@
 +//! Every GPU Windows runs, for the meters: the integrated one as well as the
 +//! dedicated one. `nvidia-smi` knows only NVIDIA's cards, and a laptop that
 +//! switches its dedicated GPU off to save power leaves it nothing to report
@@ -12476,6 +12526,10 @@ index 0000000000000000000000000000000000000000..1b38ab1c73df94f847f17025e4683bd4
 +/// that leaves other totals than `base` had (the engine lists some integrated
 +/// GPUs as cards), `placement` keeps the ones of `base`.
 +pub fn merge(base: Option<GpuStats>, adapters: &[Adapter]) -> Option<GpuStats> {
++    // No DXCore information to add. Keep the original memory pool (e.g. Apple unified memory).
++    if adapters.is_empty() {
++        return base;
++    }
 +    let source = base.as_ref().map_or("windows", |b| b.source);
 +    // Each device and whether it is integrated; a base device is a card until DXCore says otherwise.
 +    let mut devices: Vec<(GpuDevice, bool)> =
@@ -12870,6 +12924,14 @@ index 0000000000000000000000000000000000000000..1b38ab1c73df94f847f17025e4683bd4
 +        let got = merge(None, &[arc(), rtx()]).unwrap();
 +        assert_eq!((got.unified, got.total_mb), (false, 12.0 * 1024.0));
 +        assert_eq!(got.devices.iter().map(|d| d.outside_totals).collect::<Vec<_>>(), [false, true]);
++    }
++
++    #[test]
++    fn no_adapters_preserves_unified_memory() {
++        let mut base = merge(None, &[arc()]).unwrap();
++        base.source = "ioreg";
++        assert!(base.unified);
++        assert_eq!(merge(Some(base.clone()), &[]), Some(base));
 +    }
 +
 +    #[test]
