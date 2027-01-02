@@ -68,7 +68,8 @@ Design: [model-picker-progressive-disclosure-design-v5.html](https://github.com/
 - **Draft models** say what our tests found for speed and for whether answers change, and say so when nothing was measured.
 - **Another computer's models** show facts, memory, use and load. Load uses the model’s saved preset on that computer without sending it to the picker. Its load settings are still changed on that computer; **Manage models on** its name opens them.
 - **Cloud models** show context window, prices, strength and the account's usage. Each account's tab has a thin bar for its current session limit.
-- Picking a model keeps the picker open, so its details can be read. Changes apply at once; the footer says **Changes applied**. A question asked from the picker (install, delete) does not close it.
+- **Picking a model closes the picker** (2027-01-03; it stayed open before). The clicked row takes the accent wash and its check at once, before the save returns, holds for a moment, and the picker fades: 380ms in all. **Use in this chat** in the details does the same, and so does clicking the model already in use. Reduced motion keeps only the fades. Reaching for anything else in the picker during that moment keeps it open.
+- **Settings leave it open.** Details, load settings, Load and Unload, the star, Make default, effort, account tabs and Automatic never close it. Changes apply at once; the footer says **Changes applied**. A question asked from the picker (install, delete) does not close it.
 - Inline and read-only pickers (a board, the agent window) keep the plain list without details. Phones: [#6383](https://github.com/nekko-labs/nekko-agent/issues/6383).
 
 **Status:** Implemented in the shared desktop renderer. Unit tests, and a hidden Electron journey with synthetic models (`apps/desktop/e2e/model-picker.e2e.ts`). Not yet checked in the packaged app or with a real second computer.
