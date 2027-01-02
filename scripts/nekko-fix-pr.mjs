@@ -168,7 +168,8 @@ export function spentOf({ durationMs, usage, toolCalls }, { provider, model } = 
     ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
     ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
     ...(usage?.calls ? {
-      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
+      calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+      cacheReadTokens: usage.cacheReadTokens ?? 0, cacheWriteTokens: usage.cacheWriteTokens ?? 0,
     } : {}),
   };
 }
@@ -187,7 +188,7 @@ export function recordSpent(entry, file = USAGE_LOG) {
 /** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
 export function spentText(spent = {}) {
   const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
-  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
+  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0) + (spent.cacheWriteTokens ?? 0);
   return [
     spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
     spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',

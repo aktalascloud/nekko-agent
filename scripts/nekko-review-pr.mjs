@@ -349,7 +349,8 @@ export function usageSummary(entries) {
     const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
     const typical = spentText({
       seconds: mid('seconds'), calls: mid('calls', counted),
-      inputTokens: mid('inputTokens', counted), cacheReadTokens: mid('cacheReadTokens', counted), outputTokens: mid('outputTokens', counted),
+      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
+      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
     });
     return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
   });
