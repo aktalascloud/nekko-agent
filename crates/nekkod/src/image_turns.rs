@@ -41,6 +41,13 @@ fn admit(session: &mut Value, opts: &Value) -> Result<Option<v::ImageStart>, Str
     if nekko_store::client_ids::has_client_message_id(session.get("clientMessageIds"), receipt) {
         return Ok(None);
     }
+    // An inline edit may refer to the last picture. Validate before
+    // appending the user message so a refused edit leaves the draft intact.
+    if matches!(opts.get("localAction").and_then(Value::as_str), Some("enhance" | "animate" | "edit" | "combine"))
+        && opts.get("images").is_none()
+    {
+        crate::moss::photo(session, None)?;
+    }
     let saved = ["chatType", "modelId", "imageParams"].map(|key| (key, session.get(key).cloned()));
     let started = v::start_image_turn(session, opts, nekko_js::now_ms(), random_seed())?;
     if opts.get("localAction").is_some()
@@ -435,4 +442,21 @@ fn incognito_photo_retry_reads_held_receipt_without_persisting_it() {
     assert_eq!(after.photo_receipt_ids("s_img").unwrap()[0], opts["clientMessageId"]);
     assert!(admit_saved(&after, "s_img", &opts).unwrap().1.is_none());
     assert_eq!(after.get("s_img").unwrap()["messages"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn inline_photo_preserves_chat_and_deduplicates_the_same_send() {
+    let mut session = json!({"chatType":"agent","modelId":"text","messages":[]});
+    let mut opts = json!({"localAction":"edit","prompt":"cat","clientMessageId":"b".repeat(32),
+        "params":{"modelId":nekko_engine::launch::JUGGERNAUT,"steps":6,"cfgScale":1,"width":1152,"height":1728}});
+    assert!(admit(&mut session, &opts).is_err());
+    assert_eq!(session["messages"], json!([]));
+    opts["localAction"] = json!("generate");
+    let first = admit(&mut session, &opts).unwrap().unwrap();
+    assert_eq!(first.request["steps"], 6);
+    assert!(admit(&mut session, &opts).unwrap().is_none());
+    assert_eq!(session["chatType"], "agent");
+    assert_eq!(session["modelId"], "text");
+    assert!(session.get("imageParams").is_none());
+    assert_eq!(session["messages"].as_array().unwrap().len(), 1);
 }

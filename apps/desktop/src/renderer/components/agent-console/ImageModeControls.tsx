@@ -359,10 +359,13 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', sta
   }
 
   const size = `${params.width}x${params.height}`;
-  const shape = PHOTO_SHAPES.find((s) => s.size === size);
+  const shapesForModel = isMoss(params.modelId) && kind === 'photo'
+    ? PHOTO_SHAPES.map((s, i) => ({ ...s, size: ['1536x1536', '1920x1088', '1088x1920', '1728x1152', '1152x1728'][i] }))
+    : PHOTO_SHAPES;
+  const shape = shapesForModel.find((s) => s.size === size);
   const current = listed?.find((m) => m.id === params.modelId);
 
-  const modelName = (choice?.kind === 'switched' ? choice.model.name : current?.name) ?? (listed ? 'Choose a model' : 'Loading…');
+  const modelName = isMoss(params.modelId) && choice?.kind !== 'switched' ? 'Juggernaut Turbo V2' : (choice?.kind === 'switched' ? choice.model.name : current?.name) ?? (listed ? 'Choose a model' : 'Loading…');
   // The menu offers what can do the job at hand.
   const offered = editing && choice?.kind !== 'none' ? (listed ?? []).filter((m) => statuses[m.id]?.capabilities?.some((c) => c !== 'create')) : listed ?? [];
   const seconds = clipSeconds(params.videoFrames);
@@ -382,7 +385,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', sta
             <ShapeGlyph size={size} />Custom · {size.replace('x', '×')}
           </button>
         )}
-        {PHOTO_SHAPES.map((s) => (
+        {shapesForModel.map((s) => (
           <button key={s.size} type="button" role="radio" aria-checked={s.size === size} aria-label={`${s.label}, ${ratioOf(s.size)}`} disabled={busy} className="config-shape stage-shape" data-photo-shape-option={s.size} title={`${s.label} ${ratioOf(s.size)}: ${s.uses}`}
             onClick={() => { const [width, height] = s.size.split('x').map(Number); if (s.size !== size) void save({ width, height }); }}>
             <ShapeGlyph size={s.size} />
@@ -406,7 +409,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', sta
           {offered.map((m) => (
             <OptionRow key={m.id} selected={m.id === (choice?.kind === 'switched' ? choice.model.id : params.modelId)} onPick={() => { close(); if (m.id !== params.modelId) void choose(m.id); }} data-photo-model-option={m.id}>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="truncate text-xs font-medium">{m.name}</span>
+                <span className="truncate text-xs font-medium">{isMoss(m.id) ? 'Juggernaut Turbo V2' : m.name}</span>
                 <span className="text-2xs text-ink-faint">{[capabilityLine(statuses[m.id]), formatBytes(m.sizeBytes)].filter(Boolean).join(' · ')}</span>
               </span>
             </OptionRow>

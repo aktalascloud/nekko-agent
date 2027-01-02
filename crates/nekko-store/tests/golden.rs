@@ -541,6 +541,9 @@ fn first_frame_only_changes_dimensions_after_another_window_saves() {
     assert_eq!(mode["imageParams"], json!({"modelId":"still","steps":28,"videoFrames":65,"width":1024,"height":576}));
     let reset = store.set_options(id, &json!({"imageFields":{"videoFrames":null}})).unwrap().unwrap();
     assert!(reset["imageParams"].get("videoFrames").is_none());
+    let up = store.set_options(id, &json!({"imageFields":{"enable_hr":false,"upscale4x":true}})).unwrap().unwrap();
+    assert_eq!(up["imageParams"]["upscale4x"], true);
+    assert!(store.set_options(id, &json!({"imageFields":{"enable_hr":1}})).is_err());
     assert!(store.set_options(id, &json!({"imageFields":{"unknown":1}})).is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }

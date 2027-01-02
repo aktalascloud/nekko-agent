@@ -2359,6 +2359,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     }
     // A clip's length stays with the chat: a picture has none.
     const { videoFrames: _length, ...picture } = params;
+    // Per-chat settings can survive switching image models.
+    if (!isMoss(params.modelId)) {
+      delete picture.enable_hr;
+      delete picture.upscale4x;
+    }
     try {
       const result = await window.nekko.generateImageTurn({ sessionId, prompt, ...(clientMessageId ? { clientMessageId } : {}), params: { ...picture, modelId: params.modelId as string }, ...(supportsOnce || params !== kept ? { once: true } : {}), ...(images.length ? { images, size } : {}) });
       // An accepted retry emits no second event stream. Reload its saved reply.

@@ -246,6 +246,23 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False, t
             assert len(api('decide:embed', {'input': strings[i % 2]})['data']) == 1
             times.append(1000 * (time.perf_counter() - then))
         print('E5 single median ms', round(statistics.median(times), 2))
+        # Interleave long passages and short queries so each original batch
+        # pays for padding. Compare every returned index with a single-item call.
+        mixed = ['passage: ' + ('Соблюдайте порядок. ' * (24 if i % 8 == 0 else 1)) + str(i) for i in range(24)]
+        def embed_batch(values):
+            data = post(port, 'v1/embeddings', dict(body, input=values), scoped(body['model']))['data']
+            return [entry['embedding'] for entry in data]
+        expected = [embed_batch([s])[0] for s in mixed]
+        times = []
+        for attempt in range(6):
+            then = time.perf_counter()
+            actual = embed_batch(mixed)
+            if attempt:
+                times.append(1000 * (time.perf_counter() - then))
+        similarity = min(sum(a*b for a, b in zip(got, want, strict=True))
+                         for got, want in zip(actual, expected, strict=True))
+        assert similarity > .99999, similarity
+        print('E5 mixed 24 median ms', round(statistics.median(times), 2), 'min cosine', similarity, flush=True)
         for text, expected in [('С карты дважды списали деньги. Верните вторую оплату.', 'billing'),
                                ('I cannot sign in. Please reset my password.', 'account')]:
             request = {'state': text, 'questions': {'team': {

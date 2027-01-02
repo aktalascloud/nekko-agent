@@ -4044,3 +4044,28 @@ RX 6700 XT, bundled ONNX Runtime DirectML, synthetic 736 × 1104 RGB portrait, c
 - For ClearReality only, 736 × 368 cores share one 32 px context margin instead of computing adjacent 368 × 368 squares separately. The isolated 4× pass took 0.868 s before and 0.768 s after. The complete independent runs took 4.84095 s and 4.07677 s. The 2944 × 4416 RGB arrays were byte-identical. Gater alone varied from 3794 to 3133 ms with identical settings, so the total difference cannot be attributed to this patch.
 - Rejected changing GaterV3 tile size. The 736 × 368 trial differed by up to 13 RGB levels on a 0–255 scale, mean absolute difference 0.17189.
 - MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
+
+<a id="juggernaut-r18"></a>
+## Windows · Juggernaut Turbo V2, E5 batching and speech (2027-01-02)
+
+Area: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, 64 GiB DDR4. Background compilation overlapped the image tiling and ASR comparisons. Timings are observations on this host.
+
+**Photo.** DirectML, one synthetic 1152 × 1728 input. Seconds for the first run and both warm repeats. A larger tile reduces the number of launches. Keeping a wider overlap on Gater trades some of the speedup for better agreement at tile boundaries.
+
+| Model | Tile / overlap in pixels | First | Warm 1 | Warm 2 |
+| --- | ---: | ---: | ---: | ---: |
+| GaterV3 1×, old | 192 / 32 | 5.7047 | 3.3846 | 3.3764 |
+| GaterV3 | 288 / 64 | 4.7609 | 2.7352 | 2.7252 |
+| GaterV3 | 576 / 32 | 3.5241 | 1.4186 | 1.4051 |
+| GaterV3, selected | 576 / 64 | 3.7748 | 1.6885 | 1.6853 |
+| ClearReality 4×, old | 192 / 32 | 2.1508 | 2.0722 | 2.0999 |
+| ClearReality | 288 / 32 | 1.4641 | 1.3683 | 1.3565 |
+| ClearReality, selected | 576 / 32 | 1.3417 | 1.0880 | 1.1248 |
+
+ClearReality produced identical output pixels on this test. For Gater the selected output differs from the previous tiles by 0.2310793 levels on average. Against one full 1152 × 1152 reference tile, mean absolute error fell from 0.237186 to 0.044072 and the maximum from 7 to 2. In the central seam strip it fell from 0.241753 to 0.045428. This checks one input, not perceptual equivalence across photos.
+
+A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six steps and CFG 1. It stored the prompt and the final 4608 × 6912 PNG. The daemon reported 290496 ms total including preparation, 2414 ms for faces, 4080 ms for Gater and 1308 ms for ClearReality. Both selected faces cleared the 0.97 SFace threshold (0.995721 and 0.997522). No comparison with another diffusion model is implied.
+
+**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
+
+**Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
