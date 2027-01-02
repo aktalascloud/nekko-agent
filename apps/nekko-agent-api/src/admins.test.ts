@@ -1,11 +1,12 @@
 /** Admins and the plan they choose to use (spec/platform/admin-plan-switch.md). */
 import { generateKeyPairSync } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_EMAILS, isAdmin, planOf } from "./admins.js";
 import { issueToken } from "./auth.js";
 import { Stripe, syncCustomer } from "./billing.js";
 import type { Db } from "./db.js";
+import { MemoryDriver } from "./fly.js";
 import { deleteUnusedMachines, sweepMachineHours, UNUSED_DAYS } from "./machines.js";
 import { migrate } from "./migrate.js";
 import { creditReferrer } from "./referrals.js";
@@ -222,6 +223,30 @@ describe("cloud machines", () => {
     expect(await sweepMachineHours(db, driver)).toBe(0);
     await choose(a.token, "free");
     expect(await sweepMachineHours(db, driver)).toBe(1);
+    expect(await state(id)).toBe("stopped");
+  });
+
+  it("keeps a machine when its admin switches plans after cleanup selects it", async () => {
+    const a = await admin();
+    const id = await machine(a.id, false);
+    const host = new MemoryDriver();
+    const destroy = vi.spyOn(host, "destroy");
+    const sweepDb: Db = {
+      ...db,
+      async query<T>(text: string, params?: unknown[]) {
+        const result = await db.query<T>(text, params);
+        if (text.startsWith("select c.id,") && text.includes("from cloud_machines")) {
+          // Finish the switch after the sweep's candidate read, before it can destroy anything.
+          expect(result.rows).toEqual([expect.objectContaining({ id })]);
+          expect((await choose(a.token, "team")).statusCode).toBe(200);
+        }
+        return result;
+      },
+    };
+
+    const deleted = await deleteUnusedMachines(sweepDb, host);
+    expect(destroy).not.toHaveBeenCalled();
+    expect(deleted).toBe(0);
     expect(await state(id)).toBe("stopped");
   });
 
