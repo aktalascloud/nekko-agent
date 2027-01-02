@@ -2075,6 +2075,8 @@
   "Minutes without keyboard, mouse or touch input, with no chat of yours replying, before you count as away.": "没有键盘、鼠标或触摸输入，且没有聊天正在回复，经过多少分钟后视为离开。",
   "Mixed types": "混合类型",
   "MLX models live on the GPU; a Mac shares one memory pool between it and the CPU.": "MLX 模型运行在 GPU 上；Mac 的 GPU 和 CPU 共用一个内存池。",
+  "More actions": "更多操作",
+  "More actions for {title}": "{title} 的更多操作",
   "Model": "模型",
   "Model and effort": "模型和推理强度",
   "Model and tokens on window cards": "窗口卡片上的模型和令牌数",

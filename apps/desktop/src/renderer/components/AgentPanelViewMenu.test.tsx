@@ -11,9 +11,9 @@ describe('interactive agent card preview', () => {
     for (const [, label] of CARD_DETAIL_OPTIONS) expect(html).toContain(`aria-label="${label}"`);
     expect(html).toContain('Sample card');
   });
-  it('lays the details out as a real card does: title line, model line, branch, then spawn line with the PR', () => {
+  it('lays the details out as a real card does: title line, model line with the reply time, branch, then spawn line with the PR', () => {
     const html = renderToStaticMarkup(<AgentCardPreview view={DEFAULT_AGENT_PANEL_VIEW} onChange={() => {}} />);
-    const order = ['Polish the app layout', 'data-detail="showUpdated"', 'data-detail="showModel"', 'data-detail="showContext"',
+    const order = ['Polish the app layout', 'data-detail="showModel"', 'data-detail="showContext"', 'data-detail="showUpdated"',
       'data-detail="showGit"', 'data-detail="showSubagents"', 'data-detail="showWindows"', 'data-detail="showPullRequests"'];
     const at = order.map((s) => html.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);

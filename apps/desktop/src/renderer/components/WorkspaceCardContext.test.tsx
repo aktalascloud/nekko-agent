@@ -31,7 +31,7 @@ const session = {
 } as unknown as SessionSummary;
 
 const card = (status: 'working' | 'done' | 'idle' | 'input' | 'error' = 'working', chat: SessionSummary = session) => renderToStaticMarkup(
-  <WorkspaceCard workspace={null} session={chat} terminal={null} status={status} isActive={false} now={0} projects={[]} onOpen={() => {}} onClose={() => {}} />,
+  <WorkspaceCard workspace={null} session={chat} terminal={null} status={status} isActive={false} now={0} projects={[]} onMenu={() => {}} onOpen={() => {}} onClose={() => {}} />,
 );
 
 describe("folding a card's sub-agents", () => {
@@ -56,27 +56,32 @@ describe('workspace card archive control', () => {
     expect(html).not.toContain('opacity-0');
     const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
     expect(css).toContain('.agent-chip-actions { display: none; }');
-    expect(css).toContain('.agent-chip:is(:hover, :focus-within) .agent-chip-actions { display: flex; }');
+    expect(css).toContain('.agent-chip:is(:hover, :focus-within, [data-menu-open]) .agent-chip-actions { display: flex; }');
     expect(css).toContain('@media (hover: none), (pointer: coarse)');
   });
 
-  it('shows the archive glyph, the Archive name and the retention title', () => {
+  it('keeps every chat action behind one three-dot button, which says whether its menu is open', () => {
     const html = card();
-    expect(html).toContain('aria-label="Archive Chat"');
-    expect(html).toContain('title="Archive this chat (kept until you delete it)"');
-    // The status may be a done check, but the action is the archive glyph: never an X or a check (#3021).
-    const action = html.match(/<button[^>]*aria-label="Archive Chat"[^]*?<\/button>/)?.[0] ?? '';
-    expect(action).toContain('data-gf-icon="archive"');
-    expect(action).not.toContain('M18 6 6 18M6 6l12 12');
-    expect(action).not.toContain('M20 6 9 17l-5-5');
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*title="More actions" aria-label="More actions for Chat" aria-haspopup="menu" aria-expanded="false"/);
+    expect(html).not.toContain('Archive');
+    expect(html).not.toContain('Rename');
+    const open = renderToStaticMarkup(<WorkspaceCard workspace={null} session={session} terminal={null} status="idle" isActive={false} now={0} projects={[]} menuOpen onMenu={() => {}} onOpen={() => {}} onClose={() => {}} />);
+    expect(open).toContain('data-menu-open="true"');
+    expect(open).toContain('aria-expanded="true"');
   });
 
-  it('offers a draft chat Delete with the trash glyph instead of Archive', () => {
-    const html = card('idle', { ...session, messageCount: 0, exchangeCount: 0 } as SessionSummary);
-    expect(html).not.toContain('aria-label="Archive Chat"');
-    const action = html.match(/<button[^>]*aria-label="Delete Chat"[^]*?<\/button>/)?.[0] ?? '';
-    expect(action).toContain('title="Delete draft"');
-    expect(action).not.toContain('data-gf-icon="archive"');
+  it('puts the reply time at the end of the second line, and in the title row when that is all there is', () => {
+    const replied = { ...session, lastReplyAt: -60_000 } as SessionSummary;
+    const at = (extra: Record<string, unknown>) => renderToStaticMarkup(<WorkspaceCard workspace={null} session={replied} terminal={null} status="idle" isActive={false} now={0} projects={[]} onMenu={() => {}} onOpen={() => {}} onClose={() => {}} {...extra} />).split('<div ').slice(2);
+    const [title, model] = at({});
+    expect(model).toContain('1 min ago');
+    // The title row holds it only for the compact density, which folds the second line away.
+    expect(title).toMatch(/<time class="[^"]*agent-chip-time-compact/);
+    const [alone, ...rest] = at({ showMetadata: false });
+    expect(rest).toEqual([]);
+    expect(alone).toContain('1 min ago');
+    expect(alone).not.toContain('agent-chip-time-compact');
   });
 
   it('keeps the last-reply time for done and idle cards, not working ones', () => {
@@ -207,24 +212,19 @@ describe('workspace card model line and attention', () => {
 describe('workspace card rename', () => {
   const terminal = { id: 't1', title: 'zsh', shell: '/bin/zsh' } as unknown as Parameters<typeof WorkspaceCard>[0]['terminal'];
 
-  it('offers a pencil beside the X on a chat card, not on a terminal', () => {
-    const chat = renderToStaticMarkup(
-      <WorkspaceCard workspace={null} session={session} terminal={null} status={undefined} isActive={false} now={0} projects={[]} onOpen={() => {}} onClose={() => {}} onRenameStart={() => {}} onRename={() => {}} />,
-    );
-    expect(chat).toContain('aria-label="Rename Chat"');
-    expect(chat.indexOf('aria-label="Rename Chat"')).toBeLessThan(chat.indexOf('aria-label="Archive Chat"'));
+  it('gives a terminal its close button and no menu', () => {
     const shell = renderToStaticMarkup(
-      <WorkspaceCard workspace={null} session={null} terminal={terminal} status={undefined} isActive={false} now={0} projects={[]} onOpen={() => {}} onClose={() => {}} onRenameStart={() => {}} onRename={() => {}} />,
+      <WorkspaceCard workspace={null} session={null} terminal={terminal} status={undefined} isActive={false} now={0} projects={[]} onOpen={() => {}} onClose={() => {}} />,
     );
-    expect(shell).not.toContain('aria-label="Rename');
+    expect(shell).toContain('title="Close this agent"');
+    expect(shell).not.toContain('data-agent-menu');
   });
 
-  it('turns the title into a text field while renaming, with no pencil', () => {
+  it('turns the title into a text field while renaming', () => {
     const html = renderToStaticMarkup(
-      <WorkspaceCard workspace={null} session={session} terminal={null} status={undefined} isActive={false} now={0} projects={[]} renaming onOpen={() => {}} onClose={() => {}} onRenameStart={() => {}} onRename={() => {}} />,
+      <WorkspaceCard workspace={null} session={session} terminal={null} status={undefined} isActive={false} now={0} projects={[]} renaming onOpen={() => {}} onClose={() => {}} onRename={() => {}} />,
     );
     expect(html).toMatch(/<input[^>]*aria-label="Chat title"[^>]*value="Chat"/);
-    expect(html).not.toContain('aria-label="Rename Chat"');
   });
 
   it('saves a trimmed new title and nothing else', () => {
@@ -294,7 +294,7 @@ describe('workspace card PR chip', () => {
 
 describe('independent card details', () => {
   const render = (props: Partial<React.ComponentProps<typeof WorkspaceCard>> = {}) => renderToStaticMarkup(
-    <WorkspaceCard workspace={null} session={{ ...session, lastReplyAt: -60_000, activeWatchCount: 1 }} terminal={null} status="idle" isActive={false} now={0} projects={[]} subAgentCount={2} onOpen={() => {}} onClose={() => {}} {...props} />,
+    <WorkspaceCard workspace={null} session={{ ...session, lastReplyAt: -60_000, activeWatchCount: 1 }} terminal={null} status="idle" isActive={false} now={0} projects={[]} subAgentCount={2} onMenu={() => {}} onOpen={() => {}} onClose={() => {}} {...props} />,
   );
   it('can hide each detail without hiding other facts or the title/status', () => {
     state.prsBySession = { s1: [{ url: 'https://github.com/o/r/pull/7', owner: 'o', repo: 'r', number: 7, title: 'PR', state: 'open', isDraft: false }] };
@@ -305,7 +305,7 @@ describe('independent card details', () => {
         expect(render()).toContain(marker);
         const html = render({ [key]: false });
         expect(html).not.toContain(marker);
-        expect(html).toContain('Archive Chat');
+        expect(html).toContain('More actions for Chat');
         for (const [other, present] of Object.entries(facts)) if (key !== other) expect(html).toContain(present);
       }
       const titleOnly = render({ showModel: false, showContext: false, showGit: false, showSubagents: false });
