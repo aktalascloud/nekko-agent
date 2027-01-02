@@ -125,8 +125,7 @@ describe('ModFrame chat panels (#5069)', () => {
     page.onmessage = (e: MessageEvent) => got.push(e.data);
     act(() => root!.render(<ModFrame surface={surface} chatId="chatB" />));
     expect(host.querySelector('iframe')).toBe(frame);
-    await settle();
-    expect(got).toContainEqual({ type: 'chat', chatId: 'chatB' });
+    await vi.waitFor(() => expect(got).toContainEqual({ type: 'chat', chatId: 'chatB' }));
   });
 
   it('serves the chat store for the chat the panel sits under', async () => {
