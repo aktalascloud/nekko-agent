@@ -4007,7 +4007,7 @@
   "What will you use it for?": "何に使いますか?",
   "What works with a Claude plan?": "Claude のプランで使えるものは?",
   "What you have": "含まれるもの",
-  "What you see while a reply is being written. Finished steps fold to one line.": "返答の作成中に表示される内容です。終わった手順は1行に折りたたまれます。",
+  "What you see of a reply's steps: a row for each, or one line you can open.": "返答の手順の表示方法です。手順ごとに1行ずつ、または開いて見られる1行にまとめます。",
   "What your agents made": "エージェントが作ったもの",
   "What your agents remember": "エージェントが覚えていること",
   "What {label} does": "{label} の役割",

@@ -4007,7 +4007,7 @@
   "What will you use it for?": "你打算用它做什么？",
   "What works with a Claude plan?": "Claude 方案可以用来做什么？",
   "What you have": "你拥有的内容",
-  "What you see while a reply is being written. Finished steps fold to one line.": "回复生成过程中显示的内容。完成的步骤会折叠成一行。",
+  "What you see of a reply's steps: a row for each, or one line you can open.": "回复步骤的显示方式：每个步骤一行，或合并为一行，可点击展开。",
   "What your agents made": "你的智能体制作的内容",
   "What your agents remember": "智能体记住了什么",
   "What {label} does": "{label}的作用",

@@ -146,8 +146,13 @@ export function toStreamBlocks(messages: ChatMessage[], context: ChatMessage[] =
       if (m.content.trim() && !isFinalAnswer) {
         const lookup = m.toolCalls.every(({ name, id }) =>
           (name === 'fetch_url' || name === 'web_search') && results.has(id) && !results.get(id)?.isError);
-        if (lookup) run.push({ kind: 'note', text: m.content });
-        else say(m, i);
+        if (lookup) {
+          // Narration started a new group live. Keep that boundary even when
+          // the saved transcript shows the narration inside the lookup group.
+          flush();
+          runKey = `${m.id}_${i}_after`;
+          run.push({ kind: 'note', text: m.content });
+        } else say(m, i);
       }
       m.toolCalls.forEach((call) => {
         const result = results.get(call.id);
@@ -343,13 +348,14 @@ export function toTranscriptRows(
  * in the right neighbourhood: the scroll position is corrected as real sizes
  * come in.
  */
-export function estimateRowHeight(row: TranscriptRow, width: number): number {
+export function estimateRowHeight(row: TranscriptRow, width: number, stepsFolded = false): number {
   const gap = row.gapAfter ?? 20;
   if (row.kind === 'strategy') {
     const { modelId, subagentModelId, subagentsDeferred } = row.strategy;
     return (width < 420 ? 60 : 44) + (modelId ? 16 : 0) + (subagentModelId || subagentsDeferred ? 16 : 0) + gap;
   }
-  if (row.kind === 'activity') return 22 + gap;
+  // The summary line, then a line per step unless this chat folds them.
+  if (row.kind === 'activity') return 22 + (stepsFolded ? 0 : row.items.length * 20) + gap;
   if (row.kind === 'prs') return row.urls.length * (row.live ? 90 : 46) + gap;
   if (row.kind === 'stats') return 18 + gap;
   if (row.kind === 'cacheGap') return 16 + gap;

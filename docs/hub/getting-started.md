@@ -127,7 +127,7 @@ See [File recovery and batch edits](/docs/file-recovery) for availability, the e
 
 For UI work, Nekko is instructed to show the actual before/after screenshots in the agent reply, rather than leaving evidence only in a PR. Matching images labeled **Before: screen name** and **After: screen name** appear as a comparison; the reply's **Next step** section also shows a **Verify the visual changes** panel with those same screenshots. Wide conversations show the pair side by side, while narrow conversations stack it. Evidence stays with the reply and chat where the work happened.
 
-Web searches default to a short answer with sources. Ask for a detailed comparison when you need one. On desktop, expand search activity to see intermediate steps. Photos from results load automatically as you scroll. Open a photo to browse its group at full size.
+Web searches default to a short answer with sources. Ask for a detailed comparison when you need one. On desktop, expand search activity to see intermediate steps. Folding an earlier group of working steps doesn’t fold a later narrated lookup when the reply finishes. Photos from results load automatically as you scroll. Open a photo to browse its group at full size.
 
 **Videos play in the chat.** Press play on a recording an agent links and it plays in its reply; **Expand** fills the window with it. A YouTube, TikTok or Instagram link has a play button that opens the video under the message. Nothing is loaded from those sites until you press it, and turning off **In-app browser** in **Settings → Connections** keeps them off. Videos don't play in the phone apps yet.
 
@@ -438,7 +438,7 @@ Delegated subagents appear as compact rows beneath their parent, joined to its c
 
 **Smart** working steps show live steps for coding requests and start folded for other conversations. Nekko uses the chat's opening request, not the attached folder. The Agents list also uses that request to show a conversation or coding icon. You can override the working steps in **Settings > Appearance > Working steps**.
 
-A turn's working steps fold into one work group whose header says what the agent did, by purpose: for example *Read guidance, looked through the code, edited 3 files*. Hover or keyboard-focus the header to read the complete summary and each purpose group with its number of calls. Click the header to open the steps. Inside it, adjacent calls with one purpose are one row that states the goal, such as *Read the project's guidance · AGENTS.md, CLAUDE.md* or *Ran the tests · passed*. When a call gave its own description (Claude Code's commands do), that description is the goal. Click a group to see its individual calls. A call waiting for your approval, a question for you, and a lone call stay rows of their own. A group with a failed call says *1 failed* and stays open.
+A turn's working steps sit under one header that says what the agent did, by purpose: for example *Read guidance, looked through the code, edited 3 files*. Hover or keyboard-focus the header to read the complete summary. Under it, every tool call has its own numbered row with its time, and the rows stay there while the reply runs and after it ends. Click a row to see the call's details. Click the header to fold or open all the steps. If you fold the steps while the reply is running, they stay folded when it finishes. A failed call is red, a blocked one says *blocked*, and the header counts both.
 
 ### Continuing an interrupted reply
 

@@ -31,37 +31,38 @@ describe('tool timing and model continuation', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('opens a single purpose directly to its timed calls without repeating the summary', () => {
+  it('keeps a finished run open to its timed calls', () => {
     const items: Activity[] = [1, 2, 3, 4].map(i => ({
       kind: 'tool', call: { id: String(i), name: 'run_code', input: { code: `step(${i})` } }, startedAt: 0, endedAt: i * 100,
     }));
-    const html = render(items, { streaming: false }, new Map([['row:group-open', true]]));
+    const html = render(items, { streaming: false });
     expect(html.match(/>Used 4 tools</g)).toHaveLength(1);
     expect(html).not.toContain('data-purpose-group');
     expect(html.match(/data-tool-elapsed/g)).toHaveLength(4);
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(4);
   });
 
-  it('keeps meaningful groups in an explicitly opened mixed run', () => {
+  it('keeps a row per call in a mixed run, and folds only when asked to', () => {
     const items: Activity[] = [tool('one', 100), tool('two', 200),
       { kind: 'tool', call: { id: 'three', name: 'bash', input: { command: 'npm test' } }, endedAt: 300 }];
-    const html = render(items, { streaming: false }, new Map([['row:group-open', true]]));
-    expect(html).toContain('data-purpose-group="explore"');
+    for (const streaming of [true, false]) expect(render(items, { streaming }).match(/<li /g)).toHaveLength(3);
+    // Text or a newer thought moved on while the turn still runs.
+    expect(render(items, { streaming: false, turnRunning: true }).match(/<li /g)).toHaveLength(3);
+    expect(render(items, { streaming: false }, new Map([['activity-disclosure:one', false]]))).not.toContain('<li ');
   });
 
-  it('keeps an older concurrent call and its collapsed purpose group ticking', () => {
+  it('keeps an older concurrent call ticking', () => {
     vi.useFakeTimers();
     vi.setSystemTime(2500);
     const items = [tool('older'), tool('newer', 500)];
-    const collapsed = render(items);
-    expect(collapsed).toContain('data-running="true"');
-    expect(collapsed).toContain('Running for 2.5s');
-    expect(collapsed).not.toContain('data-model-activity');
-    const expanded = render(items, {}, new Map([['row:purpose-1-open', true]]));
-    expect(expanded.match(/data-running="true"/g)).toHaveLength(2); // group and older call
-    expect(expanded).toContain('Took 0.5s');
+    const html = render(items);
+    expect(html).toContain('data-running="true"');
+    expect(html).toContain('Running for 2.5s');
+    expect(html).not.toContain('data-model-activity');
+    expect(html.match(/data-running="true"/g)).toHaveLength(1);
+    expect(html).toContain('Took 0.5s');
     // A later narration block does not stop an unfinished call's clock.
-    expect(render(items, { streaming: false, turnRunning: true }, new Map([['row:group-open', true]]))).toContain('Running for 2.5s');
+    expect(render(items, { streaming: false, turnRunning: true }, new Map([['activity-disclosure:older', true]]))).toContain('Running for 2.5s');
   });
 
   it('freezes a completed call and leaves the model continuation to the status line', () => {
@@ -76,7 +77,7 @@ describe('tool timing and model continuation', () => {
   });
 
   it('shows only existing public reasoning text even when the activity group is folded', () => {
-    const html = render([tool('done', 100), { kind: 'reasoning', text: 'Public summary <script>alert(1)</script>', duration: null }], {}, new Map([['row:group-open', false]]));
+    const html = render([tool('done', 100), { kind: 'reasoning', text: 'Public summary <script>alert(1)</script>', duration: null }], {}, new Map([['activity-disclosure:done', false]]));
     expect(html).not.toContain('<ol');
     expect(html).toContain('data-chat-thought');
     expect(html).toContain('Public summary &lt;script&gt;alert(1)&lt;/script&gt;');
@@ -103,8 +104,24 @@ describe('tool timing and model continuation', () => {
     const pending = render([tool('pending')], { pendingCallId: 'pending' });
     expect(pending).not.toContain('data-running="true"');
     expect(pending).not.toContain('data-model-activity');
-    const held = render([tool('interrupted')], { streaming: false }, new Map([['row:group-open', true]]));
+    const held = render([tool('interrupted')], { streaming: false }, new Map([['activity-disclosure:interrupted', true]]));
     expect(held).not.toContain('data-running="true"');
     expect(held).not.toContain('data-model-activity');
+  });
+
+  it('opens only the step that was opened when thoughts split a row into several groups', () => {
+    const thought: Activity = { kind: 'reasoning', text: 'Next file.', duration: 1 };
+    const items = [tool('a', 100), thought, tool('b', 100), thought, tool('c', 100)];
+    const details = (key: string) => render(items, { streaming: false }, new Map([[`row:${key}`, true]])).match(/<pre/g)?.length ?? 0;
+    expect(details('group-open-step-1-open')).toBe(1);
+    expect(details('group-open-2-step-1-open')).toBe(1);
+  });
+
+  it('marks a blocked call on its own row, not as a failure', () => {
+    const blocked: Activity = { ...tool('b', 100), failed: true, result: { toolCallId: 'b', output: 'Blocked by a guardrail rule (no reads).', isError: true } } as Activity;
+    const html = render([tool('a', 100), blocked], { streaming: false });
+    expect(html.match(/data-step-blocked/g)).toHaveLength(1);
+    expect(html.indexOf('data-step-blocked')).toBeGreaterThan(html.indexOf('· b.ts'));
+    expect(html).not.toContain('text-danger');
   });
 });

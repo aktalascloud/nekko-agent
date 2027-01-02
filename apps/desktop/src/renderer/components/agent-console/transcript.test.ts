@@ -337,6 +337,11 @@ describe('estimateRowHeight', () => {
     expect(estimateRowHeight(long, 600)).toBeGreaterThan(estimateRowHeight(short, 600));
     expect(estimateRowHeight(long, 400)).toBeGreaterThan(estimateRowHeight(long, 900));
   });
+  it('counts a line per working step, unless the chat folds them', () => {
+    const run = (n: number) => ({ key: 'a', kind: 'activity' as const, items: Array.from({ length: n }, () => ({ kind: 'note' as const, text: 'x' })) });
+    expect(estimateRowHeight(run(10), 600)).toBeGreaterThan(estimateRowHeight(run(2), 600));
+    expect(estimateRowHeight(run(10), 600, true)).toBe(estimateRowHeight(run(2), 600, true));
+  });
 });
 
 describe('message timestamps', () => {

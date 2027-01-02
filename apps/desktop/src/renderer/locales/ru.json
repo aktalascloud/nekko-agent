@@ -162,7 +162,7 @@
   "Waits for a computer to be free": "Ждёт, когда освободится компьютер",
   "Waits for your yes": "Ждёт подтверждения",
   "What every agent should know": "Что должны знать все агенты",
-  "What you see while a reply is being written. Finished steps fold to one line.": "Что показывать во время ответа. Завершённые шаги сворачиваются в одну строку.",
+  "What you see of a reply's steps: a row for each, or one line you can open.": "Показывать каждый шаг отдельно или свернуть все шаги в одну строку.",
   "When agents ask first and how they delegate": "Когда запрашивать разрешение и как поручать задачи",
   "Who goes first": "Приоритет",
   "Searching…": "Поиск…",

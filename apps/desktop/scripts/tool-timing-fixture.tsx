@@ -13,7 +13,7 @@ localStorage.setItem('nekko.chatMode', 'expert');
 const T = 1_760_000_000_000;
 let clock = T + 1000;
 Date.now = () => clock;
-const memory = new Map<string, unknown>([['timing:purpose-1-open', true]]);
+const memory = new Map<string, unknown>();
 const sessionId = 'isolated-tool-timing';
 applyEvent({ type: 'tool_call', sessionId, call: { id: 'older', name: 'read_file', input: { path: 'src/long-running.ts' } } }, T);
 applyEvent({ type: 'tool_call', sessionId, call: { id: 'newer', name: 'read_file', input: { path: 'src/quick-read.ts' } } }, T + 200);

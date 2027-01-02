@@ -31,7 +31,7 @@ describe('tool inactivity', () => {
     expect(toolQuietSince(undefined, call.id)).toBeUndefined();
   });
 
-  it('times the displayed delegation, with one quiet badge that clears on child progress', () => {
+  it('times the delegation a folded run displays, with one quiet badge that clears on child progress', () => {
     vi.useFakeTimers();
     vi.setSystemTime(420_000);
     vi.stubGlobal('requestAnimationFrame', () => 1);
@@ -41,7 +41,9 @@ describe('tool inactivity', () => {
       const child = { id: 'child', spawnCallId: spawn.id, title: 'Review' } as SessionSummary;
       const parent = reduceLiveActivity(activity(), { type: 'tool_call', sessionId: 's', call: spawn }, 0)!;
       const render = (endedAt?: number) => renderToStaticMarkup(<SubagentParentContext.Provider value={[child]}>
-        <ActivityGroup streaming toolActivity={parent} items={[{ kind: 'tool', call }, { kind: 'tool', call: spawn, startedAt: 0, endedAt }]} />
+        <RowMemoryContext.Provider value={new Map([['activity-disclosure:tool-1', false]])}><RowKeyContext.Provider value="row">
+          <ActivityGroup streaming toolActivity={parent} items={[{ kind: 'tool', call }, { kind: 'tool', call: spawn, startedAt: 0, endedAt }]} />
+        </RowKeyContext.Provider></RowMemoryContext.Provider>
       </SubagentParentContext.Provider>);
       const event = { type: 'reasoning' as const, sessionId: child.id, delta: 'Working' };
       applyEvent(event, 0);
@@ -119,7 +121,7 @@ describe('tool inactivity', () => {
     const items = [{ kind: 'tool' as const, call }];
     const running = activity();
     expect(renderToStaticMarkup(<ActivityGroup items={items} streaming toolActivity={running} />)).toContain('no progress for 3 min');
-    const memory = new Map<string, unknown>([['row:group-open', false]]);
+    const memory = new Map<string, unknown>([['activity-disclosure:tool-1', false]]);
     const collapsed = renderToStaticMarkup(
       <RowMemoryContext.Provider value={memory}><RowKeyContext.Provider value="row">
         <ActivityGroup items={items} streaming toolActivity={running} />
