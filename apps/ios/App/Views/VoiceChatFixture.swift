@@ -199,9 +199,18 @@ private final class VoiceFixtureConnection: RemoteConnection, ProofCaller, @unch
             // An older reply (`-voiceSeedRunsLongOld`) has the list and no runsLong.
             if runsLongAsk { voiceOver["runsLong"] = "ask" }
             voiceOver["accepted"] = .array(runsLong.accepted.map { .int(Int64($0)) })
-            voiceOver["didNotFit"] = .array([2, 3].filter { runsLong.lines.contains($0) || runsLong.accepted.contains($0 - 1) }.map { line in
-                ["line": .int(Int64(line)), "start": .double(Double(line - 1) * 12.5), "text": "x", "over": line == 2 ? 1.5 : 2, "cut": .bool(line == 3)]
-            })
+            let remaining = [2, 3].filter { line in
+                runsLong.lines.contains(line) || runsLong.accepted.contains(line - 1)
+            }
+            let didNotFit: [JSONValue] = remaining.map { line in
+                let over: JSONValue = line == 2 ? .double(1.5) : .int(2)
+                let start = Double(line - 1) * 12.5
+                return .object([
+                    "line": .int(Int64(line)), "start": .double(start), "text": .string("x"),
+                    "over": over, "cut": .bool(line == 3)
+                ])
+            }
+            voiceOver["didNotFit"] = .array(didNotFit)
         }
         return ["id": .string(id), "role": "assistant", "content": "",
                 "voiceOver": .object(voiceOver),
