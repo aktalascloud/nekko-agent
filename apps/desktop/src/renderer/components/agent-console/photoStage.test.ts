@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_IMAGE_CHAT_PARAMS, type ChatMessage, type ImageCompanionStatus, type LocalModel } from '@nekko-agent/shared';
-import { PHOTO_SHAPES, awaitStage, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
+import { PHOTO_SHAPES, awaitStage, canRepeatPicture, stageWrite, clipShapeFrom, againSize, detailOf, editChoice, lastPictureTime, nearestShape, pictureVersions, stepShare, stepsFor, switchedParams } from './photoStage.js';
 
 it('keeps a manually chosen shape when another chat uses a photo', () => {
   const size = { width: 800, height: 600 };
@@ -14,6 +14,16 @@ const model = (id: string) => ({ id, name: id, modality: 'image' }) as LocalMode
 const status = (capabilities: string[], steps = 28, ready = true) => ({ capabilities, ready, label: '', files: [], missingBytes: 0, defaults: { steps, cfgScale: 1 } }) as unknown as ImageCompanionStatus;
 
 describe('the photo stage', () => {
+  it('repeats standalone pictures only when the original image model is still installed', async () => {
+    const library = async () => [model('solo'), { ...model('text'), modality: 'chat' as const }];
+    expect(await canRepeatPicture('solo', null, false, library)).toBe(true);
+    expect(await canRepeatPicture('gone', null, false, library)).toBe(false);
+    expect(await canRepeatPicture('text', null, false, library)).toBe(false);
+    expect(await canRepeatPicture('solo', null, true, library)).toBe(false);
+    expect(await canRepeatPicture('solo', status(['create'], 4, false), false)).toBe(false);
+    expect(await canRepeatPicture('solo', status(['edit']), true)).toBe(true);
+  });
+
   it('reads detail from the steps a model was tuned for', () => {
     expect((['quick', 'standard', 'fine'] as const).map((d) => stepsFor(d, 28))).toEqual([14, 28, 42]);
     expect(detailOf(14, 28)).toBe('quick');

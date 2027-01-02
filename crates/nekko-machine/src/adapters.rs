@@ -96,6 +96,10 @@ pub fn utilization<'a>(readings: impl IntoIterator<Item = (&'a str, f64)>) -> Ha
 /// that leaves other totals than `base` had (the engine lists some integrated
 /// GPUs as cards), `placement` keeps the ones of `base`.
 pub fn merge(base: Option<GpuStats>, adapters: &[Adapter]) -> Option<GpuStats> {
+    // No DXCore information to add. Keep the original memory pool (e.g. Apple unified memory).
+    if adapters.is_empty() {
+        return base;
+    }
     let source = base.as_ref().map_or("windows", |b| b.source);
     // Each device and whether it is integrated; a base device is a card until DXCore says otherwise.
     let mut devices: Vec<(GpuDevice, bool)> =
@@ -490,6 +494,14 @@ mod tests {
         let got = merge(None, &[arc(), rtx()]).unwrap();
         assert_eq!((got.unified, got.total_mb), (false, 12.0 * 1024.0));
         assert_eq!(got.devices.iter().map(|d| d.outside_totals).collect::<Vec<_>>(), [false, true]);
+    }
+
+    #[test]
+    fn no_adapters_preserves_unified_memory() {
+        let mut base = merge(None, &[arc()]).unwrap();
+        base.source = "ioreg";
+        assert!(base.unified);
+        assert_eq!(merge(Some(base.clone()), &[]), Some(base));
     }
 
     #[test]
