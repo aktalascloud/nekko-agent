@@ -283,6 +283,10 @@ fn native(body: &Value) -> Value {
 
 #[test]
 fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
+    assert_eq!(
+        nekko_engine::library::model_modality(None, Some("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf"), false, None),
+        "image"
+    );
     assert!(launch::is_moss_profile(launch::MOSS_QIZHEN));
     assert!(launch::is_moss_profile(launch::MOSS_JUGGERNAUT));
     assert!(!launch::is_moss_profile("moss/other"));

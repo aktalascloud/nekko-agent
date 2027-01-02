@@ -59,7 +59,7 @@ pub fn model_modality(
 ) -> &'static str {
     let arch = architecture.unwrap_or("");
     if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
-        || test(regex!(r"(?i)^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
+        || test(regex!(r"^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
     {
         return "image";
     }

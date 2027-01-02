@@ -1,6 +1,8 @@
 name: Polaris Windows components
 on:
   workflow_dispatch:
+  push:
+    branches: ['polaris/build-*']
 permissions:
   contents: read
 jobs:
