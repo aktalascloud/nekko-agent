@@ -54,20 +54,20 @@ index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b41
            done
            : > want
 diff --git a/.github/workflows/nightly-release.yml b/.github/workflows/nightly-release.yml
-index 11a7d9c717efbed3373206a660469d1e7c4d3165..159f9e7f6c3b1a3ce9a7af61777c24fe63890e5f 100644
+index a1eb4d0aba16d77e4614af499a16e692ae9dc4f5..58dd38a6e86b9d8daa2fff73f82784d1c6922721 100644
 --- a/.github/workflows/nightly-release.yml
 +++ b/.github/workflows/nightly-release.yml
-@@ -32,7 +32,7 @@ permissions:
+@@ -35,7 +35,7 @@ permissions:
  
  jobs:
    tag-and-release:
 -    if: github.ref == 'refs/heads/main'
 +    if: github.ref == 'refs/heads/main' && (github.repository != 'feravolt/nekko-agent' || github.event_name == 'workflow_dispatch')
      runs-on: ubuntu-latest
+     timeout-minutes: 240
      steps:
-       - uses: actions/checkout@v7
 diff --git a/.github/workflows/promote-stable.yml b/.github/workflows/promote-stable.yml
-index f84e03fb4f9847596f1c86e363d0777b033692ec..c0b163d21400b6d6314abf6f8b74ae80f9ff4a96 100644
+index fcc64a2f0d63dec5dd3146e3bba0d8de1210b796..b8508d23fe2d089c6b5989d22d572cda7f4f49e8 100644
 --- a/.github/workflows/promote-stable.yml
 +++ b/.github/workflows/promote-stable.yml
 @@ -33,6 +33,7 @@ permissions:
@@ -79,7 +79,7 @@ index f84e03fb4f9847596f1c86e363d0777b033692ec..c0b163d21400b6d6314abf6f8b74ae80
      steps:
        - name: Pick the nightly
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
-index 11ab925d5d1fa74c329d69c2a2e79331ba9a20e0..c0f838102b21dc9a37fe9b9a002229b5fd03d907 100644
+index 5c75ca47eb5e16e3904549bfb3f795ac2356a91f..0f65301a4164af96eb96a496d32c7ff4d75f0ade 100644
 --- a/.github/workflows/release.yml
 +++ b/.github/workflows/release.yml
 @@ -1,24 +1,7 @@
@@ -108,7 +108,7 @@ index 11ab925d5d1fa74c329d69c2a2e79331ba9a20e0..c0f838102b21dc9a37fe9b9a002229b5
    workflow_dispatch:
      inputs:
        release_tag:
-@@ -696,4 +679,4 @@ jobs:
+@@ -746,4 +729,4 @@ jobs:
            publish apps/local-web-ui/cli-dist nekko-agent-local-web-ui
          env:
  
@@ -147,10 +147,10 @@ index df5524265f7ff88ea14972074b4b431d248f0586..047e44fe261cf4b0756623945edc019c
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f8243cd0561b
+index 0000000000000000000000000000000000000000..ce5c045f4abe156ca9f316170270b7f1978a254d
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,101 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
@@ -171,10 +171,10 @@ index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f824
 +Параметр `--all` выбирает все группы. Проверка SHA-256 проходит до установки каждого файла. Если файл отличается или доступна только ссылка на исходник, программа сохранит остальные загрузки и вернёт ненулевой код. Строка `Manual` означает, что точную версию нужно найти отдельно. Исходники без конвертации могут не подойти. Не удаляйте рабочие файлы до проверки.
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-+2. Сверьте названия и папки с [перечнем 44 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++2. Сверьте названия и папки с [перечнем 42 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 +3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 +
-+Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
++Основной набор включает 42 файла с моделями, настройками и кодом, а также пять файлов с условиями использования. Из них 41 хранится в [едином репозитории](https://huggingface.co/FeraVolt/Nekko-AIO-Models), ещё пять скачиваются у авторов. Вручную нужно получить только LoRA для Wan. Сверьте условия отдельных моделей до загрузки. Лицензия Неко на веса не распространяется.
 +
 +## Калибровки R1 для RX 6700 XT
 +
@@ -187,11 +187,11 @@ index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f824
 +Положите модель в `text\Muse-Glimmer-1.5`. Для чата достаточно первого файла. Для распознавания изображений добавьте в ту же папку проектор. Сохраните имена файлов.
 +
 +- [Скачать Muse Glimmer 1.5 30B · FeraVolt R3 · GGUF, 12,20 ГиБ](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF/resolve/146307bba0be46487432812736ea77c9387ae1ff/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf?download=true)
-+- [Проектор INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
++- [Проектор INT4](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
 +
 +[Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
 +
-+Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Веса E5 и Laya доступны в калибровке FeraVolt.
++Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор доступен в общем наборе. Веса E5 и Laya доступны в калибровке FeraVolt.
 +
 +После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 +
@@ -206,34 +206,34 @@ index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f824
 +
 +В R1 квантизована таблица токенов. Для частых токенов оставлены точные значения. Остальные слои E5 используют FP32, Laya — FP16. Названия файлов сохранены для совместимости. Закройте Неко перед заменой весов и запустите снова. Для пересборки возьмите оригинальные файлы в отдельной папке, включая [E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) для сравнения и FP16 из релиза Laya. В папку результатов положите [E5 FP32](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model.onnx) под именем `e5-source.onnx`. Запустите `python -B scripts/calibrate-helpers.py RESULTS ORIGINALS e5 laya` с NumPy, ONNX, ONNX Runtime и Tokenizers. Для повторного запуска нужна чистая папка результатов.
 +
-+## MOSS
++## Juggernaut Turbo V2
 +
-+Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
++Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/matting/modnet.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
 +
 +Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
 +
-+Для портретов и фотографий есть необязательная пара LoRA. Возьмите [Realism Enhancer v1](https://civitai.com/models/3023438?modelVersionId=3433342) и [Ultra Real MOSS V3](https://civitai.com/models/2462105?modelVersionId=3478360). Сохраните файлы в `loras` под точными именами из [манифеста](aio-gpt.sha256). Карточки найдены по SHA-256. Проверьте условия использования каждой модели.
++Модель [Kandoo](https://huggingface.co/Kandoo/Juggernaut-Moss-Turbo-Version-2/tree/fbbcabca46562d8833e698ad7ab6a5aba689d753) включает адаптер Turbo. Для генерации и правки нужны GGUF, токенизатор, энкодер и VAE. Для обработки лиц и увеличения установите группу `restore`.
 +
 +| Папка | Что искать | Источник |
 +| --- | --- | --- |
-+| `images` | MOSS Qizhen V4 8steps Q8_0 ACTCAL | [Оригинал V4 8steps](https://civitai.com/models/3013588?modelVersionId=3491407) |
-+| `text` | Qwen3.5 9B Heretic 2.1 MOSS TE Q8_0 ACTCAL | [Семейство MOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) |
-+| `vae` | Flux2 VAE FP32 | [Исходник MOSS VAE](https://huggingface.co/realrebelai/MOSS-Image_GGUFs/tree/main) |
++| `images` | Juggernaut MOSS Turbo V2 Q8_0 LSQ | [Скачать GGUF](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/9902c90d8524aaab76dd59d212155c243f203f60/images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf) |
++| `text` | Qwen3.5 9B Heretic 2.1 MOSS TE Q8_0 ACTCAL | [Скачать энкодер](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/b818e5f7d35023eda18aac5ba2073c7cb3675caf/text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf) |
++| `vae` | Flux2 VAE FP32 | [Скачать VAE](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/flux2-vae-FP32-original-2026-11-17.safetensors) |
 +| `detailers/faces` | Три ONNX для поиска лиц, проверки сходства и восстановления | [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface), [GPEN BFR 512](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx) |
 +| `detailers/restoration` | 1× GaterV3 Restore FP32 ONNX | [Phhofm](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 +| `upscalers` | ClearReality V1 Normal FP32 ONNX | [Kim2091](https://huggingface.co/Kim2091/ClearRealityV1) |
 +
-+Обе версии ACTCAL и локальные экспорты ONNX сверяйте по хешам. Публичные ссылки на идентичные варианты ACTCAL не подтверждены. Для улучшения готовых фото требуются три последние строки.
++Команда `py -3.13 -B scripts/download-aio.py photo restore` скачает комплект с энкодером ACTCAL и моделями обработки. Для улучшения готовых фото достаточно группы `restore`.
 +
 +## Wan 2.2
 +
-+Для финальной обработки нужны также модели лиц, GaterV3 и ClearReality из раздела MOSS.
++Для финальной обработки нужны также модели лиц, GaterV3 и ClearReality из раздела Juggernaut Turbo V2.
 +
-+- `video` · [Wan 2.2 TI2V 5B Turbo GGUF](https://huggingface.co/hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF/tree/main). В комплекте используется местная смешанная квантизация GSQ-RCO.
-+- `text` · [UMT5 XXL GGUF](https://huggingface.co/city96/umt5-xxl-encoder-gguf/tree/main). Смешанная квантизация из перечня отличается.
-+- `loras` · [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
-+- `vae` · [Wan 2.2 VAE](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors) для входного изображения.
-+- `vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17` · [LightVAE Pro](https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc). Нужен локальный потоковый экспорт с файлами `start.onnx`, `step.onnx` и общей `weights.bin`. Исходная контрольная точка сама по себе не запускается.
++- `video` · [Wan 2.2 TI2V 5B Turbo GGUF](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf), смешанная квантизация GSQ-RCO.
++- `text` · [UMT5 XXL GGUF](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/7a954b644348d75f864e181d2376d39c5db86586/text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf).
++- `loras` · [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0. Войдите в Civitai и [переименуйте файл по инструкции](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/loras/README.md).
++- `vae` · [Wan 2.2 VAE](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/wan22-vae-FP16-original-2026-11-17.safetensors) для входного изображения.
++- [Потоковый LightVAE Pro](https://huggingface.co/FeraVolt/Nekko-AIO-Models#video) · файлы start.onnx, step.onnx и weights.bin поместите в общую подпапку из перечня.
 +- `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.
 +- `detailers/lipsync` · [Wav2Lip GAN 96](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx) для синхронизации речи. Проверьте [ограничения автора](https://github.com/Rudrabha/Wav2Lip) до использования.
 +
@@ -246,17 +246,18 @@ index 0000000000000000000000000000000000000000..442c043bcb37a25bd1e54d1ab0f4f824
 +- Диктовка и разговор · из корня репозитория запустите `python -B scripts/install-tinyasr.py`. Скрипт скачает [TinyASR, TinyLID и Silero VAD](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models), сверит SHA-256 архивов и распакованных файлов, затем сохранит их в `audio/stt/tinyasr`. Нужны три файла — en-ru-uk.tzf, tinylid.bin и silero_vad.onnx. Оба языка распознаются на ЦП. Включите «Авто» для повтора онлайн при ошибке или «Только на ПК», чтобы не отправлять аудио.
 +- Только для проверки русского вокала в песнях · [Whisper large v3 turbo Q8_0](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin) в `audio/stt`.
 +- Для чтения вслух, разговора и озвучки видео скачайте женский голос [Tiny Vanya F1](https://huggingface.co/region23/tiny-vanya/tree/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20) у автора. Сохраните файлы `onnx/f1.onnx`, `onnx/f1.json`, `code/tiny_vanya-0.4.14-py3-none-any.whl`, `LICENSE`, `NOTICE` и `LICENSE-Dialogs-OpenRAIL.md` с той же структурой в `audio/tts/tiny-vanya`. Подготовьте окружение командой `py -3.13 -B scripts/install-tiny-vanya.py` из корня проекта. Нужен Python 3.13 x64 с pip. Установщик сверит SHA-256 модели, конфигурации и пакета автора. Зависимости pip загрузит отдельно в `audio/tts/tiny-vanya/packages`. На веса и словарь распространяются условия [Dialogs OpenRAIL](https://huggingface.co/region23/tiny-vanya/blob/main/LICENSE-Dialogs-OpenRAIL.md). После установки перезапустите приложение. В разделе «Голос и аудио» можно прослушать женский голос на обоих языках, задать скорость и выразительность.
-+- Эффекты · в `audio/sfx` нужны [SA3 Small SFX DiT](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0.gguf), [SAME](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-same-s-v1.0-Q8_0.gguf), [conditioner](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf), [T5Gemma encoder](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-encoder-0.3B-v1.0-F16.gguf) и [vocab](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-v1.0-vocab.gguf). Для DiT и SAME приведены исходники Q8 до локальной GSQ-RCO.
++- Звуковые эффекты · **Powered by Stability AI**. Группа [sfx](https://huggingface.co/FeraVolt/Nekko-AIO-Models#sfx) включает SA3 Small SFX DiT и SAME в локальной калибровке GSQ-RCO, conditioner, энкодер и словарь T5Gemma. См. [условия Stability AI](https://huggingface.co/FeraVolt/Nekko-AIO-Models/blob/main/audio/sfx/LICENSE.md) и [Gemma](https://gemma.ai/resources/terms/).
++- [Дополнительные голосовые модели](https://huggingface.co/FeraVolt/Nekko-AIO-Models/tree/main/audio/voice-packs) для расшифровки файлов и изменения тембра доступны отдельно. Установите полные пакеты с библиотеками из настроек голоса.
 +
 +## Проверка комплекта
 +
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет зависимости Tiny Vanya.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..d87391ef2e0b4e48d994ef59967b0ae2f96587b0
+index 0000000000000000000000000000000000000000..edf7e3ebde56d79a8f7e77833eb66b7c3b3c4d1d
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,42 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -280,11 +281,9 @@ index 0000000000000000000000000000000000000000..d87391ef2e0b4e48d994ef59967b0ae2
 +6653528b62fe763403e18fa33a21c28755b27006e15d6be4b2c2c56c7ca4d27b  detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx
 +7b44e0bc6c7651a2a8c7bcc545bae99d629549df3d540b06fb6cd3bad0f7d75e  embeddings/multilingual-e5-small/model_int8.onnx
 +0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  embeddings/multilingual-e5-small/tokenizer.json
-+023442d55680780f5418bc345bff2d350d09da4f2f1e1c3dcdf5a1195d750efc  images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf
++b7e9c002557af0df6bd5a765067f497f2961664f7317c84c4aaf5aa387d12ca0  images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf
 +06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  images/tokenizer.json
 +d646701e1f9ec369d78146cbfd5fe71b4abaf145e33f6ab93ff698f6755354ee  loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors
-+4a187913365a862503a4297d26248d95b440636b68e60239e68ffc952b737e70  loras/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors
-+a2eef2f99d90c34a0ea17d9f013ee845e51518e5e120ed84795d24c98b68ba93  loras/ultra_real_moss_v3.safetensors
 +1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63  music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf
 +d62505407ecfd4d0015f5dd3a55ca29341d859fdebbafff85fe37b76c92c33ac  text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf
 +cec23a999e52f7edc7db5e7816469d8034d9a4ce5ece144ee013ea78f7f2b602  text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -303,10 +302,10 @@ index 0000000000000000000000000000000000000000..d87391ef2e0b4e48d994ef59967b0ae2
 +fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc  audio/stt/tinyasr/tinylid.bin
 diff --git a/docs/aio-models.json b/docs/aio-models.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3eaa3101027
+index 0000000000000000000000000000000000000000..ec86d4b5290011546be3dc0b1a3ad244c7266c69
 --- /dev/null
 +++ b/docs/aio-models.json
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,292 @@
 +{
 +  "chat": {
 +    "name": "Muse Glimmer 1.5 30B R3",
@@ -324,7 +323,7 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
 +        "bytes": 1664293760,
-+        "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
 +      }
 +    ]
 +  },
@@ -334,7 +333,7 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "decision/laya-multilingual/config.json",
 +        "bytes": 1938,
-+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.config.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/decision/laya-multilingual/config.json"
 +      },
 +      {
 +        "path": "decision/laya-multilingual/model_fp16.onnx",
@@ -344,17 +343,17 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "decision/laya-multilingual/rl_agent_config.json",
 +        "bytes": 472,
-+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.rl_agent_config.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/decision/laya-multilingual/rl_agent_config.json"
 +      },
 +      {
 +        "path": "decision/laya-multilingual/tokenizer_config.json",
 +        "bytes": 502,
-+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer_config.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/decision/laya-multilingual/tokenizer_config.json"
 +      },
 +      {
 +        "path": "decision/laya-multilingual/tokenizer.json",
 +        "bytes": 34363188,
-+        "url": "https://github.com/nekko-labs/nekko-agent/releases/download/decision-models-v1/laya-multilingual.tokenizer.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/decision/laya-multilingual/tokenizer.json"
 +      },
 +      {
 +        "path": "embeddings/multilingual-e5-small/model_int8.onnx",
@@ -364,7 +363,7 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "embeddings/multilingual-e5-small/tokenizer.json",
 +        "bytes": 17082730,
-+        "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/tokenizer.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/embeddings/multilingual-e5-small/tokenizer.json"
 +      }
 +    ]
 +  },
@@ -375,19 +374,19 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +        "path": "audio/tts/tiny-vanya/NOTICE",
 +        "bytes": 1548,
 +        "sha256": "d3bab51d4b1f34b13a80520ce2541828a6d3550aa45c94642bbd0396904057c2",
-+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/NOTICE"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/tts/tiny-vanya/NOTICE"
 +      },
 +      {
 +        "path": "audio/tts/tiny-vanya/LICENSE-Dialogs-OpenRAIL.md",
 +        "bytes": 3736,
 +        "sha256": "e136a6af001dd43a9002f20f39dd56d200afa9a6d408e28a625d90c9a0c22143",
-+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE-Dialogs-OpenRAIL.md"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/tts/tiny-vanya/LICENSE-Dialogs-OpenRAIL.md"
 +      },
 +      {
 +        "path": "audio/tts/tiny-vanya/LICENSE",
 +        "bytes": 11358,
 +        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/LICENSE"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/tts/tiny-vanya/LICENSE"
 +      },
 +      {
 +        "path": "audio/tts/tiny-vanya/code/tiny_vanya-0.4.14-py3-none-any.whl",
@@ -397,70 +396,52 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "audio/tts/tiny-vanya/onnx/f1.json",
 +        "bytes": 4555279,
-+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/tts/tiny-vanya/onnx/f1.json"
 +      },
 +      {
 +        "path": "audio/tts/tiny-vanya/onnx/f1.onnx",
 +        "bytes": 149805497,
-+        "url": "https://huggingface.co/region23/tiny-vanya/resolve/4c2bd5ccae1fd397c192d4bcb2d9962a2c6acc20/onnx/f1.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/tts/tiny-vanya/onnx/f1.onnx"
 +      },
 +      {
 +        "path": "audio/stt/tinyasr/en-ru-uk.tzf",
 +        "bytes": 38257705,
-+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz",
-+        "gzip": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/stt/tinyasr/en-ru-uk.tzf"
 +      },
 +      {
 +        "path": "audio/stt/tinyasr/silero_vad.onnx",
 +        "bytes": 2204103,
-+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz",
-+        "gzip": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/stt/tinyasr/silero_vad.onnx"
 +      },
 +      {
 +        "path": "audio/stt/tinyasr/tinylid.bin",
 +        "bytes": 4443098,
-+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tinylid.bin.gz",
-+        "gzip": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/audio/stt/tinyasr/tinylid.bin"
 +      }
 +    ]
 +  },
 +  "photo": {
-+    "name": "MOSS Qizhen + Qwen3.5 TE + Flux2 VAE",
++    "name": "Juggernaut MOSS Turbo V2 Q8_0 LSQ + Qwen3.5 TE + FLUX.2 VAE",
 +    "files": [
 +      {
-+        "path": "images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf",
++        "path": "images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf",
 +        "bytes": 5401115776,
-+        "source": "https://civitai.com/models/3013588?modelVersionId=3491407"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/9902c90d8524aaab76dd59d212155c243f203f60/images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf"
 +      },
 +      {
 +        "path": "images/tokenizer.json",
 +        "bytes": 19989325,
-+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/images/tokenizer.json"
 +      },
 +      {
 +        "path": "text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf",
 +        "bytes": 10400747104,
-+        "source": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/b818e5f7d35023eda18aac5ba2073c7cb3675caf/text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf"
 +      },
 +      {
 +        "path": "vae/flux2-vae-FP32-original-2026-11-17.safetensors",
 +        "bytes": 249521372,
-+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/vae/diffusion_pytorch_model.safetensors"
-+      }
-+    ]
-+  },
-+  "loras": {
-+    "name": "MOSS Realism Enhancer + Ultra Real MOSS",
-+    "files": [
-+      {
-+        "path": "loras/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors",
-+        "bytes": 72608464,
-+        "source": "https://civitai.com/models/3023438?modelVersionId=3433342"
-+      },
-+      {
-+        "path": "loras/ultra_real_moss_v3.safetensors",
-+        "bytes": 145336824,
-+        "source": "https://civitai.com/models/2462105?modelVersionId=3478360"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/flux2-vae-FP32-original-2026-11-17.safetensors"
 +      }
 +    ]
 +  },
@@ -470,12 +451,12 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "detailers/faces/face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx",
 +        "bytes": 232589,
-+        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/faces/face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx"
 +      },
 +      {
 +        "path": "detailers/faces/face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx",
 +        "bytes": 38696353,
-+        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/faces/face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx"
 +      },
 +      {
 +        "path": "detailers/faces/gpen_bfr_512-FP32-original-2026-11-17.onnx",
@@ -485,17 +466,17 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx",
 +        "bytes": 86388840,
-+        "url": "https://github.com/Phhofm/models/releases/download/1xgaterv3_r_restore/1xgaterv3_r_restore_fp32_op17.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx"
 +      },
 +      {
 +        "path": "upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx",
 +        "bytes": 1718947,
-+        "url": "https://huggingface.co/Kim2091/ClearRealityV1/resolve/0aa9f446eec2ca3d9c6f7dd5ee903f52bb852b41/ONNX/fp32/4x-ClearRealityV1-fp32-opset17.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx"
 +      },
 +      {
 +        "path": "detailers/matting/modnet.onnx",
 +        "bytes": 25888640,
-+        "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/matting/modnet.onnx"
 +      }
 +    ]
 +  },
@@ -520,22 +501,22 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "vae/wan22-vae-FP16-original-2026-11-17.safetensors",
 +        "bytes": 1409400960,
-+        "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/wan22-vae-FP16-original-2026-11-17.safetensors"
 +      },
 +      {
 +        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/start.onnx",
 +        "bytes": 502752,
-+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/start.onnx"
 +      },
 +      {
 +        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/step.onnx",
 +        "bytes": 518044,
-+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/step.onnx"
 +      },
 +      {
 +        "path": "vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin",
 +        "bytes": 1384604064,
-+        "source": "https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/6694af86a90ebeefcfa8d7704a9e71e23487b7fa/vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin"
 +      }
 +    ]
 +  },
@@ -545,14 +526,12 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.bin",
 +        "bytes": 10614320,
-+        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
-+        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.bin"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.bin"
 +      },
 +      {
 +        "path": "detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param",
 +        "bytes": 16749,
-+        "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
-+        "member": "rife-ncnn-vulkan-20221029-windows/rife-v4.6/flownet.param"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/acc6db36fd5134db2776984fa1d4ba2b5ab76882/detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param"
 +      },
 +      {
 +        "path": "detailers/lipsync/wav2lip_gan_96-FP32-original-2026-11-17.onnx",
@@ -567,12 +546,12 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +      {
 +        "path": "music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf",
 +        "bytes": 6185468096,
-+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/0dc9c9307387635eb7731ae879671026c6994824/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/ae6281a74abe5fd2cb3ac2fb5b764261fc4faa21/music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf"
 +      },
 +      {
 +        "path": "audio/stt/ggml-large-v3-turbo-q8_0.bin",
 +        "bytes": 874188075,
-+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/ae6281a74abe5fd2cb3ac2fb5b764261fc4faa21/audio/stt/ggml-large-v3-turbo-q8_0.bin"
 +      }
 +    ]
 +  },
@@ -580,19 +559,31 @@ index 0000000000000000000000000000000000000000..2b8a7378d6b6784fc2a6eb8265c2e3ea
 +    "name": "Stable Audio 3 Small SFX + SAME + T5Gemma",
 +    "files": [
 +      {
++        "path": "audio/sfx/LICENSE.md",
++        "bytes": 11852,
++        "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d",
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/0b2d4a8f48eb5a35a61a846963955c278e73a831/audio/sfx/LICENSE.md"
++      },
++      {
++        "path": "audio/sfx/Notice.txt",
++        "bytes": 299,
++        "sha256": "56bafb3a800ac9c1c7c8cf622b04cb1ec95c4c2689f2bd5c64e25cd620473a76",
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/0b2d4a8f48eb5a35a61a846963955c278e73a831/audio/sfx/Notice.txt"
++      },
++      {
 +        "path": "audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf",
 +        "bytes": 793184,
-+        "url": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/0b2d4a8f48eb5a35a61a846963955c278e73a831/audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf"
 +      },
 +      {
 +        "path": "audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
 +        "bytes": 489208512,
-+        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/0b2d4a8f48eb5a35a61a846963955c278e73a831/audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
 +      },
 +      {
 +        "path": "audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf",
 +        "bytes": 114107680,
-+        "source": "https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF"
++        "url": "https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/0b2d4a8f48eb5a35a61a846963955c278e73a831/audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf"
 +      },
 +      {
 +        "path": "audio/sfx/t5gemma-b-b-ul2-encoder-0.3B-v1.0-FP16-FP32-original-2026-11-17.gguf",
@@ -642,10 +633,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c1e0359e6
+index 0000000000000000000000000000000000000000..175085a7551affbb244a268b9e0884f54209bffe
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,307 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -677,8 +668,8 @@ index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c
 +| Озвучка ответов | Tiny Vanya F1 | [Silero](https://huggingface.co/spaces/AndreyBoy/silero-tts-mcp-hf) для русского, [Qwen3-TTS](https://huggingface.co/spaces/Qwen/Qwen3-TTS) для английского |
 +| Диктовка и разговор | TinyASR · ЦП | [Whisper Large v3](https://huggingface.co/spaces/hf-audio/whisper-large-v3) |
 +| Звуковые эффекты и музыка | SA3 Small SFX и ACE-Step 1.5 Turbo | Два режима [Stable Audio 3](https://huggingface.co/spaces/stabilityai/stable-audio-3) |
-+| Фото по описанию | MOSS | [Pollinations](https://image.pollinations.ai/models) · Sana |
-+| Правка и объединение | MOSS и Muse | [Qwen Image Edit](https://huggingface.co/spaces/linoyts/Qwen-Image-Edit-2511-Fast) |
++| Фото по описанию | Juggernaut Turbo V2 | [Pollinations](https://image.pollinations.ai/models) · Sana |
++| Правка и объединение | Juggernaut и Muse | [Qwen Image Edit](https://huggingface.co/spaces/linoyts/Qwen-Image-Edit-2511-Fast) |
 +| Улучшение фото | GPEN, GaterV3 и ClearReality | [Real-ESRGAN](https://huggingface.co/spaces/termai/Real-ESRGAN) |
 +| Видео по тексту и фото | Wan 2.2 | [LTX Video](https://huggingface.co/spaces/Lightricks/ltx-video-distilled) · 2 секунды |
 +
@@ -761,7 +752,7 @@ index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c
 +В режиме «Авто» при ошибке распознавания Неко может отправить запись онлайн-сервису, если это разрешено для чата. Бесплатный сервис может быть занят или временно недоступен. В этом случае Неко сообщит об ошибке. Тишина не вызывает повторный запрос. Второй локальный движок не запускается. В режиме «Только на ПК» при ошибке Вы увидите сообщение. Для проверки русского вокала в музыке по-прежнему нужен Whisper.
 +
 +
-+Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
++Для Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
 +
 +### Видео, музыка и голос в обычном чате
 +
@@ -826,14 +817,15 @@ index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c
 +
 +Если SD вернул однотонный кадр, Неко один раз повторит генерацию с тем же запросом, параметрами и seed. Перед повтором она освободит состояние незакреплённой MOSS, если модель свободна. На повторную попытку нужно дополнительное время. При второй неудаче в чате появится сообщение об ошибке. Для улучшения вложений повтора нет.
 +
-+### Фото с MOSS
++<a id="фото-с-moss"></a>
++### Фото с Juggernaut Turbo V2
 +
-+Для фотореалистичных запросов включаются Realism Enhancer с весом 0,55 и Ultra Real MOSS V3 с весом 0,40, если оба файла найдены. Добавьте «без LoRA», чтобы отключить пару. При редактировании одного фото и для иллюстраций пара отключена. Это выбор по сравнению одного портрета, не универсальный оптимум.
++У [Juggernaut Turbo V2](https://huggingface.co/Kandoo/Juggernaut-Moss-Turbo-Version-2/tree/fbbcabca46562d8833e698ad7ab6a5aba689d753) ускоряющий адаптер уже встроен. Неко не добавляет старые портретные LoRA. Для размера и скорости, проверенных в этом выпуске, используйте [GGUF Q8_0 LSQ](https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/9902c90d8524aaab76dd59d212155c243f203f60/images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf).
 +
-+В новом чате «Фото» выберите **MOSS-Qizhen V4 · Q8_0 ACTCAL**. Если файл уже найден, он выбирается автоматически. Сохранённые настройки существующих чатов остаются в силе. Чтобы вернуться к профилю, откройте «Дополнительно» и нажмите «Вернуть настройки модели».
++В новом чате «Фото» Неко выбирает **Juggernaut Turbo V2**, если модель установлена. В существующем чате можно сменить модель и сохранить свои настройки. Приложите снимок и напишите, что хотите изменить.
 +
-+- Формат 2∶3, 736 × 1104, 8 шагов, CFG 1, Euler, simple, eta 0, flow shift 5 и clip skip −1. Для режима Cache-DiT заданы `threshold=0.08,warmup=4,Fn=16,Bn=2`. Первые 16 и последние 2 блока вычисляются на каждом шаге. После прогрева возможен повторный расчёт всех блоков, если изменения превышают порог.
-+- **Детализация HR** включена. SD начинает с 560 × 832 и уточняет изображение в латентном пространстве до 736 × 1104 с силой 0,38. Без HR сразу создаётся кадр заданного размера.
++- Базовый кадр 1152 × 1728. Шесть шагов, CFG 1, Euler ancestral, simple, eta 1, flow shift 5, clip skip −1. Параметры Cache-DiT — `threshold=0.08,warmup=4,Fn=16,Bn=2`. Для сложной групповой сцены можно выбрать восемь шагов.
++- Кадр сразу строится в выбранном разрешении. Второй проход диффузии по умолчанию выключен. Отдельное увеличение ClearReality 4× можно отключить в дополнительных настройках фото.
 +- YuNet выбирает не более двух лиц с наибольшей уверенностью от 0,82 после подавления пересечений по IoU 0,3. Длинная сторона рамки должна попасть в интервал 32–128 пикселей, умноженный на квадратный корень из отношения площади кадра к 640 × 864.
 +- GPEN BFR 512 получает выровненное лицо. У этой ONNX-модели один вход. При fidelity 1 берётся полный результат GPEN и смешивается с исходником с весом 0,2. SFace проверяет косинусное сходство исходного лица с результатом смешивания. При значении ниже 0,97 правка этого лица отменяется.
 +- GaterV3 Restore 1× обрабатывает весь кадр с силой 1 даже при отсутствии лиц. **ClearReality 4×** включён для новых фото в обычном чате и нового профиля MOSS. Итоговый размер 2944 × 4416. В режиме «Фото» учитывается сохранённый переключатель. Отдельного шумоподавления и повторной обработки лиц после увеличения нет.
@@ -872,7 +864,7 @@ index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c
 +
 +## Версии и обновления
 +
-+[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `17e894cd4`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
++[Выпуск 0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) содержит Неко `b91a9c40f`, Atomic `3742a223c` r18, stable-diffusion.cpp `46b35a917` r18 и TinyASR `1aeee8386`. Нумерацию патчей для каждой версии смотрите в её теге.
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
@@ -890,7 +882,7 @@ index 0000000000000000000000000000000000000000..c0441782442b655f5dedb85b55c9d33c
 +
 +Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
 +
-+[Список изменений поверх исходных проектов](../patches/README.md) включает 4 патча Неко, 12 Atomic, 9 SD и 3 TinyASR. В чистой сборке Windows используются O3, AVX2, ThinLTO для C/C++, полная LTO для Rust и HIP gfx1031. Драйвер и веса моделей устанавливаются отдельно.
++[Список изменений поверх исходных проектов](../patches/README.md) включает 4 патча Неко, 14 Atomic, 6 SD и 3 TinyASR. В чистой сборке Windows используются O3, AVX2, ThinLTO для C/C++, полная LTO для Rust и HIP gfx1031. Драйвер и веса моделей устанавливаются отдельно.
 +
 +Если при проверке Kilo один участник достиг суточного лимита, скрипт сначала ищет доступную бесплатную замену с оценкой AA. Если ответили только четыре модели, пятую можно сохранить из прошлого списка при подтверждённом суточном лимите и наличии модели в текущем каталоге. Остальные ошибки не дают такого исключения.
 +
@@ -966,7 +958,7 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b9508bd5cea70be21ebca6c4598191f7c37deed5 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..3fe34c0a3e195a9201d11de782ff51fda847a5a0 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,14 @@ This is a capability guide, not a promise that every provider, platform or insta
@@ -977,15 +969,15 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..b9508bd5cea70be21ebca6c4598191f7
 +
 +On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. TinyASR transcribes locally. Tiny Vanya F1 uses the same female Russian and English voice for Talk and Read aloud. Preview it and adjust speed and intonation in Settings → Voice and audio. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. For a local audio file, open a Voice chat and choose Narrate. Voice over adds speech to an attached video. With Tiny Vanya F1 installed, both default to F1 in Russian and English. File tools have their own speed and style controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
-+The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
++The Windows fork offers a [Juggernaut Turbo V2 preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** to use the installed model. Its default frame is 1152 × 1728 at six steps. Face restoration and GaterV3 run once. ClearReality 4× can be switched off.
 +
-+In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
++In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local Juggernaut reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
  On iPhone and Android, open **Configurations** in an existing Voice, Photo or Video chat and choose **Save as configuration** to reuse that setup. In the saved list, tap a name to apply it, star it to start new chats of that mode with it, or delete it from the list. For a narration part or voice-over line, **Read again** can keep the original speed or use one of five speeds from 0.8x to 1.25x. Earlier takes are kept.
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de7820275961844 100644
+index 49e8f986c4a54ce8513ea0671118c87245128da2..2479c0a51ec138fa111b47a03611bd31007243e2 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1007,7 +999,7 @@ index c84f44212d80493fd54e40c8a5988700192efd0f..530e19d073260e54991be1460de78202
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..dd505dc5add74f35e212f5c6921b5657d6376483 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..321569fb75c19eb95ac82feda5096e2fe404c86f 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1634,7 +1626,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..dd505dc5add74f35e212f5c6921b5657
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4036,36 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1646,9 +1638,34 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..dd505dc5add74f35e212f5c6921b5657
 +- For ClearReality only, 736 × 368 cores share one 32 px context margin instead of computing adjacent 368 × 368 squares separately. The isolated 4× pass took 0.868 s before and 0.768 s after. The complete independent runs took 4.84095 s and 4.07677 s. The 2944 × 4416 RGB arrays were byte-identical. Gater alone varied from 3794 to 3133 ms with identical settings, so the total difference cannot be attributed to this patch.
 +- Rejected changing GaterV3 tile size. The 736 × 368 trial differed by up to 13 RGB levels on a 0–255 scale, mean absolute difference 0.17189.
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
++
++<a id="juggernaut-r18"></a>
++## Windows · Juggernaut Turbo V2, E5 batching and speech (2027-01-02)
++
++Area: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, 64 GiB DDR4. Background compilation overlapped the image tiling and ASR comparisons. Timings are observations on this host.
++
++**Photo.** DirectML, one synthetic 1152 × 1728 input. Seconds for the first run and both warm repeats. A larger tile reduces the number of launches. Keeping a wider overlap on Gater trades some of the speedup for better agreement at tile boundaries.
++
++| Model | Tile / overlap in pixels | First | Warm 1 | Warm 2 |
++| --- | ---: | ---: | ---: | ---: |
++| GaterV3 1×, old | 192 / 32 | 5.7047 | 3.3846 | 3.3764 |
++| GaterV3 | 288 / 64 | 4.7609 | 2.7352 | 2.7252 |
++| GaterV3 | 576 / 32 | 3.5241 | 1.4186 | 1.4051 |
++| GaterV3, selected | 576 / 64 | 3.7748 | 1.6885 | 1.6853 |
++| ClearReality 4×, old | 192 / 32 | 2.1508 | 2.0722 | 2.0999 |
++| ClearReality | 288 / 32 | 1.4641 | 1.3683 | 1.3565 |
++| ClearReality, selected | 576 / 32 | 1.3417 | 1.0880 | 1.1248 |
++
++ClearReality produced identical output pixels on this test. For Gater the selected output differs from the previous tiles by 0.2310793 levels on average. Against one full 1152 × 1152 reference tile, mean absolute error fell from 0.237186 to 0.044072 and the maximum from 7 to 2. In the central seam strip it fell from 0.241753 to 0.045428. This checks one input, not perceptual equivalence across photos.
++
++A separate local chat test during compilation ran Juggernaut Q8_0 LSQ at six steps and CFG 1. It stored the prompt and the final 4608 × 6912 PNG. The daemon reported 290496 ms total including preparation, 2414 ms for faces, 4080 ms for Gater and 1308 ms for ClearReality. Both selected faces cleared the 0.97 SFace threshold (0.995721 and 0.997522). A follow-up with the release daemon and saved image controls took 103.134 s from submit to the stored reply (102457 ms reported by the daemon, including 2344 ms for faces, 4071 ms for Gater and 1344 ms for ClearReality). Both faces passed again at 0.997365 and 0.995746. The build load and cache state differed between requests. No model speedup is inferred from their wall times.
++
++**CPU helpers.** The same loopback test ran sequentially against the installed r17 and staged r18 daemons after compilation. E5 multilingual small INT8 now groups long inputs before padding each batch and restores the original order. On 24 Russian passages with one long passage every eight rows, warm median of five runs changed from 314.24 to 137.58 ms. Minimum cosine against individual calls was 0.9999990471549725 in both runs. Single query medians were 6.02 and 5.78 ms. Laya billing went from 45.13 to 44.81 ms and account from 40.48 to 41.36 ms. No consistent Laya speedup. An earlier r17 run under compilation took 491.59 ms on the mixed batch and is excluded from the pair.
++
++**Speech and vision.** In eleven paired runs per clip the installed and rebuilt TinyASR executables returned identical text. Median milliseconds by input sample count were 148.204 → 144.012 (118453), 110.561 → 103.857 (78861), 63.552 → 59.64 (46065) and 53.803 → 49.721 (38146). The small differences do not isolate a compiler effect. The staged voice loop used synthesized Russian and English, with F1 medians of 59.77 and 76.71 ms for 2.325 s and 3.157 s of audio. Muse running with the CPU projector answered the app icon colour question in 13.881 s and 3.058 s on repeat. These are full request times, including the text model. No microphone or new 128K throughput result is claimed.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..04c8b3e5a8c0a5f53261b3f35edf24d196114de0
+index 0000000000000000000000000000000000000000..184ddfaf3dd74de5667d2e1d965e9c8a78b04713
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1666,7 +1683,7 @@ index 0000000000000000000000000000000000000000..04c8b3e5a8c0a5f53261b3f35edf24d1
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r17", "stable-diffusion.cpp": "400a53052-r17"}
++names = {"atomic-engine": "3742a223c-r18", "stable-diffusion.cpp": "46b35a917-r18"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1881,7 +1898,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..59cb5e03b58d240ed1d84e1d60b7ab60af98ac78
+index 0000000000000000000000000000000000000000..6ea08b042b78c330f7382fb30ec9f7c59e008ee9
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,203 @@
@@ -1922,7 +1939,7 @@ index 0000000000000000000000000000000000000000..59cb5e03b58d240ed1d84e1d60b7ab60
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='3742a223cf4f7c395b17acf443d020e41f303ba5'
-+$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
++$sdPin='46b35a91792ea73ba31313020ab2fbc63a20a4f9'
 +if ($Pinned) {
 +    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
 +    if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
@@ -1958,7 +1975,7 @@ index 0000000000000000000000000000000000000000..59cb5e03b58d240ed1d84e1d60b7ab60
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 +if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '52fd40ea103e27e3474a48e9e6425b385311aa8d'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -2170,7 +2187,7 @@ index 0000000000000000000000000000000000000000..2099596c73734eef10c37d2c129c3abc
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/build-tinyasr.py b/scripts/build-tinyasr.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c326534fa535978974d02e859502e52ccdd191cf
+index 0000000000000000000000000000000000000000..0c70e5af805c06bf58f8421ab2aae9baef947d66
 --- /dev/null
 +++ b/scripts/build-tinyasr.py
 @@ -0,0 +1,50 @@
@@ -2208,7 +2225,7 @@ index 0000000000000000000000000000000000000000..c326534fa535978974d02e859502e52c
 +        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
 +            git('apply', '--index', str(PATCHES / patch))
 +        tree = subprocess.check_output(['git', 'write-tree'], cwd=repo, text=True).strip()
-+        if tree != '47e90e7e518f6c09e64a1d4a39dcaeb40bfa4b41':
++        if tree != 'bb210a4018e27a1c4efafb235cca61465f83dd4f':
 +            raise ValueError('Check the TinyASR patch series')
 +        (repo / 'src/bin').mkdir(exist_ok=True)
 +        shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
@@ -6172,7 +6189,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f652b06942b7831981532ef7203f2898d217fee1
+index 0000000000000000000000000000000000000000..ffda17b5e01d42ee88f530b8689b8854e733abc9
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,62 @@
@@ -6237,10 +6254,10 @@ index 0000000000000000000000000000000000000000..f652b06942b7831981532ef7203f2898
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("3742a223c-gfx1031.17\n", encoding="ascii")
++(dest / "version.txt").write_text("3742a223c-gfx1031.18\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ebe33fec65974629d2ca7ccedc3e89d6a251ce0
+index 0000000000000000000000000000000000000000..77b2e517a365f3adf29dda6db5665a1201302d05
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -6301,13 +6318,13 @@ index 0000000000000000000000000000000000000000..7ebe33fec65974629d2ca7ccedc3e89d
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("400a53052-gfx1031.17\n", encoding="ascii")
++(output / "version.txt").write_text("46b35a917-gfx1031.18\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e277d61d0059da20d249024033505141d74042e
+index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,365 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -6338,11 +6355,11 @@ index 0000000000000000000000000000000000000000..6e277d61d0059da20d24902403350514
 +    ]:
 +        action = 'combine' if name == 'background' else name
 +        video = action == 'animate'
-+        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
++        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
 +        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
-+                      cfgScale=1, steps=4 if video else 8, seed=281238)
++                      cfgScale=1, steps=4 if video else 6, seed=281238)
 +        if action == 'generate':
-+            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
++            params.update(width=1152, height=1728, enable_hr=False, upscale4x=True)
 +        opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
 +        if attachments:
 +            opts['images'] = attachments
@@ -6478,7 +6495,7 @@ index 0000000000000000000000000000000000000000..6e277d61d0059da20d24902403350514
 +        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
 +        assert 'Muse-Glimmer' in selected and settings['defaultProviderId'] == 'nekko-engine'
 +        ids = [m['id'] for m in api('engine:models')]
-+        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
++        assert selected in ids and any('Juggernaut-MOSS-Turbo' in name for name in ids), ids
 +        # A side-by-side calibration shares the projector, never the API identity.
 +        stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
 +        muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
@@ -6556,6 +6573,23 @@ index 0000000000000000000000000000000000000000..6e277d61d0059da20d24902403350514
 +            assert len(api('decide:embed', {'input': strings[i % 2]})['data']) == 1
 +            times.append(1000 * (time.perf_counter() - then))
 +        print('E5 single median ms', round(statistics.median(times), 2))
++        # Interleave long passages and short queries so each original batch
++        # pays for padding. Compare every returned index with a single-item call.
++        mixed = ['passage: ' + ('Соблюдайте порядок. ' * (24 if i % 8 == 0 else 1)) + str(i) for i in range(24)]
++        def embed_batch(values):
++            data = post(port, 'v1/embeddings', dict(body, input=values), scoped(body['model']))['data']
++            return [entry['embedding'] for entry in data]
++        expected = [embed_batch([s])[0] for s in mixed]
++        times = []
++        for attempt in range(6):
++            then = time.perf_counter()
++            actual = embed_batch(mixed)
++            if attempt:
++                times.append(1000 * (time.perf_counter() - then))
++        similarity = min(sum(a*b for a, b in zip(got, want, strict=True))
++                         for got, want in zip(actual, expected, strict=True))
++        assert similarity > .99999, similarity
++        print('E5 mixed 24 median ms', round(statistics.median(times), 2), 'min cosine', similarity, flush=True)
 +        for text, expected in [('С карты дважды списали деньги. Верните вторую оплату.', 'billing'),
 +                               ('I cannot sign in. Please reset my password.', 'account')]:
 +            request = {'state': text, 'questions': {'team': {
@@ -6723,10 +6757,10 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-download-aio.py b/scripts/test-download-aio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d1427ce6de41bf2872d14c477715fe7981e7bab3
+index 0000000000000000000000000000000000000000..31d5d1d18dd5b92204cebd790e8221600001c640
 --- /dev/null
 +++ b/scripts/test-download-aio.py
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,77 @@
 +"""Offline contract for the Windows download catalogue and its publication boundary."""
 +import gzip
 +import hashlib
@@ -6752,6 +6786,23 @@ index 0000000000000000000000000000000000000000..d1427ce6de41bf2872d14c477715fe79
 +            self.assertRegex(item['sha256'], '^[a-f0-9]{64}$')
 +            self.assertGreater(item['bytes'], 0)
 +            self.assertNotEqual('url' in item, 'source' in item)
++
++    def test_published_sources(self):
++        groups = tool['catalogue']()
++        mirror = 'https://huggingface.co/FeraVolt/Nekko-AIO-Models/resolve/'
++        for group in groups.values():
++            for item in group['files']:
++                path = item['path']
++                if path.startswith('loras/DR34ML4Y'):
++                    self.assertRegex(item['source'], r'^https://civitai\.com/models/')
++                elif path.endswith('.whl') or path.startswith(('detailers/faces/gpen_', 'detailers/lipsync/', 'audio/sfx/t5gemma-')):
++                    self.assertNotIn(mirror, item['url'])
++                else:
++                    revision, slash, remote = item['url'].removeprefix(mirror).partition('/')
++                    self.assertRegex(revision, '^[0-9a-f]{40}$')
++                    self.assertEqual(remote, path)
++                    self.assertNotIn('gzip', item)
++                    self.assertNotIn('member', item)
 +
 +    def test_downloads(self):
 +        with tempfile.TemporaryDirectory() as temp:
@@ -6959,10 +7010,10 @@ index 0000000000000000000000000000000000000000..147f55a82b21a231dec63eb1055a938f
 +    test(args.binary.resolve(strict=True), args.runs)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd5684e187ab
+index 0000000000000000000000000000000000000000..2212cb915e8d372bfefeaf371d56a8d3f31c3240
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,142 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -7047,6 +7098,9 @@ index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd56
 +                    self.assertFalse(restored.getexif())
 +
 +    def test_tile_cost_and_edges(self):
++        for size in [(1152, 1728), (1728, 1152)]:
++            self.assertEqual(moss.tile_shape(size, 1), (576, 64))
++            self.assertEqual(moss.tile_shape(size, 4), (576, 32))
 +        for size in [(736, 1104), (1104, 736)]:
 +            self.assertEqual(moss.tile_shape(size, 1), (368, 64))
 +            self.assertEqual(moss.tile_shape(size, 4), (368, 32))
@@ -8667,10 +8721,10 @@ index 639323a87807f4c8e1adb88c5c01d1d851f6dfd3..32a0bc3d0d96a562557506b425d9b902
 +- A decision requires evidence in the request. Three distinct successful test turns with a stable solution can promote it to a searchable, non-executable hint. Failure retires it. A change of method resets the evidence requirement. This is a heuristic, not a correctness guarantee. Check signals currently cover selected shell commands.
 +- Implemented for the Windows desktop. Automated checks cover filtering, evidence, scope, consolidation, retrieval, demotion and deletion. No cross-device journal synchronization or new background runner.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
-index 65b3bc7213eba49885e36c76d266e83c9f65126b..95f3be1cd13d5fd030c44f9f91dbe7542d4e1a95 100644
+index b89f885ca2cbd157fe8687bfc1f7d99a93d3193c..ea628ddcba2afcf46946a4e7bbeb22c8e2885438 100644
 --- a/spec/context/mode-panel-and-saved-modes.md
 +++ b/spec/context/mode-panel-and-saved-modes.md
-@@ -52,7 +52,7 @@ Approach > **Skills** now also picks saved skills for the chat, and the **System
+@@ -54,7 +54,7 @@ Approach > **Skills** now also picks saved skills for the chat, and the **System
  
  ### Saved modes sync between computers (2026-12-12)
  
@@ -8710,14 +8764,13 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a8478b2da2c 100644
+index e56d8329675c1c406e64a6e327b125c0ec52f599..4d251ec6b2e842edb11bc33fb3c6edb1977bb3a1 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-@@ -40,3 +40,11 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
- - Soften the chip's shadow and top highlight without changing its height or open and focus states. The shorter composer control height is tracked separately in #4855.
+@@ -41,6 +41,14 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
  
  **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
-+
+ 
 +## Protected local catalog on Windows (fork 0.12.1027)
 +
 +A saved Swift chat should reopen with its selected model even if the built-in server takes time to respond. The catalog and chat resolve the active listener credential at request time for the built-in provider's exact loopback URL only. The provider list does not receive a stored copy. The picker retries startup failures and preserves the selection on catalog errors. An authentication failure points to Model Server settings. A successful inventory can still report that a model is missing. Covered by provider isolation tests and a protected local catalog check in the desktop smoke test.
@@ -8725,8 +8778,12 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a84
 +## Windows fork 0.12.1028
 +
 +The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
++
+ ## One list with details (#6382)
+ 
+ **User intent:** See and change everything about a local model where it is picked: where its file is, its engine, draft, context, speed and memory, whether it is loaded, here or on another computer. Local models come first. Loading one must not make the person hunt for it in a long list.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
-index ac81e6cd1491e7823e9050d0152ae0b4fa734790..3c527c33205ea105ec0847836d136322cad05ab1 100644
+index 273b8795bfca848015c3cedcea1aed303c486cb8..a8995a795a694a4478979178e034d8510e1d92c4 100644
 --- a/spec/models/models-providers.md
 +++ b/spec/models/models-providers.md
 @@ -165,3 +165,7 @@ Implemented: favorites remain in their original provider group as well as the pi
@@ -8738,7 +8795,7 @@ index ac81e6cd1491e7823e9050d0152ae0b4fa734790..3c527c33205ea105ec0847836d136322
 +
 +A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..9467460c3642720df3acbbc5388028eff10e1ebe 100644
+index 6fbebe34ecf97919daced2b6ed33ef23bcdd8694..d69a599504629c0e448b170948182384de7abaa2 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,20 @@ area: models
@@ -8753,7 +8810,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..9467460c3642720df3acbbc5388028ef
 +
 +The Windows fork exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. For local edits, accept an optional bounded rectangle from Muse and feather the redrawn area into the original. Keep only unambiguous anchor faces with a matching pose and a verified composite. For multiple references, send the first frame to MOSS as well as the scene description from Muse Vision. Report that approximation in chat. For an explicit portrait and second-image background, skip sampling, use the MODNet alpha matte and fail clearly when no portrait can be separated. No model downloads at inference time. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
 +
-+Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
++Windows fork, implemented. Prefer Juggernaut MOSS Turbo V2 Q8_0 LSQ in new Photo chats. Honor another installed selection. Use a native 1152 × 1728 frame, six Euler ancestral steps, simple schedule, shift 5 and CFG 1. No automatic portrait adapters or second diffusion pass. Validate the tokenizer, text encoder and VAE before marking the model ready. Save ClearReality 4× separately from the diffusion settings. Inline media leaves the text model and chat type intact, including across receipt retries. Do not upload local images in offline or private mode. End-to-end checks apply only to the installed Windows model set.
 +
 +The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
 +
@@ -8776,7 +8833,7 @@ index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c53
  
  Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
-index 45ccde746c8dc1d5850103985c7552edf0d06bc6..74e0aec3c1255235de513b49049750000e2ab317 100644
+index 150cc87e1aac0b527c13e1b6be851de621a99d9c..63bfe8b7e83387f48a4248419668574cc4e6d6bb 100644
 --- a/spec/models/system-speech-models.md
 +++ b/spec/models/system-speech-models.md
 @@ -5,6 +5,10 @@ area: models
@@ -8790,7 +8847,7 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..74e0aec3c1255235de513b4904975000
  The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
  
  **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.
-@@ -79,3 +83,9 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
+@@ -80,3 +84,9 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
  **Boundaries.** Recording is 16 kHz mono PCM, at most 30 seconds per always-on segment (60 for the settings' microphone test), validated before anything runs. A Mac without the helper (a build staged without `swiftc`) reports Apple as unsupported and dictation falls back to Whisper's row. Phones that dictate through the computer (`voice:transcribe`) use whichever engine is active.
  
  **Planned, not built.** A **Bark 3.0** row (Underdog's Parakeet-derived English model: the 163 MB file is a packed format for Underdog's own runtimes; the ONNX export runs on the in-tree `ort` crate at about 685 MB int8), Whisper on macOS, streaming partial results, spoken conversation with the agent, and voice-driven computer control beyond the "Nekko, ..." commands (the [offline PC-control plan](../automation/one-click-setup-for-safe-offline-pc-control.md), AN9d/AN9e).
@@ -8801,10 +8858,10 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..74e0aec3c1255235de513b4904975000
 +
 +TinyASR and Tiny Vanya for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
 diff --git a/spec/phone/ios-and-android-stay-in-step.md b/spec/phone/ios-and-android-stay-in-step.md
-index 15c1662fc722f6f2bb2dea252eda6340eb167822..1b3cc56545a7a1edb1fddbeab06f380ff54fcef6 100644
+index b28f273f4370b0f76df0906027c2285a0e8362fb..ab44ceac648b0a73f416def97e42b1786e829169 100644
 --- a/spec/phone/ios-and-android-stay-in-step.md
 +++ b/spec/phone/ios-and-android-stay-in-step.md
-@@ -80,6 +80,7 @@ Both implementations use scoped counts and initial English `status`, `send to NA
+@@ -81,6 +81,7 @@ Both implementations use scoped counts and initial English `status`, `send to NA
  | Connect checklist over the first message, then the closeable note, with Undo | Built (#2952) | Built 2026-11-25 (`ConnectChecklist` ported with the same cases) | None |
  | The limit line in New chat and above an open chat's message box; phone keys from the last answer's rate-limit headers | Built (#2953) | Built 2026-11-25 (`LimitLine`, `PhoneRateLimits.providerLimits`, same cases) | None |
  | Holiday greetings ([spec](../brand/holiday-greetings.md)) and the sparkle smile on a tap | Built 2027-01-01 | Built 2027-01-01 | None |
@@ -8813,10 +8870,10 @@ index 15c1662fc722f6f2bb2dea252eda6340eb167822..1b3cc56545a7a1edb1fddbeab06f380f
  
  Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
-index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1cd6e5446 100644
+index 58f55ee445650596d2e60c7af16531a24772ae23..97dac9f3ed33225f0a87a97b4ef8f6833b8dd76a 100644
 --- a/spec/platform/plugins.md
 +++ b/spec/platform/plugins.md
-@@ -284,6 +284,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,
+@@ -285,6 +285,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,
    - Its repository's CI runs `community_check` (`crates/nekko-plugins/examples/`): people change only their own entries, a listed version never changes, the newest version doesn't go back, and each new release's files, fetched at its commit, are what the entry says. Nothing from a plugin is run. The repository's first files are in `scripts/community-catalog/`.
    - Nekko Agent updates no plugin on its own, so the 12-hour wait #4704 asks for has nothing to hold back yet; automatic updates must bring it. Installs of community plugins are not counted yet, and an organisation's repository can't be listed.
  - **Languages (2026-12-25, #5467) `[implemented on desktop; unit-tested]`:**
@@ -8825,10 +8882,10 @@ index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1
    - The engine reads the file when a package is inspected (`nekko_plugins::language`): texts only, the same `{blanks}`, no hidden or direction-changing characters, at most 4 MB and 20,000 texts. The consent sheet says "A language for the app: Italiano".
    - `plugins:languages` gives the languages of the plugins that are on, with their texts; two plugins with the same language: the first id wins. The desktop reads it when a plugin brings one (`languagePacks.ts`) and keeps a copy for the first page of the next run.
 diff --git a/spec/product/version-numbers.md b/spec/product/version-numbers.md
-index 5a799ca017b3f1ee96f3fb5afacab7dba81af128..fc146b2f3795bf005688e2d199e4f745977b7892 100644
+index d6a41ec190d9d4223dda7d680a20d7268f459436..1025f59db20ce3c96107c3bfb7e211171b9efd73 100644
 --- a/spec/product/version-numbers.md
 +++ b/spec/product/version-numbers.md
-@@ -84,3 +84,9 @@ A fresh runner-local archive cache is seeded; builder rechecks its original pins
+@@ -85,3 +85,9 @@ A fresh runner-local archive cache is seeded; builder rechecks its original pins
  and performs its own extraction. No extracted-cache trust, patched dependency,
  mirror, disabled checksum or signing bypass. Changed builder versions/pins or
  unsupported platforms fail for review rather than silently changing tool identity.
