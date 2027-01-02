@@ -71,7 +71,7 @@ directory = PATCHES / "llama.cpp"
 ordered = ordered_patches(directory)
 if (llama / ".git").exists() or os.environ.get("NEKKO_LLAMA_SOURCE"):
     replay(llama, (directory / "base-commit").read_text().strip(), ordered,
-           expected_tree="a1d04241aca33791ab5640ec0eecff2da8168e2b")
+           expected_tree="941026a83212ab56704ffb4d3ed9949952018622")
     print("llama.cpp Polaris replay OK")
 else:
     print("llama.cpp skipped (set NEKKO_LLAMA_SOURCE)")

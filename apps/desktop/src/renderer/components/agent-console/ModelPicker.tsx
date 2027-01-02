@@ -19,9 +19,9 @@ import { ProviderUsageMeters } from './ProviderUsageMeters.js';
 import { ContextMenu, ContextAction } from '../ContextMenu.js';
 import { Group, QuietTabs } from '../primitives/Quiet.js';
 import { Toggle } from '../primitives/index.js';
-import { ArrowUpIcon, CheckIcon, ChevronIcon, CloudIcon, GridIcon, GripIcon, LaptopIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
+import { ArrowUpIcon, CheckIcon, ChevronIcon, GridIcon, GripIcon, PlusIcon, SlidersIcon, StarIcon } from '../../icons.js';
 import { LocalModelDetails } from './LocalModelDetails.js';
-import { FusionIcon } from '../../gentleface-icons.js';
+import { FusionIcon, GfStarIcon } from '../../gentleface-icons.js';
 import type { FusionCatalog } from './FusionColumn.js';
 import { managesModels, qualifyChoices, saveComputerChoices, unqualify, useComputerChoices, type ModelChoices } from '../../computerChoices.js';
 import { ENGINE_PROVIDER_ID } from '../engine/localModelShortcuts.js';
@@ -42,6 +42,9 @@ const PANE_WIDTH = 400;
 const AUTO_KEY = '__automatic__';
 /** A quiet colour of its own for each part, on its heading and in the row that jumps to it. */
 const PART_TONE: Record<PickerPart, string> = { local: 'var(--accent-2)', cloud: 'var(--info)' };
+const PART_EMOJI: Record<PickerPart, string> = { local: '💻', cloud: '☁️' };
+/** Where the models run, before the word that says it: decoration, so a screen reader skips it. */
+const PartEmoji = ({ part }: { part: PickerPart }) => <span className="shrink-0 leading-none" aria-hidden="true" data-part-emoji>{PART_EMOJI[part]}</span>;
 
 // The load controls and their planner come with the first local model looked at.
 const LocalModelPanel = React.lazy(() => import('./LocalModelPanel.js').then((m) => ({ default: m.LocalModelPanel })));
@@ -69,7 +72,6 @@ export function ModelPicker({
   onProvider,
   onModel,
   expanded = false,
-  recent = [],
   readOnly = false,
   allowAuto = true,
   filterProviders,
@@ -99,7 +101,6 @@ export function ModelPicker({
   onModel: (providerId: string, id: string) => void;
   /** Render the list inline in an empty conversation instead of in a popover. */
   expanded?: boolean;
-  recent?: string[];
   /** Allow model selection without changing favorites or default settings. */
   readOnly?: boolean;
   /**
@@ -323,14 +324,9 @@ export function ModelPicker({
   const q = query.trim().toLowerCase();
   const visibleProviders = providers.filter((p) => scope === 'all' || servesLocalModels(p) === (scope === 'local'));
   const groups = open || expanded ? filteredModelGroups(visibleProviders, modelsOf, query) : [];
-  const recentModels = recent.map((key) => {
-    const group = groups.find((g) => key.startsWith(`${g.provider.id}::`));
-    const model = group?.models.find((m) => key === `${group.provider.id}::${m.id}`);
-    return group && model ? { provider: group.provider, model } : null;
-  }).filter((entry): entry is { provider: ProviderConfig; model: ModelInfo } => !!entry).slice(0, 5);
   const starred = groups.flatMap((g) =>
     g.models
-      .filter((m) => favSet.has(`${g.provider.id}::${m.id}`) && !recentModels.some(({ provider, model }) => provider.id === g.provider.id && model.id === m.id))
+      .filter((m) => favSet.has(`${g.provider.id}::${m.id}`))
       .map((m) => ({ provider: g.provider, model: m })),
   );
   const total = providers.reduce((n, p) => n + modelsOf(p.id).length, 0);
@@ -543,9 +539,7 @@ export function ModelPicker({
     if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
     // Quick-access copies never replace the original under its provider.
     for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
-    for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
-    // Kilo is already ranked at build time. The generic shortlist promotes
-    // recent and recommended rows, splitting the numbered ranking in two.
+    // Keep Kilo's numbered ranking intact and show every installed model.
     const { featured, more } = p.id === KILO
       ? { featured: rankedKilo(matches), more: [] }
       : q || local ? { featured: matches, more: [] }
@@ -673,7 +667,6 @@ export function ModelPicker({
     const rows = mine.map((f) => familyGroup(f, visibleProviders));
     if (q || !rows.some(Boolean)) return rows.filter(Boolean);
     const open = !folded.includes(id);
-    const Icon = id === 'local' ? LaptopIcon : CloudIcon;
     const count = groups.filter((g) => servesLocalModels(g.provider) === (id === 'local'));
     const loaded = id === 'local' ? count.reduce((n, g) => n + g.models.filter((m) => active(g.provider, m)).length, 0) : 0;
     const total = count.reduce((n, g) => n + g.models.length, 0);
@@ -683,7 +676,7 @@ export function ModelPicker({
       <h3 className="sticky top-0 z-10 bg-surface pb-1">
         <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
           <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
-          <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="size-4" aria-hidden="true" /></span>
+          <PartEmoji part={id} />
           <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
           {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
         </button>
@@ -782,10 +775,10 @@ export function ModelPicker({
     );
   };
 
-  const pinnedGroup = (label: string, entries: { provider: ProviderConfig; model: ModelInfo }[], section: string) => {
-    const list = entries.filter((s) => `${s.provider.id}::${s.model.id}` !== defaultKey);
+  const starredGroup = () => {
+    const list = starred.filter((s) => `${s.provider.id}::${s.model.id}` !== defaultKey);
     if (!list.length || q) return null;
-    return <Group as="div" dense title={<span className="text-xs font-medium text-ink-soft">{label}</span>}>{list.map((s) => row(s.provider, s.model, 'family', section))}</Group>;
+    return <Group as="div" dense title={<span className="flex items-center gap-1 text-xs font-medium text-ink-soft" data-starred-heading><GfStarIcon still className="size-3.5 shrink-0" />{tx('Starred')}</span>}>{list.map((s) => row(s.provider, s.model, 'family', 'starred'))}</Group>;
   };
 
   const catalog = (): FusionCatalog => providers.map((p) => ({ provider: p, models: modelsOf(p.id) }));
@@ -872,17 +865,17 @@ export function ModelPicker({
         )}
         {searching && bothKinds && <div role="group" aria-label={tx('Model source')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-source>
           {([
-            ['all', msg('All'), msg('All models'), GridIcon], ['local', msg('Local'), msg('Local models'), LaptopIcon], ['cloud', msg('Cloud'), msg('Cloud models'), CloudIcon],
-          ] as const).map(([value, label, title, Icon]) => (
+            ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
+          ] as const).map(([value, label, title]) => (
             <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
-              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tx(label)}
+              {value === 'all' ? <GridIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PartEmoji part={value} />}{tx(label)}
             </button>
           ))}
         </div>}
         {!searching && partsShown && <nav aria-label={tx('Jump to')} className="flex shrink-0 items-center gap-1 px-1 pb-2" data-model-jump>
-          {([['local', tx('Local'), LaptopIcon], ['cloud', tx('Cloud'), CloudIcon]] as const).map(([id, label, Icon]) => (
+          {([['local', tx('Local')], ['cloud', tx('Cloud')]] as const).map(([id, label]) => (
             <button key={id} type="button" aria-current={partInView === id ? 'true' : undefined} onClick={() => jumpTo(id)} className="quiet-tab items-center">
-              <span className="flex shrink-0" style={{ color: PART_TONE[id] }}><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>{label}
+              <PartEmoji part={id} />{label}
             </button>
           ))}
         </nav>}
@@ -902,8 +895,7 @@ export function ModelPicker({
             </button>
             {onAutomatic && <Toggle value={automatic} label={tx('Automatic for this chat')} disabled={!automatic && (pending || !!automaticUnavailable)} onChange={(on) => { onAutomatic(on, catalog()); if (on) setLook(AUTO_KEY); }} />}
           </div>}
-          {pinnedGroup(tx('★ Starred'), starred, 'starred')}
-          {pinnedGroup(tx('Recent'), recentModels, 'recent')}
+          {starredGroup()}
           {parts}
           {q && groups.length === 0 && hasPane && <button type="button" className="btn btn-ghost mx-2 text-xs" onClick={() => { setOpen(false); useStore.getState().setView('modelserver'); }}>{tx('Find a new model')}</button>}
         </div>
