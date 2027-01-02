@@ -21,14 +21,14 @@ FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and
 
 **Windows release** · [0.12.1035-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.1) · Muse R3 by default, Atomic r18, SD r18, TinyASR and Tiny Vanya F1.
 
-**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
 
 **Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
 
 ## First run
 
 1. Download **NekkoAgent-Setup** from [Releases](https://github.com/feravolt/nekko-agent/releases/latest) and verify its [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). The unsigned installer includes Atomic Engine and stable-diffusion.cpp.
-2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. Some conversions have source links and checksums only.
+2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. The downloader verifies SHA-256 and keeps existing files. The Wan LoRA needs a Civitai sign-in.
 3. Restart the app. A new profile prefers Muse R3 when present. Choose a different chat model under **Settings → General → New chats** or in the composer. Updates keep your selection.
 4. Under **General → Media and voice**, set one mode for all eight tasks. **Local** is the default. **Auto** tries the PC first and sends the request online after a failure. **Online** goes directly to the selected public service. Cancellation never requests a fallback.
 
