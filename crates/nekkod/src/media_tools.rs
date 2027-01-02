@@ -695,7 +695,7 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
     if prompt.is_empty() {
         return Err("Describe the picture first (prompt).".into());
     }
-    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen);
+    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_profile);
     let own = &r.session["imageParams"];
     let (width, height) = if moss
         && (r.input["size"].as_str().is_some_and(|s| s.trim() == "736x1104")
@@ -982,7 +982,7 @@ fn list(models: &[Value]) -> String {
         .iter()
         .map(|m| {
             let can: Vec<&str> = m["capabilities"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen) {
+            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_profile) {
                 return format!("- {}: local MOSS, 736x1104, HR on. Omit size by default. Faces and GaterV3 are automatic. Set upscale4x=true only to enlarge. For an existing photo use enhance_image.", m["id"].as_str().unwrap_or_default());
             }
             let place = match m["priceUsd"].as_f64() {

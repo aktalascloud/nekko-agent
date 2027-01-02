@@ -58,7 +58,9 @@ pub fn model_modality(
     readable: Option<&Value>,
 ) -> &'static str {
     let arch = architecture.unwrap_or("");
-    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch) || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or("")) {
+    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
+        || test(regex!(r"^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
+    {
         return "image";
     }
     let unreadable = readable == Some(&Value::Bool(false));
@@ -1214,6 +1216,14 @@ pub fn list(cfg: &LibraryConfig) -> Result<Vec<Value>, String> {
                     describe(root, &p, name.as_deref(), cfg.now)
                 }
             };
+            // A renamed GGUF can still carry the previous installation's cached ID.
+            if stored.get("id").and_then(Value::as_str) == Some(crate::launch::MOSS_QIZHEN)
+                && id_for(root, &p) == crate::launch::MOSS_JUGGERNAUT
+            {
+                stored.insert("id".into(), json!(crate::launch::MOSS_JUGGERNAUT));
+                stored.insert("name".into(), json!(strip_gguf(&path::basename(&p))));
+                dirty = true;
+            }
             dirty |= add_kv_layout(&mut stored, &p);
             dirty |= refresh_header_checks(&mut stored, &p);
             dirty |= refresh_naming(root, &p, &mut stored);
@@ -1396,7 +1406,12 @@ pub fn list(cfg: &LibraryConfig) -> Result<Vec<Value>, String> {
 
 /// One row by id (`find`).
 pub fn find(cfg: &LibraryConfig, id: &str) -> Result<Option<Value>, String> {
-    Ok(list(cfg)?.into_iter().find(|m| m.get("id").and_then(Value::as_str) == Some(id)))
+    let rows = list(cfg)?;
+    let exact = rows.iter().find(|m| m["id"] == id);
+    let legacy = id == crate::launch::MOSS_QIZHEN;
+    Ok(exact
+        .or_else(|| if legacy { rows.iter().find(|m| m["id"] == crate::launch::MOSS_JUGGERNAUT) } else { None })
+        .cloned())
 }
 
 fn reply(ok: bool, message: String) -> Value {

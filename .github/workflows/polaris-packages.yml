@@ -1,0 +1,42 @@
+name: Polaris Windows components
+on:
+  workflow_dispatch:
+  push:
+    branches: ['polaris/build-*']
+permissions:
+  contents: read
+jobs:
+  daemon:
+    if: github.repository == 'aktalascloud/nekko-agent'
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - run: pwsh -File scripts/polaris/daemon.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: daemon
+          path: target/release/nekkod.exe
+          if-no-files-found: error
+          retention-days: 2
+  desktop:
+    if: github.repository == 'aktalascloud/nekko-agent'
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:core
+      - run: npm run build --workspace=apps/cli
+      - run: npm run build -w @nekko-agent/desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop
+          path: apps/desktop/out
+          if-no-files-found: error
+          retention-days: 2

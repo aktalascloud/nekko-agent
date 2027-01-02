@@ -17,7 +17,7 @@ import { ensureRecommendedOffload } from './imageOffload.js';
 import { composerMenuAnchor } from '../composerMenu.js';
 import { pickerPlacement } from './pickerPlacement.js';
 import { russian } from '../../russian.js';
-import { isMoss, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
+import { isMoss, mossLabel, MOSS_ID, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
 import './photoStart.css';
 
 export const IMAGE_SIZES = ['512x512', '768x768', '1024x1024', '576x1024', '768x1024', '1024x768', '1024x576', '1344x768', '768x1344'];
@@ -147,7 +147,7 @@ export function usePictureModelName(modelId: string | undefined): string | undef
     window.nekko.engineModels().then((ms) => { if (live) setName(ms.find((m) => m.id === modelId)?.name); }).catch(() => {});
     return () => { live = false; };
   }, [modelId, catalog]);
-  return isMoss(modelId) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : name;
+  return isMoss(modelId) ? mossLabel(modelId) : name;
 }
 
 const TASKS = {
@@ -215,7 +215,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
   }, [catalog, kind]);
   // A new chat starts on the first model rather than on nothing.
   useEffect(() => {
-    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => isMoss(m.id)) ?? models[0]).id);
+    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => m.id === MOSS_ID) ?? models.find((m) => isMoss(m.id)) ?? models[0]).id);
   }, [models]);
   useEffect(() => {
     setFetching(false);
@@ -269,7 +269,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
   const num = (label: string, value: number, patch: (n: number) => Partial<ImageChatParams>, opts: { min: number; max: number; step?: number; width: string }) => (
     <NumField label={label} value={value} disabled={busy} {...opts} onCommit={(n) => void save(patch(n))} />
   );
-  const modelName = moss ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : current?.name ?? (models ? 'Choose a model' : 'Loading…');
+  const modelName = moss ? mossLabel(params.modelId) : current?.name ?? (models ? 'Choose a model' : 'Loading…');
 
   return (
     <ConfigPanelFrame kind={kind} busy={busy} tasks={tasks} onFold={onFold} saved={<SavedConfigurations mode={kind} session={session} onChange={onChange} busy={busy} />}>
@@ -293,7 +293,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
           {(models ?? []).map((m) => (
             <OptionRow key={m.id} selected={m.id === params.modelId} onPick={() => { close(); if (m.id !== params.modelId) void choose(m.id); }} data-photo-model-option={m.id}>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="truncate text-xs font-medium">{isMoss(m.id) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : m.name}</span>
+                <span className="truncate text-xs font-medium">{isMoss(m.id) ? mossLabel(m.id) : m.name}</span>
                 <span className="text-2xs text-ink-faint">{[formatBytes(m.sizeBytes), m.quantization && !m.name.includes(m.quantization) ? m.quantization : ''].filter(Boolean).join(' · ')}</span>
               </span>
             </OptionRow>

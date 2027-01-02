@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 import math
+import os
 from pathlib import Path
 import secrets
 import socket
@@ -27,7 +28,7 @@ def media_turns(api, photos, output):
     ]:
         action = 'combine' if name == 'background' else name
         video = action == 'animate'
-        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        model = 'studio/wan22' if video else 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
                       cfgScale=1, steps=4 if video else 8, seed=281238)
         if action == 'generate':
@@ -77,6 +78,20 @@ def exercise(exe, profile, mode, photos=None, output=None):
     (profile / 'settings.json').write_text(json.dumps({
         'engine': {'port': port, 'autoStart': True, 'apiKey': secret, 'jitLoad': True}
     }), encoding='utf8')
+    if mode == 'Juggernaut':
+        # Reproduce an index from the renamed installation, without using the live profile.
+        legacy = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        jug = 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ'
+        target = Path(os.environ.get('NEKKO_MODELS', 'C:/AI/MODELS')) / 'images' / (jug.split('/')[1] + '.gguf')
+        assert target.is_file(), target
+        (profile / 'models').mkdir()
+        row = dict(file=str(target), id=legacy, folderId='moss', name=target.stem, architecture='moss_image',
+                   quantization='Q8_0', readable=True)
+        (profile / 'models/library.json').write_text(json.dumps({'models': {legacy: row}}), encoding='utf8')
+        settings_path = profile / 'settings.json'
+        initial = json.loads(settings_path.read_text(encoding='utf8'))
+        initial.update(polarisDefaultsV1=True, agentPictureModel=legacy)
+        settings_path.write_text(json.dumps(initial), encoding='utf8')
     start = time.perf_counter()
     elapsed = lambda: round((time.perf_counter() - start) * 1000)
     proc = subprocess.Popen([exe, '--config-stdin'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -111,6 +126,22 @@ def exercise(exe, profile, mode, photos=None, output=None):
             return post(daemon, 'api/' + channel, {'args': args})
 
         settings = api('settings:get')
+        if mode == 'Juggernaut':
+            rows = [m for m in api('engine:models') if m['id'] == jug]
+            assert len(rows) == 1 and Path(rows[0]['path']).samefile(target), rows
+            if not (target.parent / (legacy.split('/')[1] + '.gguf')).exists():
+                assert settings['agentPictureModel'] == jug
+            session_id = api('session:create')['id']
+            params = dict(modelId=jug, width=256, height=256, steps=8, cfgScale=1, seed=423,
+                          enable_hr=False, upscale4x=False)
+            api('chat:generateImage', dict(sessionId=session_id, prompt='Blue teapot on a table',
+                                          localAction='generate', params=params))
+            reply = api('session:get', session_id, {'pictures': 'inline'})['messages'][-1]
+            assert reply.get('images'), reply.get('content', '')[:250]
+            png = base64.b64decode(reply['images'][0].split(',', 1)[1])
+            assert png.startswith(b'\x89PNG') and len(png) > 10000
+            print(jug, 'migration + PNG OK', len(png), flush=True)
+            return
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
         assert settings['defaultProviderId'] == 'nekko-engine'
@@ -124,7 +155,7 @@ def exercise(exe, profile, mode, photos=None, output=None):
         else:
             assert selected.startswith("local/MiniCPM5-"), selected
             assert not any("neohorse" in name.lower() for name in ids)
-        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        assert selected in ids and any(name == 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ' for name in ids), ids
         while elapsed() < 45000:
             status = api('decide:status')
             if status.get('loaded') and status.get('embeddings') and api('engine:running'):
@@ -215,6 +246,7 @@ if __name__ == '__main__':
     parser.add_argument('exe', type=Path)
     chat = parser.add_mutually_exclusive_group()
     chat.add_argument('--neohorse', dest='mode', action='store_const', const='NeoHorse')
+    chat.add_argument('--juggernaut', dest='mode', action='store_const', const='Juggernaut')
     chat.add_argument('--minicpm5', dest='mode', action='store_const', const='MiniCPM5')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')

@@ -51,6 +51,8 @@ temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассужде�
 
 ## MOSS
 
+Поместите `Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf` в `images`. LSQ означает подбор масштаба каждого блока Q8_0 методом наименьших квадратов по весам. Калибровка по активациям не применялась. Иной GGUF с тем же именем не пройдёт проверку SHA-256. Сборка не скачивает и не заменяет веса. Если осталась только Qizhen, её можно по-прежнему выбрать в режиме фото.
+
 Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
 
 Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
@@ -59,7 +61,7 @@ temperature 0,7, top_p 0,8, top_k 20, presence penalty 1,5. С рассужде�
 
 | Папка | Что искать | Источник |
 | --- | --- | --- |
-| `images` | MOSS Qizhen V4 8steps Q8_0 ACTCAL | [Оригинал V4 8steps](https://civitai.com/models/3013588?modelVersionId=3491407) |
+| `images` | Juggernaut MOSS Turbo v2 | `Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf` из локального комплекта. Веса в релиз не входят. |
 | `text` | Qwen3.5 9B Heretic 2.1 MOSS TE Q8_0 ACTCAL | [Семейство MOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) |
 | `vae` | Flux2 VAE FP32 | [Исходник MOSS VAE](https://huggingface.co/realrebelai/MOSS-Image_GGUFs/tree/main) |
 | `detailers/faces` | Три ONNX для поиска лиц, проверки сходства и восстановления | [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface), [GPEN BFR 512](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx) |

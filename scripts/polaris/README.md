@@ -1,5 +1,9 @@
 # Локальная сборка Polaris
 
+## 0.12.1037
+
+Для генерации изображений используется `images/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf`. Старый идентификатор в кэше библиотеки обновляется при обнаружении этого файла. Для проверки собранного демона выполните `python -B scripts/test-aio-cpu.py runtime/resources/bin/nekkod.exe --juggernaut` с локальным набором MOSS. Тест использует отдельный профиль. Подробности в [инструкции по весам](../../docs/aio-gpt.md#moss).
+
 ## 0.12.1036
 
 Слияние FeraVolt по №68 включительно. Установите [Tiny Vanya F1](../../docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно от дистрибутива. Не включайте веса или словарь в установщик. DeskDive для этого выпуска собран на b47bf4f39 (0.6.0-rc3). Включайте в ZIP и NSIS скрипт `scripts/install-tiny-vanya.py`.

@@ -11,6 +11,10 @@ of entry.
 
 ## January 2027 · Windows Polaris
 
+### Juggernaut MOSS Turbo v2 · Polaris (2027-01-02)
+
+Before the packaging change, sd-cli 400a530 on RX 580 2048SP Vulkan, CPU Qwen3.5, Flux2 VAE, no LoRA, 512×512 Euler CFG 1, eight steps. Three matched scenes with seeds 7129, 1441 and 5017. Qizhen sampling took 65.82, 44.11 and 40.17 s. Juggernaut took 38.80, 38.30 and 37.58 s. RedCraft took 37.63, 37.91 and 38.54 s. The first trials overlapped with conversion and disk activity varied. These numbers do not establish a speedup from the release. Peak sampled adapter usage was 6263, 6259 and 6260 MiB respectively. Juggernaut was selected for portrait detail. LSQ reduced relative weight error against decoded FP8/BF16 from 0.56261% to 0.54773%. Activation collection failed on both backends.
+
 ### Polaris · 0.12.1036 (2027-01-02)
 
 RX 580 2048SP 8 GB, Xeon E5-2696 v3, Vulkan DIO, one 131072 slot, CPU Q8 projector, Turbo4, unchanged NeoHorse Precision. A Vulkan device query returned subgroup min/max 64/64, shared memory 32768 bytes, shaderFloat16 false and shaderInt8 true. The packed FP16 change in [llama.cpp 36461](https://github.com/ggml-org/llama.cpp/pull/36461) and the Wave32 FP16 tile path in [stable-diffusion.cpp 2799](https://github.com/leejet/stable-diffusion.cpp/pull/2799) cannot be used as written.

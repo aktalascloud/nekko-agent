@@ -222,8 +222,8 @@ fn is_polaris_text(id: &str) -> bool {
 }
 
 fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
-    (atomic && crate::launch::is_moss_qizhen(other))
-        || (crate::launch::is_moss_qizhen(target) && is_polaris_text(other))
+    (atomic && crate::launch::is_moss_profile(other))
+        || (crate::launch::is_moss_profile(target) && is_polaris_text(other))
 }
 
 #[derive(Clone, Debug)]
@@ -1232,7 +1232,7 @@ impl ModelServer {
         // On the single Polaris card the Atomic cache consumes the remaining VRAM.
         // Windows may report enough shared memory even when both models would page.
         // Never evict a running request or override a deliberate resident pin.
-        if atomic || crate::launch::is_moss_qizhen(id) {
+        if atomic || crate::launch::is_moss_profile(id) {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
             loop {
                 let victim = {
@@ -1892,7 +1892,7 @@ impl ModelServer {
     /// A failed MOSS frame can be retried once after clearing its cached state.
     /// Do not disrupt an external request or a user's explicit resident pin.
     pub async fn reset_failed_moss(&self, id: &str) {
-        if !crate::launch::is_moss_qizhen(id) {
+        if !crate::launch::is_moss_profile(id) {
             return;
         }
         let _turn = self.load_chain.lock().await;
@@ -1919,7 +1919,7 @@ impl ModelServer {
                 let Some((name, child)) = state
                     .children
                     .iter()
-                    .find(|(name, _)| is_polaris_text(name) || crate::launch::is_moss_qizhen(name))
+                    .find(|(name, _)| is_polaris_text(name) || crate::launch::is_moss_profile(name))
                 else {
                     return Ok(guard);
                 };

@@ -621,7 +621,7 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu, 
       ))}
       {g?.moss ? (
         <p className="text-2xs text-ink-faint" data-moss-result>
-          {g.moss.enhanced ? 'GaterV3' : 'MOSS-Qizhen V4 · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
+          {g.moss.enhanced ? 'GaterV3' : 'MOSS · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
         </p>
       ) : g && (
         <p className="text-2xs text-ink-faint">

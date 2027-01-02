@@ -800,7 +800,10 @@ pub fn diffusion_args(
     }
     // The user can still override the encoder and VAE in the image preset.
     let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
+    if file.file_name().is_some_and(|name| {
+        let name = name.to_string_lossy().to_ascii_lowercase();
+        name.starts_with("juggernaut-moss-") || name.starts_with("moss-qizhen-")
+    }) {
         let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
         paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
         paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -1019,6 +1022,7 @@ pub const MAX_REF_IMAGES: usize = 4;
 pub const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
 const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
 
+pub const MOSS_JUGGERNAUT: &str = "moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ";
 pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 
 fn moss_loras() -> String {
@@ -1086,12 +1090,12 @@ pub fn is_muse(value: &str) -> bool {
     .any(|name| stem.eq_ignore_ascii_case(name))
 }
 
-pub fn is_moss_qizhen(id: &str) -> bool {
-    id.eq_ignore_ascii_case(MOSS_QIZHEN)
+pub fn is_moss_profile(id: &str) -> bool {
+    id.eq_ignore_ascii_case(MOSS_JUGGERNAUT) || id.eq_ignore_ascii_case(MOSS_QIZHEN)
 }
 
 pub fn image_generation_body(request: &Value) -> Result<String, String> {
-    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_qizhen);
+    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_profile);
     let mut profiled;
     let request = if moss {
         profiled = request.clone();

@@ -146,7 +146,7 @@ index 0000000000000000000000000000000000000000..a8a458b9a561e5b5fdabf8903d8420e6
 +}
 +Write-Host "Installed Nekko Polaris in $dest"
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5e3cc41e5 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..b690deb67dc9567cb6f80c92464e694e1c9ffb68 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,94 +1,102 @@
@@ -172,7 +172,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5
 +### Быстрый старт
  
 -## Highlights
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
  
@@ -210,7 +210,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. Juggernaut MOSS Turbo v2 Q8_0 LSQ и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
  
@@ -264,7 +264,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5
 +- **Performance.** Haswell AVX2, GCN Wave64, Valight, GDN and grouped-query attention optimizations, length-aware IQ3 tiles, sparse top-k penalties, prompt checkpoints and Windows direct I/O. The launcher budgets extra Q6_K prefill matrices against available VRAM and keeps chat and image workloads from occupying the card together.
 +- **Swarm and fallback.** Seven local roles, three LAN roles and five Kilo Free choices with model-specific sampling. Laya can select up to three active reviewers and use checked reserves on failure. The UI streams partial results and batches intermediate updates. E5 supports semantic recall. RSI notes can be inspected and cleared.
 +- **LAN.** Use `glimmer-open-gsq` as the main model or a swarm worker via a private OpenAI-compatible endpoint. Main-chat reasoning settings carry over when LAN leads. LAN and Kilo receive the content sent to them. Kilo pricing, availability and provider restrictions can change. Choose offline mode and local speech to keep prompts and audio on this PC.
-+- **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. MOSS Qizhen, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
++- **Media.** [9 stable-diffusion.cpp patches](patches/stable-diffusion.cpp/series), Polaris Q8 kernels and DIO. Juggernaut MOSS Turbo v2 Q8_0 LSQ, LoRA, MODNet, face restoration and upscaling, Wan 2.2 video, RIFE interpolation and Wav2Lip. Wan shortens pending scenes under memory pressure. ACE-Step 1.5 Turbo Q8 uses a Vulkan memory saver and retries on CPU after allocation failure. SA3 generates sound effects.
 +- **Voice.** CPU TinyASR with TinyLID and Silero VAD for Russian and English dictation and voice chat. Tiny Vanya F1 reads replies with adjustable speed, pitch and intonation. Whisper CLI stays available for sung Russian lyrics. Auto mode can retry through an allowed online speech provider.
 +- **Distribution.** Separate Polaris profile, shortcut and update feed, portable ZIP, local model picker and context counters. [Build instructions](scripts/polaris/README.md) and [patch map](patches/README.md).
  
@@ -296,7 +296,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5
 +| TinyASR | 8 RU/EN clips, CPU median, 3 timed passes during compilation | 87.65 → 82.15 ms · 8/8 unchanged, 7/8 correct |
 +| Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 +| Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
-+| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
++| Juggernaut MOSS Turbo v2 Q8_0 LSQ | 512 × 512, 8 steps, median sampling (3), RX 580 | 38.30 s |
 +| Wan 2.2 + RIFE † | 1 s, 1280 × 720, 24 fps | 212.5 s |
 +| ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
@@ -316,7 +316,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..99089557f9ab159ffdad37c121fa44f5
 +Независимый форк. Права на названия и символику регулируются отдельно. Independent fork. The MIT license covers the code, not our names and marks. Model weights have separate terms.
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..70dab139458ee539ec6ebba43f89cb4ab4f59ace
+index 0000000000000000000000000000000000000000..d726103affdd5d334e3e5743d0c3fc2194778d46
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,72 @@
@@ -334,7 +334,7 @@ index 0000000000000000000000000000000000000000..70dab139458ee539ec6ebba43f89cb4a
 +
 +### Быстрый старт
 +
-+1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/Nekko-Polaris-0.12.1036-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1036/SHA256SUMS.txt). Установщик без цифровой подписи.
++1. Скачайте [установщик](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-Setup.exe) или [портативный ZIP](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/Nekko-Polaris-0.12.1037-win-x64.zip). Закройте Неко перед обновлением. Сверьте [SHA-256](https://github.com/aktalascloud/nekko-agent/releases/download/v0.12.1037/SHA256SUMS.txt). Установщик без цифровой подписи.
 +2. Скачайте [веса](https://huggingface.co/TalasCloud/NeoHorse-1-9B-Heretic-Polaris-Precision-GGUF) отдельно. Положите `NeoHorse_Precision.gguf` и `Qwen3.5-9B.mmproj-Q8_0.gguf` в `C:\AI\MODELS\text`. Для речи и медиа см. [каталог моделей](docs/aio-gpt.md). Распознавание устанавливается командой `python -B scripts/install-tinyasr.py` из папки приложения. Для озвучки установите [Tiny Vanya F1](docs/aio-gpt.md#tiny-vanya--tinyasr--sa3) отдельно.
 +3. Запустите `Start-Polaris.cmd`. Выберите NeoHorse Precision. Профиль хранится в `profile`. Команда `python -B scripts/check-aio.py --sha256` проверяет полный комплект Precision с медиа. Для обычного чата все медиафайлы не нужны.
 +
@@ -354,7 +354,7 @@ index 0000000000000000000000000000000000000000..70dab139458ee539ec6ebba43f89cb4a
 +- **Быстродействие.** Xeon Haswell AVX2, Vulkan GCN Wave64, Valight, оптимизации GDN и GQA, выбор блоков IQ3 по длине ввода, быстрый top-k со штрафами, контрольные точки и прямое чтение весов DIO. Дополнительные матрицы Q6_K для префилла подбираются по свободной VRAM. Загрузка изображения и чата на GPU разделена.
 +- **Рой и резерв.** Семь локальных ролей, до трёх ролей LAN, пять бесплатных Kilo с индивидуальными параметрами. Laya выбирает до трёх участников из отмеченных, остальные могут заменить выбывших. Ответы выводятся по мере готовности. Первый фрагмент и итог видны сразу, промежуточные обновления объединяются. Внешний провайдер получает переданный ему текст.
 +- **LAN.** [OpenAI-совместимый API](docs/aio-gpt.md#lan) с `glimmer-open-gsq` доступен в основном чате и рое. Выбор глубины рассуждений и настройки выборки применяются к запросам. Секреты и адрес вашей машины в комплект не входят.
-+- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. MOSS Qizhen и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
++- **Медиа.** stable-diffusion.cpp с [9 патчами](patches/stable-diffusion.cpp/series), DIO и ядрами Q8 для Polaris. Juggernaut MOSS Turbo v2 Q8_0 LSQ и LoRA для изображений, MODNet для фона, восстановление лиц и увеличение, Wan 2.2 и RIFE для видео, Wav2Lip для синхронизации губ. При нехватке памяти Wan сокращает оставшиеся сцены. ACE-Step 1.5 Turbo Q8 экономит VRAM и повторяет задание на CPU при ошибке выделения памяти. SA3 создаёт эффекты.
 +- **Речь.** TinyASR, TinyLID и Silero VAD на CPU для русской и английской речи, женский голос Tiny Vanya F1 с регулировкой скорости, высоты и выразительности. Видеокарта остаётся доступной для чата. Whisper CLI сохранён для проверки русского вокала. В режиме «Авто» при сбое возможна отправка аудио разрешённому онлайн-сервису.
 +- **Установка.** Отдельные профиль, ярлык, канал обновлений и портативный комплект Polaris. Сохраняются выбранная модель, доступ к локальному каталогу и счётчики контекста. Сборочные инструкции и патчи находятся [в репозитории](scripts/polaris/README.md).
 +
@@ -376,7 +376,7 @@ index 0000000000000000000000000000000000000000..70dab139458ee539ec6ebba43f89cb4a
 +| TinyASR | 8 RU/EN clips, CPU median, 3 timed passes during compilation | 87.65 → 82.15 ms · 8/8 unchanged, 7/8 correct |
 +| Whisper Large v3 Turbo Q8 † | Same commands, Vulkan, median | 942.0 ms · 8/8 |
 +| Tiny Vanya F1 · CPU | RU 2.827 s speech, warm · median of 3 | 112.88 ms |
-+| MOSS Qizhen V4 Q8 | 256 × 256, 8 steps, graph | 40.20 s |
++| Juggernaut MOSS Turbo v2 Q8_0 LSQ | 512 × 512, 8 steps, median sampling (3), RX 580 | 38.30 s |
 +| Wan 2.2 + RIFE † | 1 s, 1280 × 720, 24 fps | 212.5 s |
 +| ACE-Step 1.5 Turbo Q8 | Vulkan, 4 s requested, 5.12 s WAV | 116.46 s |
 +| SA3 Small | 2 s WAV, 8 steps | 9.25 s |
@@ -410,11 +410,11 @@ index 0000000000000000000000000000000000000000..f9bd3eac99b3b00a1603a211e53d331d
 +start "" "%~dp0runtime\NekkoAgent.exe"
 diff --git a/VERSION.txt b/VERSION.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a31ed319d25f7384f95803fe8f676f31c0f0b7a2
+index 0000000000000000000000000000000000000000..6b5a38d78b91b4b1689fcdcfbdc045c0806cc8f0
 --- /dev/null
 +++ b/VERSION.txt
 @@ -0,0 +1 @@
-+0.12.1036
++0.12.1037
 diff --git a/apps/cli/scripts/bundle-app.mjs b/apps/cli/scripts/bundle-app.mjs
 index 9a99266ebfba926537440fdde7bfb1ce9698a33a..f1493a609a0bdbbe5fde1b8564539307e6ae586c 100644
 --- a/apps/cli/scripts/bundle-app.mjs
@@ -7317,10 +7317,10 @@ index e650f7f7b5ae336f1277d8bce43b2d34c9ef8459..1330d1aa7ee29bcfcb8f2cc061c040e1
    );
  }
 diff --git a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
-index 749d34bc61d5291f990d2843c3e2bd3db46879e4..650521450c9b1389038b968f75e263583eb192ec 100644
+index 749d34bc61d5291f990d2843c3e2bd3db46879e4..da4dbdb685d1a618f04afc6ff7a16116e8a562bb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
-@@ -2,9 +2,18 @@ import React from 'react';
+@@ -2,9 +2,20 @@ import React from 'react';
  import { renderToStaticMarkup } from 'react-dom/server';
  import { describe, expect, it } from 'vitest';
  import { ImageModeControls, PHOTO_SHAPES } from './ImageModeControls.js';
@@ -7333,6 +7333,8 @@ index 749d34bc61d5291f990d2843c3e2bd3db46879e4..650521450c9b1389038b968f75e26358
 +    const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
 +    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true });
 +    const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
++    expect(html).toContain('Juggernaut MOSS Turbo v2 · Q8_0 LSQ');
++    expect(html).not.toContain('Qizhen');
 +    expect(html).toContain('data-moss-options');
 +    expect(html).toContain('2944 × 4416');
 +    expect(selectPictureModel(params, 'another')).toEqual({ ...DEFAULT_IMAGE_CHAT_PARAMS, modelId: 'another' });
@@ -7341,7 +7343,7 @@ index 749d34bc61d5291f990d2843c3e2bd3db46879e4..650521450c9b1389038b968f75e26358
      const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: {} } as Session} onChange={() => {}} busy={false} />);
      expect(html).toContain('data-configurations-panel="photo"');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
-index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d245f85f3 100644
+index cf44c642313fcda6c14f434cce52fb89d5b8db42..9054a11c257306abdd6f63a500210f510f525b4c 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
 @@ -14,7 +14,10 @@ import { AutoTasks, ConfigPanelFrame, PersonaAvatar } from './ConfigPanelFrame.j
@@ -7351,7 +7353,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
 +import { composerMenuAnchor } from '../composerMenu.js';
  import { pickerPlacement } from './pickerPlacement.js';
 +import { russian } from '../../russian.js';
-+import { isMoss, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
++import { isMoss, mossLabel, MOSS_ID, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
  import './photoStart.css';
  
  export const IMAGE_SIZES = ['512x512', '768x768', '1024x1024', '576x1024', '768x1024', '1024x768', '1024x576', '1344x768', '768x1344'];
@@ -7369,7 +7371,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
      return () => { live = false; };
    }, [modelId, catalog]);
 -  return name;
-+  return isMoss(modelId) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : name;
++  return isMoss(modelId) ? mossLabel(modelId) : name;
  }
  
  const TASKS = {
@@ -7402,7 +7404,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
    // A new chat starts on the first model rather than on nothing.
    useEffect(() => {
 -    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose(models[0].id);
-+    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => isMoss(m.id)) ?? models[0]).id);
++    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => m.id === MOSS_ID) ?? models.find((m) => isMoss(m.id)) ?? models[0]).id);
    }, [models]);
    useEffect(() => {
      setFetching(false);
@@ -7422,7 +7424,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
      <NumField label={label} value={value} disabled={busy} {...opts} onCommit={(n) => void save(patch(n))} />
    );
 -  const modelName = current?.name ?? (models ? 'Choose a model' : 'Loading…');
-+  const modelName = moss ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : current?.name ?? (models ? 'Choose a model' : 'Loading…');
++  const modelName = moss ? mossLabel(params.modelId) : current?.name ?? (models ? 'Choose a model' : 'Loading…');
  
    return (
      <ConfigPanelFrame kind={kind} busy={busy} tasks={tasks} onFold={onFold} saved={<SavedConfigurations mode={kind} session={session} onChange={onChange} busy={busy} />}>
@@ -7431,7 +7433,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
              <OptionRow key={m.id} selected={m.id === params.modelId} onPick={() => { close(); if (m.id !== params.modelId) void choose(m.id); }} data-photo-model-option={m.id}>
                <span className="flex min-w-0 flex-col items-start">
 -                <span className="truncate text-xs font-medium">{m.name}</span>
-+                <span className="truncate text-xs font-medium">{isMoss(m.id) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : m.name}</span>
++                <span className="truncate text-xs font-medium">{isMoss(m.id) ? mossLabel(m.id) : m.name}</span>
                  <span className="text-2xs text-ink-faint">{[formatBytes(m.sizeBytes), m.quantization && !m.name.includes(m.quantization) ? m.quantization : ''].filter(Boolean).join(' · ')}</span>
                </span>
              </OptionRow>
@@ -7477,7 +7479,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index 1448ce1416baacbeff007be1f8b13a7067f6a2b0..e2ce109b821203de63ed85584282e422ccfbb6e4 100644
+index 1448ce1416baacbeff007be1f8b13a7067f6a2b0..305fb9cf325110c39c22e4478468f30d1dfa9388 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 @@ -3,7 +3,8 @@ import React, { memo, useContext, useEffect, useRef, useState } from 'react';
@@ -7599,7 +7601,7 @@ index 1448ce1416baacbeff007be1f8b13a7067f6a2b0..e2ce109b821203de63ed85584282e422
 -      {g && (
 +      {g?.moss ? (
 +        <p className="text-2xs text-ink-faint" data-moss-result>
-+          {g.moss.enhanced ? 'GaterV3' : 'MOSS-Qizhen V4 · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
++          {g.moss.enhanced ? 'GaterV3' : 'MOSS · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
 +        </p>
 +      ) : g && (
          <p className="text-2xs text-ink-faint">
@@ -8263,17 +8265,22 @@ index d9902c9f441a658a603b7ee91173d109244fe369..ba21b65dc112849014aa51a7868e7b2b
   * Whether the picker lists this provider at all. A connected computer's Model
 diff --git a/apps/desktop/src/renderer/components/agent-console/mossProfile.ts b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..048415475294c227f2a5a34ca55b4738f03822dc
+index 0000000000000000000000000000000000000000..49a7ab063909268b7296b9628af10ab25dfc24c9
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,24 @@
 +import { DEFAULT_IMAGE_CHAT_PARAMS, type ImageChatParams } from '@nekko-agent/shared';
 +
-+export const MOSS_ID = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL';
++export const MOSS_ID = 'moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ';
++const LEGACY_MOSS_ID = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL';
 +export const MOSS_DEFAULTS = { width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true };
 +
 +export function isMoss(id?: string) {
-+  return id?.toLowerCase() === MOSS_ID.toLowerCase();
++  return id?.toLowerCase() === MOSS_ID.toLowerCase() || id?.toLowerCase() === LEGACY_MOSS_ID.toLowerCase();
++}
++
++export function mossLabel(id?: string) {
++  return id?.toLowerCase() === MOSS_ID.toLowerCase() ? 'Juggernaut MOSS Turbo v2 · Q8_0 LSQ' : 'MOSS-Qizhen V4 · Q8_0 ACTCAL';
 +}
 +
 +export function selectPictureModel(
@@ -11812,7 +11819,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..2c7da3a94b9d995d6c57957f1a311e21
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf57749d34159 100644
+index 4c5db5da8f86277445104c0b3488de97e21881e8..bffbc37bb718dfe2c7cf8a366755aae584059ec2 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,62 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -11878,13 +11885,16 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -742,6 +798,37 @@ pub fn diffusion_args(
+@@ -742,6 +798,40 @@ pub fn diffusion_args(
              ));
          }
      }
 +    // The user can still override the encoder and VAE in the image preset.
 +    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-+    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
++    if file.file_name().is_some_and(|name| {
++        let name = name.to_string_lossy().to_ascii_lowercase();
++        name.starts_with("juggernaut-moss-") || name.starts_with("moss-qizhen-")
++    }) {
 +        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
 +        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
 +        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -11916,7 +11926,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -929,11 +1016,97 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -929,11 +1019,98 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -11924,6 +11934,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
 +pub const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
  const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
  
++pub const MOSS_JUGGERNAUT: &str = "moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ";
 +pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
 +
 +fn moss_loras() -> String {
@@ -11991,12 +12002,12 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
 +    .any(|name| stem.eq_ignore_ascii_case(name))
 +}
 +
-+pub fn is_moss_qizhen(id: &str) -> bool {
-+    id.eq_ignore_ascii_case(MOSS_QIZHEN)
++pub fn is_moss_profile(id: &str) -> bool {
++    id.eq_ignore_ascii_case(MOSS_JUGGERNAUT) || id.eq_ignore_ascii_case(MOSS_QIZHEN)
 +}
 +
  pub fn image_generation_body(request: &Value) -> Result<String, String> {
-+    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_qizhen);
++    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_profile);
 +    let mut profiled;
 +    let request = if moss {
 +        profiled = request.clone();
@@ -12015,7 +12026,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -943,7 +1116,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -943,7 +1120,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -12026,7 +12037,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -970,7 +1145,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -970,7 +1149,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -12076,7 +12087,7 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -980,7 +1196,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -980,7 +1200,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -12086,20 +12097,22 @@ index 4c5db5da8f86277445104c0b3488de97e21881e8..21ae32772f971431a89e4a2504faf577
      body.insert("output_format".into(), json!("png"));
      Ok(nekko_js::stringify(&Value::Object(body)))
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
-index 41e8433b6fdb88de2505be07dda438431768d47e..627ed89ef4f504adc766792a7f74c161a254a208 100644
+index 41e8433b6fdb88de2505be07dda438431768d47e..211d5d0a09ec3a91d5e6b518d475fe499791c85f 100644
 --- a/crates/nekko-engine/src/library.rs
 +++ b/crates/nekko-engine/src/library.rs
-@@ -58,6 +58,9 @@ pub fn model_modality(
+@@ -58,6 +58,11 @@ pub fn model_modality(
      readable: Option<&Value>,
  ) -> &'static str {
      let arch = architecture.unwrap_or("");
-+    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch) || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or("")) {
++    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
++        || test(regex!(r"^(moss[-_](image|qizhen)|juggernaut-moss-)"), name.unwrap_or(""))
++    {
 +        return "image";
 +    }
      let unreadable = readable == Some(&Value::Bool(false));
      if !arch.is_empty() {
          if test(
-@@ -264,6 +267,7 @@ fn scan_folder(root: &Root) -> Vec<String> {
+@@ -264,6 +269,7 @@ fn scan_folder(root: &Root) -> Vec<String> {
              if entry.is_dir && depth < max {
                  walk(&full, depth + 1, max, out);
              } else if ends_gguf(&entry.name)
@@ -12107,7 +12120,7 @@ index 41e8433b6fdb88de2505be07dda438431768d47e..627ed89ef4f504adc766792a7f74c161
                  && (entry.is_file || (Path::new(&full).is_file() && hf_snapshot_repo(&full).is_some()))
              {
                  out.push(full);
-@@ -720,6 +724,25 @@ fn describe_with(
+@@ -720,6 +726,25 @@ fn describe_with(
      if let Some(meta) = meta {
          put_header_checks(&mut m, meta);
      }
@@ -12133,8 +12146,37 @@ index 41e8433b6fdb88de2505be07dda438431768d47e..627ed89ef4f504adc766792a7f74c161
      m.insert("addedAt".into(), num(now));
      m
  }
+@@ -1191,6 +1216,14 @@ pub fn list(cfg: &LibraryConfig) -> Result<Vec<Value>, String> {
+                     describe(root, &p, name.as_deref(), cfg.now)
+                 }
+             };
++            // A renamed GGUF can still carry the previous installation's cached ID.
++            if stored.get("id").and_then(Value::as_str) == Some(crate::launch::MOSS_QIZHEN)
++                && id_for(root, &p) == crate::launch::MOSS_JUGGERNAUT
++            {
++                stored.insert("id".into(), json!(crate::launch::MOSS_JUGGERNAUT));
++                stored.insert("name".into(), json!(strip_gguf(&path::basename(&p))));
++                dirty = true;
++            }
+             dirty |= add_kv_layout(&mut stored, &p);
+             dirty |= refresh_header_checks(&mut stored, &p);
+             dirty |= refresh_naming(root, &p, &mut stored);
+@@ -1373,7 +1406,12 @@ pub fn list(cfg: &LibraryConfig) -> Result<Vec<Value>, String> {
+ 
+ /// One row by id (`find`).
+ pub fn find(cfg: &LibraryConfig, id: &str) -> Result<Option<Value>, String> {
+-    Ok(list(cfg)?.into_iter().find(|m| m.get("id").and_then(Value::as_str) == Some(id)))
++    let rows = list(cfg)?;
++    let exact = rows.iter().find(|m| m["id"] == id);
++    let legacy = id == crate::launch::MOSS_QIZHEN;
++    Ok(exact
++        .or_else(|| if legacy { rows.iter().find(|m| m["id"] == crate::launch::MOSS_JUGGERNAUT) } else { None })
++        .cloned())
+ }
+ 
+ fn reply(ok: bool, message: String) -> Value {
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e22a15f20 100644
+index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..35adb1ab32743a3768fea526ce229b5e31d18b9b 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -217,6 +217,15 @@ fn kept_resident(c: &Child) -> bool {
@@ -12146,8 +12188,8 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e
 +}
 +
 +fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
-+    (atomic && crate::launch::is_moss_qizhen(other))
-+        || (crate::launch::is_moss_qizhen(target) && is_polaris_text(other))
++    (atomic && crate::launch::is_moss_profile(other))
++        || (crate::launch::is_moss_profile(target) && is_polaris_text(other))
 +}
 +
  #[derive(Clone, Debug)]
@@ -12214,7 +12256,7 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e
 +        // On the single Polaris card the Atomic cache consumes the remaining VRAM.
 +        // Windows may report enough shared memory even when both models would page.
 +        // Never evict a running request or override a deliberate resident pin.
-+        if atomic || crate::launch::is_moss_qizhen(id) {
++        if atomic || crate::launch::is_moss_profile(id) {
 +            let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
 +            loop {
 +                let victim = {
@@ -12323,7 +12365,7 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e
 +    /// A failed MOSS frame can be retried once after clearing its cached state.
 +    /// Do not disrupt an external request or a user's explicit resident pin.
 +    pub async fn reset_failed_moss(&self, id: &str) {
-+        if !crate::launch::is_moss_qizhen(id) {
++        if !crate::launch::is_moss_profile(id) {
 +            return;
 +        }
 +        let _turn = self.load_chain.lock().await;
@@ -12350,7 +12392,7 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e
 +                let Some((name, child)) = state
 +                    .children
 +                    .iter()
-+                    .find(|(name, _)| is_polaris_text(name) || crate::launch::is_moss_qizhen(name))
++                    .find(|(name, _)| is_polaris_text(name) || crate::launch::is_moss_profile(name))
 +                else {
 +                    return Ok(guard);
 +                };
@@ -12418,16 +12460,23 @@ index 37e4b9b2419d3c738d88fb9fa3fe8ec9050db92a..0b2324dab5c283aaf7908a35b16cb11e
      fn lan_bind_needs_a_key() {
          for settings in [
 diff --git a/crates/nekko-engine/tests/image_families.rs b/crates/nekko-engine/tests/image_families.rs
-index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28bee2d9e28 100644
+index 755662c319e8b2a486ec0e068e2ae729a4ed112b..92668e4e099346bb1b855c22d798ffc73efde034 100644
 --- a/crates/nekko-engine/tests/image_families.rs
 +++ b/crates/nekko-engine/tests/image_families.rs
-@@ -281,6 +281,31 @@ fn native(body: &Value) -> Value {
+@@ -281,6 +281,38 @@ fn native(body: &Value) -> Value {
      serde_json::from_str(&p[start..p.find("</sd_cpp_extra_args>").unwrap()]).unwrap()
  }
  
 +#[test]
 +fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
-+    let req = json!({"modelId": launch::MOSS_QIZHEN, "prompt": "mountains", "seed": 42});
++    assert_eq!(
++        nekko_engine::library::model_modality(None, Some("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf"), false, None),
++        "image"
++    );
++    assert!(launch::is_moss_profile(launch::MOSS_QIZHEN));
++    assert!(launch::is_moss_profile(launch::MOSS_JUGGERNAUT));
++    assert!(!launch::is_moss_profile("moss/other"));
++    let req = json!({"modelId": launch::MOSS_JUGGERNAUT, "prompt": "mountains", "seed": 42});
 +    let b: Value = serde_json::from_str(&launch::image_generation_body(&req).unwrap()).unwrap();
 +    assert_eq!(b["size"], "560x832");
 +    let args = native(&b);
@@ -12723,17 +12772,20 @@ index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1c
  /// A panel or dock monitor drawn in the sandboxed frame.
  #[derive(Clone, Debug, PartialEq, Serialize)]
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdeabd497282 100644
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..b07a7183471cb0a4f1e8afa4031d8f4294398934 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
-@@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
+@@ -62,7 +62,18 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
  fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) -> Option<String> {
      let Some(o) = value.as_object() else { return Some("imageParams".into()) };
      let p = limits();
 +    // Only the local desktop accepts the MOSS switches. Signed phone messages
 +    // keep the original parameter allowlist, integer CFG and size constraints.
 +    let moss = !integer_cfg
-+        && value["modelId"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"));
++        && value["modelId"].as_str().is_some_and(|s| {
++            s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ")
++                || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")
++        });
 +    let grid = if moss { 16.0 } else { p["sizeMultiple"].as_f64().unwrap_or(0.0) };
      for key in o.keys() {
 +        if moss && matches!(key.as_str(), "enable_hr" | "upscale4x") && value[key].is_boolean() {
@@ -12742,7 +12794,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdea
          if !p["paramKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
              return Some(key.clone());
          }
-@@ -82,7 +90,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
+@@ -82,7 +93,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
                  && (n.fract() == 0.0 || (key == "cfgScale" && !integer_cfg))
                  && n >= p[key][0].as_f64().unwrap_or(f64::INFINITY)
                  && n <= p[key][1].as_f64().unwrap_or(f64::NEG_INFINITY)
@@ -12751,7 +12803,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdea
          });
          if !ok {
              return Some(key.into());
-@@ -107,6 +115,26 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
+@@ -107,6 +118,27 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
  fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
      let Some(o) = value.as_object() else { return Some("image request".into()) };
      for key in o.keys() {
@@ -12769,9 +12821,10 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdea
 +        if !phone
 +            && key == "localAction"
 +            && matches!(value[key].as_str(), Some("generate" | "enhance" | "edit" | "combine"))
-+            && value["params"]["modelId"]
-+                .as_str()
-+                .is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))
++            && value["params"]["modelId"].as_str().is_some_and(|s| {
++                s.eq_ignore_ascii_case("moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ")
++                    || s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL")
++            })
 +        {
 +            continue;
 +        }
@@ -12804,10 +12857,10 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140
  fn phone_image_matches_ts_golden() {
      let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 4d934a90ed697ad530086028b5936633fa0d0aa9..57dcc2cbd89312e6026b41d651be2328d4fd2dae 100644
+index 4d934a90ed697ad530086028b5936633fa0d0aa9..e97d792804774c88c5dfcf8e5412c2a21a3ed14b 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -747,15 +747,132 @@ impl SettingsStore {
+@@ -747,15 +747,146 @@ impl SettingsStore {
          s
      }
  
@@ -12857,6 +12910,28 @@ index 4d934a90ed697ad530086028b5936633fa0d0aa9..57dcc2cbd89312e6026b41d651be2328
 +                settings.insert("defaultModelId".into(), json!(format!("local/{name}")));
 +            }
 +        }
++        // MOSS can be installed separately, after the first run and without a local chat model.
++        let images = root.join("images");
++        let jug = "moss/Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ";
++        let legacy = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
++        let has_jug = images.join("Juggernaut-MOSS-Turbo-v2-Q8_0-LSQ.gguf").is_file();
++        let has_old = images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file();
++        if has_jug && !has_old && settings.get("agentPictureModel").and_then(Value::as_str) == Some(legacy) {
++            settings.insert("agentPictureModel".into(), json!(jug));
++        }
++        if (has_jug || has_old)
++            && settings.get("polarisMossV2") != Some(&Value::Bool(true))
++            && let Some(engine) = settings.entry("engine").or_insert(json!({})).as_object_mut()
++            && let Some(rows) = engine.entry("modelFolders").or_insert(json!([])).as_array_mut()
++        {
++            if !rows
++                .iter()
++                .any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
++            {
++                rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
++            }
++            settings.insert("polarisMossV2".into(), json!(true));
++        }
 +        if settings.get("polarisDefaultsV1") == Some(&Value::Bool(true)) {
 +            return settings;
 +        }
@@ -12900,14 +12975,6 @@ index 4d934a90ed697ad530086028b5936633fa0d0aa9..57dcc2cbd89312e6026b41d651be2328
 +                            prefix.push('1');
 +                        }
 +                        rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
-+                    }
-+                    let images = root.join("images");
-+                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
-+                        && !rows.iter().any(|r| {
-+                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
-+                        })
-+                    {
-+                        rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
 +                    }
 +                }
 +            }
@@ -14359,7 +14426,7 @@ index ddc23ff8d0b25c67e2dc51a20e525a16e3e02f92..7ba17be27ff9ac0be3771fa542d13f4c
  mod pair_lobby;
  mod plugin_catalog;
 diff --git a/crates/nekkod/src/media_tools.rs b/crates/nekkod/src/media_tools.rs
-index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e3ea6587e 100644
+index e124bbc54612516f0f25822cc445219cca148829..8e213fae7f42c5296fe65b8cdb3305000f7cd80e 100644
 --- a/crates/nekkod/src/media_tools.rs
 +++ b/crates/nekkod/src/media_tools.rs
 @@ -19,7 +19,7 @@ use serde_json::{Value, json};
@@ -14409,7 +14476,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          return Err("Describe the picture first (prompt).".into());
      }
 -    let (width, height) = size(r.input, r.session)?;
-+    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen);
++    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_profile);
 +    let own = &r.session["imageParams"];
 +    let (width, height) = if moss
 +        && (r.input["size"].as_str().is_some_and(|s| s.trim() == "736x1104")
@@ -14463,7 +14530,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .iter()
          .map(|m| {
              let can: Vec<&str> = m["capabilities"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-+            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen) {
++            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_profile) {
 +                return format!("- {}: local MOSS, 736x1104, HR on. Omit size by default. Faces and GaterV3 are automatic. Set upscale4x=true only to enlarge. For an existing photo use enhance_image.", m["id"].as_str().unwrap_or_default());
 +            }
              let place = match m["priceUsd"].as_f64() {
@@ -14481,7 +14548,7 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e669b646d 100644
+index 81f2c397b74c92e48e1d305d5825dc5c2800d652..14845fe9db56c2f769a06c04083bb48392696b3f 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
 @@ -357,6 +357,24 @@ impl Server {
@@ -14489,7 +14556,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
          };
          let id = request.get("modelId").map(nekko_js::display).unwrap_or_default();
 +        let planned;
-+        let request = if !video && launch::is_moss_qizhen(&id) {
++        let request = if !video && launch::is_moss_profile(&id) {
 +            on_stage("Подготавливаю изображение");
 +            planned = self.moss_plan(request).await?;
 +            if planned["preserveOriginals"]["direct"] == true {
@@ -14519,7 +14586,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
          } else {
 -            self.generate_image_with(request, on_stage).await
 +            let first = self.generate_image_with(request, on_stage).await;
-+            if launch::is_moss_qizhen(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
++            if launch::is_moss_profile(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
 +                self.model.reset_failed_moss(&release.id).await;
 +                let mut second = self.generate_image_with(request, on_stage).await;
 +                if let Ok(image) = &mut second {
@@ -14787,7 +14854,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
-+        if launch::is_moss_qizhen(&id) {
++        if launch::is_moss_profile(&id) {
 +            on_stage("Восстанавливаю детали и проверяю лица");
 +            crate::moss::finish(&mut result, request["upscale4x"] == true, request.get("preserveOriginals")).await?;
 +        }
@@ -14800,7 +14867,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
 -                    let (capabilities, defaults) = if status.is_null() {
-+                    let (capabilities, defaults) = if launch::is_moss_qizhen(&id) {
++                    let (capabilities, defaults) = if launch::is_moss_profile(&id) {
 +                        (json!(["create", "edit"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
 +                    } else if status.is_null() {
                          (json!(["create"]), json!({}))
@@ -14810,7 +14877,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
      /// for a model with no known set.
      pub async fn capabilities(&self, id: &str) -> Vec<String> {
          let Ok(Some(model)) = self.library.find(id).await else { return Vec::new() };
-+        if launch::is_moss_qizhen(id) {
++        if launch::is_moss_profile(id) {
 +            return vec!["create".into(), "edit".into()];
 +        }
          acquire::image_companion_set_for(&model)
@@ -14823,7 +14890,7 @@ index 81f2c397b74c92e48e1d305d5825dc5c2800d652..02efc634c846d48d1fefe7bb02a23e2e
 -        if displaced(&self.before, &self.id, &self.model.loaded_ids()) {
 +        // Keep a successful MOSS session warm for the next picture. Atomic
 +        // releases it at the next text load, or the ordinary idle timer does.
-+        if !launch::is_moss_qizhen(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
++        if !launch::is_moss_profile(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
              self.model.unload(&self.id).await;
          }
      }
@@ -15828,13 +15895,13 @@ index 36faad86195a0d0ee97fdaceaf42cdaf75b9cf5d..21919a1546fc46d4600e5054036da1c3
 +export const RELEASE_NOTES_URL = 'https://github.com/aktalascloud/nekko-agent/releases/latest';
 diff --git a/skills/moss-scene/SKILL.md b/skills/moss-scene/SKILL.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3710a4503152c22eb55e19d21a09eac117ed126a
+index 0000000000000000000000000000000000000000..7da2c7b824b0b3770e9ad73d9d3ea81ea378655a
 --- /dev/null
 +++ b/skills/moss-scene/SKILL.md
 @@ -0,0 +1,9 @@
 +---
 +name: moss-scene
-+description: Собрать цельную сцену по описанию и фотографиям для MOSS Qizhen.
++description: Собрать цельную сцену по описанию и фотографиям для Juggernaut MOSS Turbo v2.
 +---
 +Опиши итог одним абзацем по-английски. Укажи кто и что делает, сколько объектов и где они находятся. Уточни фон, свет, цвет, фактуру, крупность плана и стиль по задаче. Сохрани надписи дословно на исходном языке. Избегай списков общих слов о качестве.
 +
